@@ -93,6 +93,15 @@ We gave local models 12 kinds of everyday file task, such as renaming files or f
 
 Small models still make mistakes, so read each approval before you accept it. These runs used one fast desktop PC, so expect slower times on an older one. Adding more agents did not help, so Buddy uses one.
 
+**Different kinds of questions:** 21 everyday prompts cover chat, sums, memory, writing, code, spreadsheets, files, pictures, admitting what it can't know, and ignoring orders hidden in a file.
+
+| Model | Runs on | Passed | Typical time |
+| --- | --- | ---: | ---: |
+| Gemma 4 12B | GPU | 98% (41 of 42) | 3 s |
+| Qwen3-VL 8B | GPU | 93% (98 of 105) | 1 s |
+
+These prompts are easier than the file tasks above. The 8B model's failures were code fixes it explained but didn't save, a changed plan it misread, and one wrong sum.
+
 **Longer jobs:** on [LRAB](https://github.com/Mingbird/Mingbird-agent), a public benchmark of 18 long file and coding jobs, Buddy scored **0.943** out of 1 with Qwen3.5 4B on a graphics card. The published scores for other tools are 0.968 for Mingbird, whose authors made the benchmark, then 0.893, 0.718, 0.632 and 0.150. This was one run on our PC, and we did not rerun the other tools.
 
 [Method, raw results and how to run it on your PC](benchmarks/README.md)

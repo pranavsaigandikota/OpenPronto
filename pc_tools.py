@@ -1271,7 +1271,7 @@ def run(
     turn_id: str = "",
 ) -> str:
     """``typed`` is what the user wrote themselves, without attached files. Only that can stand in for an approval."""
-    from safety_gate import Provenance, classify_risk, gate, verify_tool_result
+    from safety_gate import Provenance, classify_risk, gate, verify_tool_result, with_reminder
 
     if not isinstance(args, dict):
         return f"Bad arguments for {name}: expected an object."
@@ -1332,11 +1332,12 @@ def run(
             out = f"{name} failed: {e}"
 
     # CaMeL taint tagging for untrusted file/web outputs
+    tainted = None
     if name == "read_file":
-        gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_FILE, str(args.get("path", "")))
+        tainted = gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_FILE, str(args.get("path", "")))
     elif name in ("web_search", "read_webpage"):
         _remember_links(out)
-        gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_WEB, str(args.get("url") or args.get("query") or ""))
+        tainted = gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_WEB, str(args.get("url") or args.get("query") or ""))
 
     verified, _vmsg = verify_tool_result(name, args, out)
     if verified:
@@ -1347,4 +1348,4 @@ def run(
         status="ok" if verified else "unverified", verified=verified,
         duration_ms=(time.perf_counter() - t0) * 1000, result_preview=out,
     )
-    return out
+    return with_reminder(out, tainted) if tainted else out

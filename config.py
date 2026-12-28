@@ -16,6 +16,17 @@ ROOT = Path(__file__).resolve().parent
 ASSETS_DIR = ROOT / "assets"
 # JARVIS_DATA_DIR keeps tests, benchmarks and extra profiles away from the user's own chats and settings.
 DATA_DIR = Path(os.environ.get("JARVIS_DATA_DIR") or ROOT / "data").expanduser().resolve()
+
+
+def side_project(name: str) -> Path:
+    """The folder of an optional program Buddy works with, such as a ComfyUI set: in Documents, or up to two folders deeper."""
+    documents = Path.home() / "Documents"
+    try:
+        return next((p for depth in ("", "*/", "*/*/") for p in documents.glob(depth + name) if p.is_dir()), documents / name)
+    except OSError:
+        return documents / name
+
+
 LOG_DIR = DATA_DIR / "logs" if os.environ.get("JARVIS_DATA_DIR") else ROOT / "logs"
 for _d in (DATA_DIR, LOG_DIR):
     _d.mkdir(parents=True, exist_ok=True)
@@ -159,7 +170,7 @@ class AudioConfig:
 @dataclass(frozen=True)
 class VoiceConfig:
     engine: str = _env("TTS_ENGINE", "f5")    # "f5" | "sapi"
-    voice: str = _env("VOICE", "butcher")      # default for settings.voice; assets/voices/<voice>.wav + .txt
+    voice: str = _env("VOICE", "buddy")      # default for settings.voice; assets/voices/<voice>.wav + .txt
     f5_model: str = "F5TTS_v1_Base"
     piper_voice: str = _env("PIPER_VOICE", "en_GB-alan-medium")   # light CPU voice for PCs without a strong GPU
     nfe_step: int = _env("TTS_NFE", 16)       # 16 = fast, 32 = best quality

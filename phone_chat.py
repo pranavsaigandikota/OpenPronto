@@ -304,6 +304,8 @@ def _check_token(header_token: str | None, query_token: str | None) -> bool:
 
 
 def build_app(send_text: Callable[[str], None], ready_check: Callable[[], bool]):
+    # FastAPI looks these names up in the module. As local names, every live connection from a phone was refused.
+    global Request, UploadFile, WebSocket
     from fastapi import FastAPI, File, Header, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
     from fastapi.responses import FileResponse, HTMLResponse
     from phone_share import drive_status, queue_image_b64, resolve_media, store_bytes, store_b64
@@ -325,9 +327,10 @@ def build_app(send_text: Callable[[str], None], ready_check: Callable[[], bool])
     gate.set_async_notifier(_notify_approval)
 
     def require(auth: str | None, x_token: str | None, q: str | None = None, client_ip: str = "unknown") -> str:
-        if not _rate_limiter.allow(client_ip):
-            raise HTTPException(429, "rate limit exceeded")
+        """Each device has its own allowance. Wrong tokens share one per address, so a stranger can't use up a device's."""
         dev_id = authenticate_token(auth or x_token, q)
+        if not _rate_limiter.allow(dev_id or f"wrong token from {client_ip}"):
+            raise HTTPException(429, "rate limit exceeded")
         if not dev_id:
             raise HTTPException(401, "bad or missing token")
         return dev_id
@@ -636,7 +639,8 @@ def build_app(send_text: Callable[[str], None], ready_check: Callable[[], bool])
         # Accept then auth (so phone gets a clear close reason)
         await ws.accept()
         header_tok = ws.headers.get("authorization") or ws.headers.get("x-jarvis-token")
-        if not _check_token(header_tok, token):
+        dev_id = authenticate_token(header_tok, token)
+        if not dev_id:
             await ws.send_json({"type": "error", "payload": "unauthorized"})
             await ws.close(code=4401)
             return
@@ -654,6 +658,13 @@ def build_app(send_text: Callable[[str], None], ready_check: Callable[[], bool])
             })
             while True:
                 raw = await ws.receive_text()
+                if authenticate_token(header_tok, token) != dev_id:  # removed since it connected
+                    await ws.send_json({"type": "error", "payload": "unauthorized"})
+                    await ws.close(code=4401)
+                    break
+                if not _rate_limiter.allow(dev_id):
+                    await ws.send_json({"type": "error", "payload": "Too many messages. Wait a minute."})
+                    continue
                 try:
                     msg = json.loads(raw)
                 except json.JSONDecodeError:

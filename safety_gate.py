@@ -9,7 +9,6 @@ import asyncio
 import hashlib
 import json
 import logging
-import os
 import re
 import shutil
 import sqlite3
@@ -177,6 +176,56 @@ def requests_installation(tool_name: str, args: dict[str, Any] | None = None) ->
         return False
     text = " ".join(str(args.get(k, "")) for k in ("command", "target", "goal", "args"))
     return bool(re.search(r"\b(?:install|reinstall|uninstall|winget\s+(?:install|upgrade)|pip\s+install|npm\s+(?:install|ci)|choco\s+install)\b", text, re.I))
+
+
+# Commands that only look something up, without pipes, scripts, variables or network paths.
+_HARMLESS_COMMAND = re.compile(
+    r"(?:get-(?:date|process|service|volume|psdrive|computerinfo|location|netipaddress|hotfix)|ipconfig|systeminfo|hostname|whoami|tasklist|ver)"
+    r"(?:[ \t]+[\w./:*-]+)*", re.I)
+_LOOKS_ONLY = frozenset({"status", "list", "read", "read_file", "read_active_file", "read_selection", "read_clipboard", "list_windows", "doctor", "check"})
+
+
+def only_looks(args: dict[str, Any] | None) -> bool:
+    """True for actions that report how things are now. An old answer to those is a wrong answer."""
+    args = args or {}
+    return str(args.get("action") or args.get("command_type") or "").lower() in _LOOKS_ONLY
+
+
+def needs_window_approval(tool_name: str, args: dict[str, Any] | None = None, user_text: str = "") -> bool:
+    """Steps in Buddy's own chat that wait for a click: installs, commands, changes to a file that exists, and opening
+    a program by its path or a web address on a site the user didn't mention.
+
+    A page or a file on the screen can put words in the model's mouth, so the user's request alone doesn't cover these.
+    """
+    args = args or {}
+    if requests_installation(tool_name, args):
+        return True
+    if tool_name == "pc_automation" and args.get("command_type") == "run_shell":
+        return _HARMLESS_COMMAND.fullmatch(str(args.get("target") or "").strip()) is None
+    if tool_name == "pc_automation" and args.get("command_type") == "open_app":
+        return re.search(r"[\\/]|^\w:", str(args.get("target") or "")) is not None
+    if tool_name == "pc_automation" and args.get("command_type") == "open_url":
+        import pc_tools
+
+        return not pc_tools.known_site(str(args.get("target") or ""), user_text)
+    if tool_name == "continue_or_edit_work" and args.get("action") in ("write_file", "append_file"):
+        import pc_tools
+
+        return not args.get("path") or pc_tools._path(str(args["path"])).exists()
+    return False
+
+
+def _in_words(tool_name: str, args: dict[str, Any], tier: RiskTier) -> str:
+    if tool_name == "pc_automation" and args.get("command_type") == "run_shell":
+        extra = args.get("args")
+        where = extra.get("cwd") if isinstance(extra, dict) else ""
+        return f"Run this command{f' in {where}' if where else ''}:\n{args.get('target')}"
+    if tool_name == "pc_automation" and args.get("command_type") in ("open_app", "open_url"):
+        return f"Open this on your PC:\n{args.get('target')}"
+    if tool_name == "continue_or_edit_work" and args.get("action") in ("write_file", "append_file"):
+        verb = "Replace everything in" if args["action"] == "write_file" else "Add to the end of"
+        return f"{verb} {args.get('path') or 'the file in the active window'}:\n{args.get('content') or ''}"
+    return f"Run {tool_name} ({tier.value}) with {json.dumps(args, ensure_ascii=False, default=str)[:240]}"
 
 
 def canonical_args_hash(tool_name: str, args: dict[str, Any] | None) -> str:
@@ -523,6 +572,11 @@ class SafetyGate:
         self._approver: Callable[[PendingApproval], bool] | None = None
         self._install_approver: Callable[[str], bool] | None = None
         self._async_notifier: Callable[[PendingApproval], None] | None = None
+        self._turn_began = 0.0
+
+    def new_turn(self) -> None:
+        """The user asked for something again, so doing it again is what they want."""
+        self._turn_began = time.time()
 
     def set_approver(self, fn: Callable[[PendingApproval], bool] | None) -> None:
         self._approver = fn
@@ -574,11 +628,13 @@ class SafetyGate:
         idempotency_key: str | None = None,
         window_s: float = 300.0,
     ) -> str | None:
-        """Return prior completed result if this exact side-effecting call already ran durably."""
-        if classify_risk(tool_name, args) == RiskTier.READ:
+        """The earlier result when the model repeats the same step inside one request. Never across requests."""
+        if classify_risk(tool_name, args) == RiskTier.READ or only_looks(args):
             return None
         key = idempotency_key or f"auto:{tool_name}:{canonical_args_hash(tool_name, args)}"
         rec = self.store.get_receipt(key, max_age_s=None if idempotency_key else window_s)
+        if rec and not idempotency_key and (rec["completed_at"] or rec["created_at"]) < self._turn_began:
+            return None
         if rec and not idempotency_key and self.store.changed_since(rec):
             # Something else ran in between, so repeating this is new work: running the tests again after an edit
             # must run them, not replay the old output.
@@ -613,11 +669,13 @@ class SafetyGate:
         if not ok:
             return False, reason, "camel_blocked"
 
-        summary = f"Run {tool_name} ({tier.value}) with {json.dumps(args, ensure_ascii=False, default=str)[:240]}"
-        if requests_installation(tool_name, args) and approve_cb is None:
+        summary = _in_words(tool_name, args, tier)
+        if needs_window_approval(tool_name, args, user_text) and approve_cb is None:
             if self._install_approver is None or not self._install_approver(summary):
-                return False, "Installation withheld. Approve the specific installation in the Buddy window.", "install_denied"
-            return True, "", f"{source}_install_prompt"
+                if requests_installation(tool_name, args):
+                    return False, "Installation withheld. Approve the specific installation in the Buddy window.", "install_denied"
+                return False, "Action withheld. The user didn't approve it in the Buddy window. Don't retry it.", "window_denied"
+            return True, "", f"{source}_install_prompt" if requests_installation(tool_name, args) else f"{source}_window_prompt"
         if tier == RiskTier.REMOTE_CRITICAL and approve_cb is None and self._approver is None:
             return False, "Action withheld. Critical actions require explicit approval.", "no_approver"
         approved_by = "auto_user_intent"
@@ -668,7 +726,9 @@ class SafetyGate:
             return False, reason, "camel_blocked"
 
         if not require_phone_approval:
-            return self.authorize_sync(
+            # In a thread: waiting for the user's click must not freeze Buddy's voice and background work.
+            return await asyncio.to_thread(
+                self.authorize_sync,
                 tool_name,
                 args,
                 user_text=user_text,

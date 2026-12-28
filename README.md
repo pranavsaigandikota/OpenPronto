@@ -1,10 +1,27 @@
 # BuddyAI
 
-BuddyAI is a free, open-source Windows assistant. Talk or type to a local model, ask about your screen, or give Buddy a task to do on your desktop. There is no BuddyAI subscription. Optional online services may require an account or charge for usage.
+**A free AI assistant that runs on your own Windows PC.** Talk or type to a local model, ask about your screen, or give Buddy a task to do on your desktop.
 
-[Download Windows setup](https://github.com/pranavsaigandikota/BuddyAI/releases/latest/download/BuddySetup.exe) · [Low-end PC setup](#on-a-low-end-pc) · [Technical guide](TECHNICAL.md)
+[![Build](https://github.com/pranavsaigandikota/BuddyAI/actions/workflows/build-installer.yml/badge.svg?branch=main)](https://github.com/pranavsaigandikota/BuddyAI/actions/workflows/build-installer.yml)
+[![Release](https://img.shields.io/github/v/release/pranavsaigandikota/BuddyAI)](https://github.com/pranavsaigandikota/BuddyAI/releases/latest)
+[![MIT licence](https://img.shields.io/github/license/pranavsaigandikota/BuddyAI)](LICENSE)
+
+**[Download for Windows](https://github.com/pranavsaigandikota/BuddyAI/releases/latest/download/BuddySetup.exe)** · [Website](https://pranavsaig.dev/BuddyAI/) · [Low-end PC setup](#on-a-low-end-pc) · [Troubleshooting](#troubleshooting) · [Technical guide](TECHNICAL.md)
+
+[![Illustrated intro: Buddy explains an error, researches with helpers, and quizzes from notes](docs/buddy-intro.gif)](https://pranavsaig.dev/BuddyAI/#film)
+
+*An illustrated intro. [Watch it with sound](https://pranavsaig.dev/BuddyAI/#film), 44 seconds. This is the real app:*
 
 ![Buddy planning a movie night in a chat, running on this PC](docs/buddy-chat.png)
+
+## Why Buddy
+
+- **Offline you can check.** Turn on offline mode, then run one command that tries [17 ways out](#keep-it-offline-and-check-that-it-is) and fails if any gets through.
+- **Honest about small models.** We publish [how often each one fails](#how-well-small-models-do) at everyday file tasks, and you can run the same test on your PC.
+- **Fits itself to your PC.** Buddy can test the models you have on real tasks and [pick the best one](#bigger-models-without-a-graphics-card).
+- **Asks first.** Workspace file changes and commands wait for your approval, and many file changes can be undone.
+
+There is no BuddyAI subscription. Optional online services may require an account or charge for usage. [How Buddy compares with other projects](docs/POSITIONING.md)
 
 ## Get started
 
@@ -77,12 +94,96 @@ On our fast desktop with the graphics card unused, **gpt-oss 20B** passed 11 of 
 - **Bots and routines.** Create bots with their own instructions and chats. Under **Routines → New routine**, assign scheduled work to a bot. Keep Buddy running so it can dispatch the routine.
 - **Files, study, and integrations.** Work with local files, study from supported documents, and add available integrations from **Tools & MCP**. Some integrations require credentials or provider setup.
 - **Chat history and file undo.** Right-click a message to edit it or rewind the conversation. **History** restores chat backups and offers undo for recorded file changes. File undo stops if a file has changed since Buddy's action. Deleting a whole folder always asks, even after **Approve all**.
-- **Optional extras.** Connect a phone through Tailscale, import a voice clip (needs an NVIDIA graphics card and [extra setup](TECHNICAL.md)), or review a video proposal before rendering. Video requires a separately configured runtime and models.
+- **Optional extras.** Connect a phone through Tailscale, choose the built-in demo voice or import a clip of your own voice (both need an NVIDIA graphics card and [extra setup](TECHNICAL.md)), or review a video proposal before rendering. Video requires a separately configured runtime and models.
 
 **Buddy doesn't hear you?** Ask it *“Why can't you hear me?”*, or open **Settings → Microphone**. A bar shows what Buddy hears, you can pick a microphone, and **Find my mic** tries each one while you talk. On Automatic, Buddy leaves a microphone that is completely silent.
 
 Press **Ctrl+Alt+J** to show or hide Buddy, **Ctrl+Alt+M** to mute the microphone, **Ctrl+Alt+Space** for push-to-talk, or **Ctrl+Alt+X** to stop. Ask **“Diagnose yourself”** to check Ollama and the active model's capabilities.
 
 Local chat and voice can run on your PC. Web research and optional cloud models contact external services. Control screen and camera access under **Computer → Senses**.
+
+The demo voice in `assets/voices` was made with AI and is not a recording of a real person. Only import a voice that is yours, or whose owner agreed.
+
+## Troubleshooting
+
+Click a problem to see the fix.
+
+<details>
+<summary><b>Windows warns about an unknown publisher</b></summary>
+
+The installer isn't signed yet. If you downloaded it from [this project's releases](https://github.com/pranavsaigandikota/BuddyAI/releases/latest) and trust it, choose **More info → Run anyway**. Each release lists SHA-256 checksums you can compare.
+
+</details>
+
+<details>
+<summary><b>Setup fails or stops halfway</b></summary>
+
+It says why. Fix that, for example a lost connection, then open **Buddy AI** again and setup carries on. The details are in `%LOCALAPPDATA%\BuddyAI\logs\setup.log`.
+
+</details>
+
+<details>
+<summary><b>Buddy doesn't answer, or says it can't reach the model</b></summary>
+
+1. Check that Ollama is running. Its icon is in the tray, or open it from the Start menu.
+2. Open **Tools & MCP** and check that a model is downloaded. **Benchmark PC & recommend** can pick one.
+3. Type **“Diagnose yourself”** to Buddy. It checks Ollama and the model.
+
+</details>
+
+<details>
+<summary><b>Replies are very slow</b></summary>
+
+- Turn **Think** off for everyday questions.
+- Pick a smaller model. See [On a low-end PC](#on-a-low-end-pc).
+- Close games and other programs that use the graphics card. The sidebar shows memory use.
+
+</details>
+
+<details>
+<summary><b>Buddy doesn't hear me</b></summary>
+
+Ask **“Why can't you hear me?”**, or open **Settings → Microphone**. The bar should move while you talk. **Find my mic** tries each microphone. Press **Ctrl+Alt+M** in case the microphone is muted, and use **Ctrl+Alt+Space** to talk without the wake phrase.
+
+</details>
+
+<details>
+<summary><b>The Buddy window is gone</b></summary>
+
+Buddy keeps running in the tray. Press **Ctrl+Alt+J** to bring it back.
+
+</details>
+
+<details>
+<summary><b>Buddy is doing something I don't want</b></summary>
+
+Press **Ctrl+Alt+X** to stop everything. **History** can undo recorded file changes, unless the file changed again afterwards.
+
+</details>
+
+<details>
+<summary><b>Buddy can't see my screen</b></summary>
+
+Turn on **Computer → Senses → Screen awareness**, and download a model that can see pictures. Buddy switches to it for that question.
+
+</details>
+
+<details>
+<summary><b>A file task came out wrong</b></summary>
+
+Small models make mistakes, and [the table](#how-well-small-models-do) shows how often. Use a larger model, give the full path, and ask for one change at a time.
+
+</details>
+
+<details>
+<summary><b>Something else</b></summary>
+
+[Report it](https://github.com/pranavsaigandikota/BuddyAI/issues/new/choose) with your Buddy version, your model, and the files from `%LOCALAPPDATA%\BuddyAI\logs`. Remove anything private first.
+
+</details>
+
+## Help out
+
+Found a bug or have an idea? [Open an issue](https://github.com/pranavsaigandikota/BuddyAI/issues/new/choose). To change the code, start with [CONTRIBUTING.md](CONTRIBUTING.md). If Buddy is useful to you, a star helps other people find it.
 
 See the [Technical guide](TECHNICAL.md) for architecture, benchmarks, developer setup, and release checks. Released under the [MIT License](LICENSE).

@@ -2,7 +2,9 @@
 # Noise Studio Comfy stays on 8190 with custom nodes off for Wan original videos.
 $ErrorActionPreference = "Stop"
 $Openjutsu = Join-Path $env:USERPROFILE "Documents\openjutsu"
-$Noise = Join-Path $env:USERPROFILE "Documents\ChatGPT\Pranav\ai_music_studio"
+$Documents = Join-Path $env:USERPROFILE "Documents"
+$Noise = "", "*\", "*\*\" | ForEach-Object { Get-Item (Join-Path $Documents "${_}ai_music_studio") -ErrorAction SilentlyContinue } | Select-Object -First 1 -ExpandProperty FullName
+if (-not $Noise) { throw "The ai_music_studio folder was not found in Documents." }
 $env:NODE_TLS_REJECT_UNAUTHORIZED = "0"  # local antivirus HTTPS inspection
 $env:NEXT_TELEMETRY_DISABLED = "1"
 $env:COMFYUI_URL = "http://127.0.0.1:8188"

@@ -122,15 +122,15 @@ def test_one_nudge_when_the_model_ignores_an_existing_file(play, tmp_path):
 def test_a_full_disk_keeps_the_old_file(tmp_path, monkeypatch):
     f = tmp_path / "a.txt"
     f.write_text("precious", encoding="utf-8")
-    real = Path.write_text
+    real = Path.write_bytes
 
-    def full(self, text, *a, **k):
-        if self in (f, tmp_path / "new.txt"):
-            self.write_bytes(b"pre")
+    def full(self, data):
+        if self in (f, tmp_path / "new.txt") and data.startswith(b"longer"):
+            real(self, data[:3])
             raise OSError(errno.ENOSPC, "No space left on device")
-        return real(self, text, *a, **k)
+        return real(self, data)
 
-    monkeypatch.setattr(Path, "write_text", full)
+    monkeypatch.setattr(Path, "write_bytes", full)
     ok = {"approve": lambda _a: True, "user_text": "write"}
     assert "No space left" in pc_tools.run("write_file", {"path": str(f), "content": "longer text"}, **ok)
     pc_tools.run("write_file", {"path": str(tmp_path / "new.txt"), "content": "longer text"}, **ok)

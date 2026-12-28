@@ -81,7 +81,25 @@ def import_user_data(src_zip: Path, *, data_dir: Path = DATA_DIR) -> tuple[bool,
     if not src_zip.is_file():
         return False, f"Archive not found: {src_zip}", 0
 
-    restored = 0
+    try:
+        return _import(src_zip, data_dir)
+    except (zipfile.BadZipFile, KeyError, ValueError, AttributeError, OSError) as e:  # damaged, cut off, or no backup at all
+        return False, f"This backup can't be read, so nothing was imported: {e}", 0
+
+
+def _may_restore(arcname: str) -> bool:
+    """Only what an export contains. The archive brings its own hashes, so they don't prove where it came from.
+
+    Settings that start programs, such as mcp_servers.json, are never taken from a backup.
+    """
+    parts = arcname.split("/")
+    if "\\" in arcname or ":" in arcname or ".." in parts or "" in parts or parts[0] != "data":
+        return False
+    return (len(parts) == 2 and parts[1] in EXPORTABLE_FILES) or (len(parts) > 2 and parts[1] == "skills")
+
+
+def _import(src_zip: Path, data_dir: Path) -> tuple[bool, str, int]:
+    restored, contents = 0, {}
     with zipfile.ZipFile(src_zip, "r") as zf:
         if "manifest.json" not in zf.namelist():
             return False, "Invalid BuddyAI export archive (missing manifest.json).", 0
@@ -89,21 +107,24 @@ def import_user_data(src_zip: Path, *, data_dir: Path = DATA_DIR) -> tuple[bool,
         expected = manifest.get("files") or {}
 
         for arcname, expected_sha in expected.items():
-            if not arcname.startswith("data/") or ".." in arcname or "workspaces/regulated" in arcname:
+            if not _may_restore(arcname):
                 return False, f"Rejected unsafe archive path: {arcname}", 0
             raw = zf.read(arcname)
             actual_sha = hashlib.sha256(raw).hexdigest()
             if actual_sha != expected_sha:
                 return False, f"Integrity check failed for {arcname} (SHA-256 mismatch).", 0
+            contents[arcname] = raw
 
         data_dir.mkdir(parents=True, exist_ok=True)
-        for arcname in expected:
+        for arcname, raw in contents.items():
             rel = arcname.removeprefix("data/")
             out = (data_dir / rel).resolve()
-            if not str(out).startswith(str(data_dir.resolve())):
+            if not out.is_relative_to(data_dir.resolve()):
                 return False, f"Path escape blocked: {arcname}", 0
             out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_bytes(zf.read(arcname))
+            part = out.with_name(out.name + ".part")
+            part.write_bytes(raw)
+            part.replace(out)
             restored += 1
 
     return True, f"Imported {restored} verified files into {data_dir}.", restored

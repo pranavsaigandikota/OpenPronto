@@ -618,11 +618,36 @@ def _syntax_note(p: Path, text: str) -> str:
     return ""
 
 
+def _read_exact(p: Path) -> tuple[str, str, str]:
+    """(text with plain line breaks, encoding, line break) of a text file, so an edit can put every other byte back.
+
+    Raises ValueError when the file can't be read without losing something."""
+    raw = p.read_bytes()
+    marked = next((e for mark, e in ((b"\xef\xbb\xbf", "utf-8-sig"), (b"\xff\xfe", "utf-16"), (b"\xfe\xff", "utf-16")) if raw.startswith(mark)), None)
+    for encoding in ([marked] if marked else ["utf-8", "cp1252"]):
+        try:
+            text = raw.decode(encoding)
+            if text.encode(encoding) == raw and "\x00" not in text:
+                return text.replace("\r\n", "\n"), encoding, "\r\n" if "\r\n" in text else "\n"
+        except UnicodeError:
+            continue
+    raise ValueError(f"{p.name} isn't in a text format that can be changed safely, so nothing was changed.")
+
+
 def _write_or_restore(p: Path, text: str) -> None:
-    """Write a file, putting the old content back if the write fails part way, for example on a full disk."""
+    """Write a file in the encoding and with the line breaks it had. The old content comes back if the write fails part way,
+    for example on a full disk."""
     before = p.read_bytes() if p.is_file() else None
+    encoding, nl = "utf-8", "\r\n" if p.suffix.lower() in (".bat", ".cmd") else "\n"
+    if before:
+        try:
+            _old, encoding, nl = _read_exact(p)
+            text.encode(encoding)
+        except ValueError:                      # also a new letter that the old encoding doesn't have
+            encoding = "utf-8"
+    data = text.replace("\r\n", "\n").replace("\r", "\n").replace("\n", nl).encode(encoding)
     try:
-        p.write_text(text, encoding="utf-8")
+        p.write_bytes(data)
     except OSError:
         if before is not None:
             p.write_bytes(before)
@@ -664,7 +689,7 @@ def write_file(path: str, content: str) -> str:
     op_id = gate.undo_mgr.snapshot("write_file", p)
     p.parent.mkdir(parents=True, exist_ok=True)
     _write_or_restore(p, content)
-    if p.read_text(encoding="utf-8") != content.replace("\r\n", "\n").replace("\r", "\n"):
+    if content and _read_exact(p)[0] != content.replace("\r\n", "\n").replace("\r", "\n"):
         return f"Verification failed after writing {p}."
     gate.undo_mgr.record_post_state(op_id, p)
     return f"Verified {len(content):,} characters written to {p}.{_syntax_note(p, content)}"
@@ -703,8 +728,11 @@ def append_text(path: str, text: str) -> str:
     p = _path(path)
     if not p.is_file():
         return f"File not found: {p}. {_nearby(p)} Use write_file to create a new file."
-    before = p.read_bytes().decode("utf-8")
-    nl = "\r\n" if "\r\n" in before else "\n"
+    try:
+        _text, encoding, nl = _read_exact(p)
+    except ValueError as e:
+        return f"Action withheld. {e}"
+    before = p.read_bytes().decode(encoding)
     added = str(text).replace("\r\n", "\n").strip("\n")
     if not added.strip():
         return "Action withheld. There is no text to add."
@@ -712,13 +740,18 @@ def append_text(path: str, text: str) -> str:
     problem = _broken_syntax(p, before, after)
     if problem:
         return f"Could not add to {p}. The result would not be valid JSON ({problem}), so nothing was changed. Use edit_file or set_value."
-    op_id = gate.undo_mgr.snapshot("append_text", p)
     try:
-        p.write_bytes(after.encode("utf-8"))
+        data = after.encode(encoding)
+    except UnicodeError:
+        encoding, data = "utf-8", after.encode("utf-8")
+    op_id = gate.undo_mgr.snapshot("append_text", p)
+    old = p.read_bytes()
+    try:
+        p.write_bytes(data)
     except OSError:
-        p.write_bytes(before.encode("utf-8"))
+        p.write_bytes(old)
         raise
-    if p.read_bytes().decode("utf-8") != after:
+    if p.read_bytes().decode(encoding) != after:
         return f"Verification failed after adding to {p}."
     gate.undo_mgr.record_post_state(op_id, p)
     return f"Verified. Added {len(added.splitlines())} line(s) to the end of {p}, and the rest is unchanged.{_syntax_note(p, after)}"
@@ -774,7 +807,7 @@ def edit_file(path: str, old_text: str, new_text: str) -> str:
             return f"Action withheld. {len(files)} files contain that text. Choose a smaller folder."
         done = []
         for f in files:
-            before = f.read_bytes().decode("utf-8").replace("\r\n", "\n")
+            before = _read_exact(f)[0]
             after = before.replace(old_text, new_text)
             problem = _broken_syntax(f, before, after)
             if problem:
@@ -783,11 +816,15 @@ def edit_file(path: str, old_text: str, new_text: str) -> str:
             op_id = gate.undo_mgr.snapshot("edit_file", f)
             _write_or_restore(f, after)
             gate.undo_mgr.record_post_state(op_id, f)
-            done.append(f"Verified update to {f}." if f.read_text(encoding="utf-8") == after else f"Verification failed after editing {f}.")
+            done.append(f"Verified update to {f}." if _read_exact(f)[0] == after else f"Verification failed after editing {f}.")
         return "\n".join(done)
     if not p.is_file():
         return f"File not found: {p}. {_nearby(p)}"
-    text = p.read_text(encoding="utf-8", errors="replace")
+    try:
+        text = _read_exact(p)[0]
+    except ValueError as e:
+        return f"Action withheld. {e}"
+    old_text, new_text = str(old_text).replace("\r\n", "\n"), str(new_text).replace("\r\n", "\n")
     if not old_text or old_text not in text:
         why = "old_text was empty" if not old_text else "Could not find the exact old_text"
         shown = f"The file contains:\n{text[:1500]}" if len(text) <= 1500 else "Read the file first."
@@ -799,7 +836,7 @@ def edit_file(path: str, old_text: str, new_text: str) -> str:
         return f"Could not edit {p}. The result would not be valid JSON ({problem}), so nothing was changed. Use set_value for settings.{shown}"
     op_id = gate.undo_mgr.snapshot("edit_file", p)
     _write_or_restore(p, updated)
-    if p.read_text(encoding="utf-8") != updated.replace("\r\n", "\n").replace("\r", "\n"):
+    if _read_exact(p)[0] != updated.replace("\r", "\n"):
         return f"Verification failed after editing {p}."
     gate.undo_mgr.record_post_state(op_id, p)
     return f"Verified update to {p}.{_syntax_note(p, updated)}"
@@ -815,7 +852,10 @@ def set_value(path: str, key: str, value: str) -> str:
     p = _path(path)
     if not p.is_file():
         return f"File not found: {p}. {_nearby(p)}"
-    text, key = p.read_text(encoding="utf-8"), str(key).strip()
+    try:
+        text, key = _read_exact(p)[0], str(key).strip()
+    except ValueError as e:
+        return f"Action withheld. {e}"
     if p.suffix.lower() == ".json":
         try:
             data = json.loads(text)
@@ -1161,7 +1201,32 @@ def _user_named(target: str, user_text: str) -> bool:
             return False
         labels = (parts.hostname or "").removeprefix("www.").split(".")
         return len(labels) == 2 and re.search(rf"\b{re.escape(labels[0])}\b", said) is not None
-    return re.search(rf"\b{re.escape(Path(t).name.removesuffix('.exe'))}\b", said) is not None
+    # Only a plain program name. A path or a share could hold any program that happens to be called the same.
+    return re.fullmatch(r"[\w .+-]+", t) is not None and re.search(rf"\b{re.escape(t.removesuffix('.exe'))}\b", said) is not None
+
+
+_offered_links: dict[str, None] = {}      # addresses from search results and pages read since the start, oldest first
+
+
+def _remember_links(text: str) -> None:
+    for link in re.findall(r"https?://[^\s<>\"'\])}]+", text or ""):
+        _offered_links[link.rstrip(".,;:!?").rstrip("/")] = None
+    while len(_offered_links) > 5000:
+        _offered_links.pop(next(iter(_offered_links)))
+
+
+def _known_address(url: str, user_text: str) -> bool:
+    """True for an address that somebody else wrote down before. One the model made up could carry private text to a stranger."""
+    return url.strip().rstrip("/") in _offered_links or _user_named(url, user_text)
+
+
+def known_site(url: str, user_text: str) -> bool:
+    """Looser than ``_known_address``, for opening something in the browser: any page of a site the user mentioned."""
+    url = url if "://" in url else f"https://{url}"
+    host = (urlsplit(url).hostname or "").removeprefix("www.")
+    names = [x for x in host.split(".")[-3:-1] if len(x) > 2]
+    said = (user_text or "").lower()
+    return _known_address(url, user_text) or any(re.search(rf"\b{re.escape(x)}\b", said) for x in names[-1:] or [host])
 
 
 def needs_approval(name: str, args: dict, user_text: str = "") -> str:
@@ -1170,6 +1235,9 @@ def needs_approval(name: str, args: dict, user_text: str = "") -> str:
         # Opening runs a program or sends a request, so a web page or file must not be able to trigger it.
         target = str((args or {}).get("target") or "")
         return "" if _user_named(target, user_text) else f"Open this on your PC:\n{target}"
+    if name == "read_webpage":
+        url = str((args or {}).get("url") or "")
+        return "" if _known_address(url, user_text) else f"Open this web address, which neither you nor a search named:\n{url}"
     if name in _READ_ONLY:
         return ""
     if name == "delete_path":
@@ -1197,10 +1265,12 @@ def run(
     *,
     approve=None,
     user_text: str = "",
+    typed: str | None = None,
     provenance=None,
     idempotency_key: str | None = None,
     turn_id: str = "",
 ) -> str:
+    """``typed`` is what the user wrote themselves, without attached files. Only that can stand in for an approval."""
     from safety_gate import Provenance, classify_risk, gate, verify_tool_result
 
     if not isinstance(args, dict):
@@ -1214,7 +1284,7 @@ def run(
     refusal = _delete_refusal(name, args) or _overwrite_refusal(name, args)
     if refusal:
         return refusal                                      # before asking the user to approve it
-    action = needs_approval(name, args, user_text)
+    action = needs_approval(name, args, user_text if typed is None else typed)
     if action and approve is None:
         return "Action withheld. User approval is required."
 
@@ -1265,6 +1335,7 @@ def run(
     if name == "read_file":
         gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_FILE, str(args.get("path", "")))
     elif name in ("web_search", "read_webpage"):
+        _remember_links(out)
         gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_WEB, str(args.get("url") or args.get("query") or ""))
 
     verified, _vmsg = verify_tool_result(name, args, out)

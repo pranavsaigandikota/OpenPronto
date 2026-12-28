@@ -2,15 +2,6 @@
 
 BuddyAI is a Windows desktop copilot that combines local speech and vision models with workstation automation. It accepts voice, text, screen, webcam, and phone inputs. It streams spoken replies, carries context across turns, coordinates browser agents, and runs local media jobs.
 
-## Resume entry
-
-**BuddyAI | Local Multimodal AI Copilot | Python, PyQt6, CUDA, Ollama, Playwright, FastAPI, SQLite**
-
-- Built a Windows desktop copilot with low-latency speech and vision using faster-whisper, Silero VAD, Resemblyzer, Qwen3-VL, and F5-TTS. Implemented wake phrase detection, speaker verification, interruption, streaming playback, and active-window context.
-- Built an async orchestrator for up to six concurrent browser workers with independent cursors. Implemented dependency-aware task scheduling, shared findings, writer and reviewer handoffs, cancellation, and resource throttling. Integrated Win32 and UI Automation for on-screen desktop tasks.
-- Designed semantic memory with SQLite, Ollama embeddings, cosine retrieval, and fact deduplication and supersession. Added a token-authenticated FastAPI and WebSocket phone interface for chat, images, and generated files over Tailscale.
-- Developed local video pipelines with Wan 2.2, ComfyUI, OpenJutsu, and FFmpeg. Implemented screen-informed proposals with approval before rendering, shot references, resumable rendering, segmented character replacement, and captioned MP4 export.
-
 ## Technical feature inventory
 
 | Area | Implementation |

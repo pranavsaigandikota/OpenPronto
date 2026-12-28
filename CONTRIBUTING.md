@@ -18,6 +18,10 @@ Thank you for helping build BuddyAI!
    python eval_suite.py
    ```
 
+4. To talk to a real model while you work, install [Ollama](https://ollama.com), then run `python main.py`. Set `JARVIS_DATA_DIR` to an empty folder first if you also use Buddy yourself, so your chats stay separate.
+
+Not sure where to start? Look for issues labelled **good first issue**, or run `python benchmarks/everyday.py` and pick a prompt that your model gets wrong. We try to answer issues and pull requests within a day or two.
+
 ## Architecture Overview
 
 - `brain.py`: Async turn orchestrator and context assembly.

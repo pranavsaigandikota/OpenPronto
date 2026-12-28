@@ -1,6 +1,6 @@
 """Hand a finished local_video job (final.mp4) to Noise Studio and, only on the user's instruction, publish it.
 
-Noise Studio (http://127.0.0.1:8787, Documents/ChatGPT/Pranav/ai_music_studio) owns the YouTube side:
+Noise Studio (http://127.0.0.1:8787, Documents/ai_music_studio) owns the YouTube side:
   POST /api/upload          {name, data(base64), label}   -> new asset (a NEW id on every call)
   POST /api/youtube/upload  {asset_id, title, description, privacy, ...}
                             -> enforces its publishing hold (exact sha256 + metadata approval per asset),
@@ -34,10 +34,12 @@ from urllib.request import Request, urlopen
 
 import net_policy
 
+from config import side_project
+
 ROOT = Path(__file__).resolve().parent
 JOBS = ROOT / "data" / "video_jobs"
 LEDGER = ROOT / "data" / "publish_ledger.sqlite3"
-NOISE = Path.home() / "Documents" / "ChatGPT" / "Pranav" / "ai_music_studio"
+NOISE = side_project("ai_music_studio")
 NOISE_URL = "http://127.0.0.1:8787"
 NOISE_PY = NOISE / ".venv" / "Scripts" / "python.exe"
 MAX_IMPORT = 250 * 1024**2  # Noise Studio rejects request bodies over 350 MB; base64 adds a third

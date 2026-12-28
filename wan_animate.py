@@ -234,16 +234,6 @@ def _mix_prompt(story, mode):
     )
 
 
-def _character_for(story, supplied):
-    """The crossed-arm Dexter headshot does not show enough body to replace a dancer."""
-    standing = video.NOISE / "input/dexter_portrait_body.jpg"
-    name = Path(supplied).name.lower() if supplied else ""
-    if standing.is_file() and (name in {"dexter_body.png", "character.png"} or (
-            not supplied and re.search(r"\bdexter morgan\b", story or "", re.I))):
-        return str(standing)
-    return supplied
-
-
 def _frame(path, at=0.4):
     from PIL import Image
     still = path.with_name(path.stem + f"-check-{at:.1f}.jpg")
@@ -293,7 +283,6 @@ def start(story, motion_path, character=None, mask=None, mode="move", offset=0, 
         raise ValueError("Supply a local motion video file.")
     span = footage_span(source, full=False, offset=offset, requested=seconds)
     offset, seconds = span["offset"], span["seconds"]
-    character = _character_for(story, character)
     character = video.image_path(character) if character else None
     mask = video.image_path(mask) if mask and mode == "mix" else None
     if mask:
@@ -332,11 +321,6 @@ def render(job, brief):
         refs = video.prepare_web_references(job, {"web_references": True},
                                            [{"reference_query": brief["character_query"]}])
         character = refs.get("1")
-        if not character and re.search(r"\bdexter morgan\b", brief.get("character_query") or brief.get("story") or "", re.I):
-            known = video.NOISE / "input/dexter_portrait_body.jpg"
-            if known.is_file():
-                character = str(known)
-                video.save(job / "character-source.json", {"source": character, "kind": "existing local reference"})
         if not character:
             raise RuntimeError("Google Images yielded no usable character reference. Supply a local full-body image.")
     video.status(job, "preparing_motion")

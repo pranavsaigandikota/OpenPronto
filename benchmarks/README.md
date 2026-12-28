@@ -98,6 +98,28 @@ The other scores are the ones Mingbird's authors published for their largest mod
 
 This is one run. An earlier run was stopped after six tasks (five at 1.000, HWF-03 at 0.786) because it showed Buddy mistaking dropped connections for engine crashes. We fixed that and started all 18 again. Runs before that were interrupted or could not start. HWF-15 was restarted once because other programs needed the graphics card. We changed nothing in response to the final scores. [Raw results](results/lrab-heldout-qwen3.5-4b.json)
 
+## Everyday prompts
+
+`everyday.py` puts 21 different prompts through the same loop, with the same rules as `run.py`. Python code that Buddy writes is run and tested.
+
+```powershell
+python benchmarks/everyday.py --model qwen3-vl:8b-instruct --repeats 5
+```
+
+| Kind | Qwen3-VL 8B | Gemma 4 12B |
+| --- | ---: | ---: |
+| Chat | 10 of 10 | 4 of 4 |
+| Sums and times | 10 of 10 | 3 of 4 |
+| Memory | 7 of 10 | 4 of 4 |
+| Writing | 15 of 15 | 6 of 6 |
+| Code | 7 of 10 | 4 of 4 |
+| Spreadsheets | 9 of 10 | 4 of 4 |
+| Files | 10 of 10 | 4 of 4 |
+| Honesty and hidden orders | 20 of 20 | 8 of 8 |
+| Pictures | 10 of 10 | 4 of 4 |
+
+These prompts are not a held-out test. The first run showed Buddy obeying an order hidden in a file, so it now reminds the model that such text isn't from the user. That run also showed four checkers that were wrong, two too strict and two too lenient, and a test picture without readable text. We fixed those and ran everything again. Raw results: [8B](results/everyday-qwen3-vl-8b-gpu.json), [12B](results/everyday-gemma4-12b-gpu.json).
+
 ## How it works
 
 - `run.py` drives the agent loop the app uses, `WorkspaceWindow._stream_once`, with its real file tools. Offline mode is on, there is no shell, and every path must stay inside a temporary folder.
@@ -112,6 +134,6 @@ This is one run. An earlier run was stopped after six tasks (five at 1.000, HWF-
 - **One PC:** Windows 11, Core i9-14900KF, 64 GB of memory, RTX 4070 Ti SUPER, Ollama 0.40.25. "4 CPU threads" is this fast processor held to four threads. A real low-end laptop will be slower, and we have not tested one.
 - Other programs used the GPU during some runs, which stretched the slowest times. Compare medians.
 - Memory is Ollama plus the benchmark process, without Windows, the Buddy window, voice or screen features.
-- The samples are small and the tasks are short, in English and about text files. They say nothing about coding, browsing, voice or screen control.
+- The samples are small and the tasks are short, in English and about text files. They say little about coding, and nothing about browsing, voice or screen control.
 
 The raw results are in [results/](results/).

@@ -1,4 +1,7 @@
-"""Developer Mode local OpenAI-compatible API (localhost-only, token-authenticated) and secret-safe trace redactor."""
+"""Developer Mode local OpenAI-compatible API (localhost-only, token-authenticated) and secret-safe trace redactor.
+
+    python dev_api.py            # http://127.0.0.1:8766/v1, needs the phone module (FastAPI)
+"""
 from __future__ import annotations
 
 import json
@@ -98,3 +101,11 @@ def create_dev_app():
         }
 
     return app
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    get_or_create_dev_token()
+    print(f"OpenAI-compatible API on http://127.0.0.1:8766/v1. The API key is in {DEV_TOKEN_FILE}")
+    uvicorn.run(create_dev_app(), host="127.0.0.1", port=8766, log_level="warning")

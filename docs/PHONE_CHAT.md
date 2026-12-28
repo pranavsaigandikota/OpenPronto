@@ -11,11 +11,11 @@ Text Buddy from your phone over a private Tailscale mesh. Ollama stays on `127.0
 - Optional Google Drive copy when a Drive sync folder exists
 - Wake-on-LAN helpers + honest cold-boot limits
 
-## Blockers on this PC (do these first)
+## Set it up
 
 ### 1. Install Tailscale (required)
 
-Tailscale is **not** installed on this PC right now. Until it is:
+Until Tailscale runs on the PC:
 
 - Phone chat binds to `127.0.0.1` only (local dry-run).
 - Your phone cannot reach Buddy over the mesh.
@@ -42,15 +42,11 @@ Prefer MagicDNS names (`http://your-pc-name:8765`) once enabled in the admin con
 
 ### 2. Google Drive sharing (optional)
 
-Checked on this machine: **no Google Drive sync folder** and **no** `data/gdrive_token.json`.
-
-Until you set one of these up, Buddy shares files as **Tailscale chat media links** only (private to whoever has the token on your tailnet). That is enough for most “look at this screenshot” cases.
+Without a Google Drive folder on the PC, Buddy shares files as **Tailscale chat media links** only (private to whoever has the token on your tailnet). That is enough for most “look at this screenshot” cases.
 
 **To enable Drive copies for yourself:**
 
-- Install [Google Drive for desktop](https://www.google.com/drive/download/) so a sync folder appears, **or**
-- Tray → **Show agent browser** → sign into Drive once in the Buddy Brave profile (future API path), **or**
-- Place an OAuth token at `data/gdrive_token.json` (not wired for upload yet — sync folder is the simple path).
+- Install [Google Drive for desktop](https://www.google.com/drive/download/) so a sync folder appears.
 
 Drive “Anyone with the link” for **your own** files to **you** is fine. Buddy still will not email others.
 

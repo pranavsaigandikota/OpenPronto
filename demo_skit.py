@@ -13,7 +13,7 @@ def generate_screen_skit(
     topic: str,
     screen_context: str,
     *,
-    voice: str = "butcher",
+    voice: str = "buddy",
     duration_s: int = 20,
     save: bool = True,
 ) -> dict[str, Any]:

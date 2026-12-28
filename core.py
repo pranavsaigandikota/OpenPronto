@@ -79,7 +79,7 @@ class Settings:
     wake_phrase: str = ""
     microphone: str = ""          # "" = automatic; otherwise a name from microphones.available()
     sfx_enabled: bool = True
-    voice: str = "butcher"        # assets/voices/<voice>.wav
+    voice: str = "buddy"          # assets/voices/<voice>.wav
     agent_browser_visible: bool = False  # on = show the agents' browser (to sign in); off = agents run invisibly
     agents_watch: bool = True      # agents work in tiled on-screen windows, each with its own coloured cursor
     light_enabled: bool = True     # Govee bulb shows listening/thinking/speaking, synced to the voice

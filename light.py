@@ -29,10 +29,12 @@ import httpx
 
 from core import Status, bus, settings
 
+from config import side_project
+
 log = logging.getLogger("jarvis.light")
 
 CONFIG = Path(__file__).with_name("data") / "light.json"
-LEGACY = Path.home() / "Documents" / "ChatGPT" / "Pranav" / "govee-screen-sync" / "settings.json"
+LEGACY = side_project("govee-screen-sync") / "settings.json"
 GROUP = ("239.255.255.250", 4001)
 CLOUD = "https://openapi.api.govee.com/router/api/v1"
 

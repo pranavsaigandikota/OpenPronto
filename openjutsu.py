@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import re
 import subprocess
 import time
 import urllib.error
@@ -18,11 +17,13 @@ import shutil
 import urllib.request
 from pathlib import Path
 
+from config import side_project
+
 log = logging.getLogger("jarvis.openjutsu")
 
 ROOT = Path(__file__).resolve().parent
 OPENJUTSU = Path.home() / "Documents/openjutsu"
-NOISE = Path.home() / "Documents/ChatGPT/Pranav/ai_music_studio"
+NOISE = side_project("ai_music_studio")
 COMFY_PY = NOISE / "python313/python.exe"
 COMFY_LAUNCH = NOISE / "launch_openjutsu_comfy.py"
 PROXY_PY = OPENJUTSU / ".venv-proxy/Scripts/python.exe"
@@ -42,22 +43,11 @@ DEFAULT_VIDEO_VAE = "minimax_h3_video_vae_int8_convrot.safetensors"
 DEFAULT_AUDIO_VAE = "minimax_h3_audio_vae_fp32.safetensors"
 MODELS = Path(os.environ.get("LOCALAPPDATA", "")) / "Comfy-Desktop/ComfyUI-Shared/models"
 
-# Short spoken lines Buddy should treat as a full Openjutsu swap, not a Wan proposal.
-DEXTER_BODY = NOISE / "input/dexter_portrait_body.jpg"
-# Prefer a trimmed H264 upload when present (full YouTube file can exceed proxy limits).
-GANGNAM_LOCAL = MEDIA / "gangnam_style_120s_upload.mp4"
-GANGNAM_FULL = MEDIA / "9bZkp7q19f0.mp4"
 # Openjutsu UI hard-caps H3 clip length at 15 s (CLIP_SECONDS.max); 6 s is its 16 GB-safe default.
 OPENJUTSU_MAX_CLIP = 15.0
 OPENJUTSU_DEFAULT_CLIP = 6.0
 BIT_STALL_TIMEOUT = 45 * 60
 MERGE_XFADE = 0.5
-CHARACTER_SWAP_LINE = re.compile(
-    r"(?:\bdexter(?:\s+morgan)?\b.{0,80}\bgangnam(?:\s+style)?\b"
-    r"|\bgangnam(?:\s+style)?\b.{0,80}\bdexter(?:\s+morgan)?\b"
-    r"|\b(?:put|swap|replace|insert)\b.{0,100}\b(?:into|in)\s+(?:the\s+)?gangnam(?:\s+style)?\b)",
-    re.I,
-)
 
 
 def doctor() -> dict:
@@ -70,8 +60,6 @@ def doctor() -> dict:
         "comfy_8188": _up(COMFY_URL + "/system_stats"),
         "proxy_8189": _up(PROXY_URL + "/") or _up(PROXY_URL + "/system_stats") or _http_alive(PROXY_URL + "/"),
         "app_3000": _up(APP_URL + "/"),
-        "gangnam_local": GANGNAM_LOCAL.is_file(),
-        "dexter_body": DEXTER_BODY.is_file(),
     }
     for folder, name, key in (
         ("diffusion_models", DEFAULT_MODEL, "h3_model"),
@@ -104,37 +92,6 @@ def _vram_mb() -> tuple[int | None, int | None]:
         return total, free
     except Exception:
         return None, None
-
-
-def is_character_swap_line(text: str) -> bool:
-    """True for short lines like 'Dexter Gangnam Style' that mean a full Openjutsu swap."""
-    return bool(CHARACTER_SWAP_LINE.search((text or "").strip()))
-
-
-def dexter_gangnam(bit_seconds: float | None = None, total_seconds: float = 60) -> dict:
-    """Dexter into Gangnam Style: 16 GB-safe Openjutsu clips, crossfade merge, original audio.
-
-    Caps at one minute by default (10 x 6 s Openjutsu clips at 736p / motion 768).
-    """
-    if not DEXTER_BODY.is_file():
-        raise FileNotFoundError(f"Missing standing Dexter photo: {DEXTER_BODY}")
-    video = GANGNAM_LOCAL if GANGNAM_LOCAL.is_file() else GANGNAM_FULL
-    if not video.is_file():
-        from local_video import fetch_youtube
-        saved = fetch_youtube("https://www.youtube.com/watch?v=9bZkp7q19f0", "mp4")
-        video = Path(saved["output"])
-    return start_bits(
-        str(video),
-        str(DEXTER_BODY),
-        role="the singer",
-        total_seconds=total_seconds,
-        bit_seconds=float(bit_seconds or OPENJUTSU_DEFAULT_CLIP),
-        target="person",
-        resolution="736p",
-        no_lip_sync=True,
-        motion=768,
-        audio_source=str(video),
-    )
 
 
 def start_bits(

@@ -7,7 +7,7 @@ description: Create or resume original local vertical films, short stories, and 
 
 For a reference, search Google, open YouTube for a video, or Google Images for a picture. Do not open other result links. For a desktop Google Images lookup, use the visible desktop agent and save the chosen image with the browser's Save image as command. Use the resulting local path as the render reference. For a YouTube source, call `fetch_youtube` with the watch URL (or a title when you have no URL). It runs yt-dlp and FFmpeg on this PC and saves an MP4, best video up to 1080p plus best M4A audio, or an MP3 when only the audio is needed, under `data/media_imports`. Do not open a browser download, a converter site, or YouTube Studio. If the job never started because there is no local clip, save that video on this PC and start the Animate shot from the saved MP4. Pass it as `motion_clip`. A missing official export is not a reason to stop. `convert_media` is only for a file that is already on disk. Use MP4s as visual references for original scenes and choose Mix only when the user wants to replace a subject in the source footage.
 
-For replacing a person in existing footage (Dexter into Gangnam Style, and similar), use the `openjutsu` tool, not Wan Animate. Openjutsu runs MiniMax H3 with tracking and lighting. This Wan skill is for original AI videos from a story.
+For replacing a person in existing footage, use the `openjutsu` tool, not Wan Animate. Openjutsu runs MiniMax H3 with tracking and lighting. This Wan skill is for original AI videos from a story.
 
 When the user asks for an original video, use BuddyAI's `local_video` tool with `action: start` and the user's story.
 

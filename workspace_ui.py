@@ -59,6 +59,7 @@ MAX_STORED = 300
 MAX_RENDERED = 150
 JARVIS_ID = "jarvis-main"
 JARVIS_KEY = f"bot:{JARVIS_ID}"
+_typed: dict[str, str] = {}  # a message as it was sent -> the user's own words in it, without attached files
 COLUMN_WIDTH = 760
 BOT_PALETTE = ["#3B82F6", "#3EC5A8", "#F5A03C", "#6A6BF5", "#9B5CF6", "#F2622A", "#D9508A", "#F5F5F5"]
 GROUP_BUBBLE = "#2C2C2E"
@@ -484,6 +485,12 @@ def render_md(text: str) -> str:
 
 
 # ---------------------------------------------------------------------------- small widgets
+def approval_preview(action: str, lines: int = 12, width: int = 110) -> str:
+    """The start of what is being approved, short enough for the dialog."""
+    shown = [line if len(line) <= width else line[:width] + " \u2026" for line in action.splitlines()]
+    return "\n".join(shown[:lines] + ([f"\u2026 and {len(shown) - lines} more lines"] if len(shown) > lines else []))
+
+
 def icon_button(glyph: str, tip: str, size: int = 34, checkable: bool = False) -> QPushButton:
     b = QPushButton(G[glyph])
     b.setObjectName("icon")
@@ -2836,6 +2843,7 @@ class WorkspaceWindow(QWidget):
             return
         if key in self.busy:
             return
+        typed = text
         files = [a for a in self.attachments if a["kind"] == "text"]
         if files:
             text = (text + "\n\n" if text else "") + "\n\n".join(f"{a['name']}:\n```\n{a['data']}\n```" for a in files)
@@ -2869,6 +2877,7 @@ class WorkspaceWindow(QWidget):
         self.attachments = []
         self._fill_chips()
         self._append(key, {"role": "user", "content": shown})
+        _typed[shown] = typed  # an attached file can't approve anything
         target = self._run_group if key.startswith("group:") else self._run_persona
 
         def run() -> None:
@@ -2915,6 +2924,10 @@ class WorkspaceWindow(QWidget):
             return msg
         default_model = bot.get("model") or pc_tools.chat_model()
         last_user = next((m.get("content", "") for m in reversed(history) if m.get("role") == "user"), "")
+        typed = _typed.get(last_user, last_user)
+        from safety_gate import gate
+
+        gate.new_turn()
         use_cloud = cloud_brain.active() and not images
         if use_cloud:
             model, task_label, should_offload = default_model, "", False
@@ -3154,7 +3167,7 @@ class WorkspaceWindow(QWidget):
                     steps.append(pc_tools.describe(name, args))
                     self.stream_chunk.emit(key, shown(""))
                     operation = (name, json.dumps(args, sort_keys=True))
-                    needs_ok = pc_tools.needs_approval(name, args, last_user)
+                    needs_ok = pc_tools.needs_approval(name, args, typed)
                     if allowed is not None and name not in allowed:
                         result = f"{name} is not available to this agent."
                     elif needs_ok and operation in attempted_actions:
@@ -3189,7 +3202,7 @@ class WorkspaceWindow(QWidget):
                                 if routine_state is not None and "started in the background" in result:
                                     routine_state["desktop_pending"] = True
                         else:
-                            result = pc_tools.run(name, args, approve=approve_action, user_text=last_user, turn_id=key)
+                            result = pc_tools.run(name, args, approve=approve_action, user_text=last_user, typed=typed, turn_id=key)
                     # The same step with the same outcome for the third time is a loop, even when other steps come in between.
                     outcome = (*operation, str(result).removeprefix("[Cached receipt: already completed] "))
                     outcomes[outcome] = outcomes.get(outcome, 0) + 1
@@ -3228,8 +3241,10 @@ class WorkspaceWindow(QWidget):
         box = QMessageBox(self)
         box.setTextFormat(Qt.TextFormat.PlainText)
         box.setWindowTitle("Buddy needs your approval")
-        box.setText(f"{req['bot']} is ready to continue.")
-        box.setInformativeText("Approve all applies only to this task, including commands and connected tools. Deleting a whole folder always asks. Open Details to review the requested action.")
+        shown = approval_preview(req["text"])
+        box.setText(f"{req['bot']} wants to do this:\n\n{shown}")
+        more = " Open Details to see all of it." if shown != req["text"] else ""
+        box.setInformativeText("Approve all applies only to this task, including commands and connected tools. Deleting a whole folder always asks." + more)
         box.setDetailedText(req["text"])
         once = box.addButton("Approve once", QMessageBox.ButtonRole.AcceptRole)
         all_actions = box.addButton("Approve all for this task", QMessageBox.ButtonRole.YesRole)
@@ -3878,7 +3893,9 @@ class WorkspaceWindow(QWidget):
             choices.setEnabled(False)
         for index, path in enumerate(sorted((DATA_DIR / "voice_clips").glob("imported-*/reference.wav")) if cloned else (), 1):
             choices.addItem(f"Imported voice {index}", path.parent.name)
-        choices.setCurrentIndex(choices.findData(settings.voice))
+        # A voice that is no longer there is spoken with the default one, so show that one.
+        at = choices.findData(settings.voice)
+        choices.setCurrentIndex(at if at >= 0 else choices.findData(VOICE.voice))
         choices.currentIndexChanged.connect(lambda index: settings.set("voice", choices.itemData(index)) if index >= 0 else None)
         card_row(content, "Speaking voice", choices, glyph="mic")
         drop = VoiceDropButton()

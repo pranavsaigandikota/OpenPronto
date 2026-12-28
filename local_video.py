@@ -21,8 +21,10 @@ from urllib.request import urlopen, Request
 from uuid import uuid4
 import wave
 
+from config import side_project
+
 ROOT = Path(__file__).resolve().parent
-NOISE = Path.home() / "Documents/ChatGPT/Pranav/ai_music_studio"
+NOISE = side_project("ai_music_studio")
 JOBS = ROOT / "data/video_jobs"
 COMFY = "http://127.0.0.1:8190"
 OLLAMA = "http://127.0.0.1:11434"

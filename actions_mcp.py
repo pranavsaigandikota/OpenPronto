@@ -824,8 +824,6 @@ class ActionEngine:
 
     def propose_animate(self, args: dict) -> str:
         mode = args.get("animate_mode") or "move"
-        if not args.get("character_query") and re.search(r"\bdexter morgan\b", args["story"], re.I):
-            args = {**args, "character_query": "Dexter Morgan full body standing Michael C Hall"}
         motion = args.get("motion_clip")
         offset = args.get("clip_offset") or 0
         seconds = args.get("animate_seconds") or 0

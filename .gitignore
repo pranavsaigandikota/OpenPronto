@@ -12,6 +12,11 @@ logs/
 # third-party skill repos (cloned locally, each its own git repo)
 skills/vendor/
 
+# voices: only Buddy's own demo voice is published. Clips of other people stay on this PC.
+assets/voices/*
+!assets/voices/buddy.wav
+!assets/voices/buddy.txt
+
 # custom voice override
 assets/voice_ref.wav
 assets/voice_ref.txt

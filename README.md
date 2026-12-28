@@ -6,7 +6,7 @@
 [![Release](https://img.shields.io/github/v/release/pranavsaigandikota/BuddyAI)](https://github.com/pranavsaigandikota/BuddyAI/releases/latest)
 [![MIT licence](https://img.shields.io/github/license/pranavsaigandikota/BuddyAI)](LICENSE)
 
-**[Download for Windows](https://github.com/pranavsaigandikota/BuddyAI/releases/latest/download/BuddySetup.exe)** · [Website](https://pranavsaig.dev/BuddyAI/) · [Low-end PC setup](#on-a-low-end-pc) · [Troubleshooting](#troubleshooting) · [Technical guide](TECHNICAL.md)
+**[Download for Windows](https://github.com/pranavsaigandikota/BuddyAI/releases/latest/download/BuddySetup.exe)** · [Website](https://pranavsaig.dev/BuddyAI/) · [First steps](#your-first-five-minutes) · [Low-end PC setup](#on-a-low-end-pc) · [Troubleshooting](#troubleshooting) · [Technical guide](TECHNICAL.md)
 
 [![Illustrated intro: Buddy explains an error, researches with helpers, and quizzes from notes](docs/buddy-intro.gif)](https://pranavsaig.dev/BuddyAI/#film)
 
@@ -39,6 +39,24 @@ There is no BuddyAI subscription. Optional online services may require an accoun
 **From source:** extract the [ZIP](https://github.com/pranavsaigandikota/BuddyAI/archive/refs/heads/main.zip) and run **Install-Buddy.bat**, which also lets you choose modules. This has the newest changes, which can be ahead of the released installer.
 
 Windows is the supported desktop release. We have used it on one PC so far, and every build is installed and opened on a clean Windows machine. Please [report problems](https://github.com/pranavsaigandikota/BuddyAI/issues). macOS support is in development.
+
+## Your first five minutes
+
+Nothing to learn first. Open Buddy and type one of these, or press **Ctrl+Alt+Space** and say it:
+
+| Try this | What happens |
+| --- | --- |
+| *What can you do?* | Buddy tells you what it can help with. |
+| *Make a file called shopping.txt with milk, eggs and bread* | The file appears in **Documents → BuddyAI Workspace**. |
+| *Add butter to shopping.txt* | Buddy shows the change and waits for your click, because the file already exists. |
+| *Read this and explain it simply*, with a file attached | You get a short explanation. Nothing is uploaded with a local model. |
+| *Diagnose yourself* | Buddy checks its own setup. Good first step when something is off. |
+
+Three things worth knowing:
+
+- **Buddy asks before it changes something.** The question shows the exact command, file or address. If you don't recognise it, say no.
+- **Small models get things wrong.** Check important answers, and pick a bigger model if your PC can run one.
+- **You can always stop it** with **Ctrl+Alt+X**, and undo recorded file changes under **History**.
 
 ## On a low-end PC
 

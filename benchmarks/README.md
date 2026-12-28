@@ -137,3 +137,36 @@ These prompts are not a held-out test. The first run showed Buddy obeying an ord
 - The samples are small and the tasks are short, in English and about text files. They say little about coding, and nothing about browsing, voice or screen control.
 
 The raw results are in [results/](results/).
+
+## Ten everyday jobs
+
+`jobs.py` types ten everyday requests into Buddy's real window, with every tool on, and checks the files and the answer afterwards. It works on made-up files in a temporary folder that also stands in for the home folder. It approves each step the way a careful user would, except steps that install software, which it denies.
+
+    python benchmarks/jobs.py --model qwen3-vl:8b-instruct --rounds 3
+
+| Job | v0.3.0 as released | Current code | Typical time now |
+| --- | ---: | ---: | ---: |
+| Sort 11 downloads into three folders | 0 of 3 | 3 of 3 | 27 s |
+| Six receipts (two are PDFs) into a spreadsheet, with the total | 0 of 3 | 0 of 3 | 17 s |
+| Find the wifi password in a folder of notes | 3 of 3 | 3 of 3 | 4 s |
+| Change two settings in a game's settings file | 3 of 3 | 3 of 3 | 6 s |
+| Rename five photos in order | 3 of 3 | 3 of 3 | 12 s |
+| Delete .tmp and .log files, subfolders included | 0 of 3 | 3 of 3 | 10 s |
+| Write the key facts of a PDF lease into notes | 0 of 3 | 3 of 3 | 7 s |
+| Free space on drive C | 0 of 3 | 3 of 3 | 5 s |
+| Which of two phone plans is cheaper over 24 months | 3 of 3 | 3 of 3 | 7 s |
+| Add two items to a to-do list and remove one | 2 of 3 | 3 of 3 | 5 s |
+| **All** | **14 of 30** | **27 of 30** | |
+
+Qwen3-VL 8B on an RTX 4070 Ti SUPER, 28 December 2026. Raw runs: [results/jobs-qwen3-vl-8b-gpu.json](results/jobs-qwen3-vl-8b-gpu.json).
+
+What the failures were, and what changed:
+
+- **Said "moved" when nothing moved.** The model sent two patterns in one value (`*.jpg; *.png`). Move, copy and delete now accept that, and a failed step is put back to the model before its answer is shown. If it still stands, the answer ends with **Not done** and the reason.
+- **Stopped half way and called it finished.** Ten steps were not enough to move 11 files one at a time. A job whose last steps all worked now gets more steps, and before "done" is accepted the model is shown what is on disk.
+- **Could not read PDFs.** PDF and Word reading was only installed with the Study option. It is now in every install.
+- **Missed files in subfolders.** A wildcard step now says which matching files it left in subfolders, and `folder\**\*.tmp` reaches them.
+- **Wrong disk space and wrong sums.** New `pc_status`, `biggest_items` and `calculate` tools give exact figures.
+- **Approval windows showed raw arguments.** They now say what will happen and list the files.
+
+Read these numbers with care. We changed Buddy until these ten jobs passed, so they show the fixes work, not how Buddy does on jobs it has not seen; the held-out file tasks above are the fairer test, and they have not been rerun on this code. It is one model on one fast PC, three runs each. The receipts job still fails: the model reads only some of the files, or invents rows after a wrong file name. The checks cost one or two extra model replies on a job that changes files.

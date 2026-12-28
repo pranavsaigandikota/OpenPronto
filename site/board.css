@@ -130,3 +130,13 @@ button::before,.solid::before{content:"";position:absolute;z-index:-1;left:var(-
 @media(max-width:650px){.show-row h3{font-size:1.55rem}.faq summary{font-size:1.15rem}}
 @media(min-width:651px){.hero h1{font-size:clamp(3.1rem,5.7vw,5.7rem);letter-spacing:-.06em}}
 @media(max-width:650px){.numbers{font-size:.88rem}.numbers th,.numbers td{padding:11px 10px 11px 0}.numbers tbody th{font-size:1rem}.numbers thead th{font-size:.78rem}}
+
+.app-window.job{max-width:860px}
+.jobs{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:52px;align-items:start;margin-top:72px}
+.jobs h3{font-size:1.9rem;margin-bottom:14px}
+.jobs p{color:var(--muted);max-width:44ch;margin:0}
+.jobs .numbers-links{margin-top:22px}
+.jobs-table td{text-align:right;white-space:nowrap}
+.jobs-table td:last-child{color:var(--chalk);font-weight:600}
+.jobs-table tbody th{font-family:inherit;font-size:1rem}
+@media(max-width:900px){.jobs{grid-template-columns:1fr;gap:26px;margin-top:52px}}

@@ -178,3 +178,144 @@ def test_copying_keeps_the_original_and_never_overwrites(tmp_path):
     assert sorted(p.name for p in (tmp_path / "old").iterdir()) == ["a.log", "b.log"] and (tmp_path / "a.log").is_file()
     assert "is a folder" in pc_tools.copy_path(str(tmp_path / "old"), str(tmp_path / "new"))
     assert pc_tools.needs_approval("copy_path", args)
+
+
+def test_several_patterns_in_one_value_all_move(tmp_path):
+    # Seen with an 8B model tidying a folder: it sent "*.jpg; *.png", nothing matched, and it reported success.
+    _files(tmp_path, "a.jpg", "b.png", "c.pdf", "d.docx", "keep.txt")
+    asked = []
+    ask = {"approve": lambda a: asked.append(a) or True, "user_text": "tidy up"}
+    out = pc_tools.run("move_path", {"source": f"{tmp_path / '*.jpg'}; {tmp_path / '*.png'}", "destination": str(tmp_path / "Pictures")}, **ask)
+    pc_tools.run("move_path", {"source": f"{tmp_path / '*.pdf'}, *.docx", "destination": str(tmp_path / "Documents")}, **ask)
+    assert sorted(p.name for p in (tmp_path / "Pictures").iterdir()) == ["a.jpg", "b.png"]
+    assert sorted(p.name for p in (tmp_path / "Documents").iterdir()) == ["c.pdf", "d.docx"]
+    assert (tmp_path / "keep.txt").is_file() and not pc_tools.did_not_work("move_path", {"destination": str(tmp_path / "Pictures")}, out)
+
+
+def test_a_file_name_with_a_semicolon_or_comma_is_still_one_file(tmp_path):
+    _files(tmp_path, "notes; draft, v2.txt")
+    pc_tools.run("move_path", {"source": str(tmp_path / "notes; draft, v2.txt"), "destination": str(tmp_path / "final.txt")}, **YES)
+    assert (tmp_path / "final.txt").is_file()
+
+
+def test_approvals_are_in_words_and_name_the_files(tmp_path):
+    _files(tmp_path, "a.jpg", "b.jpg", "one.txt", "s.ini")
+    asked = []
+    ask = {"approve": lambda a: asked.append(a) or False, "user_text": "go"}
+    pc_tools.run("move_path", {"source": str(tmp_path / "*.jpg"), "destination": str(tmp_path / "Pictures")}, **ask)
+    pc_tools.run("move_path", {"source": str(tmp_path / "one.txt"), "destination": str(tmp_path / "two.txt")}, **ask)
+    pc_tools.run("set_value", {"path": str(tmp_path / "s.ini"), "key": "volume", "value": "40"}, **ask)
+    assert asked[0].startswith("Move these 2 files into") and "a.jpg" in asked[0] and "b.jpg" in asked[0]
+    assert asked[1].startswith("Rename this file") and "two.txt" in asked[1]
+    assert "volume = 40" in asked[2]
+    assert not any("{" in a or "move_path" in a or "set_value" in a for a in asked)
+    assert (tmp_path / "a.jpg").is_file()          # denied, so nothing moved
+
+
+def test_a_failed_change_is_named_and_a_denied_one_is_not_retried(tmp_path):
+    _files(tmp_path, "a.txt")
+    missing = pc_tools.run("move_path", {"source": str(tmp_path / "*.jpg"), "destination": str(tmp_path / "Pictures")}, **YES)
+    assert pc_tools.did_not_work("move_path", {"destination": str(tmp_path / "Pictures")}, missing).startswith("Not found")
+    denied = pc_tools.run("delete_path", {"path": str(tmp_path / "a.txt")}, approve=lambda _a: False, user_text="x")
+    assert pc_tools.did_not_work("delete_path", {"path": str(tmp_path / "a.txt")}, denied) == pc_tools.NOT_APPROVED
+    assert pc_tools.did_not_work("read_file", {"path": "nope"}, "Not found") == ""
+
+
+def test_wildcard_says_what_it_left_in_subfolders_and_two_stars_reach_them(tmp_path):
+    # Seen with an 8B model: asked to clean subfolders too, it deleted the top level and reported all of it done.
+    _files(tmp_path, "a.tmp", "keep.txt", "build/b.tmp", "build/deep/c.tmp", "build/app.py")
+    out = pc_tools.run("delete_path", {"path": str(tmp_path / "*.tmp")}, **YES)
+    assert "Subfolders were not included" in out and "b.tmp" in out and (tmp_path / "build" / "b.tmp").is_file()
+    asked = []
+    pc_tools.run("delete_path", {"path": str(tmp_path / "**" / "*.tmp")}, approve=lambda a: asked.append(a) or True, user_text="x")
+    assert "c.tmp" in asked[0] and "app.py" not in asked[0]
+    assert sorted(p.name for p in tmp_path.rglob("*") if p.is_file()) == ["app.py", "keep.txt"]
+
+
+def test_sums_are_exact_and_nothing_else_runs():
+    assert pc_tools.calculate("sum([84.20, 17.45, 129.99, 61.10, 42.00, 9.80])").endswith("= 344.54")
+    assert pc_tools.calculate("(32*24)+120").endswith("= 888")
+    assert pc_tools.calculate("15% * 240").endswith("= 36")
+    assert pc_tools.calculate("10 % 3").endswith("= 1")
+    assert pc_tools.calculate("1,725 / 1,150").endswith("= 1.5")
+    assert pc_tools.calculate("0.1 + 0.2").endswith("= 0.3")
+    for bad in ("__import__('os').system('x')", "open('a')", "9**9**9", "1/0", ""):
+        assert "=" not in pc_tools.calculate(bad).replace(bad, "")
+    assert not pc_tools.needs_approval("calculate", {"expression": "1+1"})
+
+
+def test_pc_status_gives_free_space_already_in_gb(tmp_path):
+    import shutil
+    out = pc_tools.run("pc_status", {})
+    free = shutil.disk_usage(tmp_path.anchor).free / 2**30
+    line = next(ln for ln in out.splitlines() if ln.strip().startswith(tmp_path.drive))
+    assert abs(float(line.split()[1].replace(",", "")) - free) < 2 and "GB free of" in line and "Memory:" in out
+
+
+def test_biggest_items_ranks_folders_and_files(tmp_path):
+    (tmp_path / "videos").mkdir()
+    (tmp_path / "videos" / "trip.mp4").write_bytes(b"x" * 50_000)
+    (tmp_path / "note.txt").write_bytes(b"x" * 100)
+    lines = pc_tools.run("biggest_items", {"folder": str(tmp_path)}).splitlines()
+    assert lines[2].strip().startswith("videos\\") and "trip.mp4" in lines[lines.index("Largest single files:") + 1]
+
+
+def test_files_the_request_asks_for_are_noticed_until_they_exist(tmp_path):
+    (tmp_path / "in.pdf").write_text("x", encoding="utf-8")
+    ask = f"Read every receipt in {tmp_path} and make a file expenses.csv in that folder. Then tell me the total."
+    assert pc_tools.files_to_create(ask) == [tmp_path / "expenses.csv"]
+    (tmp_path / "expenses.csv").write_text("a", encoding="utf-8")
+    assert pc_tools.files_to_create(ask) == []
+    assert pc_tools.files_to_create(f"Read {tmp_path / 'in.pdf'} and write the key points in {tmp_path / 'notes.txt'}.") == [tmp_path / "notes.txt"]
+    assert pc_tools.files_to_create(f"Delete old.tmp in {tmp_path}. What does settings.ini say?") == []
+
+
+def test_an_empty_file_named_like_a_folder_becomes_the_folder(tmp_path):
+    # Seen with an 8B model: it "made" Pictures as an empty file, and then nothing could be moved into it.
+    _files(tmp_path, "a.jpg")
+    asked = []
+    out = pc_tools.run("write_file", {"path": str(tmp_path / "Pictures"), "content": ""}, approve=lambda a: asked.append(a) or True, user_text="tidy")
+    assert (tmp_path / "Pictures").is_dir() and asked[0].startswith("Create this folder") and not pc_tools.did_not_work("write_file", {"path": str(tmp_path / "Pictures")}, out)
+    pc_tools.run("move_path", {"source": str(tmp_path / "*.jpg"), "destination": str(tmp_path / "Pictures")}, **YES)
+    assert (tmp_path / "Pictures" / "a.jpg").is_file()
+    assert "already exists" in pc_tools.run("make_folder", {"path": str(tmp_path / "Pictures")}, **YES)
+    pc_tools.run("write_file", {"path": str(tmp_path / "empty.txt"), "content": ""}, **YES)
+    assert (tmp_path / "empty.txt").is_file()
+
+
+def test_near_miss_tool_names_do_the_real_thing(tmp_path):
+    _files(tmp_path, "IMG_1.jpg")
+    name, args = pc_tools.canonical("rename", {"old_path": str(tmp_path / "IMG_1.jpg"), "new_name": "lisbon-1.jpg"})
+    assert name == "move_path" and "Rename this file" in pc_tools.needs_approval(name, args)
+    pc_tools.run(name, args, **YES)
+    assert (tmp_path / "lisbon-1.jpg").is_file()
+    assert pc_tools.canonical("mkdir", {"path": "x"})[0] == "make_folder" and pc_tools.canonical("read_file", {"path": "x"}) == ("read_file", {"path": "x"})
+
+
+def test_a_move_that_was_already_made_is_not_reported_as_a_failure(tmp_path):
+    _files(tmp_path, "new.jpg")
+    out = pc_tools.run("move_path", {"source": str(tmp_path / "old.jpg"), "destination": str(tmp_path / "new.jpg")}, **YES)
+    assert out.startswith("Nothing to do") and not pc_tools.did_not_work("move_path", {"destination": str(tmp_path / "new.jpg")}, out)
+
+
+def test_empty_files_without_an_extension_stay_files(tmp_path):
+    for name in (".gitignore", "Makefile", "LICENSE"):
+        pc_tools.run("write_file", {"path": str(tmp_path / name), "content": ""}, **YES)
+        assert (tmp_path / name).is_file()
+
+
+def test_typed_file_jobs_are_recognised(tmp_path):
+    _files(tmp_path, "a.txt")
+    assert pc_tools.is_file_job(f"Tidy up {tmp_path} for me") and pc_tools.is_file_job("Make a file called shopping.txt with milk and eggs")
+    assert not pc_tools.is_file_job("Plan a cozy movie night for four friends") and not pc_tools.is_file_job("What can you do?")
+
+
+def test_look_back_lists_what_is_there_and_stops_on_time(tmp_path):
+    _files(tmp_path, "Pictures/a.jpg", "loose.pdf", "todo.txt")
+    seen = pc_tools.result_on_disk(pc_tools.touched("move_path", {"source": str(tmp_path / "*.jpg"), "destination": str(tmp_path / "Pictures")})
+                                   + pc_tools.touched("write_file", {"path": str(tmp_path / "todo.txt")}))
+    assert "in no subfolder: loose.pdf" in seen and "Pictures\\a.jpg" in seen and "todo.txt now says" in seen
+    _files(tmp_path, "r1.txt", "r2.pdf")
+    seen = pc_tools.result_on_disk([tmp_path], {tmp_path / "r1.txt"})
+    assert "not these:" in seen and "r2.pdf" in seen.split("not these:")[1] and "r1.txt" not in seen.split("not these:")[1]
+    assert pc_tools.touched("read_file", {"path": "x"}) == []

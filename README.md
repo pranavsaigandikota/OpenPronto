@@ -19,7 +19,8 @@
 - **Offline you can check.** Turn on offline mode, then run one command that tries [15 ways out](#keep-it-offline-and-check-that-it-is) and fails if any gets through.
 - **Honest about small models.** We publish [how often each one fails](#how-well-small-models-do) at everyday file tasks, and you can run the same test on your PC.
 - **Fits itself to your PC.** Buddy can test the models you have on real tasks and [pick the best one](#bigger-models-without-a-graphics-card).
-- **Asks first.** Workspace file changes and commands wait for your approval, and many file changes can be undone.
+- **Asks first, in plain words.** A change waits for your approval and names the files it touches, such as "Move these 4 files into Pictures". Many file changes can be undone.
+- **Checks its own work.** After a file job Buddy looks at what is really on disk before answering, and says **Not done** when a step failed.
 
 There is no BuddyAI subscription. Optional online services may require an account or charge for usage. [How Buddy compares with other projects](docs/POSITIONING.md)
 
@@ -93,6 +94,15 @@ We gave local models 12 kinds of everyday file task, such as renaming files or f
 
 Small models still make mistakes, so read each approval before you accept it. These runs used one fast desktop PC, so expect slower times on an older one. Adding more agents did not help, so Buddy uses one.
 
+**Ten everyday jobs, start to finish:** tidy a messy folder, turn receipts into a spreadsheet, find a password in old notes, change a game setting, rename holiday photos, clear junk files, pull the key facts out of a lease, report free disk space, compare two phone plans and update a to-do list. Each was typed in plain words, run three times through the real window with Qwen3-VL 8B, and checked on disk.
+
+| Version | Runs passed |
+| --- | ---: |
+| v0.3.0, as released | 14 of 30 |
+| Current code | 27 of 30 |
+
+The failures showed us what to fix. Buddy now reads PDF and Word files in every install, has exact tools for sums, disk space and folder sizes, keeps going when a long job needs more steps, and looks at the result on disk before it says "done". If a step failed, the answer says **Not done** and names it. The receipts job still fails every time: the model skips files or invents rows. We fixed things until these ten passed, so they are not a fair test of new jobs; the file tasks above are.
+
 **Different kinds of questions:** 21 everyday prompts cover chat, sums, memory, writing, code, spreadsheets, files, pictures, admitting what it can't know, and ignoring orders hidden in a file.
 
 | Model | Runs on | Passed | Typical time |
@@ -117,6 +127,7 @@ On our fast desktop with the graphics card unused, **gpt-oss 20B** passed 11 of 
 ## What it does
 
 - **Chat and voice.** Ask a question, get help writing or coding, customize the wake phrase and voice, or switch to **Think** for harder questions.
+- **Jobs on your files and PC.** “Tidy my Downloads folder”, “rename these photos”, “what is filling up drive C?”, “which plan is cheaper over two years?” Buddy moves, renames, reads (PDF and Word too), edits and adds up, and asks before each change.
 - **Desktop and web tasks.** Say “Use your cursor to open Notepad” to request visible desktop control. Buddy asks for missing details before starting an incomplete cursor request. It can also assign web research to browser agents.
 - **Bots and routines.** Create bots with their own instructions and chats. Under **Routines → New routine**, assign scheduled work to a bot. Keep Buddy running so it can dispatch the routine.
 - **Files, study, and integrations.** Work with local files, study from supported documents, and add available integrations from **Tools & MCP**. Some integrations require credentials or provider setup.

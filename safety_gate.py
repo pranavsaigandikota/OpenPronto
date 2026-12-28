@@ -58,6 +58,7 @@ READ_ONLY_TOOLS = frozenset({
     "list_folder", "read_file", "find_files", "search_text",
     "web_search", "read_webpage", "inspect_screen_region",
     "inspect_camera_view", "recall_memory",
+    "calculate", "pc_status", "biggest_items",
 })
 
 # High-risk tools requiring fresh/second confirmation, especially remotely.
@@ -146,7 +147,7 @@ class CaMeLGuard:
 
         # Check if any string argument carries an obvious injected instruction payload
         # when user_text itself didn't explicitly request that target.
-        if tool_name in ("delete_path", "run_powershell", "move_path", "copy_path", "write_file", "append_text", "edit_file", "set_value"):
+        if tool_name in ("delete_path", "run_powershell", "move_path", "copy_path", "write_file", "append_text", "edit_file", "set_value", "make_folder"):
             cmd_or_path = str(args.get("command") or args.get("path") or args.get("source") or "")
             for pat in INJECTION_PATTERNS:
                 if pat.search(cmd_or_path) and not pat.search(user_text or ""):
@@ -177,7 +178,7 @@ def classify_risk(tool_name: str, args: dict[str, Any] | None = None) -> RiskTie
         return RiskTier.BROWSER_SENSITIVE
     if tool_name.startswith("mcp__"):
         return RiskTier.EXEC
-    if tool_name in ("write_file", "append_text", "edit_file", "set_value", "move_path", "copy_path"):
+    if tool_name in ("write_file", "append_text", "edit_file", "set_value", "move_path", "copy_path", "make_folder"):
         return RiskTier.WRITE
     return RiskTier.EXEC
 

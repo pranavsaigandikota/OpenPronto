@@ -5,11 +5,14 @@ search the web and read pages; plus any connected MCP servers from mcp_client.
 """
 from __future__ import annotations
 
+import ast
 import asyncio
 import fnmatch
 import html
 import inspect
 import json
+import math
+import operator
 import os
 import re
 import shutil
@@ -17,6 +20,7 @@ import ssl
 import subprocess
 import time
 import urllib.request
+from fractions import Fraction
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -100,6 +104,27 @@ def missing_files(text: str) -> list[str]:
     return [n for n in names if not (folder / n).exists()]
 
 
+_MAKE_RE = re.compile(r"\b(make|create|write|save|put|produce|generate|export|build|draft)\b", re.I)
+_ABS_FILE_RE = re.compile(r"[A-Za-z]:[\\/][^\s\"<>|*?,;]*?\.[A-Za-z0-9]{1,5}(?![\w\\/])")     # no spaces: a guess would name the wrong file
+
+
+def files_to_create(text: str) -> list[Path]:
+    """Files the request asks Buddy to make that are not there yet. Called before the work starts and again before the answer."""
+    folder, found = _job_folder(text), {}
+    for sentence in re.split(r"(?<=[.!?])\s+|\n", text or ""):
+        if not _MAKE_RE.search(sentence):
+            continue
+        absolute = _ABS_FILE_RE.findall(sentence)
+        for raw in absolute:
+            found[Path(raw.strip())] = None
+        rest = sentence
+        for raw in absolute:
+            rest = rest.replace(raw, " ")
+        for name in _FILE_RE.findall(rest):
+            found[folder / name] = None
+    return [f for f in found if not f.exists()]
+
+
 def trim_old_results(msgs: list[dict], keep_last: int = 6) -> int:
     """Shorten long tool results and file contents from earlier rounds in place. The request and recent steps stay whole."""
     saved = 0
@@ -144,8 +169,8 @@ def _existing_paths(text: str) -> list[Path]:
     """Paths in the text that exist on this PC. Trailing words are dropped until one matches."""
     found = []
     for hit in _PATH_RE.findall(text or "")[:5]:
-        words = hit.split(" ")
-        for end in range(len(words), max(0, len(words) - 12), -1):
+        words = hit.split(" ")[:40]       # a path in the middle of a long sentence has many words after it
+        for end in range(len(words), 0, -1):
             candidate = " ".join(words[:end]).rstrip(" .,;:!?'\")")
             try:
                 if len(candidate) > 3 and os.path.exists(candidate):
@@ -191,6 +216,7 @@ TOOLS = [
         {"source": _S, "destination": _S}, ["source", "destination"]),
     _fn("copy_path", "Copy a file on this PC and keep the original. The source may use a wildcard such as C:\\folder\\*.log to copy "
         "several files into a destination folder.", {"source": _S, "destination": _S}, ["source", "destination"]),
+    _fn("make_folder", "Create a new, empty folder on this PC. Moving or copying into a folder that does not exist creates it too.", {"path": _S}, ["path"]),
     _fn("delete_path", "Delete a file on this PC. The path may use a wildcard such as C:\\folder\\*.tmp to delete "
         "only the files that match.", {"path": _S}, ["path"]),
     _fn("find_files", "Find files or folders by name (wildcards allowed, e.g. *.py or *report*) under a folder, "
@@ -199,6 +225,12 @@ TOOLS = [
         ["query", "folder"]),
     _fn("run_powershell", "Run any PowerShell command on this PC and get its output (scripts, git, npm, python, system tasks, etc.).",
         {"command": _S, "cwd": _S}, ["command"]),
+    _fn("calculate", "Work out arithmetic exactly: totals, differences, percentages, averages, unit conversions. Always use this instead of "
+        "doing sums yourself. Example: (32*24)+120 or sum([84.20, 17.45, 129.99]) or round(1725/1150, 2).", {"expression": _S}, ["expression"]),
+    _fn("pc_status", "This PC right now: free and total space on every drive, memory in use, battery, and the programs using the most memory. "
+        "Use it for any question about disk space, memory or what is slowing the PC down.", {}, []),
+    _fn("biggest_items", "The largest files and subfolders inside a folder, with sizes. Use it to find what is taking up space.",
+        {"folder": _S}, ["folder"]),
     _fn("open_app_or_url", "Open a file, folder, Windows app, or URL on this PC.", {"target": _S}, ["target"]),
     _fn("web_search", "Search the web. Returns result titles, links and snippets.", {"query": _S}, ["query"]),
     _fn("read_webpage", "Read the text of a web page.", {"url": _S}, ["url"]),
@@ -498,11 +530,15 @@ def describe(name: str, args: dict) -> str:
         "set_value": f"Changing {args.get('key', 'a setting')} in {short}",
         "append_text": f"Adding to {short}",
         "move_path": f"Moving {short}",
+        "make_folder": f"Making the folder {short}",
         "copy_path": f"Copying {short}",
         "delete_path": f"Deleting {short}",
         "find_files": f"Finding {args.get('name', '')}",
         "search_text": f"Searching files for \u201c{args.get('query', '')}\u201d",
         "run_powershell": "Running PowerShell",
+        "calculate": f"Working out {args.get('expression', '')[:40]}",
+        "pc_status": "Checking this PC",
+        "biggest_items": f"Measuring {short}",
         "open_app_or_url": f"Opening {short[:50]}",
         "web_search": f"Searching the web for \u201c{args.get('query', '')}\u201d",
         "read_webpage": f"Reading {site}",
@@ -544,9 +580,52 @@ def _matches(p: Path) -> list[Path] | None:
     """Files a wildcard path stands for, or None when the path has no wildcard. Folders are never matched."""
     if not any(c in p.name for c in "*?") or p.exists():
         return None
+    if p.parent.name == "**":           # folder\**\*.tmp also looks in every subfolder
+        root = p.parent.parent
+        return sorted(e for e in root.rglob("*") if e.is_file() and fnmatch.fnmatch(e.name.lower(), p.name.lower())) if root.is_dir() else []
     if not p.parent.is_dir():
         return []
     return sorted(e for e in p.parent.iterdir() if e.is_file() and fnmatch.fnmatch(e.name.lower(), p.name.lower()))
+
+
+def _deeper(p: Path) -> str:
+    """After a wildcard step: matching files in subfolders, which it did not touch. Small models assume it reached them."""
+    if not any(c in p.name for c in "*?") or p.parent.name == "**" or not p.parent.is_dir():
+        return ""
+    deadline, more = time.monotonic() + 3, []
+    for dirpath, dirs, files in os.walk(p.parent):      # not _walk: a user's own "build" or "dist" folder counts here
+        dirs[:] = [d for d in dirs if d not in (".git", "node_modules", "$Recycle.Bin")]
+        if time.monotonic() > deadline:
+            break
+        if Path(dirpath) != p.parent:
+            more += [Path(dirpath) / f for f in files if fnmatch.fnmatch(f.lower(), p.name.lower())]
+    if not more:
+        return ""
+    shown = ", ".join(str(f.relative_to(p.parent)) for f in more[:8]) + (f" and {len(more) - 8} more" if len(more) > 8 else "")
+    return (f"\nSubfolders were not included. {len(more)} more matching file{'s are' if len(more) != 1 else ' is'} there, untouched: {shown}. "
+            f"If the user's request covers subfolders, repeat the step with {p.parent / '**' / p.name}.")
+
+
+def _several(raw: str) -> list[str]:
+    """Models often put several paths in one value, such as "C:\\a\\*.jpg; *.png". A later part may leave the folder out."""
+    raw = (raw or "").strip()
+    if not raw or _path(raw).exists():
+        return [raw]
+    parts = [x.strip().strip('"') for x in re.split(r"[;|\n]+", raw) if x.strip().strip('"')]
+    if len(parts) == 1 and "," in raw:
+        by_comma = [x.strip().strip('"') for x in raw.split(",") if x.strip()]
+        # A comma can be part of a file name, so split only when every piece looks like a path or pattern of its own.
+        if len(by_comma) > 1 and not _path(raw).exists() and all("*" in x or Path(x).suffix for x in by_comma):
+            parts = by_comma
+    if len(parts) < 2:
+        return [raw]
+    first = Path(parts[0])
+    return [parts[0]] + [x if re.search(r"[\\/]", x) or not re.search(r"[\\/]", parts[0]) else str(first.parent / x) for x in parts[1:]]
+
+
+def _into(destination: str) -> str:
+    """Several sources can only go into a folder."""
+    return destination if destination.rstrip().endswith(("/", "\\")) else destination.rstrip() + "\\"
 
 
 def deletes_folder(name: str, args: dict) -> bool:
@@ -571,7 +650,7 @@ def read_file(path: str, start_line: int = 1) -> str:
     if p.is_dir():
         return list_folder(str(p))
     if not p.is_file():
-        return f"File not found: {p}. {_nearby(p)}"
+        return f"File not found: {p}. {_nearby(p)} Read the files that exist. Never guess or make up what a file says."
     suffix = p.suffix.lower()
     try:
         if suffix == ".pdf":
@@ -588,7 +667,8 @@ def read_file(path: str, start_line: int = 1) -> str:
                 return f"{p.name} is a binary file ({p.stat().st_size:,} bytes) and can't be read as text."
             text = raw.decode("utf-8", errors="replace")
     except ImportError as e:
-        return f"Can't read {suffix} files yet ({e.name} isn't installed)."
+        return (f"Can't read {suffix} files: this copy of Buddy is missing its {e.name} part. Do not install anything yourself. "
+                "Tell the user to run Buddy's installer again, which adds it, and carry on with the files you can read.")
     except OSError as e:
         return f"Can't read {p}: {e}"
     lines = text.splitlines()
@@ -683,8 +763,31 @@ def fix_copied_words(content: str, said: str) -> str:
     return re.sub(r"(?<=\n)([A-Za-z]{3,})\b", repair, content)
 
 
+def make_folder(path: str) -> str:
+    p = _path(path)
+    if p.is_dir():
+        return f"Nothing to do: the folder {p} already exists."
+    if p.exists():
+        return f"Action withheld. {p} is a file, so a folder can't have that name."
+    p.mkdir(parents=True)
+    return f"Verified new folder {p}."
+
+
+_NO_SUFFIX_FILES = {"makefile", "dockerfile", "license", "licence", "readme", "procfile", "gemfile", "rakefile", "jenkinsfile", "vagrantfile",
+                   "caddyfile", "brewfile", "authors", "changelog", "notice", "copying", "codeowners", "hosts"}
+
+
+def _means_folder(path: str, content: str) -> bool:
+    """Small models make a folder by writing an empty file with its name, which then blocks every move into it."""
+    p = _path(path)
+    plain_file = p.name.startswith(".") or p.name.lower() in _NO_SUFFIX_FILES
+    return not (content or "").strip() and not p.suffix and not p.is_file() and not plain_file
+
+
 def write_file(path: str, content: str) -> str:
     from safety_gate import gate
+    if _means_folder(path, content):
+        return make_folder(path)
     p = _path(path)
     op_id = gate.undo_mgr.snapshot("write_file", p)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -898,6 +1001,8 @@ def set_value(path: str, key: str, value: str) -> str:
 
 def move_path(source: str, destination: str) -> str:
     from safety_gate import gate
+    if len(_several(source)) > 1:
+        return "\n".join(move_path(one, _into(destination)) for one in _several(source))
     src, dst = _path(source), _path(destination)
     several = _matches(src)
     if several is not None:
@@ -905,7 +1010,9 @@ def move_path(source: str, destination: str) -> str:
             return f"Not found: {src}. {_nearby(src)}"
         if dst.is_file():
             return f"Action withheld. {dst} is a file, so it can't hold several files."
-        return "\n".join(move_path(str(f), str(dst / f.name)) for f in several)
+        return "\n".join(move_path(str(f), str(dst / f.name)) for f in several) + _deeper(src)
+    if not src.exists() and (dst.is_file() or (dst / src.name).is_file()):
+        return f"Nothing to do: {src} is no longer there and {dst if dst.is_file() else dst / src.name} exists, so this move was already made."
     if not src.exists():
         return f"Not found: {src}. {_nearby(src)}"
     # "Move a.log to archive" means into that folder. Without this it would become a file named archive.
@@ -925,6 +1032,8 @@ def move_path(source: str, destination: str) -> str:
 
 def copy_path(source: str, destination: str) -> str:
     from safety_gate import gate
+    if len(_several(source)) > 1:
+        return "\n".join(copy_path(one, _into(destination)) for one in _several(source))
     src, dst = _path(source), _path(destination)
     several = _matches(src)
     if several is not None:
@@ -932,7 +1041,7 @@ def copy_path(source: str, destination: str) -> str:
             return f"Not found: {src}. {_nearby(src)}"
         if dst.is_file():
             return f"Action withheld. {dst} is a file, so it can't hold several files."
-        return "\n".join(copy_path(str(f), str(dst / f.name)) for f in several)
+        return "\n".join(copy_path(str(f), str(dst / f.name)) for f in several) + _deeper(src)
     if src.is_dir():
         return f"Action withheld. {src} is a folder. Copy its files with a wildcard such as {src / '*'}."
     if not src.is_file():
@@ -973,6 +1082,8 @@ def _delete_refusal(name: str, args: dict) -> str:
 
 def delete_path(path: str, whole_folder: bool = False) -> str:
     from safety_gate import gate
+    if len(_several(path)) > 1:
+        return "\n".join(delete_path(one) for one in _several(path))
     refusal = _delete_refusal("delete_path", {"path": path, "whole_folder": whole_folder})
     if refusal:
         return refusal
@@ -980,7 +1091,9 @@ def delete_path(path: str, whole_folder: bool = False) -> str:
     _warned_folders.discard(str(p.resolve()).lower())
     several = _matches(p)
     if several:
-        return "\n".join(delete_path(str(f)) for f in several)
+        return "\n".join(delete_path(str(f)) for f in several) + _deeper(p)
+    if several == [] and _deeper(p):
+        return f"Not found: {p}." + _deeper(p)
     if not p.exists():
         return f"Not found: {p}. {_nearby(p)}"
     op_id = gate.undo_mgr.snapshot("delete_path", p)
@@ -1055,6 +1168,121 @@ def _search(root: Path, matches) -> list[str]:
             except OSError:
                 continue
     return hits
+
+
+def _size(n: float) -> str:
+    for unit in ("bytes", "KB", "MB", "GB", "TB"):
+        if n < 1024 or unit == "TB":
+            return f"{n:,.0f} {unit}" if unit in ("bytes", "KB") else f"{n:,.1f} {unit}"
+        n /= 1024
+    return ""
+
+
+_CALC_NAMES = {"round": round, "sum": sum, "min": min, "max": max, "abs": abs, "len": len, "sqrt": math.sqrt, "pi": math.pi}
+_CALC_OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv,
+             ast.Mod: operator.mod, ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos}
+
+
+def calculate(expression: str) -> str:
+    """Exact arithmetic for the model. Only numbers, brackets, lists and a few named functions are understood; nothing is executed."""
+    text = (expression or "").replace("\u00d7", "*").replace("\u00f7", "/").replace("^", "**").replace("$", "").replace("\u20ac", "").replace("\u00a3", "")
+    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)          # 1,150 is one number
+    text = re.sub(r"(\d+(?:\.\d+)?)\s*%(?!\s*[\d(])", r"(\1/100)", text)      # 15% is 0.15, but 10 % 3 stays a remainder
+
+    def value(node):
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+            return Fraction(str(node.value))
+        if isinstance(node, ast.BinOp) and type(node.op) in _CALC_OPS:
+            left, right = value(node.left), value(node.right)
+            if isinstance(node.op, ast.Pow) and (abs(right) > 64 or abs(left) > 10**9):
+                raise ValueError("that power is too large")
+            if isinstance(node.op, ast.Pow) and Fraction(right).denominator != 1:
+                return float(left) ** float(right)
+            return _CALC_OPS[type(node.op)](left, right)
+        if isinstance(node, ast.UnaryOp) and type(node.op) in _CALC_OPS:
+            return _CALC_OPS[type(node.op)](value(node.operand))
+        if isinstance(node, (ast.List, ast.Tuple)):
+            return [value(e) for e in node.elts]
+        if isinstance(node, ast.Name) and node.id == "pi":
+            return math.pi
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _CALC_NAMES and not node.keywords:
+            args = [value(a) for a in node.args]
+            if node.func.id == "sqrt":
+                return math.sqrt(float(args[0]))
+            if node.func.id == "round":
+                return Fraction(str(round(float(args[0]), int(args[1]) if len(args) > 1 else 0)))
+            return _CALC_NAMES[node.func.id](*args)
+        raise ValueError("only numbers, + - * / ** %, brackets, lists and round, sum, min, max, abs, sqrt are understood")
+
+    try:
+        result = value(ast.parse(text.strip(), mode="eval").body)
+    except ZeroDivisionError:
+        return "Can't divide by zero."
+    except (ValueError, SyntaxError, TypeError, IndexError, OverflowError) as e:
+        return f"Could not work that out: {e}. Send numbers and operators only, such as (32*24)+120."
+    if isinstance(result, list):
+        return "Could not work that out: the result is a list. Wrap it in sum(...) or pick one value."
+    shown = f"{float(result):,.6f}".rstrip("0").rstrip(".") if Fraction(result).denominator != 1 else f"{int(result):,}"
+    return f"{expression.strip()} = {shown}"
+
+
+def pc_status() -> str:
+    """Numbers already converted to GB, because small models convert bytes wrongly."""
+    import psutil
+
+    lines = ["Drives:"]
+    for part in psutil.disk_partitions(all=False):
+        try:
+            use = psutil.disk_usage(part.mountpoint)
+        except OSError:
+            continue
+        lines.append(f"  {part.device.rstrip(chr(92))} {use.free / 2**30:,.1f} GB free of {use.total / 2**30:,.1f} GB ({use.percent:.0f}% full)")
+    mem = psutil.virtual_memory()
+    lines.append(f"Memory: {mem.used / 2**30:,.1f} GB in use of {mem.total / 2**30:,.1f} GB ({mem.percent:.0f}%)")
+    lines.append(f"Processor: {psutil.cpu_percent(interval=0.3):.0f}% busy, {psutil.cpu_count()} threads")
+    try:
+        battery = psutil.sensors_battery()
+    except Exception:
+        battery = None
+    if battery is not None:
+        lines.append(f"Battery: {battery.percent:.0f}%, {'plugged in' if battery.power_plugged else 'on battery'}")
+    by_name: dict[str, int] = {}
+    for proc in psutil.process_iter(["name", "memory_info"]):
+        try:
+            by_name[proc.info["name"] or "?"] = by_name.get(proc.info["name"] or "?", 0) + proc.info["memory_info"].rss
+        except Exception:
+            continue
+    lines.append("Using the most memory:")
+    lines += [f"  {name}  {_size(n)}" for name, n in sorted(by_name.items(), key=lambda kv: -kv[1])[:8]]
+    return "\n".join(lines)
+
+
+def biggest_items(folder: str) -> str:
+    root = _path(folder)
+    if not root.is_dir():
+        return f"Not found: {root}. {_nearby(root)}"
+    deadline, sizes, files, partial = time.monotonic() + 12, {}, [], False
+    for dirpath, _dirs, names in os.walk(root):
+        if time.monotonic() > deadline:
+            partial = True
+            break
+        here = Path(dirpath)
+        top = here.relative_to(root).parts[0] + "\\" if here != root else ""
+        for n in names:
+            try:
+                size = (here / n).stat().st_size
+            except OSError:
+                continue
+            sizes[top or n] = sizes.get(top or n, 0) + size
+            files.append((size, here / n))
+    if not sizes:
+        return f"{root} is empty."
+    out = [f"{root} holds {_size(sum(sizes.values()))} in {len(files):,} files." + (" Stopped early, so sizes are a lower bound." if partial else ""),
+           "Largest items directly inside:"]
+    out += [f"  {name}  {_size(n)}" for name, n in sorted(sizes.items(), key=lambda kv: -kv[1])[:12]]
+    out.append("Largest single files:")
+    out += [f"  {f.relative_to(root)}  {_size(n)}" for n, f in sorted(files, key=lambda x: -x[0])[:8]]
+    return "\n".join(out)
 
 
 def run_powershell(command: str, cwd: str = "") -> str:
@@ -1173,8 +1401,9 @@ def check_build_iteration(session_id: str, addressed_comment_ids: list[str] | No
 
 _RUN = {
     "list_folder": list_folder, "read_file": read_file, "write_file": write_file, "edit_file": edit_file, "set_value": set_value,
-    "append_text": append_text, "move_path": move_path, "copy_path": copy_path, "delete_path": delete_path, "find_files": find_files, "search_text": search_text,
+    "append_text": append_text, "move_path": move_path, "copy_path": copy_path, "make_folder": make_folder, "delete_path": delete_path, "find_files": find_files, "search_text": search_text,
     "run_powershell": run_powershell, "open_app_or_url": open_app_or_url,
+    "calculate": calculate, "pc_status": pc_status, "biggest_items": biggest_items,
     "web_search": web_search, "read_webpage": read_webpage,
     "audit_website": audit_website, "verify_backend": verify_backend,
     "plan_fullstack_app": plan_fullstack_app, "build_comment": build_comment,
@@ -1183,7 +1412,7 @@ _RUN = {
 
 
 _READ_ONLY = frozenset({
-    "list_folder", "read_file", "find_files", "search_text", "web_search", "read_webpage",
+    "list_folder", "read_file", "find_files", "search_text", "web_search", "read_webpage", "calculate", "pc_status", "biggest_items",
     "audit_website", "verify_backend", "plan_fullstack_app", "check_build_iteration",
 })
 def _user_named(target: str, user_text: str) -> bool:
@@ -1229,6 +1458,161 @@ def known_site(url: str, user_text: str) -> bool:
     return _known_address(url, user_text) or any(re.search(rf"\b{re.escape(x)}\b", said) for x in names[-1:] or [host])
 
 
+def _named(raw: str) -> list[Path]:
+    """Every file one path value stands for, wildcards and several parts included."""
+    out: list[Path] = []
+    for one in _several(raw):
+        p = _path(one)
+        out += _matches(p) or [p]
+    return out
+
+
+_SUM_RE = re.compile(r"\b(total|sum|add(?:ed)? up|how much|average|altogether|in all|cheaper|cheapest|difference|percent\w*|per month|per year)\b|%", re.I)
+
+
+def wants_a_sum(request: str, answer: str) -> bool:
+    """The request asks for arithmetic and the answer gives numbers. Small models add in their heads and get it wrong."""
+    return bool(_SUM_RE.search(request or "")) and len(re.findall(r"\d[\d,]*(?:\.\d+)?", answer or "")) >= 2
+
+
+CHECKED_CHANGES = frozenset({"write_file", "append_text", "edit_file", "set_value", "move_path", "copy_path", "delete_path", "make_folder"})
+
+
+def is_file_job(text: str) -> bool:
+    """A typed request about a file or folder that exists on this PC, or one that asks for a file to be made."""
+    return names_existing_path(text) or bool(files_to_create(text))
+
+
+def touched(name: str, args: dict) -> list[Path]:
+    """Folders and files a change leaves worth looking at afterwards."""
+    a = {k: v for k, v in (args or {}).items() if isinstance(v, str)}
+    if name in ("write_file", "append_text", "edit_file", "set_value"):
+        p = _path(a.get("path", ""))
+        return [p] if p.is_file() else [p.parent]
+    if name in ("move_path", "copy_path"):
+        out = [_path(one).parent for one in _several(a.get("source", ""))]
+        return [f.parent if f.parent.name == "**" else f for f in out]
+    if name in ("delete_path", "make_folder"):
+        return [_path(one).parent for one in _several(a.get("path", ""))]
+    return []
+
+
+def result_on_disk(places: list[Path], opened: set[Path] | None = None) -> str:
+    """What the changed folders and small text files hold right now, for the model to compare with the request.
+
+    Loose files are listed apart from those in subfolders, and files the model never opened are named: the two things an
+    8B model overlooked when it said a tidy-up or a "read every file" job was finished.
+    """
+    parts, folders, files = [], [], []
+    for p in dict.fromkeys(places):
+        (files if p.is_file() else folders).append(p)
+    opened = {f.resolve() for f in (opened or set())}
+    for folder in folders[:3]:
+        if not folder.is_dir():
+            continue
+        loose, deeper, count, deadline, partial = [], [], 0, time.monotonic() + 1.5, False
+        for dirpath, dirs, names in os.walk(folder):
+            if time.monotonic() > deadline or count > 2000:
+                partial = True
+                break
+            dirs[:] = sorted(d for d in dirs if d not in (".git", "node_modules"))
+            rel = Path(dirpath).relative_to(folder)
+            if len(rel.parts) > 2:
+                dirs[:] = []
+                continue
+            for n in sorted(names):
+                count += 1
+                (deeper if rel.parts else loose).append(str(rel / n) if rel.parts else n)
+        text = f"{folder} now holds {'at least ' if partial else ''}{count} files.\n"
+        text += "Directly in it, in no subfolder: " + (", ".join(loose[:40]) + (f" and {len(loose) - 40} more" if len(loose) > 40 else "") if loose else "nothing") + "\n"
+        if deeper:
+            text += "In its subfolders:\n" + "\n".join("  " + d for d in deeper[:50]) + (f"\n  and {len(deeper) - 50} more" if len(deeper) > 50 else "") + "\n"
+        here = {f.resolve() for f in opened if f.parent.resolve() == folder.resolve()}
+        unread = [n for n in loose if (folder / n).resolve() not in here and (folder / n) not in files]
+        if here and unread:
+            text += "You opened some files here but not these: " + ", ".join(unread[:20]) + "\n"
+        parts.append(text.rstrip())
+    for f in files[:3]:
+        try:
+            if f.stat().st_size <= 3000:
+                parts.append(f"{f} now says:\n{f.read_text(encoding='utf-8', errors='replace')}")
+        except OSError:
+            continue
+    return "\n\n".join(parts)
+
+
+NOT_APPROVED = "you did not approve it"
+
+
+def did_not_work(name: str, args: dict, result: str) -> str:
+    """Why a step that should have changed something did not, or "" when it worked or only read."""
+    from safety_gate import verify_tool_result
+
+    if name in _READ_ONLY or name in ("run_powershell", "open_app_or_url", "build_comment") or name.startswith("mcp__"):
+        return ""
+    if name not in _RUN or str(result).startswith(("Bad arguments", "Unknown tool")):
+        return ""           # a malformed call changed nothing and the model has the error; this is about steps that looked real
+    if re.search(r"approval is required|didn.t approve|not approved", str(result), re.I):
+        return NOT_APPROVED
+    lines = [ln for ln in str(result).splitlines() if ln.strip()]
+    bad = [ln for ln in lines if not ln.lower().startswith(("verified", "[cached receipt", "nothing to do", "subfolders were not included"))]
+    if verify_tool_result(name, args, str(result))[0] and not (bad and len(bad) == len(lines)):
+        return ""
+    return (bad or lines or ["no result"])[0][:160]
+
+
+def in_words(name: str, args: dict) -> str:
+    """What an action will do, in words a person can check before approving. Never the raw arguments when words will do."""
+    a = {k: v if isinstance(v, str) else str(v) for k, v in args.items()}
+    if name in ("move_path", "copy_path"):
+        verb = "Move" if name == "move_path" else "Copy"
+        files, dst = _named(a.get("source", "")), _path(a.get("destination", ""))
+        if len(files) == 1:
+            src = files[0]
+            if name == "move_path" and src.parent == dst.parent and not dst.is_dir():
+                return f"Rename this file in {src.parent}:\n{src.name}\nto {dst.name}"
+            return f"{verb} this:\n{src}\nto:\n{dst}"
+        return f"{verb} these {len(files)} files into {dst}:\n" + "\n".join(f.name for f in files)
+    if name == "set_value":
+        return f"Change one setting in {_path(a.get('path', ''))}:\n{a.get('key', '')} = {a.get('value', '')}"
+    if name == "append_text":
+        return f"Add this to the end of {_path(a.get('path', ''))}:\n{a.get('text', '')}"
+    if name == "make_folder" or (name == "write_file" and _means_folder(a.get("path", ""), a.get("content", ""))):
+        return f"Create this folder:\n{_path(a.get('path', ''))}"
+    if name == "write_file":
+        return f"Create {_path(a.get('path', ''))} with this text:\n{a.get('content', '')}"
+    if name == "edit_file":
+        return f"In {_path(a.get('path', ''))}, replace:\n{a.get('old_text', '')}\nwith:\n{a.get('new_text', '')}"
+    if name == "run_powershell":
+        where = f" in {_path(a['cwd'])}" if a.get("cwd") else ""
+        return f"Run this command{where}:\n{a.get('command', '')}"
+    return f"Confirm {name}:\n{json.dumps(args or {}, ensure_ascii=False, indent=2)}"
+
+
+# Names small models reach for instead of the real tool, and the argument names that come with them.
+ALIASES = {"rename": "move_path", "rename_file": "move_path", "rename_path": "move_path", "move_file": "move_path", "move": "move_path",
+           "copy_file": "copy_path", "copy": "copy_path", "delete_file": "delete_path", "delete": "delete_path", "remove_file": "delete_path",
+           "mkdir": "make_folder", "create_folder": "make_folder", "create_directory": "make_folder", "make_directory": "make_folder",
+           "create_file": "write_file", "list_files": "list_folder", "list_directory": "list_folder", "calculator": "calculate"}
+_ARG_ALIASES = {"source": ("old_path", "old_name", "from", "src", "from_path", "source_path"),
+                "destination": ("new_path", "new_name", "to", "dest", "dst", "to_path", "destination_path", "target")}
+
+
+def canonical(name: str, args: dict) -> tuple[str, dict]:
+    """The real tool and argument names for a call made under a near-miss name, so a good guess is not wasted."""
+    real = ALIASES.get(name, name)
+    if real in ("move_path", "copy_path") and isinstance(args, dict):
+        args = dict(args)
+        for want, others in _ARG_ALIASES.items():
+            for other in others:
+                if want not in args and other in args:
+                    args[want] = args.pop(other)
+        src, dst = str(args.get("source") or ""), str(args.get("destination") or "")
+        if src and dst and name != real and not re.search(r"[\\/]", dst) and re.search(r"[\\/]", src):
+            args["destination"] = str(Path(src).parent / dst)        # rename(old path, new name)
+    return real, args
+
+
 def needs_approval(name: str, args: dict, user_text: str = "") -> str:
     """Only explicitly registered read-only tools may run unattended."""
     if name == "open_app_or_url":
@@ -1241,12 +1625,12 @@ def needs_approval(name: str, args: dict, user_text: str = "") -> str:
     if name in _READ_ONLY:
         return ""
     if name == "delete_path":
-        p = _path(str((args or {}).get("path") or "."))
+        raw = str((args or {}).get("path") or ".")
+        p = _path(raw)
         if p.is_dir():
             count = sum(len(files) for _d, _n, files in os.walk(p))
             return f"Delete this whole folder and the {count} files in it:\n{p}"
-        files = _matches(p)
-        return "Delete:\n" + "\n".join(str(f) for f in (files or [p]))
+        return "Delete:\n" + "\n".join(str(f) for f in _named(raw))
     if name == "edit_file" and _is_group(_path(str((args or {}).get("path") or "."))):
         files = _files_containing(_path(str(args.get("path") or ".")), str(args.get("old_text") or ""))
         return (f"Replace \u201c{args.get('old_text', '')}\u201d with \u201c{args.get('new_text', '')}\u201d in {len(files)} files:\n"
@@ -1256,7 +1640,7 @@ def needs_approval(name: str, args: dict, user_text: str = "") -> str:
         if p.is_file():
             return (f"Replace everything in {p} ({p.stat().st_size:,} bytes now) with this text "
                     f"({len(str(args.get('content') or '').encode('utf-8')):,} bytes):\n{args.get('content') or ''}")
-    return f"Confirm {name}:\n{json.dumps(args or {}, ensure_ascii=False, indent=2)}"
+    return in_words(name, args or {})
 
 
 def run(
@@ -1303,8 +1687,8 @@ def run(
         args,
         user_text=user_text or ("approved" if approve is not None else ""),
         provenance=prov,
-        # Show the files a deletion or a wide edit will touch rather than the raw arguments.
-        approve_cb=((lambda _summary: approve(action)) if name in ("delete_path", "edit_file", "write_file") else approve) if action else None,
+        # Show what will happen in words, with the files it touches, rather than the raw arguments.
+        approve_cb=((lambda _summary: approve(action)) if not name.startswith("mcp__") else approve) if action else None,
         source="workspace",
     )
     if not allowed:

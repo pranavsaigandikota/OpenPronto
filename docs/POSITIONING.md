@@ -16,6 +16,22 @@ Checked on 2026-12-23. Competitor facts come from their source code and document
 
 Atomic Agent is the strongest direct competitor, and it is ahead of BuddyAI on signed releases, Linux and macOS packages, and published agent benchmarks. [Grok Bot](https://grok.com/news/introducing-grok-bot) and [ChatGPT dots](https://openai.com/index/introducing-dots/) are cloud products, so they compete for attention but not for offline or managed use.
 
+## What Buddy does that we did not find elsewhere
+
+On 2026-12-28 we read the README, documentation and release notes of 21 local assistants and agent apps, looking for 14 abilities. The pages were read with an automated tool and we did not install the products, so "not found" means not found in those pages. Check a claim before you rely on it, and [tell us](https://github.com/pranavsaigandikota/BuddyAI/issues) if one is wrong.
+
+| Ability | In Buddy | What we found elsewhere |
+| --- | --- | --- |
+| Makes room when another program needs the graphics card, then goes back | Yes | Not found in any of the 21. |
+| One switch that blocks all traffic beyond the PC, with a command that proves it | Yes | Not found. Open WebUI's [own page](https://docs.openwebui.com/tutorials/maintenance/offline-mode) says its offline settings cover only downloads and update checks. |
+| Checks each file change on disk and says so when a step failed | Yes | Not found described. Approval before a change is common: [Goose](https://goose-docs.ai/docs/guides/managing-tools/goose-permissions/), [AnythingLLM](https://docs.anythingllm.com/agent/usage/file-system-agent). |
+| Pass rates for 3B to 8B models on everyday jobs, with the failures | Yes | [Goose](https://goose-docs.ai/blog/2025/03/31/goose-benchmark) ran local models in March 2025. UI-TARS publishes scores for its model. |
+| Exam practice from an outline | Yes | Not found in general assistants. |
+| Blender helper | Yes | Not found built in. |
+| Mouse and keyboard control of Windows apps with a local model | Yes, unmeasured | [Open Interpreter](https://www.openinterpreter.com/) and [Agent S](https://github.com/simular-ai/Agent-S) offer it. [AnythingLLM](https://docs.anythingllm.com/beta-preview/active-features/computer-use) says local models can't do it yet. |
+
+Where others are level or ahead: tool servers (MCP), scheduled work and phone access are common, and several projects have signed installers, Mac and Linux builds and far more users. The products read were Open Interpreter, Jan, LM Studio, AnythingLLM, Open WebUI, Msty, GPT4All, Goose, Cherry Studio, LibreChat, Clippy, UI-TARS Desktop, Agent S, OpenHands, Screenpipe, Khoj, Leon, the Ollama app, OpenClaw, Hermes Agent and NVIDIA G-Assist.
+
 ## What the research says
 
 - A 4-bit Qwen2.5-3B gained nothing detectable from debate, evaluator or planner workflows over the best single-agent setup at equal cost ([2612.15580](https://arxiv.org/abs/2612.15580)).

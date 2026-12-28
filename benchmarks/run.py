@@ -60,10 +60,11 @@ def setup(num_ctx: int):
         for key in ("path", "folder", "source", "destination"):
             if key in (args or {}):
                 raw = str(args[key] or "")
-                p = Path(raw) if Path(raw).is_absolute() else _local.root / raw
-                if not p.resolve().is_relative_to(_local.root):
+                # A value may hold several paths ("a\\*.jpg; b\\*.png"), and each one has to stay inside.
+                parts = [Path(one) if Path(one).is_absolute() else _local.root / one for one in pc_tools._several(raw)]
+                if not all(p.resolve().is_relative_to(_local.root) for p in parts):
                     return f"Access denied: {raw} is outside the work folder {_local.root}."
-                args = {**args, key: str(p.resolve())}
+                args = {**args, key: "; ".join(str(p.resolve()) for p in parts)}
         if name in ("find_files", "search_text") and not (args or {}).get("folder"):
             args = {**(args or {}), "folder": str(_local.root)}
         return real_run(name, args, **kw)

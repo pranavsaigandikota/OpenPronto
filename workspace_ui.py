@@ -2848,7 +2848,9 @@ class WorkspaceWindow(QWidget):
         if files:
             text = (text + "\n\n" if text else "") + "\n\n".join(f"{a['name']}:\n```\n{a['data']}\n```" for a in files)
         deep = key in self.deep
-        if key == JARVIS_KEY and not deep:
+        # A typed file job goes to the agent loop, which checks every change on disk; chat, voice and pictures stay with the runtime.
+        file_job = key == JARVIS_KEY and bool(typed) and not any(a["kind"] in ("image", "screen") for a in self.attachments) and pc_tools.is_file_job(typed)
+        if key == JARVIS_KEY and not deep and not file_job:
             if self.jarvis is None:
                 self._show_hint(f"{self._conv(key)['name']} isn't running. Open Buddy from its shortcut.")
                 return
@@ -3029,8 +3031,23 @@ class WorkspaceWindow(QWidget):
         attempted_actions = set()
         outcomes: dict[tuple, int] = {}
         approve_all = False
+        changes: list[tuple[str, str, str]] = []     # every step meant to change something: (tool, what, why it failed or "")
+        checked_claims = False
+        asked_new = pc_tools.files_to_create(last_user) if use_tools and not long_task and not deep else []
+        asked_reminded = False
+        places: list[Path] = []        # where this turn changed something
+        opened: set[Path] = set()      # files this turn read
+        looked_back = sum_checked = used_calculate = False
+
+        def unfinished() -> list[tuple[str, str, str]]:
+            """Failed changes that no later working step of the same kind made up for."""
+            last_ok = {tool: i for i, (tool, _what, why) in enumerate(changes) if not why}
+            return [c for i, c in enumerate(changes) if c[2] and i > last_ok.get(c[0], -1)]
         try:
-            for round_no in range(budget + 2):
+            extra_rounds = 0
+            for round_no in range(budget + 2 + 12):
+                if round_no >= budget + 2:
+                    break
                 if not use_cloud:
                     pc_tools.enforce_vram_budget(model)
                 if prompt_tokens > 0.6 * eff_ctx and pc_tools.trim_old_results(msgs):
@@ -3129,11 +3146,19 @@ class WorkspaceWindow(QWidget):
                     msgs.append({"role": "user", "content": pc_tools.TOOL_NUDGE})
                     self.stream_chunk.emit(key, shown(""))
                     continue
+                if calls and round_no >= budget - 1 and extra_rounds < 12 and len(changes) >= 3 and not any(c[2] for c in changes[-3:]):
+                    # Out of steps in the middle of a job that is going well, such as moving files one at a time: carry on rather than
+                    # stop half way and have the model describe the rest as done.
+                    budget += 4
+                    extra_rounds += 4
                 if (not calls and not text.strip()) or round_no >= budget:
                     recovering = True
+                    state = pc_tools.result_on_disk(places, opened) if places else ""
                     msgs.append({"role": "user", "content": (
                         "Give a brief final answer in the visible reply. Use only the available evidence. "
                         "Do not call tools or claim actions whose results were not verified."
+                        + (f" You ran out of steps. This is the result on disk right now:\n\n{state}\n\nSay what is done and what is "
+                           "still left to do, going only by this." if state else "")
                     )})
                     continue
                 if not calls and deep and use_tools and round_no < budget - 1 and key not in self.cancel:
@@ -3146,6 +3171,50 @@ class WorkspaceWindow(QWidget):
                             steps=len(steps), searches=searches, pages=pages)})
                         self.stream_chunk.emit(key, shown(""))
                         continue
+                unsaved = [f for f in asked_new if not f.exists()]
+                if not calls and unsaved and not asked_reminded and key not in self.cancel and round_no < budget - 1:
+                    # Small models often show the file's text in the answer and never save it.
+                    asked_reminded = True
+                    msgs.append({"role": "assistant", "content": text})
+                    msgs.append({"role": "user", "content": (
+                        f"Not finished. I asked for a file and it does not exist yet: {', '.join(str(f) for f in unsaved[:6])}. "
+                        "Showing its text in your answer is not enough. Save it now with write_file at exactly that path, with the real "
+                        "content and no placeholders, then answer.")})
+                    self.stream_chunk.emit(key, shown(""))
+                    continue
+                retry = [c for c in unfinished() if c[2] != pc_tools.NOT_APPROVED]
+                if not calls and retry and not checked_claims and key not in self.cancel and round_no < budget - 1:
+                    # A small model often reports success after a step failed. Its answer is not shown until it has faced the failures.
+                    checked_claims = True
+                    msgs.append({"role": "assistant", "content": text})
+                    msgs.append({"role": "user", "content": (
+                        "Before you answer: these steps did NOT work, so nothing changed for them:\n"
+                        + "\n".join(f"- {what}: {why}" for _tool, what, why in retry[:8])
+                        + "\nRead each reason, then do the step again in a way that works. If it can't be done, say plainly what was not done.")})
+                    self.stream_chunk.emit(key, shown(""))
+                    continue
+                may_go_on = not calls and use_tools and not deep and not long_task and key not in self.cancel and round_no < budget - 1
+                if may_go_on and places and not looked_back:
+                    # "Done" is not taken at its word: the model sees what is really on disk and compares it with the request.
+                    looked_back = True
+                    state = pc_tools.result_on_disk(places, opened)
+                    if state:
+                        msgs.append({"role": "assistant", "content": text})
+                        msgs.append({"role": "user", "content": (
+                            "Before I accept that, this is the result on disk right now:\n\n" + state + "\n\nCompare it with my request, part by part. "
+                            "If anything I asked for is missing, left over or wrong, fix it now with your tools. If it is all done, give "
+                            "your final answer, and say only what this result shows.")})
+                        self.stream_chunk.emit(key, shown(""))
+                        continue
+                if may_go_on and not sum_checked and not used_calculate and pc_tools.wants_a_sum(last_user, text) and any(
+                        t["function"]["name"] == "calculate" for t in tools):
+                    sum_checked = True
+                    msgs.append({"role": "assistant", "content": text})
+                    msgs.append({"role": "user", "content": (
+                        "Before I accept that, check every sum, total or difference in your answer with the calculate tool, using the "
+                        "numbers you read. Then give the final answer with the checked figures.")})
+                    self.stream_chunk.emit(key, shown(""))
+                    continue
                 if not calls or key in self.cancel:
                     break
                 assistant = {"role": "assistant", "content": text, "tool_calls": calls}
@@ -3164,6 +3233,7 @@ class WorkspaceWindow(QWidget):
                             args = {}
                     if not isinstance(args, dict):
                         args = {}
+                    name, args = pc_tools.canonical(name, args)
                     steps.append(pc_tools.describe(name, args))
                     self.stream_chunk.emit(key, shown(""))
                     operation = (name, json.dumps(args, sort_keys=True))
@@ -3203,6 +3273,16 @@ class WorkspaceWindow(QWidget):
                                     routine_state["desktop_pending"] = True
                         else:
                             result = pc_tools.run(name, args, approve=approve_action, user_text=last_user, typed=typed, turn_id=key)
+                            used_calculate = used_calculate or name == "calculate"
+                            if name == "read_file" and isinstance(args.get("path"), str):
+                                opened.add(pc_tools._path(args["path"]))
+                            if name in pc_tools.CHECKED_CHANGES:
+                                changes.append((name, pc_tools.describe(name, args), pc_tools.did_not_work(name, args, str(result))))
+                                if not changes[-1][2]:
+                                    places += pc_tools.touched(name, args)
+                            elif name == "run_powershell" and "exited successfully" in str(result):
+                                # A command may have done what a failed step could not, and it can't be checked: stop calling those failed.
+                                changes[:] = [c for c in changes if not c[2] or c[2] == pc_tools.NOT_APPROVED]
                     # The same step with the same outcome for the third time is a loop, even when other steps come in between.
                     outcome = (*operation, str(result).removeprefix("[Cached receipt: already completed] "))
                     outcomes[outcome] = outcomes.get(outcome, 0) + 1
@@ -3220,6 +3300,17 @@ class WorkspaceWindow(QWidget):
             if should_offload:
                 pc_tools.unload(model)
         answer = full.strip() or ("Stopped." if key in self.cancel else "The model returned no final answer. Any tool steps shown above should be checked before retrying.")
+        left = unfinished()
+        unsaved = [f for f in asked_new if not f.exists()]
+        if unsaved and key not in self.cancel:
+            answer += "\n\n**Not done.** The file you asked for was not saved: " + ", ".join(str(f) for f in unsaved[:6])
+        if left and key not in self.cancel:
+            # The check is Buddy's, not the model's, so it is stated whatever the model wrote above.
+            answer += (f"\n\n**Not done.** {len(left)} of {len(changes)} changes did not go through, so check before relying on the answer above:\n"
+                       + "\n".join(f"- {what}: {why}" for _tool, what, why in left[:6]))
+        elif any(not c[2] for c in changes):
+            made = sum(1 for c in changes if not c[2])
+            answer += f"\n\n*Checked on disk: {made} change{'s' if made != 1 else ''} made.*"
         if steps:
             answer += f"\n\n*Activity entries: {len(steps)}.*"
         self.stream_finished.emit(key, bot["id"], sender, answer)

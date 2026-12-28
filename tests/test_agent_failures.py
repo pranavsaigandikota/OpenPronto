@@ -83,7 +83,9 @@ def test_a_repeated_action_runs_once(play, tmp_path, monkeypatch):
                                  [{"message": {"tool_calls": [{}]}}]])
 def test_malformed_tool_calls_do_not_end_the_task(play, bad):
     out, bodies = play("hello", [bad, _say("Recovered.")])
-    assert "Recovered." in out and bodies[-1]["messages"][-1]["role"] == "tool"
+    last = bodies[-1]["messages"][-1]
+    # A write that failed gets one "this did not work" reminder before the answer is accepted; the others go straight on.
+    assert "Recovered." in out and (last["role"] == "tool" or "did NOT work" in last["content"])
 
 
 def test_cancel_during_a_reply_stops_before_the_next_action(play, tmp_path):

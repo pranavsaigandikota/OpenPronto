@@ -95,7 +95,10 @@ function choosePlatform(platform, detected = false) {
   platformButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.platform === platform)));
   document.querySelectorAll('[data-guide]').forEach(guide => { guide.hidden = guide.dataset.guide !== platform; });
   document.querySelector('#platform-suggestion').textContent = detected ? `We detected ${isMac ? 'a Mac' : 'Windows'}. You can choose either guide.` : '';
-  document.querySelector('#hero-install').firstChild.textContent = isMac ? 'Mac setup ' : 'Windows setup ';
+  const main = document.querySelector('#hero-install');
+  const onWindows = !isMac && !/android|iphone|ipad/i.test(navigator.userAgent);
+  main.textContent = onWindows ? 'Download for Windows' : isMac ? 'Mac setup steps' : 'How to install on Windows';
+  main.href = onWindows ? 'https://github.com/pranavsaigandikota/BuddyAI/releases/latest/download/BuddySetup.exe' : '#install';
 }
 platformButtons.forEach(button => button.addEventListener('click', () => choosePlatform(button.dataset.platform)));
 const platformName = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent;

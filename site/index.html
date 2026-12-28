@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BuddyAI | Free Local AI Assistant for Windows</title>
+  <link rel="canonical" href="https://pranavsaig.dev/BuddyAI/">
+  <meta property="og:url" content="https://pranavsaig.dev/BuddyAI/">
+  <title>BuddyAI | The Multi-Agent AI for Your PC</title>
   <meta name="author" content="Pranavsai Gandikota">
-  <meta name="description" content="BuddyAI is a free, open-source AI assistant for Windows. Get help with your screen, research, study notes, files, and voice using local AI.">
+  <meta name="description" content="BuddyAI is a free, open-source multi-agent AI for Windows. Get desktop help and local AI that adapts to your PC’s memory and GPU.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BuddyAI">
-  <meta property="og:title" content="BuddyAI | Free Local AI Assistant for Windows">
-  <meta property="og:description" content="BuddyAI is a free, open-source AI assistant for Windows. Get help with your screen, research, study notes, files, and voice using local AI.">
-  <meta property="og:url" content="https://pranavsaig.dev/BuddyAI/">
-  <link rel="canonical" href="https://pranavsaig.dev/BuddyAI/">
+  <meta property="og:title" content="BuddyAI | The Better Local Agent">
+  <meta property="og:description" content="BuddyAI is a free, open-source multi-agent AI for Windows. Get desktop help and local AI that adapts to your PC’s memory and GPU.">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="BuddyAI | Free Local AI Assistant for Windows">
-  <meta name="twitter:description" content="BuddyAI is a free, open-source AI assistant for Windows. Get help with your screen, research, study notes, files, and voice using local AI.">
+  <meta name="twitter:title" content="BuddyAI | The Better Local Agent">
+  <meta name="twitter:description" content="BuddyAI is a free, open-source multi-agent AI for Windows. Get desktop help and local AI that adapts to your PC’s memory and GPU.">
   <link rel="icon" href="./buddy.ico">
   <script type="application/ld+json">
 {
@@ -22,7 +22,7 @@
   "@type": "SoftwareApplication",
   "name": "BuddyAI",
   "author": {"@type": "Person", "name": "Pranavsai Gandikota"},
-  "description": "BuddyAI is a free, open-source AI assistant for Windows. Get help with your screen, research, study notes, files, and voice using local AI.",
+  "description": "BuddyAI is a free, open-source multi-agent AI for Windows. Get desktop help and local AI that adapts to your PC’s memory and GPU.",
   "operatingSystem": "Windows",
   "applicationCategory": "UtilitiesApplication",
   "isAccessibleForFree": true,
@@ -33,25 +33,27 @@
   }
 }
   </script>
-  <link rel="stylesheet" href="./board.css">
-  <script src="./board.js" defer></script>
+  <link rel="stylesheet" href="./board.css?v=3">
+  <script src="./board.js?v=2" defer></script>
+  <script src="./film.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="masthead wrap">
     <a class="brand" href="#top" aria-label="BuddyAI home"><span class="creature mini" aria-hidden="true"><i></i><b></b></span>BuddyAI</a>
-    <nav aria-label="Main navigation"><a href="#features">Explore</a><a href="#difference">Why Buddy</a><a href="#tools">How it works</a><a href="#install">Install</a></nav>
-    <button class="mix-button" type="button" aria-controls="palette" aria-expanded="false">Color mixes</button>
+    <nav aria-label="Main navigation"><a href="#film">Film</a><a href="#features">Explore</a><a href="#difference">Why Buddy</a><a href="#tools">How it works</a><a href="#install">Install</a></nav>
   </header>
-  <div class="palette wrap" id="palette" hidden>
-    <fieldset><legend>Choose a chalk palette</legend><button type="button" data-mix="olive">Olive &amp; Gold</button><button type="button" data-mix="aegean">Aegean &amp; Lilac</button><button type="button" data-mix="terracotta">Terracotta &amp; Mint</button><button type="button" data-mix="white">White &amp; Ink</button><button type="button" data-mix="black">Black &amp; Chalk</button></fieldset>
-  </div>
   <main id="main" class="wrap">
     <section class="hero" id="top">
-      <div class="hero-copy"><p class="eyebrow">Free and open source · Windows · Mac in development</p><h1>A little help for<br>your <em><span class="big-word">big</span> ideas.</em></h1><p class="intro">BuddyAI is a free AI assistant for your PC. Ask it to explain your screen, look something up, or help you study. Talk or type, and use local AI for everyday tasks.</p><div class="actions"><a class="solid" id="hero-install" href="#install">Install Buddy <span aria-hidden="true">↗</span></a><a href="#features">Explore the board <span aria-hidden="true">↓</span></a></div></div>
-      <figure class="observatory"><canvas id="orbit" width="520" height="460" aria-hidden="true"></canvas><div class="orbit-path" aria-hidden="true"><div class="creature flagship"><i></i><b></b></div></div><span class="annotation a-one" aria-hidden="true">· inclination</span><span class="annotation a-two" aria-hidden="true">light from the center →</span><figcaption>Fig. I <span>Buddy in orbit</span></figcaption></figure>
+      <div class="hero-copy"><p class="eyebrow">Free and open source · Windows · Mac in development</p><h1>The multi-agent AI<br>that knows <em>your PC and you.</em></h1><div class="actions"><a class="solid" id="hero-install" href="#install">Install Buddy <span aria-hidden="true">&#8599;&#65038;</span></a><a href="#features">Explore the board <span aria-hidden="true">&#8595;&#65038;</span></a></div><p class="intro">BuddyAI learns your preferences, brings agents together, and adapts to your computer. Talk or type to get help with research, files, and everyday tasks.</p></div>
+      <figure class="observatory"><canvas id="orbit" width="520" height="460" aria-hidden="true"></canvas><div class="orbit-path" aria-hidden="true"><div class="creature flagship"><i></i><b></b></div></div><span class="annotation a-one" aria-hidden="true">· inclination</span><span class="annotation a-two" aria-hidden="true">light from the center &#8594;&#65038;</span><figcaption>Fig. I <span>Buddy in orbit</span></figcaption></figure>
     </section>
     <div class="frieze" aria-hidden="true"></div>
+    <section id="film" class="section film" aria-labelledby="film-title"><h2 id="film-title">Meet Buddy <em>in under a minute.</em></h2><video controls playsinline preload="none" poster="https://pranavsaig.dev/videos/buddy-ai-film.webp" src="https://pranavsaig.dev/videos/buddy-ai-film.mp4" width="1920" height="1080">A 44-second introduction to BuddyAI.</video></section>
+    <section class="section signature-features" aria-label="BuddyAI highlights">
+      <article class="signature-feature"><p class="eyebrow">Built around your hardware</p><h2>AI that makes room <em>for you.</em></h2><p>Buddy monitors memory and GPU use and can downshift its workload when your PC needs room. See resource use at a glance, or pause when you need to.</p></article>
+      <article class="signature-feature"><p class="eyebrow">Your desktop, with a helping hand</p><h2>Let Buddy take control <em>and get to work.</em></h2><p>Ask Buddy to use its cursor to navigate your screen and work through a task. Follow its progress and stop the job when you need to.</p></article>
+    </section>
     <section id="features" class="section"><p class="eyebrow">On the idea board</p><h2>What would you like to <em>figure out?</em></h2><div class="notes">
       <article class="note"><div class="creature leaf" aria-hidden="true"><i></i><b></b></div><h3>Explain my screen</h3><p>Show Buddy a confusing error or a window you’re looking at. Ask what it means in plain English.</p></article>
       <article class="note"><div class="creature wing" aria-hidden="true"><i></i><b></b></div><h3>Look it up for me</h3><p>Give Buddy a question. Its browser agents can split the research and bring their findings together.</p></article>
@@ -60,32 +62,33 @@
       <article class="note"><div class="creature stone" aria-hidden="true"><i></i><b></b></div><h3>Make something visual</h3><p>Ask for a short video. Buddy suggests an idea and waits for your approval before rendering.</p></article>
       <article class="note"><div class="creature leaf" aria-hidden="true"><i></i><b></b></div><h3>Review changes first</h3><p>Workspace file changes, terminal commands, and connected MCP tools ask for approval. Some file changes can be undone if the file hasn’t changed since.</p></article>
     </div></section>
+    <section id="devices" class="section device-section"><p class="eyebrow">Made for your machine</p><h2>Big ideas, <em>small footprint.</em></h2><p>Buddy adapts to your hardware, so you can start with everyday chat and add more as your PC allows.</p><div class="device-grid"><article><h3>Older laptops &amp; desktops</h3><p>Lightweight local models and CPU speech options help you get started without a dedicated GPU. Choose smaller models for faster replies.</p></article><article><h3>More capable PCs</h3><p>Supported NVIDIA GPUs can accelerate speech and larger models. Vision-capable models can help with screen tasks and desktop control.</p></article><article><h3>Room to breathe</h3><p>Buddy monitors memory and GPU use, can downshift its workload, and offers a pause button. A hardware benchmark suggests models for your machine.</p></article></div><p class="device-note">Windows is supported. Mac support is in development. Speed and available features depend on your hardware and selected model.</p></section>
     <section id="difference" class="section difference">
       <div class="difference-intro"><p class="eyebrow">Why Buddy</p><h2>Your ideas, <em>your workspace.</em></h2><p>Buddy brings conversation, research, computer tasks, and creative tools together in one place. You can talk naturally, see what it is working on, and choose when to approve changes.</p></div>
       <div class="difference-list">
-        <article><span class="difference-mark" aria-hidden="true">✦</span><div><h3>Free to explore</h3><p>BuddyAI is free and open source. Run supported models on your computer; optional online services may have their own costs.</p></div></article>
+        <article><span class="difference-mark css-star" aria-hidden="true"></span><div><h3>Free to explore</h3><p>BuddyAI is free and open source. Run supported models on your computer; optional online services may have their own costs.</p></div></article>
         <article><span class="difference-mark" aria-hidden="true">☼</span><div><h3>Understands the work in front of you</h3><p>Ask about the active screen or a webcam image, get help with an error, and continue the conversation with relevant context and remembered preferences.</p></div></article>
         <article><span class="difference-mark" aria-hidden="true">✧</span><div><h3>Can investigate on your behalf</h3><p>Browser agents can split research, visit pages, share their findings, and prepare a combined report. You can watch their cursors and stop a job.</p></div></article>
-        <article><span class="difference-mark" aria-hidden="true">⌘</span><div><h3>Helps beyond the chat box</h3><p>Work with files, use desktop tools, connect MCP services, schedule routines, and teach a browser workflow. Workspace changes and commands ask for approval.</p></div></article>
+        <article><span class="difference-mark" aria-hidden="true">⌘</span><div><h3>Helps beyond the chat box</h3><p>Use the cursor for desktop tasks, give bots routines, work with files, and connect available MCP services. Workspace changes and commands ask for approval.</p></div></article>
         <article><span class="difference-mark" aria-hidden="true">✳</span><div><h3>Makes room for creativity</h3><p>Study from notes, choose a voice and wake phrase, or plan a local video. For a new video, review the idea before approving a render.</p></div></article>
-        <article><span class="difference-mark" aria-hidden="true">◌</span><div><h3>Fits the way you work</h3><p>Choose creature color mixes and shortcuts, view resource use, and connect a phone through Tailscale. Supported local models keep core inference on your computer.</p></div></article>
+        <article><span class="difference-mark" aria-hidden="true">◌</span><div><h3>Fits the way you work</h3><p>Choose creature colors and shortcuts, review chat history and recorded file changes, and connect a phone through Tailscale. Supported local models keep core inference on your computer.</p></div></article>
       </div>
     </section>
     <section id="future" class="section future">
       <div><p class="eyebrow">Looking ahead</p><h2>More ideas <em>in the works.</em></h2><p>These are planned improvements, not features to depend on today.</p></div>
       <ul><li><strong>More control over changes.</strong> Folder-scoped permissions, safer undo, a review-before-apply workflow, and clearer evidence of completed actions.</li><li><strong>More help with everyday work.</strong> A simpler first launch, improved accessibility-based computer control, and more personal tools.</li><li><strong>More flexible hardware support.</strong> Setup benchmarks, resource-aware background jobs, and continued Mac integration.</li></ul>
     </section>
-    <section id="tools" class="section technical"><div><p class="eyebrow">For the technically curious</p><h2>Under the <em>chalk dust.</em></h2></div><div><p>Run models through Ollama, retrieve local context from SQLite and embeddings, and orchestrate Playwright browser workers with dependency-based handoffs. Connect external tools through MCP or inspect the system with the published tests and benchmarks.</p><ul><li>Up to six browser workers across three jobs, depending on available resources.</li><li>Voice, screen context, and adjustable reply lengths for everyday questions or coding.</li><li>Frontend checklists and static backend checks for website projects.</li></ul><a href="https://github.com/pranavsaigandikota/BuddyAI/blob/main/TECHNICAL.md#architecture">Read the architecture and benchmarks ↗</a></div></section>
-    <section id="install" class="section install"><p class="eyebrow">Your first steps</p><h2>Bring Buddy <em>home.</em></h2><p>Buddy is free and open source. Choose your computer for the setup steps. Optional online providers may charge separately.</p><div class="platform-tabs" role="group" aria-label="Choose your computer"><button data-platform="windows" type="button" aria-pressed="false">Windows</button><button data-platform="mac" type="button" aria-pressed="false">Mac</button></div><p id="platform-suggestion" class="platform-suggestion"></p><div class="setup-guide" data-guide="windows"><ol><li><strong>Get Buddy.</strong> <a href="https://github.com/pranavsaigandikota/BuddyAI/releases/latest/download/BuddySetup.exe">Download BuddySetup.exe</a>.</li><li><strong>Run setup.</strong> Open the downloaded installer and follow the prompts. Windows may show a warning because the installer isn’t signed.</li><li><strong>Start a chat.</strong> Open Buddy, select a local model and try your first question.</li></ol><p>Every build is installed and opened on a clean Windows machine before release. Buddy has been used day to day on one PC so far, so please <a href="https://github.com/pranavsaigandikota/BuddyAI/issues">report problems</a>.</p></div><div class="setup-guide" data-guide="mac" hidden><ol><li><strong>Get the source.</strong> Visit the <a href="https://github.com/pranavsaigandikota/BuddyAI">BuddyAI GitHub repository</a>.</li><li><strong>Mac support is in development.</strong> The repository includes a Mac setup script, but the desktop app still has Windows-only dependencies. A working Mac release needs testing and additional integration.</li><li><strong>Follow progress.</strong> See the <a href="https://github.com/pranavsaigandikota/BuddyAI">project repository</a> for updates.</li></ol></div></section>
-    <section id="phone" class="section phone"><div><p class="eyebrow">Phone control</p><h2>Buddy, <em>wherever you are.</em></h2><p>Connect your phone to the Buddy running on your PC through your private Tailscale network.</p><button class="solid" id="phone-tutorial-toggle" aria-expanded="false" aria-controls="phone-tutorial">How to connect ↗</button></div><div id="phone-tutorial" class="phone-tutorial" hidden><h3>Connect with Tailscale</h3><ol><li>Install <a href="https://tailscale.com/download">Tailscale</a> on your PC and phone, and sign in to the same account.</li><li>Start Buddy. Open <strong>Tools &amp; MCP</strong> and find <strong>Connect your phone</strong>.</li><li>Choose <strong>Copy Phone Link &amp; Token</strong>, then open that link on your phone.</li><li>Keep your PC awake and connected to Tailscale. The link contains your private access token, so keep it to yourself.</li></ol></div></section>
+    <section id="tools" class="section technical"><div><p class="eyebrow">For the technically curious</p><h2>Under the <em>chalk dust.</em></h2></div><div><p>Run models through Ollama, retrieve local context from SQLite and embeddings, and orchestrate Playwright browser workers with dependency-based handoffs. Connect external tools through MCP or inspect the system with the published tests and benchmarks.</p><ul><li>Up to six browser workers across three jobs, depending on available resources.</li><li>Voice, screen context, and adjustable reply lengths for everyday questions or coding.</li><li>Frontend checklists and static backend checks for website projects.</li></ul><a href="https://github.com/pranavsaigandikota/BuddyAI/blob/main/TECHNICAL.md#architecture">Read the architecture and benchmarks &#8599;&#65038;</a></div></section>
+    <section id="install" class="section install"><p class="eyebrow">Your first steps</p><h2>Bring Buddy <em>home.</em></h2><p>Buddy is free and open source. Choose your computer for the setup steps. Optional online providers may charge separately.</p><div class="platform-tabs" role="group" aria-label="Choose your computer"><button data-platform="windows" type="button" aria-pressed="false">Windows</button><button data-platform="mac" type="button" aria-pressed="false">Mac</button></div><p id="platform-suggestion" class="platform-suggestion"></p><div class="setup-guide" data-guide="windows"><ol><li><strong>Get Buddy.</strong> <a href="https://github.com/pranavsaigandikota/BuddyAI/releases/latest/download/BuddySetup.exe">Download BuddySetup.exe</a>.</li><li><strong>Run setup.</strong> Open the downloaded installer and follow the prompts. Windows may show a warning because the installer isn’t signed.</li><li><strong>Start a chat.</strong> Open Buddy, select a local model and try your first question.</li></ol><p>Every build is installed and opened on a clean Windows machine before release. Buddy has been used day to day on one PC so far, so please <a href="https://github.com/pranavsaigandikota/BuddyAI/issues">report problems</a>.</p></div><div class="setup-guide" data-guide="mac" hidden><ol><li><strong>Get the source.</strong> <a href="https://github.com/pranavsaigandikota/BuddyAI">Open the GitHub repository</a>, select <strong>Code &#8594;&#65038; Download ZIP</strong>, and extract the downloaded file.</li><li><strong>Mac support is in development.</strong> The repository includes a Mac setup script, but the desktop app still has Windows-only dependencies. A working Mac release needs testing and additional integration.</li><li><strong>Follow progress.</strong> See the <a href="https://github.com/pranavsaigandikota/BuddyAI">project repository</a> for updates.</li></ol></div></section>
+    <section id="phone" class="section phone"><div><p class="eyebrow">Phone control</p><h2>Buddy, <em>wherever you are.</em></h2><p>Connect your phone to the Buddy running on your PC through your private Tailscale network.</p><button class="solid" id="phone-tutorial-toggle" aria-expanded="false" aria-controls="phone-tutorial">How to connect &#8599;&#65038;</button></div><div id="phone-tutorial" class="phone-tutorial" hidden><h3>Connect with Tailscale</h3><ol><li>Install <a href="https://tailscale.com/download">Tailscale</a> on your PC and phone, and sign in to the same account.</li><li>Start Buddy. Open <strong>Tools &amp; MCP</strong> and find <strong>Connect your phone</strong>.</li><li>Choose <strong>Copy Phone Link &amp; Token</strong>, then open that link on your phone.</li><li>Keep your PC awake and connected to Tailscale. The link contains your private access token, so keep it to yourself.</li></ol></div></section>
     <section id="contribute" class="section contribute">
       <div>
         <p class="eyebrow">Build with us</p>
         <h2>Have an idea for <em>Buddy?</em></h2>
         <p>BuddyAI is open source. Help improve the project or tell us what you’d like it to do next.</p>
         <div class="actions">
-          <a class="solid" href="https://github.com/pranavsaigandikota/BuddyAI/blob/main/CONTRIBUTING.md">Contribute ↗</a>
-          <a href="https://github.com/pranavsaigandikota/BuddyAI/issues/new">Request a feature ↗</a>
+          <a class="solid" href="https://github.com/pranavsaigandikota/BuddyAI/blob/main/CONTRIBUTING.md">Contribute &#8599;&#65038;</a>
+          <a href="https://github.com/pranavsaigandikota/BuddyAI/issues/new">Request a feature &#8599;&#65038;</a>
         </div>
       </div>
       <div class="creature wing contribute-creature" aria-hidden="true"><i></i><b></b></div>
@@ -100,6 +103,6 @@
       </div>
     </section>
   </main>
-  <footer class="wrap"><span>BuddyAI · Free and open source · Created by Pranavsai Gandikota</span><a href="https://github.com/pranavsaigandikota/BuddyAI">Source on GitHub ↗</a></footer>
+  <footer class="wrap"><span>BuddyAI · The better local agent · Created by Pranavsai Gandikota</span><a href="https://github.com/pranavsaigandikota/BuddyAI">Source on GitHub &#8599;&#65038;</a></footer>
 </body>
 </html>

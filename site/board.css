@@ -64,3 +64,32 @@ button::before,.solid::before{content:"";position:absolute;z-index:-1;left:var(-
 @keyframes catch-right{0%,9%,91%,100%{transform:rotate(8deg)}25%,70%{transform:rotate(-3deg)}}
 @media(max-width:650px){.ball-flight{bottom:37px;left:calc(14% + 45px);width:calc(72% - 100px)}.play-one{left:14%}.play-two{left:auto;right:14%}@keyframes throw-arc{0%,9%,91%,100%{transform:translateY(0)}50%{transform:translateY(-65px)}}}
 @media(prefers-reduced-motion:reduce){.orbit-path,.orbit-path .flagship,.ball-flight,.ball-flight .chalk-ball,.play-one,.play-two{animation:none}button::before,.solid::before{transition:none}}
+
+/* Keep setup prominent and center the installation and phone sections. */
+#hero-install{font-size:1.15rem;padding:18px 30px;min-height:60px}
+.install,.phone{text-align:center}.install .platform-tabs{justify-content:center}.install .setup-guide,.phone-tutorial{margin-inline:auto;text-align:left}.install .setup-guide{width:min(100%,68ch)}.phone{display:block}.phone > div:first-child{max-width:68ch;margin-inline:auto}.phone-tutorial{max-width:68ch;margin-top:24px}:root[data-mix=white] .solid,:root[data-mix=white] button[aria-pressed=true]{color:#fff}:root[data-mix=white] .solid:hover,:root[data-mix=white] button[aria-pressed=true]:hover{color:#fff;background:#1d2520}
+
+/* Give the hero controls and illustration room above the divider. */
+.hero{padding-block:48px}
+.hero-copy{min-width:0}
+.hero-copy .intro{margin-bottom:0}
+@media(max-width:650px){
+  .hero{padding-block:36px 32px;gap:28px}
+  .hero .actions{gap:12px 20px}
+  .masthead{flex-wrap:wrap;justify-content:center;padding-block:12px}
+  .masthead nav{justify-content:center;flex-wrap:wrap;gap:6px 16px}
+  .masthead nav a{font-size:.85rem;min-height:36px;display:inline-flex;align-items:center}
+}
+@media(max-width:380px){
+  .hero .actions{align-items:flex-start;flex-direction:column}
+  .hero h1{font-size:clamp(2.9rem,13vw,3.6rem)}
+}
+
+.css-star{display:inline-block;width:1em;height:1em;background:currentColor;clip-path:polygon(50% 0,61% 37%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 37%)}
+.device-section{border-top:1px solid var(--line)}.device-section>p:not(.eyebrow){max-width:68ch;color:var(--muted)}.device-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}.device-grid article{border:1px solid var(--line);padding:24px}.device-grid h3{margin:0 0 10px}.device-grid p{color:var(--muted);margin:0}.device-note{font-size:.9rem;margin-top:20px}@media(max-width:650px){.device-grid{grid-template-columns:1fr}}
+
+.signature-features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.signature-feature{border:1px solid var(--line);background:var(--panel);padding:clamp(24px,4vw,48px)}.signature-feature h2{font-size:clamp(2.2rem,4vw,4rem);line-height:1.04}.signature-feature p:last-child{color:var(--muted);max-width:48ch;margin-bottom:0}@media(max-width:650px){.signature-features{grid-template-columns:1fr}}
+
+/* Introduction film, framed like the board it was drawn on. */
+.film{padding-bottom:20px}.film h2{text-align:center}.film video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:var(--shadow);border:10px solid #7d5a36;border-radius:6px;box-shadow:0 24px 60px #0006}@media(max-width:650px){.film video{border-width:5px}}
+.film-credit{text-align:center;color:var(--muted);font-size:.87rem}

@@ -1,7 +1,4 @@
 const root = document.documentElement;
-const palettePanel = document.querySelector('#palette');
-const paletteToggle = document.querySelector('.mix-button');
-const mixButtons = [...palettePanel.querySelectorAll('[data-mix]')];
 const creatures = [...document.querySelectorAll('.creature')];
 const canvas = document.querySelector('#orbit');
 
@@ -62,22 +59,15 @@ function drawOrbit() {
   ctx.globalAlpha = 1;
 }
 
-function selectMix(mix) {
-  const chosen = mixButtons.some(button => button.dataset.mix === mix) ? mix : 'olive';
-  root.dataset.mix = chosen;
-  mixButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mix === chosen)));
-  try { localStorage.setItem('buddy-chalk-mix', chosen); } catch (_) { /* file previews may block storage */ }
-  drawOrbit();
-}
-let saved;
-try { saved = localStorage.getItem('buddy-chalk-mix'); } catch (_) { /* use the default */ }
-selectMix(saved);
-paletteToggle.addEventListener('click', () => {
-  palettePanel.hidden = !palettePanel.hidden;
-  paletteToggle.setAttribute('aria-expanded', String(!palettePanel.hidden));
-  if (!palettePanel.hidden) mixButtons.find(button => button.getAttribute('aria-pressed') === 'true')?.focus();
-});
-mixButtons.forEach(button => button.addEventListener('click', () => selectMix(button.dataset.mix)));
+const mixes = ['olive', 'aegean', 'terracotta', 'white', 'black'];
+let previousMix;
+try { previousMix = sessionStorage.getItem('buddy-last-mix'); } catch (_) { /* storage may be unavailable */ }
+const choices = mixes.filter(mix => mix !== previousMix);
+const chosenMix = choices[Math.floor(Math.random() * choices.length)];
+root.dataset.mix = chosenMix;
+try { sessionStorage.setItem('buddy-last-mix', chosenMix); } catch (_) { /* storage may be unavailable */ }
+
+drawOrbit();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let frame = 0;
 let cursor;

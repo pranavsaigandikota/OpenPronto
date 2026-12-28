@@ -40,7 +40,7 @@ We start with the first because it is finished, takes seconds to demonstrate, an
 In order of risk:
 
 1. **Sign the installer.** Windows warns about unsigned installers.
-2. **Test install, update, failed install and uninstall on clean PCs,** including one with 8 GB of memory and no GPU. So far we have only installed from source into a fresh folder on a PC that already had Ollama.
+2. **Test install, update, failed install and uninstall on clean PCs,** including one with 8 GB of memory and no GPU. So far the build pipeline installs, opens and uninstalls every build on a clean Windows machine. Updates, a failed install and a real 8 GB PC are not tested.
 3. **Add update rollback.** Today, people must export their data and keep the old installer.
 4. **Make switched-off features stay off.** The feature switches save a preference but do not disable the code yet.
 5. **Get an independent security review** of offline mode and approvals before selling to companies.

@@ -16,7 +16,7 @@
 
 ## Why Buddy
 
-- **Offline you can check.** Turn on offline mode, then run one command that tries [17 ways out](#keep-it-offline-and-check-that-it-is) and fails if any gets through.
+- **Offline you can check.** Turn on offline mode, then run one command that tries [15 ways out](#keep-it-offline-and-check-that-it-is) and fails if any gets through.
 - **Honest about small models.** We publish [how often each one fails](#how-well-small-models-do) at everyday file tasks, and you can run the same test on your PC.
 - **Fits itself to your PC.** Buddy can test the models you have on real tasks and [pick the best one](#bigger-models-without-a-graphics-card).
 - **Asks first.** Workspace file changes and commands wait for your approval, and many file changes can be undone.
@@ -78,7 +78,7 @@ Turn on **Settings → Offline mode** and Buddy refuses every connection beyond 
 .venv\Scripts\python.exe scripts\verify_offline.py
 ```
 
-The check tries 17 things, such as web requests, DNS, PowerShell and a model download. It fails if anything that should be refused gets through. Offline mode covers Buddy and the programs it starts, not Ollama itself. The guide lists the [limits](docs/OFFLINE_AND_ADMIN.md#what-this-does-not-cover).
+The check tries 15 ways out, such as web requests, DNS, PowerShell and a model download. It also confirms that local models stay reachable and that the refusals were recorded, which makes 17 checks. It fails if anything that should be refused gets through. Offline mode covers Buddy and the programs it starts, not Ollama itself. The guide lists the [limits](docs/OFFLINE_AND_ADMIN.md#what-this-does-not-cover).
 
 ## How well small models do
 

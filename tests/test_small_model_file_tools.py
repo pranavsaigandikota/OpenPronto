@@ -1,4 +1,6 @@
 """File-tool behaviour that small models depend on. Each case comes from a failure seen in benchmarks/run.py."""
+import pytest
+import sys
 import pc_tools
 from safety_gate import verify_tool_result
 
@@ -319,3 +321,70 @@ def test_look_back_lists_what_is_there_and_stops_on_time(tmp_path):
     seen = pc_tools.result_on_disk([tmp_path], {tmp_path / "r1.txt"})
     assert "not these:" in seen and "r2.pdf" in seen.split("not these:")[1] and "r1.txt" not in seen.split("not these:")[1]
     assert pc_tools.touched("read_file", {"path": "x"}) == []
+
+
+def test_file_jobs_without_a_path_and_follow_ups():
+    job = pc_tools.is_file_job
+    for text in ("Rename the Math folder to Maths", "Tidy my Downloads", "Delete the old screenshots on my desktop", "How much space is left on drive C?",
+                 "What is taking up all the space on my PC?"):
+        assert job(text), text
+    for text in ("Remove the reminder about the dentist", "Move the browser window to the left", "Sort these numbers: 3 1 2", "Tell me a joke",
+                 "Clear my alarms", "Find a picture of a cat online"):
+        assert not job(text), text
+    assert job("Now put them back", after_file_job=True) and job("undo that", after_file_job=True)
+    assert not job("Now put them back") and not job("Tell me a joke", after_file_job=True)
+
+
+def test_a_made_up_name_is_refused_before_anyone_is_asked(tmp_path):
+    _files(tmp_path, "lumen-dec.txt", "acme-oct.txt")
+    asked = []
+    for name, args in (("delete_path", {"path": str(tmp_path / "lumen_bill.txt")}),
+                       ("move_path", {"source": str(tmp_path / "lumen_bill.txt"), "destination": str(tmp_path / "old")})):
+        out = pc_tools.run(name, args, approve=lambda t: asked.append(t) or True, user_text="delete the lumen bill")
+        assert "Not found" in out and "lumen-dec.txt" in out and pc_tools.did_not_work(name, args, out)
+    assert not asked and not (tmp_path / "old").exists()
+
+
+def test_a_file_job_in_a_long_chat_starts_from_what_really_happened(tmp_path):
+    chat = [{"role": "user", "content": "Write me a haiku"}, {"role": "assistant", "content": "Snow on the keyboard"},
+            {"role": "user", "content": "Tidy my Downloads folder"}, {"role": "assistant", "content": "All 9 files were moved!"},
+            {"role": "user", "content": "Now put them back"}]
+    made = [pc_tools.what_happened("move_path", {"source": str(tmp_path / "a.txt"), "destination": str(tmp_path / "Docs")})]
+    out = pc_tools.clean_start(chat, made)
+    text = out[-1]["content"]
+    assert [m["content"] for m in out[:2]] == ["Write me a haiku", "Snow on the keyboard"] and len(out) == 3
+    assert "All 9 files" not in str(out) and str(tmp_path / "a.txt") in text and text.endswith("Now put them back")
+    assert pc_tools.clean_start(chat[:2] + chat[-1:], []) == chat[:2] + chat[-1:]
+
+
+def test_the_real_downloads_folder_is_named(monkeypatch, tmp_path):
+    (tmp_path / "Downloads").mkdir()
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    said = pc_tools.known_folders("Tidy my Downloads folder")
+    assert "Downloads folder is" in said and pc_tools.known_folders("Tell me a joke") == "" and pc_tools.known_folders("free downloads site") == ""
+
+
+def test_the_look_back_names_files_that_were_skipped(tmp_path):
+    _files(tmp_path, "r1.txt", "r2.txt", "r3.pdf", "sum.csv")
+    seen = pc_tools.result_on_disk([tmp_path / "sum.csv"], {tmp_path / "r1.txt", tmp_path / "r2.txt"})
+    assert "never opened these: r3.pdf." in seen
+    assert "never opened" not in pc_tools.result_on_disk([tmp_path / "sum.csv"], {tmp_path / "r1.txt"})
+
+
+def test_a_spreadsheet_is_added_up_exactly(tmp_path):
+    f = tmp_path / "expenses.csv"
+    f.write_text('Date,Shop,Year,Total\n2026-12-01,Market,2026,84.20\n2026-12-07,Volt,2026,"$1,129.99"\n', encoding="utf-8")
+    assert pc_tools.column_sums(f) == "Total 1214.19"
+    assert "come to: Total 1214.19" in pc_tools.result_on_disk([f])
+    f.write_text("Shop,Total\nMarket,84.20\nVolt,129.99\nTotal,214.19\n", encoding="utf-8")
+    assert pc_tools.column_sums(f) == ""        # it already has a totals row
+    f.write_text("Shop,Total\nMarket,84.20\nVolt\n", encoding="utf-8")
+    assert pc_tools.column_sums(f) == ""
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="PowerShell")
+def test_a_pdf_opened_with_powershell_points_to_read_file(tmp_path):
+    (tmp_path / "a.pdf").write_bytes(b"%PDF")
+    assert "call read_file" in pc_tools.run_powershell(f"Get-Content '{tmp_path / 'a.pdf'}'", str(tmp_path))
+    assert "call read_file" not in pc_tools.run_powershell(f"Get-ChildItem '{tmp_path}' -Filter *.pdf", str(tmp_path))

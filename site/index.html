@@ -47,7 +47,7 @@
       <p class="lede">Any chat app can plan a movie night. Buddy works on the files and settings of your own PC, asks before each change, and checks the result before it says “done”.</p>
       <figure class="app-window job"><img src="./shots/job-tidy.webp" width="1300" height="1300" alt="A request to sort a messy Downloads folder into Pictures, Documents and Installers. Buddy lists where each of the 11 files went and ends with “Checked on disk: 14 changes made.”" loading="lazy" decoding="async"><figcaption>Asked to sort a messy Downloads folder, Buddy moved 11 files, then looked at the folder again before answering. An 8B model on the same PC did the work, on sample files.</figcaption></figure>
       <div class="jobs">
-        <div><h3>Ten everyday jobs, run three times each</h3><p>Typed in plain words into the real window, then checked on disk by a script. The released version (v0.3.0) passed 14 of 30 runs. We fixed what failed and the current code passes 27.</p><p class="numbers-links"><a href="https://github.com/pranavsaigandikota/BuddyAI/blob/main/benchmarks/README.md#ten-everyday-jobs">Every run, and how to repeat it</a></p></div>
+        <div><h3>Ten everyday jobs, run three times each</h3><p>Typed in plain words into the real window, then checked on disk by a script. The released version (v0.3.0) passed 14 of 30 runs. We fixed what failed and the current code passes 28.</p><p class="numbers-links"><a href="https://github.com/pranavsaigandikota/BuddyAI/blob/main/benchmarks/README.md#ten-everyday-jobs">Every run, and how to repeat it</a></p></div>
         <div class="table-scroll"><table class="numbers jobs-table">
           <thead><tr><th scope="col">You type</th><th scope="col">Release</th><th scope="col">Now</th></tr></thead>
           <tbody>
@@ -60,11 +60,11 @@
             <tr><th scope="row">Which note has the cabin wifi password?</th><td>3 of 3</td><td>3 of 3</td></tr>
             <tr><th scope="row">Turn fullscreen off in this game’s settings</th><td>3 of 3</td><td>3 of 3</td></tr>
             <tr><th scope="row">Which phone plan is cheaper over two years?</th><td>3 of 3</td><td>3 of 3</td></tr>
-            <tr><th scope="row">Turn six receipts into a spreadsheet with a total</th><td>0 of 3</td><td>0 of 3</td></tr>
+            <tr><th scope="row">Turn six receipts into a spreadsheet with a total</th><td>0 of 3</td><td>1 of 3</td></tr>
           </tbody>
         </table></div>
       </div>
-      <p class="numbers-note">The receipts job still fails: the model skips some files or invents rows. We tuned Buddy on these ten jobs, so they show the fixes work, not how it does on a job it has never seen. The improved code is on GitHub and will be in the next installer.</p>
+      <p class="numbers-note">The receipts job still fails two times in three: the model leaves the PDF receipts out. We tuned Buddy on these ten jobs, so they show the fixes work, not how it does on a job it has never seen. The improved code is on GitHub and will be in the next installer.</p>
       <div class="show-rows">
         <article class="show-row"><figure class="shot"><img src="./shots/approval.webp" width="912" height="430" alt="An approval window: “Buddy wants to do this: Move this: C:\BuddyDemo\Downloads\dog.jpg to: C:\BuddyDemo\Downloads\Pictures\dog.jpg”, with Approve once, Approve all for this task and Deny" loading="lazy" decoding="async"></figure><div><h3>It asks first, in plain words</h3><p>Every change waits for your click and names the files it will touch. If a step fails, the answer says “Not done” and tells you which one.</p></div></article>
         <article class="show-row"><figure class="shot narrow"><img src="./shots/room.webp" width="520" height="250" alt="Buddy’s corner panel: graphics memory 3.7 of 16 GB, memory 41 percent, the note “Switched to small model because Blender is running”, and Pause, Stop and Override buttons" loading="lazy" decoding="async"></figure><div><h3>It makes room for your other work</h3><p>Buddy watches your memory and graphics memory. Here it saw Blender open and moved to a smaller model by itself. Override brings the bigger one back, and Pause and Stop are always in the corner.</p></div></article>

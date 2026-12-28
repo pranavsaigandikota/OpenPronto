@@ -33,9 +33,9 @@ from PyQt6.QtGui import (
     QColor, QCursor, QFont, QFontDatabase, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut,
 )
 from PyQt6.QtWidgets import (
-    QAbstractButton, QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QFileDialog, QFrame, QGraphicsDropShadowEffect,
+    QAbstractButton, QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QFileDialog, QFrame, QGraphicsDropShadowEffect,
     QGraphicsOpacityEffect, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget,
+    QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from config import ASSISTANT_NAME, AUDIO, DATA_DIR, LLM, VOICE
@@ -59,6 +59,7 @@ MAX_STORED = 300
 MAX_RENDERED = 150
 JARVIS_ID = "jarvis-main"
 JARVIS_KEY = f"bot:{JARVIS_ID}"
+_made: dict[str, list[str]] = {}  # chat -> the file changes that really happened in it, newest last
 _typed: dict[str, str] = {}  # a message as it was sent -> the user's own words in it, without attached files
 COLUMN_WIDTH = 760
 BOT_PALETTE = ["#3B82F6", "#3EC5A8", "#F5A03C", "#6A6BF5", "#9B5CF6", "#F2622A", "#D9508A", "#F5F5F5"]
@@ -144,7 +145,8 @@ QLabel#rowName { color: rgba(245,245,245,0.88); }
 QFrame#userBubble { border-radius: 16px; }
 QFrame#botBubble { background: #1a2922; border: 1px solid rgba(245,245,245,0.10); border-radius: 16px; }
 QFrame#card { background: #1a2922; border: 1px solid rgba(217,232,210,0.12); border-radius: 14px; }
-QCheckBox { color: #eef1e8; spacing: 10px; padding: 7px 4px; font-size: 10.5pt; }
+QCheckBox, QRadioButton { color: #eef1e8; spacing: 10px; padding: 7px 4px; font-size: 10.5pt; }
+QRadioButton:disabled { color: #8f978c; }
 QFrame#sep { background: rgba(245,245,245,0.07); border: none; }
 QFrame#suggestion { background: transparent; border: 1px solid rgba(245,245,245,0.10); border-radius: 14px; }
 QFrame#suggestion:hover { background: rgba(245,245,245,0.05); border-color: rgba(245,245,245,0.18); }
@@ -1456,6 +1458,30 @@ class WorkspaceWindow(QWidget):
         picker.currentIndexChanged.connect(lambda _: _update_note())
         _update_note()
 
+        import auto_runtime
+        where_row = QHBoxLayout()
+        where_lbl = label("", "caption", wrap=True)
+        where_btn = QPushButton("Change…")
+
+        def _show_where() -> None:
+            folder = auto_runtime.managed_models_dir()
+            free = auto_runtime.detect_free_disk_gb(folder if folder.exists() else Path(folder.anchor))
+            where_lbl.setText(f"Installs to {folder} ({free:,.0f} GB free)")
+
+        def _change_where() -> None:
+            if self._choose_model_folder(dlg):
+                installed.clear()
+                installed.update(m["name"] for m in auto_runtime.list_models_detailed())
+                _show_where()
+                _update_note()
+                _sync_ok_label()
+
+        where_btn.clicked.connect(_change_where)
+        _show_where()
+        where_row.addWidget(where_lbl, 1)
+        where_row.addWidget(where_btn)
+        lay.addLayout(where_row)
+
         btns = QHBoxLayout()
         btns.addStretch(1)
         skip_btn = QPushButton("Skip")
@@ -1519,6 +1545,7 @@ class WorkspaceWindow(QWidget):
                 skip_btn.setEnabled(True)
                 picker.setEnabled(True)
                 presets.setEnabled(True)
+                where_btn.setEnabled(True)
                 status_lbl.setText(f"Install failed: {err}")
 
         sig.prog.connect(_on_prog)
@@ -1535,6 +1562,7 @@ class WorkspaceWindow(QWidget):
             skip_btn.setEnabled(False)
             picker.setEnabled(False)
             presets.setEnabled(False)
+            where_btn.setEnabled(False)
             bar.setRange(0, 0)
             bar.show()
             status_lbl.setText(f"Downloading {chosen}…")
@@ -1552,6 +1580,139 @@ class WorkspaceWindow(QWidget):
 
         ok_btn.clicked.connect(_on_ok)
         dlg.exec()
+
+    def _choose_model_folder(self, parent: QWidget) -> bool:
+        """Pick the drive or folder models are installed to. True when it was changed."""
+        import auto_runtime
+        import model_store
+
+        current = auto_runtime.managed_models_dir()
+        have_gb = model_store.size_gb(current) if current.exists() else 0.0
+        dlg = QDialog(parent)
+        dlg.setWindowTitle("Where models are installed")
+        dlg.setMinimumWidth(520)
+        lay = QVBoxLayout(dlg)
+        lay.setContentsMargins(22, 20, 22, 18)
+        lay.setSpacing(10)
+        lay.addWidget(label("Where should models be installed?", "h2"))
+        lay.addWidget(label(f"Now: {current}. Ollama keeps all models in one folder, so this is for every model, in Buddy and in other programs "
+                            "that use Ollama.", "caption", wrap=True))
+        picks: list[tuple[QRadioButton, Path]] = []
+        drive_group = QButtonGroup(dlg)
+        for d in model_store.drives():
+            here = Path(d["root"]) == Path(current.anchor)
+            text = f"{d['root']}  {d['free_gb']:,.0f} GB free of {d['total_gb']:,.0f} GB"
+            if d["external"]:
+                text += "\nExternal drive: models load more slowly, and it must be plugged in when you use them."
+            pick = QRadioButton(text + ("  (in use now)" if here else ""))
+            pick.setEnabled(not here)
+            drive_group.addButton(pick)
+            picks.append((pick, Path(d["root"]) / "BuddyAI models"))
+            lay.addWidget(pick)
+        other = QRadioButton("Another folder…")
+        drive_group.addButton(other)
+        lay.addWidget(other)
+        chosen_dir: dict[str, Path | None] = {"path": None}
+        copy_box = QCheckBox(f"Copy the models I have ({have_gb:,.0f} GB) so I don't download them again")
+        copy_box.setChecked(have_gb > 0)
+        copy_box.setVisible(have_gb > 0)
+        lay.addWidget(copy_box)
+        note = label("", "caption", wrap=True)
+        lay.addWidget(note)
+        bar = QProgressBar()
+        bar.hide()
+        lay.addWidget(bar)
+        row = QHBoxLayout()
+        row.addStretch(1)
+        cancel_btn, go_btn = QPushButton("Cancel"), QPushButton("Use this folder")
+        go_btn.setProperty("accent", True)
+        row.addWidget(cancel_btn)
+        row.addWidget(go_btn)
+        lay.addLayout(row)
+        stop, result = threading.Event(), {"changed": False, "working": False}
+
+        class _Signals(QObject):
+            prog = pyqtSignal(int, str)
+            done = pyqtSignal(bool, str)
+
+        sig = _Signals(dlg)
+
+        def target() -> Path | None:
+            return chosen_dir["path"] if other.isChecked() else next((p for b, p in picks if b.isChecked()), None)
+
+        def refresh() -> None:
+            folder = target()
+            if folder is None:
+                note.setText("Nothing is deleted: your old folder stays as it is.")
+                go_btn.setEnabled(False)
+                return
+            problem = model_store.problem_with(folder, current, have_gb if copy_box.isChecked() else 0.0)
+            go_btn.setEnabled(not problem)
+            left = "" if copy_box.isChecked() or not have_gb else " The models you have now won't show up until you copy them or change back."
+            note.setText(problem or f"New folder: {folder}. Ollama restarts, so a chat that is running in any program stops. "
+                                    f"Nothing is deleted: your old folder stays as it is.{left}")
+
+        def browse(on: bool) -> None:
+            if on:
+                picked = QFileDialog.getExistingDirectory(dlg, "Choose a folder for models", str(Path.home()))
+                chosen_dir["path"] = Path(picked) if picked else None
+            refresh()
+
+        other.toggled.connect(browse)
+        for pick, _p in picks:
+            pick.toggled.connect(lambda _on: refresh())
+        copy_box.toggled.connect(lambda _on: refresh())
+        refresh()
+
+        def on_prog(pct: int, text: str) -> None:
+            bar.setRange(0, 0 if pct < 0 else 100)
+            bar.setValue(max(pct, 0))
+            note.setText(text)
+            cancel_btn.setEnabled(pct >= 0)         # copying can be stopped, restarting Ollama can't
+
+        def on_done(ok: bool, text: str) -> None:
+            result["working"] = False
+            bar.hide()
+            note.setText(text)
+            cancel_btn.setEnabled(True)
+            cancel_btn.setText("Close")
+            result["changed"] = ok
+            if not ok:
+                go_btn.setEnabled(True)
+
+        sig.prog.connect(on_prog)
+        sig.done.connect(on_done)
+
+        def go() -> None:
+            folder, copy = target(), copy_box.isChecked()
+            if folder is None:
+                return
+            result["working"] = True
+            stop.clear()
+            for w in (go_btn, copy_box, other, *(b for b, _p in picks)):
+                w.setEnabled(False)
+            cancel_btn.setText("Stop")
+            bar.show()
+
+            def work() -> None:
+                try:
+                    sig.done.emit(True, model_store.change_folder(folder, current, copy, sig.prog.emit, stop))
+                except Exception as e:
+                    sig.done.emit(False, str(e))
+
+            threading.Thread(target=work, daemon=True).start()
+
+        def close() -> None:
+            if result["working"]:
+                stop.set()
+            else:
+                dlg.accept()
+
+        go_btn.clicked.connect(go)
+        cancel_btn.clicked.connect(close)
+        dlg.reject = close          # Esc and the X stop a copy first, they don't leave it running unseen
+        dlg.exec()
+        return result["changed"]
 
     # ------------------------------------------------------------------ storage
     def _load_bots(self) -> list[dict]:
@@ -2836,6 +2997,9 @@ class WorkspaceWindow(QWidget):
             self.btn_think.setChecked(on)
             self.btn_think.blockSignals(False)
 
+    _last_was_file_job = False
+    _to_remember = ""        # a request the agent loop is answering in Buddy's own chat
+
     def _send(self) -> None:
         text = self.composer.toPlainText().strip()
         key = self.current_key
@@ -2849,7 +3013,10 @@ class WorkspaceWindow(QWidget):
             text = (text + "\n\n" if text else "") + "\n\n".join(f"{a['name']}:\n```\n{a['data']}\n```" for a in files)
         deep = key in self.deep
         # A typed file job goes to the agent loop, which checks every change on disk; chat, voice and pictures stay with the runtime.
-        file_job = key == JARVIS_KEY and bool(typed) and not any(a["kind"] in ("image", "screen") for a in self.attachments) and pc_tools.is_file_job(typed)
+        file_job = key == JARVIS_KEY and bool(typed) and not any(a["kind"] in ("image", "screen") for a in self.attachments) and pc_tools.is_file_job(
+            typed, after_file_job=self._last_was_file_job)
+        if key == JARVIS_KEY:
+            self._last_was_file_job = file_job
         if key == JARVIS_KEY and not deep and not file_job:
             if self.jarvis is None:
                 self._show_hint(f"{self._conv(key)['name']} isn't running. Open Buddy from its shortcut.")
@@ -2880,6 +3047,8 @@ class WorkspaceWindow(QWidget):
         self._fill_chips()
         self._append(key, {"role": "user", "content": shown})
         _typed[shown] = typed  # an attached file can't approve anything
+        if key == JARVIS_KEY:
+            self._to_remember = text
         target = self._run_group if key.startswith("group:") else self._run_persona
 
         def run() -> None:
@@ -2898,7 +3067,7 @@ class WorkspaceWindow(QWidget):
             if group and m["role"] != "user":
                 out.append({"role": "assistant", "content": f"{m.get('sender', '')}: {m['content']}"})
             else:
-                out.append({"role": m["role"], "content": m["content"]})
+                out.append({"role": m["role"], "content": pc_tools.without_footers(m["content"]) if m["role"] == "assistant" else m["content"]})
         return out
 
     def _stream(self, key: str, bot: dict, system: str, history: list[dict], images: list[str],
@@ -3011,6 +3180,11 @@ class WorkspaceWindow(QWidget):
             if images and i == len(history) - 1 and m["role"] == "user":
                 entry["images"] = images
             msgs.append(entry)
+        if use_tools and not images and not key.startswith("group:") and pc_tools.wants_change(last_user):
+            msgs[1:] = pc_tools.clean_start(msgs[1:], _made.get(key, []))
+        where = pc_tools.known_folders(last_user) if use_tools else ""
+        if where and msgs[-1].get("role") == "user":
+            msgs[-1] = {**msgs[-1], "content": f"{msgs[-1]['content']}\n\n{where}"}
         long_task = use_tools and not deep and pc_tools.is_long_task(last_user)
         budget = 40 if deep else pc_tools.LONG_TASK_ROUNDS if long_task else profile["max_rounds"]
         reminders, still_missing, prompt_tokens, reply_errors, length_reminders = 0, None, 0, 0, 0
@@ -3030,6 +3204,8 @@ class WorkspaceWindow(QWidget):
         recovering = False
         attempted_actions = set()
         outcomes: dict[tuple, int] = {}
+        misses: dict[str, int] = {}    # searches of one folder that found nothing
+        ran_out = False
         approve_all = False
         changes: list[tuple[str, str, str]] = []     # every step meant to change something: (tool, what, why it failed or "")
         checked_claims = False
@@ -3037,7 +3213,10 @@ class WorkspaceWindow(QWidget):
         asked_reminded = False
         places: list[Path] = []        # where this turn changed something
         opened: set[Path] = set()      # files this turn read
-        looked_back = sum_checked = used_calculate = False
+        looked_back = sum_checked = used_calculate = asked_to_act = ran_command = told_denied = False
+        looks, seen_at_look = 0, (0, 0)
+        gone: set[Path] = set()        # moved or deleted this turn, so missing there is right
+        wants_change = pc_tools.wants_change(last_user)
 
         def unfinished() -> list[tuple[str, str, str]]:
             """Failed changes that no later working step of the same kind made up for."""
@@ -3153,6 +3332,7 @@ class WorkspaceWindow(QWidget):
                     extra_rounds += 4
                 if (not calls and not text.strip()) or round_no >= budget:
                     recovering = True
+                    ran_out = ran_out or (bool(calls) and round_no >= budget)
                     state = pc_tools.result_on_disk(places, opened) if places else ""
                     msgs.append({"role": "user", "content": (
                         "Give a brief final answer in the visible reply. Use only the available evidence. "
@@ -3194,7 +3374,28 @@ class WorkspaceWindow(QWidget):
                     self.stream_chunk.emit(key, shown(""))
                     continue
                 may_go_on = not calls and use_tools and not deep and not long_task and key not in self.cancel and round_no < budget - 1
-                if may_go_on and places and not looked_back:
+                denied = [c for c in unfinished() if c[2] == pc_tools.NOT_APPROVED]
+                if may_go_on and denied and not told_denied:
+                    told_denied = True
+                    msgs.append({"role": "assistant", "content": text})
+                    msgs.append({"role": "user", "content": (
+                        "I said no to this, so it did not happen: " + "; ".join(what for _tool, what, _why in denied[:6])
+                        + ". Do not try it again. Tell me in a sentence or two what was done, if anything, and that this was not." + pc_tools.UNSEEN_DRAFT)})
+                    self.stream_chunk.emit(key, shown(""))
+                    continue
+                if may_go_on and wants_change and not changes and not ran_command and not asked_to_act:
+                    # It looked at the folder and then said the change was made, or just listed what it saw.
+                    asked_to_act = True
+                    msgs.append({"role": "assistant", "content": text})
+                    msgs.append({"role": "user", "content": (
+                        "Nothing has been changed yet, whatever the chat above says. Do what I asked now with your tools, after looking at what is "
+                        "really there. To tidy a folder means to group the loose files in it into subfolders by kind. I am asked to approve each change, so you do not need to ask first. If it really can't be done or you can't "
+                        "tell which file I mean, say so and say that nothing was changed." + pc_tools.UNSEEN_DRAFT)})
+                    self.stream_chunk.emit(key, shown(""))
+                    continue
+                # Once more if the first look sent it off to read more and it then only said what it was going to change.
+                if may_go_on and places and (not looked_back or (looks < 2 and len(opened) > seen_at_look[0] and len(changes) == seen_at_look[1])):
+                    looks, seen_at_look = looks + 1, (len(opened), len(changes))
                     # "Done" is not taken at its word: the model sees what is really on disk and compares it with the request.
                     looked_back = True
                     state = pc_tools.result_on_disk(places, opened)
@@ -3203,7 +3404,7 @@ class WorkspaceWindow(QWidget):
                         msgs.append({"role": "user", "content": (
                             "Before I accept that, this is the result on disk right now:\n\n" + state + "\n\nCompare it with my request, part by part. "
                             "If anything I asked for is missing, left over or wrong, fix it now with your tools. If it is all done, give "
-                            "your final answer, and say only what this result shows.")})
+                            "your final answer, and say only what this result shows." + pc_tools.UNSEEN_DRAFT)})
                         self.stream_chunk.emit(key, shown(""))
                         continue
                 if may_go_on and not sum_checked and not used_calculate and pc_tools.wants_a_sum(last_user, text) and any(
@@ -3212,7 +3413,7 @@ class WorkspaceWindow(QWidget):
                     msgs.append({"role": "assistant", "content": text})
                     msgs.append({"role": "user", "content": (
                         "Before I accept that, check every sum, total or difference in your answer with the calculate tool, using the "
-                        "numbers you read. Then give the final answer with the checked figures.")})
+                        "numbers you read. Then give the final answer with the checked figures." + pc_tools.UNSEEN_DRAFT)})
                     self.stream_chunk.emit(key, shown(""))
                     continue
                 if not calls or key in self.cancel:
@@ -3276,11 +3477,16 @@ class WorkspaceWindow(QWidget):
                             used_calculate = used_calculate or name == "calculate"
                             if name == "read_file" and isinstance(args.get("path"), str):
                                 opened.add(pc_tools._path(args["path"]))
-                            if name in pc_tools.CHECKED_CHANGES:
+                            source = args.get("path" if name == "delete_path" else "source") if name in ("move_path", "delete_path") else None
+                            was = {pc_tools._path(one) for one in pc_tools._several(source)} if isinstance(source, str) and source.strip() else set()
+                            if name in pc_tools.CHECKED_CHANGES and not (was and was <= gone and "Not found" in str(result)):
                                 changes.append((name, pc_tools.describe(name, args), pc_tools.did_not_work(name, args, str(result))))
                                 if not changes[-1][2]:
+                                    gone |= was
+                                    _made[key] = [*_made.get(key, []), pc_tools.what_happened(name, args)][-40:]
                                     places += pc_tools.touched(name, args)
-                            elif name == "run_powershell" and "exited successfully" in str(result):
+                            ran_command = ran_command or name == "run_powershell"
+                            if name == "run_powershell" and "exited successfully" in str(result):
                                 # A command may have done what a failed step could not, and it can't be checked: stop calling those failed.
                                 changes[:] = [c for c in changes if not c[2] or c[2] == pc_tools.NOT_APPROVED]
                     # The same step with the same outcome for the third time is a loop, even when other steps come in between.
@@ -3291,6 +3497,13 @@ class WorkspaceWindow(QWidget):
                         todo = f"Create {missing[0]} now." if missing else "Finish the request with what you have."
                         result = (f"{str(result)[:300]}\n\nYou have now done exactly this {outcomes[outcome]} times with the same result. "
                                   f"Do not repeat it. {todo}")
+                    if name == "find_files" and str(result).startswith("No matches"):
+                        # Trying one file type after another can use up every step before anything is done.
+                        folder = str(args.get("folder") or "").lower().rstrip("\\/")
+                        misses[folder] = misses.get(folder, 0) + 1
+                        if misses[folder] >= 3:
+                            result = (f"{result}\n\nThat is {misses[folder]} searches here that found nothing. Stop searching this folder. "
+                                      "Use list_folder once if you need every name, then do the next part of my request.")
                     msgs.append({"role": "tool", "tool_name": name, "content": result})
         except Exception as e:
             if routine_state is not None:
@@ -3299,9 +3512,12 @@ class WorkspaceWindow(QWidget):
         finally:
             if should_offload:
                 pc_tools.unload(model)
+        full = pc_tools.without_footers(full)       # its own copies of the lines added below
         answer = full.strip() or ("Stopped." if key in self.cancel else "The model returned no final answer. Any tool steps shown above should be checked before retrying.")
         left = unfinished()
         unsaved = [f for f in asked_new if not f.exists()]
+        if ran_out and wants_change and key not in self.cancel:
+            answer += "\n\n**Not finished.** Buddy ran out of steps before the job was done, so part of the answer above may be wrong. Send the same request again to finish the rest."
         if unsaved and key not in self.cancel:
             answer += "\n\n**Not done.** The file you asked for was not saved: " + ", ".join(str(f) for f in unsaved[:6])
         if left and key not in self.cancel:
@@ -3311,6 +3527,8 @@ class WorkspaceWindow(QWidget):
         elif any(not c[2] for c in changes):
             made = sum(1 for c in changes if not c[2])
             answer += f"\n\n*Checked on disk: {made} change{'s' if made != 1 else ''} made.*"
+        elif wants_change and use_tools and not changes and not ran_command and key not in self.cancel:
+            answer += "\n\n*Checked: nothing was changed on disk.*"
         if steps:
             answer += f"\n\n*Activity entries: {len(steps)}.*"
         self.stream_finished.emit(key, bot["id"], sender, answer)
@@ -3422,6 +3640,12 @@ class WorkspaceWindow(QWidget):
         conv = self._conv(key)
         if conv is not None:
             msg = {"role": "assistant", "bot_id": bot_id, "sender": sender, "content": text, "ts": time.time()}
+            if key == JARVIS_KEY and self._to_remember:
+                # The voice and chat runtime keeps its own history. Without this it knows nothing of what was just done.
+                asked, self._to_remember = self._to_remember, ""
+                brain, loop = getattr(self.jarvis, "brain", None), getattr(self.jarvis, "loop", None)
+                if brain is not None and loop is not None:
+                    loop.call_soon_threadsafe(brain._remember_exchange, asked, pc_tools.without_footers(text))
             conv["messages"].append(msg)
             self._save_timer.start()
             if key == self.current_key and self.pages.currentWidget() is self.chat_page and self.live_row is None:
@@ -4285,7 +4509,17 @@ class WorkspaceWindow(QWidget):
         card_m, cv_m = make_card()
         open_dir_btn = QPushButton("Open folder")
         open_dir_btn.clicked.connect(lambda: os.startfile(str(models_dir)) if models_dir.exists() else None)
-        card_row(cv_m, "Model storage location", open_dir_btn, glyph="folder", sub=str(models_dir))
+        place = QWidget()
+        place_row = QHBoxLayout(place)
+        place_row.setContentsMargins(0, 0, 0, 0)
+        place_row.setSpacing(6)
+        change_dir_btn = QPushButton("Change…")
+        change_dir_btn.clicked.connect(lambda: self._choose_model_folder(self) and self._fill_tools())
+        place_row.addWidget(open_dir_btn)
+        place_row.addWidget(change_dir_btn)
+        free = auto_runtime.detect_free_disk_gb(models_dir if models_dir.exists() else Path(models_dir.anchor))
+        card_row(cv_m, "Where models are installed", place, glyph="folder",
+                 sub=f"{models_dir} · {free:,.0f} GB free" if Path(models_dir.anchor).exists() else f"{models_dir} · this drive isn't connected")
         detailed = auto_runtime.list_models_detailed()
         if not detailed:
             card_row(cv_m, "No models downloaded yet", sub="Click Benchmark PC & recommend above to install the best model for your PC.")

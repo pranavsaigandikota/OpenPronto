@@ -208,7 +208,7 @@ TOOL_SCHEMAS: list[dict] = [
                 "maximize_window (target=window name), list_windows, run_shell (target=PowerShell command; destructive "
                 "commands are blocked), media (target=play_pause to pause or resume|next|previous), volume (target=up|down with "
                 "args.percent, target=set with args.level 0-100, target=mute), hotkey (target like 'ctrl+s'), "
-                "type_text (target=text typed into the work window). To play a video or song: open_url "
+                "type_text (target=text typed into the work window; never use typing or keys to rename, move or delete files). To play a video or song: open_url "
                 "https://www.youtube.com/results?search_query=..., then computer_task to click it if they want it playing."
             ),
             "parameters": {
@@ -1067,13 +1067,13 @@ class ActionEngine:
             if hwnd:
                 _focus(hwnd)
             pyautogui.hotkey(*keys)
-            return f"Pressed {'+'.join(keys)}."
+            return f"Pressed {'+'.join(keys)}. What that did was not checked."
         if kind == "type_text":
             hwnd = self.perception.work_window.hwnd
             if hwnd and not _focus(hwnd):
                 return "Couldn't focus the work window."
             pyautogui.write(target, interval=0.005)
-            return f"Typed {len(target)} chars."
+            return f"Typed {len(target)} chars. What that did was not checked, so don't say anything was renamed, saved or sent."
         return f"Unknown command_type '{kind}'."
 
     async def _run_shell(self, cmd: str, cwd: str | None) -> str:

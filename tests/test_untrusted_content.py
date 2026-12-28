@@ -58,6 +58,14 @@ def test_opening_things(kind, target, said, asks):
     assert needs_window_approval("pc_automation", {"command_type": kind, "target": target}, said) is asks
 
 
+@pytest.mark.parametrize("kind,target,said,asks", [
+    ("type_text", "Math", "Now rename the Math folder to Maths", True), ("type_text", "hello", "type hello in notepad", False),
+    ("hotkey", "enter", "Now rename the Math folder to Maths", True), ("hotkey", "enter", "press enter", False), ("hotkey", "ctrl+s", "save this", False),
+])
+def test_keys_nobody_asked_for_wait_for_a_click(kind, target, said, asks):
+    assert needs_window_approval("pc_automation", {"command_type": kind, "target": target}, said) is asks
+
+
 # ------------------------------------------------------------------ Workspace
 def test_a_program_on_a_share_is_not_the_one_the_user_named():
     said = "summarise my notes from today"

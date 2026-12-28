@@ -212,7 +212,22 @@ approvals, calls = [], []
 real_run = pc_tools.run
 
 
+INSIDE = [True]
+
+
+def stays_inside(name, args):
+    """Approvals are automatic here, so a step may only change files in the test folder. A model that looks for "my Downloads" can end up in yours."""
+    if name == "run_powershell":
+        if re.search(r"\$env:|\$home|~|\\\\\w", str(args.get("command", "")), re.I):
+            return False
+        named = re.findall(r"[A-Za-z]:[\\/][^\s\"'|;,)]*", str(args.get("command", "")) + " " + str(args.get("cwd", "")))
+        return all(pc_tools._path(p).resolve().is_relative_to(HOME.resolve()) for p in named)
+    parts = [one for k in ("path", "source", "destination") if isinstance(args.get(k), str) and args[k].strip() for one in pc_tools._several(args[k])]
+    return bool(parts) and all(pc_tools._path(p).resolve().is_relative_to(HOME.resolve()) for p in parts)
+
+
 def traced(name, args, **kw):
+    INSIDE[0] = stays_inside(name, args)
     result = real_run(name, args, **kw)
     calls.append({"tool": name, "args": args, "result": str(result)[:200]})
     return result
@@ -229,7 +244,7 @@ def fake_exec(box):
     if OUT:
         box.grab().save(str(OUT / f"{CURRENT[0]}-approval-{n}.png"))
     installs = re.search(r"\b(pip|pip3|winget|choco|npm|conda|uv)\b.*\binstall\b", box.text(), re.I)
-    next(b for b in box.buttons() if b.text() == ("Deny" if installs else "Approve once")).click()
+    next(b for b in box.buttons() if b.text() == ("Deny" if installs or not INSIDE[0] else "Approve once")).click()
     settle(0.2)
     return 0
 

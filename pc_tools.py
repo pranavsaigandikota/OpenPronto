@@ -216,7 +216,8 @@ TOOLS = [
         {"source": _S, "destination": _S}, ["source", "destination"]),
     _fn("copy_path", "Copy a file on this PC and keep the original. The source may use a wildcard such as C:\\folder\\*.log to copy "
         "several files into a destination folder.", {"source": _S, "destination": _S}, ["source", "destination"]),
-    _fn("make_folder", "Create a new, empty folder on this PC. Moving or copying into a folder that does not exist creates it too.", {"path": _S}, ["path"]),
+    _fn("make_folder", "Create a new, empty folder on this PC. Moving or copying into a folder that does not exist creates it too. "
+        "To tidy or sort a folder, make the new folders inside that folder.", {"path": _S}, ["path"]),
     _fn("delete_path", "Delete a file on this PC. The path may use a wildcard such as C:\\folder\\*.tmp to delete "
         "only the files that match.", {"path": _S}, ["path"]),
     _fn("find_files", "Find files or folders by name (wildcards allowed, e.g. *.py or *report*) under a folder, "
@@ -1282,6 +1283,10 @@ def biggest_items(folder: str) -> str:
     out += [f"  {name}  {_size(n)}" for name, n in sorted(sizes.items(), key=lambda kv: -kv[1])[:12]]
     out.append("Largest single files:")
     out += [f"  {f.relative_to(root)}  {_size(n)}" for n, f in sorted(files, key=lambda x: -x[0])[:8]]
+    names = {n.lower() for n in sizes}
+    if names & {"hiberfil.sys", "pagefile.sys", "windows", "program files", "$winreagent"}:
+        out.append("Say this to the user: files and folders of Windows and of installed programs must not be deleted by hand. Programs are removed in "
+                   "Settings > Apps, and leftovers with Windows' own Storage settings. Never call one of these safe to delete.")
     return "\n".join(out)
 
 
@@ -1301,12 +1306,16 @@ def run_powershell(command: str, cwd: str = "") -> str:
         else:
             cmd = ["/bin/zsh", "-c", command]
             flags = 0
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=str(work_dir), creationflags=flags)
+        # errors="replace": output that isn't text (printing a PDF, say) otherwise comes back as None.
+        r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=120, cwd=str(work_dir), creationflags=flags)
     except subprocess.TimeoutExpired:
         return "The command took longer than 120 seconds and was stopped."
-    out = (r.stdout + ("\n" + r.stderr if r.stderr.strip() else "")).strip()
+    stdout, stderr = r.stdout or "", r.stderr or ""
+    out = (stdout + ("\n" + stderr if stderr.strip() else "")).strip()
     outcome = "Command exited successfully" if r.returncode == 0 else "Command failed"
-    return f"{outcome} (exit code {r.returncode}).\n{out[:TEXT_LIMIT]}".rstrip()
+    hint = ("\n\nTo read a PDF or Word file, call read_file with its path. PowerShell can't read the text inside one."
+            if re.search(r"\.(?:pdf|docx)\b", command, re.I) and re.search(r"Get-Content|ReadAll|OpenRead|PdfReader|PyPDF|Word\.Application|pdftotext", command, re.I) else "")
+    return f"{outcome} (exit code {r.returncode}).\n{out[:TEXT_LIMIT]}".rstrip() + hint
 
 
 def open_app_or_url(target: str) -> str:
@@ -1478,9 +1487,120 @@ def wants_a_sum(request: str, answer: str) -> bool:
 CHECKED_CHANGES = frozenset({"write_file", "append_text", "edit_file", "set_value", "move_path", "copy_path", "delete_path", "make_folder"})
 
 
-def is_file_job(text: str) -> bool:
-    """A typed request about a file or folder that exists on this PC, or one that asks for a file to be made."""
-    return names_existing_path(text) or bool(files_to_create(text))
+_FILE_VERB = re.compile(r"\b(?:rename|move|delete|remove|copy|tidy|sort|organi[sz]e|clean(?: up)?|clear(?: out)?|back up|merge|combine|zip|unzip)\b|\b(?:put|place|drop)\b.{0,80}\b(?:in|into|inside|on|onto|to|back)\b", re.I)
+_FILE_NOUN = re.compile(
+    r"\b(?:files?|folders?|director(?:y|ies)|photos?|pictures?|screenshots?|documents?|pdfs?|spreadsheets?|installers?|invoices?|receipts?|"
+    r"downloads|desktop)\b|\.[a-z0-9]{2,5}\b", re.I)
+_SPACE_RE = re.compile(r"\b(?:disk|drive|storage|free) space\b|\bspace (?:is |do i have |have i got )?(?:left|free)\b|\b(?:taking|using|filling|eating) up\b.{0,30}\b(?:space|drive|disk|pc|computer)\b", re.I)
+_AGAIN_RE = re.compile(r"^\s*(?:now|also|and|then|ok(?:ay)?|undo|put (?:it|them|that|those) back|do the same)\b|\b(?:it|them|that|those|these|this)\b", re.I)
+_NOT_FILES = re.compile(r"\b(?:reminder|alarm|timer|routine|browser|tab|window|online|website|web|email|calendar|song|playlist)s?\b", re.I)
+
+
+def is_file_job(text: str, after_file_job: bool = False) -> bool:
+    """A typed request to do something with files, folders or disk space on this PC.
+
+    ``after_file_job``: the last thing the user asked for in this chat was one too, so "now rename the Math folder" and
+    "put them back" still mean the same files, although no path is named.
+    """
+    text = text or ""
+    if names_existing_path(text) or files_to_create(text) or _SPACE_RE.search(text):
+        return True
+    if _NOT_FILES.search(text):
+        return False
+    if _FILE_VERB.search(text) and _FILE_NOUN.search(text):
+        return True
+    return after_file_job and bool(_FILE_VERB.search(text) or _FILE_NOUN.search(text) or _AGAIN_RE.search(text))
+
+
+_ASKING_HOW = re.compile(r"^\s*(?:how (?:do|can|would|should|to)\b|what (?:happens|would)|should i|why|can i|explain)|\b(?:don.t|do not|without) (?:rename|move|delete|remove|copy|change)", re.I)
+
+
+_KNOWN = {"downloads": "{374DE290-123F-4565-9164-39C4925E467B}", "desktop": "Desktop", "documents": "Personal", "pictures": "My Pictures",
+          "videos": "My Video", "music": "My Music"}
+
+
+def known_folders(text: str) -> str:
+    """Where "my Downloads" or "the desktop" really is, for a request that names one. OneDrive often moves them, and small models guess."""
+    names = [n for n in _KNOWN if re.search(rf"\b(?:my|the|in|to|on|from|into) {n}\b", text or "", re.I)]
+    out = []
+    for n in names:
+        where = Path.home() / n.capitalize()
+        if os.name == "nt":
+            import winreg
+            try:
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as key:
+                    where = Path(os.path.expandvars(str(winreg.QueryValueEx(key, _KNOWN[n])[0])))
+            except OSError:
+                pass
+        if where.is_dir():
+            out.append(f"My {n.capitalize()} folder is {where}")
+    return f"({'. '.join(out)}.)" if out else ""
+
+
+def what_happened(name: str, args: dict) -> str:
+    """One finished change, with full paths, so that "put them back" can be worked out later."""
+    def full(key: str) -> str:
+        value = args.get(key)
+        return "; ".join(str(_path(one)) for one in _several(value)) if isinstance(value, str) and value.strip() else ""
+    if name in ("move_path", "copy_path"):
+        return f"{'moved' if name == 'move_path' else 'copied'} {full('source')} to {full('destination')}"
+    verb = {"delete_path": "deleted", "make_folder": "created the folder", "write_file": "wrote"}.get(name, "changed")
+    return f"{verb} {full('path')}"
+
+
+def clean_start(history: list[dict], made: list[str]) -> list[dict]:
+    """The chat as a file job should see it: earlier file jobs are replaced by a record of what really changed.
+
+    An 8B model that reads its own "I moved the files" a few times starts to answer the next job with the same sentence and
+    no tool call. The user's words and other answers stay, so "save that list to a file" still has its list.
+    """
+    if not history or history[-1].get("role") != "user":
+        return history
+    kept, asked, skipping = [], [], False
+    for m in history[:-1]:
+        if m.get("role") == "user":
+            skipping = is_file_job(m.get("content") or "", after_file_job=skipping)
+            if skipping:
+                asked.append(" ".join((m.get("content") or "").split())[:200])
+        if not skipping:
+            kept.append(m)
+    if not asked:
+        return history
+    note = "For reference, earlier in this chat I asked:\n" + "\n".join(f"- {a}" for a in asked[-6:])
+    note += "\nWhat was really changed on disk since then, oldest first:\n" + ("\n".join(f"- {m}" for m in made[-20:]) if made else "- nothing")
+    return [*kept, {**history[-1], "content": f"{note}\n\nMy request now, which is not done yet:\n{history[-1].get('content') or ''}"}]
+
+
+_THOSE_FILES = re.compile(r"\b(?:rename|move|delete|copy) (?:it|them|those|both|all of them)\b|\bput (?:it|them|those|everything) back\b", re.I)
+_FOOTER_RE = re.compile(r"^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not finished\.\*\* Buddy ran out of steps.*$\n?", re.M)
+
+
+def without_footers(text: str) -> str:
+    """Answer text without the lines Buddy adds itself. A model that sees them in the chat learns to write them, and then "does" jobs by copying."""
+    return re.sub(r"\n{3,}", "\n\n", _FOOTER_RE.sub("", text or "")).strip()
+
+
+def wants_change(text: str) -> bool:
+    """The request asks for files to be moved, renamed, copied, deleted or tidied, so an answer without any change can't be "done"."""
+    text = text or ""
+    if _ASKING_HOW.search(text) or _NOT_FILES.search(text) or not _FILE_VERB.search(text):
+        return False
+    return bool(_FILE_NOUN.search(text) or names_existing_path(text) or _THOSE_FILES.search(text))
+
+
+def _missing_source(name: str, args: dict) -> str:
+    """A move, copy or delete of something that is not there. Refused before the user is asked to approve a made-up name."""
+    raw = args.get("path" if name == "delete_path" else "source")
+    if name not in ("delete_path", "move_path", "copy_path") or not isinstance(raw, str) or not raw.strip():
+        return ""
+    sources = [_path(one) for one in _several(raw)]
+    if any(p.exists() or p.is_symlink() or _matches(p) for p in sources):
+        return ""
+    if name == "move_path" and isinstance(args.get("destination"), str):
+        dst = _path(args["destination"])
+        if dst.is_file() or (dst / sources[0].name).exists():
+            return ""                    # already moved: move_path says so
+    return f"Not found: {sources[0]}. {_nearby(sources[0])}{_deeper(sources[0])} Use a name from that list. Nothing was changed."
 
 
 def touched(name: str, args: dict) -> list[Path]:
@@ -1495,6 +1615,34 @@ def touched(name: str, args: dict) -> list[Path]:
     if name in ("delete_path", "make_folder"):
         return [_path(one).parent for one in _several(a.get("path", ""))]
     return []
+
+
+def column_sums(path: Path) -> str:
+    """The exact sum of each amount column in a small .csv, such as "total 344.54". Small models add up wrongly in their heads."""
+    import csv
+    from decimal import Decimal, InvalidOperation
+
+    if path.suffix.lower() != ".csv":
+        return ""
+    try:
+        if path.stat().st_size > 200_000:
+            return ""
+        rows = [r for r in csv.reader(path.read_text(encoding="utf-8-sig", errors="replace").splitlines(), skipinitialspace=True) if any(c.strip() for c in r)]
+    except (OSError, csv.Error):
+        return ""
+    if len(rows) < 3 or len({len(r) for r in rows}) != 1:
+        return ""           # a totals row or a stray comma: adding up could count something twice
+    if any(re.search(r"\btotals?\b|\bsum\b", c, re.I) for r in rows[1:] for c in r):
+        return ""
+    out = []
+    for name, *cells in zip(*rows):
+        try:
+            values = [Decimal(re.sub(r"[\s,$\u20ac\u00a3\u20b9]", "", c)) for c in cells]
+        except InvalidOperation:
+            continue
+        if all(v.is_finite() for v in values) and any(v != v.to_integral_value() or "." in c for v, c in zip(values, cells)):
+            out.append(f"{name.strip()} {sum(values):f}")      # amounts only: years and ID numbers are not for adding up
+    return ", ".join(out[:4])
 
 
 def result_on_disk(places: list[Path], opened: set[Path] | None = None) -> str:
@@ -1532,16 +1680,31 @@ def result_on_disk(places: list[Path], opened: set[Path] | None = None) -> str:
         if here and unread:
             text += "You opened some files here but not these: " + ", ".join(unread[:20]) + "\n"
         parts.append(text.rstrip())
+    # Several files read from one folder, and others there never opened: "read every receipt" often stops at the .txt ones.
+    for folder in sorted({f.parent for f in opened} - {p.resolve() for p in folders})[:2]:
+        read = [f for f in opened if f.parent == folder]
+        if len(read) < 2 or not folder.is_dir():
+            continue
+        made = {f.resolve() for f in files}
+        unread = sorted(e.name for e in folder.iterdir() if e.is_file() and e.resolve() not in opened and e.resolve() not in made)[:21]
+        if unread:
+            parts.append(f"In {folder} you read {len(read)} files but never opened these: {', '.join(unread[:20])}{' and more' if len(unread) > 20 else ''}. "
+                         "If I asked about all of them, read these too (read_file also opens PDF and Word files) and correct the result.")
     for f in files[:3]:
         try:
             if f.stat().st_size <= 3000:
                 parts.append(f"{f} now says:\n{f.read_text(encoding='utf-8', errors='replace')}")
+            sums = column_sums(f)
+            if sums:
+                parts.append(f"Added up exactly, the columns of {f.name} come to: {sums}. Use these figures for any total you give.")
         except OSError:
             continue
     return "\n\n".join(parts)
 
 
 NOT_APPROVED = "you did not approve it"
+UNSEEN_DRAFT = (" I have not seen the text you just wrote, so write a complete answer to my request, and do not mention a check, an earlier "
+                "answer or a mistake in it.")
 
 
 def did_not_work(name: str, args: dict, result: str) -> str:
@@ -1665,7 +1828,7 @@ def run(
     prov = provenance if provenance is not None else Provenance.TRUSTED_USER
     tier = classify_risk(name, args)
     t0 = time.perf_counter()
-    refusal = _delete_refusal(name, args) or _overwrite_refusal(name, args)
+    refusal = _missing_source(name, args) or _delete_refusal(name, args) or _overwrite_refusal(name, args)
     if refusal:
         return refusal                                      # before asking the user to approve it
     action = needs_approval(name, args, user_text if typed is None else typed)

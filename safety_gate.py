@@ -207,6 +207,9 @@ def only_looks(args: dict[str, Any] | None) -> bool:
     return str(args.get("action") or args.get("command_type") or "").lower() in _LOOKS_ONLY
 
 
+_ASKED_TO_TYPE = re.compile(r"\b(?:type|write|dictate|enter|insert|paste|fill|press|hit|send|submit)\b", re.I)
+
+
 def needs_window_approval(tool_name: str, args: dict[str, Any] | None = None, user_text: str = "") -> bool:
     """Steps in Buddy's own chat that wait for a click: installs, commands, changes to a file that exists, and opening
     a program by its path or a web address on a site the user didn't mention.
@@ -224,6 +227,12 @@ def needs_window_approval(tool_name: str, args: dict[str, Any] | None = None, us
         import pc_tools
 
         return not pc_tools.known_site(str(args.get("target") or ""), user_text)
+    if tool_name == "pc_automation" and args.get("command_type") == "type_text":
+        # Keys land in whatever window is in front. Asked to rename a folder, an 8B model once typed the name and pressed Enter there.
+        return _ASKED_TO_TYPE.search(user_text or "") is None
+    if tool_name == "pc_automation" and args.get("command_type") == "hotkey":
+        keys = set(re.split(r"[+\s]+", str(args.get("target") or "").lower()))
+        return bool(keys & {"enter", "return", "delete", "del", "backspace"}) and _ASKED_TO_TYPE.search(user_text or "") is None
     if tool_name == "continue_or_edit_work" and args.get("action") in ("write_file", "append_file"):
         import pc_tools
 
@@ -238,6 +247,9 @@ def _in_words(tool_name: str, args: dict[str, Any], tier: RiskTier) -> str:
         return f"Run this command{f' in {where}' if where else ''}:\n{args.get('target')}"
     if tool_name == "pc_automation" and args.get("command_type") in ("open_app", "open_url"):
         return f"Open this on your PC:\n{args.get('target')}"
+    if tool_name == "pc_automation" and args.get("command_type") in ("type_text", "hotkey"):
+        what = "Type this" if args["command_type"] == "type_text" else "Press these keys"
+        return f"{what} in the window you used last:\n{args.get('target')}"
     if tool_name == "continue_or_edit_work" and args.get("action") in ("write_file", "append_file"):
         verb = "Replace everything in" if args["action"] == "write_file" else "Add to the end of"
         return f"{verb} {args.get('path') or 'the file in the active window'}:\n{args.get('content') or ''}"

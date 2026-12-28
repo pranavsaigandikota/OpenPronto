@@ -99,9 +99,9 @@ Small models still make mistakes, so read each approval before you accept it. Th
 | Version | Runs passed |
 | --- | ---: |
 | v0.3.0, as released | 14 of 30 |
-| Current code | 27 of 30 |
+| Current code | 28 of 30 |
 
-The failures showed us what to fix. Buddy now reads PDF and Word files in every install, has exact tools for sums, disk space and folder sizes, keeps going when a long job needs more steps, and looks at the result on disk before it says "done". If a step failed, the answer says **Not done** and names it. The receipts job still fails every time: the model skips files or invents rows. We fixed things until these ten passed, so they are not a fair test of new jobs; the file tasks above are.
+The failures showed us what to fix. Buddy now reads PDF and Word files in every install, has exact tools for sums, disk space and folder sizes, keeps going when a long job needs more steps, and looks at the result on disk before it says "done". If a step failed, the answer says **Not done** and names it. The receipts job still fails two times in three: the model leaves the two PDF receipts out of the spreadsheet. We kept fixing things until most of these ten passed, so they are not a fair test of new jobs; the file tasks above are.
 
 **Different kinds of questions:** 21 everyday prompts cover chat, sums, memory, writing, code, spreadsheets, files, pictures, admitting what it can't know, and ignoring orders hidden in a file.
 
@@ -128,6 +128,7 @@ On our fast desktop with the graphics card unused, **gpt-oss 20B** passed 11 of 
 
 - **Chat and voice.** Ask a question, get help writing or coding, customize the wake phrase and voice, or switch to **Think** for harder questions.
 - **Jobs on your files and PC.** “Tidy my Downloads folder”, “rename these photos”, “what is filling up drive C?”, “which plan is cheaper over two years?” Buddy moves, renames, reads (PDF and Word too), edits and adds up, and asks before each change.
+- **Choose where models are installed.** AI models are large. Under **Tools & MCP → Where models are installed → Change…**, pick a drive or folder; each drive shows its free space. Buddy can copy the models you have, checks every copied file, and never deletes the old ones. Ollama keeps all models in one place, so the choice is for every model.
 - **Desktop and web tasks.** Say “Use your cursor to open Notepad” to request visible desktop control. Buddy asks for missing details before starting an incomplete cursor request. It can also assign web research to browser agents.
 - **Bots and routines.** Create bots with their own instructions and chats. Under **Routines → New routine**, assign scheduled work to a bot. Keep Buddy running so it can dispatch the routine.
 - **Files, study, and integrations.** Work with local files, study from supported documents, and add available integrations from **Tools & MCP**. Some integrations require credentials or provider setup.
@@ -210,6 +211,13 @@ Turn on **Computer → Senses → Screen awareness**, and download a model that 
 <summary><b>A file task came out wrong</b></summary>
 
 Small models make mistakes, and [the table](#how-well-small-models-do) shows how often. Use a larger model, give the full path, and ask for one change at a time.
+
+</details>
+
+<details>
+<summary><b>The drive is full, or models are on the wrong drive</b></summary>
+
+Open **Tools & MCP → Where models are installed → Change…** and choose another drive. Leave **Copy the models I have** ticked so you don't download them again. Ollama restarts, and your old folder stays until you delete it yourself. An external drive works, but models load more slowly, and it has to be plugged in. If it isn't, Buddy starts without those models and finds them again after you plug it in and restart Buddy.
 
 </details>
 

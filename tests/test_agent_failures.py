@@ -2,6 +2,8 @@
 import errno
 from pathlib import Path
 
+import sys
+
 import pytest
 
 pytest.importorskip("PyQt6")
@@ -60,6 +62,7 @@ def play(monkeypatch):
         out = workspace_ui.WorkspaceWindow._stream_once(host, "k", bot, "", [{"role": "user", "content": text}], [], None, False,
                                                         None, agent_profile.validate(profile))
         assert host.stream_finished.sent, "the chat must always be released"
+        go.shown = host.stream_finished.sent[-1][-1]
         return out, bodies
     return go
 
@@ -214,3 +217,72 @@ def test_a_requested_length_is_counted(play, tmp_path, monkeypatch):
     _out, bodies = play(ask, [_call("write_file", path=path, content="too short"), _say("Done."),
                               _call("write_file", path=path, content="word " * 25), _say("Done now.")])
     assert "a.md has 2 words but should have at least 20" in bodies[2]["messages"][-1]["content"] and len(bodies) == 4
+
+
+def test_saying_done_after_only_looking_is_not_accepted(play, tmp_path):
+    (tmp_path / "Math").mkdir()
+    _out, bodies = play(f"Rename the Math folder in {tmp_path} to Maths", [
+        _call("list_folder", path=str(tmp_path)), _say("Renamed!"),
+        _call("move_path", source=str(tmp_path / "Math"), destination=str(tmp_path / "Maths")), _say("Renamed.")])
+    assert "Nothing has been changed yet" in bodies[2]["messages"][-1]["content"] and (tmp_path / "Maths").is_dir()
+    assert "nothing was changed" not in play.shown and "Checked on disk: 1 change" in play.shown
+
+
+def test_a_change_that_never_happened_is_said_so(play, tmp_path):
+    (tmp_path / "Math").mkdir()
+    play(f"Rename the Math folder in {tmp_path} to Maths", [_call("list_folder", path=str(tmp_path)), _say("Renamed!")])
+    assert "nothing was changed on disk" in play.shown
+    asks = pc_tools.wants_change
+    assert asks("Delete the old files") and not asks("How do I delete a file?") and not asks("What files are in this folder?")
+
+
+def test_deleting_what_was_just_moved_is_not_a_failure(play, tmp_path):
+    (tmp_path / "cat.jpg").write_text("x")
+    play(f"Tidy the files in {tmp_path}", [_call("move_path", source=str(tmp_path / "cat.jpg"), destination=str(tmp_path / "Pictures" / "cat.jpg")),
+                                           _call("delete_path", path=str(tmp_path / "cat.jpg")), _say("Tidied.")])
+    assert "Not done" not in play.shown and "1 change made" in play.shown
+
+
+def test_an_answer_copied_from_earlier_in_the_chat_is_not_a_done_job(play, tmp_path):
+    (tmp_path / "a.txt").write_text("x")
+    copied = "All files were moved.\n\n*Checked on disk: 8 changes made.*\n\n*Activity entries: 9.*"
+    _out, bodies = play(f"Tidy the files in {tmp_path}", [_say(copied)])
+    assert any("Nothing has been changed yet" in str(m.get("content")) for m in bodies[-1]["messages"])
+    assert "8 changes" not in play.shown and "nothing was changed on disk" in play.shown and "entries: 9" not in play.shown
+
+
+def test_after_a_no_the_model_is_told_so(play, tmp_path, monkeypatch):
+    (tmp_path / "bill.txt").write_text("x")
+    monkeypatch.setattr(_Host, "_approved", lambda *_a: "")
+    _out, bodies = play(f"Delete the file bill.txt in {tmp_path}", [_call("delete_path", path=str(tmp_path / "bill.txt")), _say("Deleted."), _say("You said no, so it is still there.")])
+    assert "I said no to this" in bodies[-1]["messages"][-1]["content"] and "Not done" in play.shown and (tmp_path / "bill.txt").exists()
+
+
+def test_which_requests_need_a_change():
+    asks = pc_tools.wants_change
+    for text in ("Now put the two resumes in a folder called Resumes on my desktop", "Now put them back", "delete them", "Tidy my Downloads folder"):
+        assert asks(text), text
+    for text in ("Sort these numbers: 3 1 2", "Can I delete the pagefile file?", "What did you just do with my files?", "Which files are the biggest?"):
+        assert not asks(text), text
+
+
+def test_running_out_of_steps_is_said_whatever_the_model_claims(play, tmp_path):
+    (tmp_path / "cat.jpg").write_text("x")
+    replies = [_call("make_folder", path=str(tmp_path / "Pictures")), *[[{"message": {"tool_calls": [{"function": {"name": "find_files", "arguments": {"name": f"*.x{n}", "folder": str(tmp_path)}}}]}}] for n in range(5)], _say("All files were moved.")]
+    _out, bodies = play(f"Tidy the files in {tmp_path}", replies, max_rounds=4)
+    assert "Not finished" in play.shown and "Not finished" not in pc_tools.without_footers(play.shown)
+    told = [str(m.get("content")) for m in bodies[-1]["messages"] if m.get("role") == "tool"]
+    assert "Stop searching this folder" in told[-1] and "Stop searching" not in told[1]
+
+
+def test_a_finished_job_is_not_called_unfinished(play, tmp_path):
+    (tmp_path / "cat.jpg").write_text("x")
+    play(f"Tidy the files in {tmp_path}", [_call("move_path", source=str(tmp_path / "cat.jpg"), destination=str(tmp_path / "Pictures" / "cat.jpg")), _say("Tidied.")])
+    assert "Not finished" not in play.shown
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="PowerShell")
+def test_a_command_that_prints_bytes_that_are_not_text(tmp_path):
+    (tmp_path / "scan.pdf").write_bytes(bytes(range(128, 256)) * 4)
+    out = pc_tools.run_powershell(f"$o=[Console]::OpenStandardOutput(); $b=[IO.File]::ReadAllBytes('{tmp_path / 'scan.pdf'}'); $o.Write($b,0,$b.Length)", str(tmp_path))
+    assert out.startswith("Command exited successfully")

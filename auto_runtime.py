@@ -674,6 +674,11 @@ def ensure_ollama_healthy(host: str = LLM.host, *, wait_s: float = 15.0) -> tupl
 
     prof = build_runtime_profile()
     models_dir = managed_models_dir()
+    if not Path(models_dir.anchor).exists():
+        # The drive with the models is unplugged. Ollama would not start at all, so use the standard folder until it is back.
+        actions.append(f"The drive with your models ({models_dir}) isn't connected. Plug it in and restart Buddy to use them.")
+        ledger.record_heal("models_drive_missing", actions[-1], resolved=False)
+        models_dir = Path.home() / ".ollama" / "models"
     try:
         models_dir.mkdir(parents=True, exist_ok=True)
     except OSError:

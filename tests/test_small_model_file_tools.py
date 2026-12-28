@@ -447,3 +447,10 @@ def test_a_command_that_fails_on_a_pdf_points_to_the_reader(tmp_path):
     out = pc_tools.run_powershell(f"no-such-tool.py '{tmp_path / 'a.pdf'}'")
     assert "failed" in out and "call read_file" in out
     assert "call read_file" not in pc_tools.run_powershell(f"Test-Path '{tmp_path / 'a.pdf'}'")
+
+
+def test_a_changed_list_says_how_long_it_is(tmp_path):
+    f = tmp_path / "guests.txt"
+    f.write_text("Ito\nGreco\n\nHaddad\n", encoding="utf-8")
+    assert "now has 2 lines with text" in pc_tools.edit_file(str(f), "Greco\n", "")
+    assert "now has 3 lines with text" in pc_tools.append_text(str(f), "Brandt")

@@ -76,6 +76,8 @@ For a file request with several steps, Buddy now plans first, does the work, com
 
 **One flaw showed up in the held-out runs, and we fixed it afterwards.** Buddy sometimes expected a source file to be gone although the request only asked to read it, and told the model so. Now a file has to go only when your request says so. The table shows the runs before that fix.
 
+With the fix, Qwen3-VL passed 9 of 12 practice jobs on new seeds, again with no repairs. Two of the three failures were a wrong count after a correct edit, which the checks could not see. The editing tools now report how many lines a list has. After that, the two kinds of job that had failed passed 7 of 8 on new seeds. The [ten everyday jobs](#ten-everyday-jobs) passed 19 of 20 with the loop on; the miss was the receipts job.
+
 You can turn this off under **Tools & MCP**, "Plan first and check the result". It runs with local models only. Raw runs are in [results/](results/), in the files that start with `loop-`.
 
 ```powershell

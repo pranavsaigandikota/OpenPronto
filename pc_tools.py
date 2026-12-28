@@ -693,6 +693,14 @@ def read_file(path: str, start_line: int = 1) -> str:
     return f"{p}\n" + "\n".join(out) + more
 
 
+def _line_count(p: Path, text: str) -> str:
+    """How long a list is now. A small model that changed one tends to guess the new count."""
+    if p.suffix.lower() not in (".txt", ".csv", ".tsv", ".md"):
+        return ""
+    n = sum(1 for line in text.splitlines() if line.strip())
+    return f" The file now has {n} line{'s' if n != 1 else ''} with text{', the header included' if p.suffix.lower() in ('.csv', '.tsv') else ''}."
+
+
 def _syntax_note(p: Path, text: str) -> str:
     """A warning when a file that was just written cannot be parsed, so the model can fix it straight away."""
     try:
@@ -883,7 +891,7 @@ def append_text(path: str, text: str) -> str:
     if p.read_bytes().decode(encoding) != after:
         return f"Verification failed after adding to {p}."
     gate.undo_mgr.record_post_state(op_id, p)
-    return f"Verified. Added {len(added.splitlines())} line(s) to the end of {p}, and the rest is unchanged.{_syntax_note(p, after)}"
+    return f"Verified. Added {len(added.splitlines())} line(s) to the end of {p}, and the rest is unchanged.{_line_count(p, after)}{_syntax_note(p, after)}"
 
 
 def _broken_syntax(p: Path, before: str, after: str) -> str:
@@ -971,7 +979,7 @@ def edit_file(path: str, old_text: str, new_text: str) -> str:
     if _read_exact(p)[0] != updated.replace("\r", "\n"):
         return f"Verification failed after editing {p}."
     gate.undo_mgr.record_post_state(op_id, p)
-    return f"Verified update to {p}.{_syntax_note(p, updated)}"
+    return f"Verified update to {p}.{_line_count(p, updated)}{_syntax_note(p, updated)}"
 
 
 def _like(old: str, new: str) -> str:

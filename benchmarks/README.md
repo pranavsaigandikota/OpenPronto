@@ -144,17 +144,17 @@ The raw results are in [results/](results/).
 
     python benchmarks/jobs.py --model qwen3-vl:8b-instruct --rounds 3
 
-| Job | v0.3.0 as released | Current code | Typical time now |
+| Job | v0.3.0 | v0.3.1 | Typical time now |
 | --- | ---: | ---: | ---: |
-| Sort 11 downloads into three folders | 0 of 3 | 3 of 3 | 27 s |
-| Six receipts (two are PDFs) into a spreadsheet, with the total | 0 of 3 | 1 of 3 | 15 s |
-| Find the wifi password in a folder of notes | 3 of 3 | 3 of 3 | 4 s |
+| Sort 11 downloads into three folders | 0 of 3 | 2 of 3 | 28 s |
+| Six receipts (two are PDFs) into a spreadsheet, with the total | 0 of 3 | 2 of 3 | 15 s |
+| Find the wifi password in a folder of notes | 3 of 3 | 3 of 3 | 3 s |
 | Change two settings in a game's settings file | 3 of 3 | 3 of 3 | 5 s |
-| Rename five photos in order | 3 of 3 | 3 of 3 | 13 s |
-| Delete .tmp and .log files, subfolders included | 0 of 3 | 3 of 3 | 10 s |
+| Rename five photos in order | 3 of 3 | 3 of 3 | 12 s |
+| Delete .tmp and .log files, subfolders included | 0 of 3 | 3 of 3 | 9 s |
 | Write the key facts of a PDF lease into notes | 0 of 3 | 3 of 3 | 7 s |
 | Free space on drive C | 0 of 3 | 3 of 3 | 3 s |
-| Which of two phone plans is cheaper over 24 months | 3 of 3 | 3 of 3 | 6 s |
+| Which of two phone plans is cheaper over 24 months | 3 of 3 | 3 of 3 | 10 s |
 | Add two items to a to-do list and remove one | 2 of 3 | 3 of 3 | 6 s |
 | **All** | **14 of 30** | **28 of 30** | |
 
@@ -170,6 +170,7 @@ What the failures were, and what changed:
 - **Used up its steps and still said "done".** One run searched for 40 file types that were not there and moved nothing. Repeated empty searches are now cut off, and an answer given after the steps ran out ends with **Not finished**.
 - **Gave a wrong total for a correct spreadsheet.** Buddy now adds up the amount columns of a .csv it wrote and gives the model the exact figure.
 - **Worked in a new chat, failed in a long one.** Each job here starts in a new chat. In a long chat the model copied earlier "done" answers without doing anything. We found that by hand, not with this script; earlier file jobs are now replaced by a short list of what really changed.
+- **Added up invoices it had never opened.** The calculator tool's own example used figures from these jobs, and the model copied them into an answer. The example is gone, a test keeps benchmark figures out of the instructions, and Buddy now refuses a sum about your files when its numbers were never read. All 30 runs here were made after that; the score did not change.
 - **Approval windows showed raw arguments.** They now say what will happen and list the files.
 
-Read these numbers with care. We kept changing Buddy until most of these jobs passed, and rounds on nearly the same code gave 27 to 28 of 30, so they show the fixes work, not how Buddy does on jobs it has not seen; the held-out file tasks above are the fairer test, and they have not been rerun on this code. It is one model on one fast PC, three runs each. The receipts job still fails two times in three: the model leaves the two PDF receipts out of the spreadsheet, and once it called that complete. The checks cost one or two extra model replies on a job that changes files.
+Read these numbers with care. We kept changing Buddy until most of these jobs passed, and rounds on nearly the same code gave 27 to 28 of 30, so they show the fixes work, not how Buddy does on jobs it has not seen; the held-out file tasks above are the fairer test, and they have not been rerun on this code. It is one model on one fast PC, three runs each. Two failures are in this table. Once the model left the two PDF receipts out of the spreadsheet and gave a total that was too low; it did say they were missing. In three rounds just before, that job failed twice, so expect it to go wrong about half the time. Once it put the passport scan, a picture, with the documents and still said the folder was "perfectly organized". The checks cost one or two extra model replies on a job that changes files.

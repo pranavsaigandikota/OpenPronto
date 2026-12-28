@@ -3186,6 +3186,9 @@ class WorkspaceWindow(QWidget):
         if where and msgs[-1].get("role") == "user":
             msgs[-1] = {**msgs[-1], "content": f"{msgs[-1]['content']}\n\n{where}"}
         long_task = use_tools and not deep and pc_tools.is_long_task(last_user)
+        # Where figures about files may come from. Earlier answers don't count: one of them may have been wrong.
+        seen_text = [str(m.get("content") or "") for m in msgs if m.get("role") == "user"]
+        sent_to_read = did_read = False
         budget = 40 if deep else pc_tools.LONG_TASK_ROUNDS if long_task else profile["max_rounds"]
         reminders, still_missing, prompt_tokens, reply_errors, length_reminders = 0, None, 0, 0, 0
         allowed = bot.get("tools")         # a bot can be limited to some tools; None means all
@@ -3407,6 +3410,14 @@ class WorkspaceWindow(QWidget):
                             "your final answer, and say only what this result shows." + pc_tools.UNSEEN_DRAFT)})
                         self.stream_chunk.emit(key, shown(""))
                         continue
+                if may_go_on and not sent_to_read and not images and pc_tools.unread_numbers(text, last_user, seen_text):
+                    sent_to_read = True
+                    msgs.append({"role": "assistant", "content": text})
+                    msgs.append({"role": "user", "content": (
+                        "Some figures in that answer are not in anything you have opened for this request. Earlier answers in this chat may be wrong, "
+                        "so do not use them. Open the files with read_file now, then answer only from what they say." + pc_tools.UNSEEN_DRAFT)})
+                    self.stream_chunk.emit(key, shown(""))
+                    continue
                 if may_go_on and not sum_checked and not used_calculate and pc_tools.wants_a_sum(last_user, text) and any(
                         t["function"]["name"] == "calculate" for t in tools):
                     sum_checked = True
@@ -3458,7 +3469,12 @@ class WorkspaceWindow(QWidget):
                             approve_all = decision == "all"
                             return decision in {"once", "all"} and key not in self.cancel
 
-                        if name == "computer_task":
+                        # The refusal does not repeat the numbers, or the model would take them from there.
+                        made_up = pc_tools.unread_numbers(str(args.get("expression") or ""), last_user, seen_text) if name == "calculate" and not images else []
+                        if made_up:
+                            result = (f"Not calculated. {len(made_up)} of these numbers are not in my message or in anything you have read, so they are not real. "
+                                      "Open the files with read_file, then calculate with the numbers you find there.")
+                        elif name == "computer_task":
                             goal = str(args.get("goal") or "").strip()
                             if not goal:
                                 result = "No computer task was provided."
@@ -3489,6 +3505,8 @@ class WorkspaceWindow(QWidget):
                             if name == "run_powershell" and "exited successfully" in str(result):
                                 # A command may have done what a failed step could not, and it can't be checked: stop calling those failed.
                                 changes[:] = [c for c in changes if not c[2] or c[2] == pc_tools.NOT_APPROVED]
+                    seen_text.append(str(result))
+                    did_read = did_read or name in ("read_file", "search_text", "run_powershell", "pc_status", "biggest_items") or name.startswith("mcp__")
                     # The same step with the same outcome for the third time is a loop, even when other steps come in between.
                     outcome = (*operation, str(result).removeprefix("[Cached receipt: already completed] "))
                     outcomes[outcome] = outcomes.get(outcome, 0) + 1
@@ -3516,6 +3534,8 @@ class WorkspaceWindow(QWidget):
         answer = full.strip() or ("Stopped." if key in self.cancel else "The model returned no final answer. Any tool steps shown above should be checked before retrying.")
         left = unfinished()
         unsaved = [f for f in asked_new if not f.exists()]
+        if sent_to_read and not did_read and key not in self.cancel and pc_tools.unread_numbers(answer, last_user, seen_text):
+            answer += "\n\n**Not checked.** Buddy did not open the files for these figures, so they may be wrong."
         if ran_out and wants_change and key not in self.cancel:
             answer += "\n\n**Not finished.** Buddy ran out of steps before the job was done, so part of the answer above may be wrong. Send the same request again to finish the rest."
         if unsaved and key not in self.cancel:

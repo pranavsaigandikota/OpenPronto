@@ -286,3 +286,24 @@ def test_a_command_that_prints_bytes_that_are_not_text(tmp_path):
     (tmp_path / "scan.pdf").write_bytes(bytes(range(128, 256)) * 4)
     out = pc_tools.run_powershell(f"$o=[Console]::OpenStandardOutput(); $b=[IO.File]::ReadAllBytes('{tmp_path / 'scan.pdf'}'); $o.Write($b,0,$b.Length)", str(tmp_path))
     assert out.startswith("Command exited successfully")
+
+
+def test_a_sum_over_numbers_nobody_read_is_refused(play, tmp_path):
+    (tmp_path / "a.txt").write_text("Amount: 129.90")
+    (tmp_path / "b.txt").write_text("Amount: 54.00")
+    invented, real = _call("calculate", expression="sum([71.35, 18.20])"), _call("calculate", expression="sum([129.90, 54.00])")
+    _out, bodies = play(f"How much do the invoices in {tmp_path} add up to?", [
+        invented, invented, _call("read_file", path=str(tmp_path / "a.txt")), _call("read_file", path=str(tmp_path / "b.txt")), real, _say("They add up to 183.90.")])
+    told = [str(m.get("content")) for m in bodies[-1]["messages"] if m.get("role") == "tool"]
+    assert told[0].startswith("Not calculated") and told[1].startswith("Not calculated") and "71.35" not in told[0]
+    assert told[4].endswith("= 183.9"), told[4]
+
+
+def test_figures_from_an_old_answer_are_read_again(play, tmp_path):
+    (tmp_path / "a.txt").write_text("Amount: 129.90")
+    guess = _say("The biggest is a.txt with 84.75, before b.txt with 12.35.")
+    _out, bodies = play("Which of those invoices is the biggest?", [guess, _call("read_file", path=str(tmp_path / "a.txt")), _say("a.txt, with 129.90.")])
+    asked = [str(m.get("content")) for m in bodies[1]["messages"] if m.get("role") == "user"]
+    assert "Open the files with read_file now" in asked[-1] and "Not checked" not in play.shown and "129.90" in play.shown
+    play("Which of those invoices is the biggest?", [guess])
+    assert "Not checked" in play.shown and "Not checked" not in pc_tools.without_footers(play.shown)

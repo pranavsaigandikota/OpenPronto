@@ -218,7 +218,7 @@ TOOLS = [
         "several files into a destination folder.", {"source": _S, "destination": _S}, ["source", "destination"]),
     _fn("make_folder", "Create a new, empty folder on this PC. Moving or copying into a folder that does not exist creates it too. "
         "To tidy or sort a folder, make the new folders inside that folder.", {"path": _S}, ["path"]),
-    _fn("delete_path", "Delete a file on this PC. The path may use a wildcard such as C:\\folder\\*.tmp to delete "
+    _fn("delete_path", "Delete a file on this PC. The path may use a wildcard such as C:\\folder\\*.bak to delete "
         "only the files that match.", {"path": _S}, ["path"]),
     _fn("find_files", "Find files or folders by name (wildcards allowed, e.g. *.py or *report*) under a folder, "
         "the user's home folder by default.", {"name": _S, "folder": _S}, ["name"]),
@@ -227,7 +227,8 @@ TOOLS = [
     _fn("run_powershell", "Run any PowerShell command on this PC and get its output (scripts, git, npm, python, system tasks, etc.).",
         {"command": _S, "cwd": _S}, ["command"]),
     _fn("calculate", "Work out arithmetic exactly: totals, differences, percentages, averages, unit conversions. Always use this instead of "
-        "doing sums yourself. Example: (32*24)+120 or sum([84.20, 17.45, 129.99]) or round(1725/1150, 2).", {"expression": _S}, ["expression"]),
+        "doing sums yourself. Only use numbers from my message or from a file or result you have read in this chat: read them first. "
+        "It understands + - * / ( ), sum([first, second, third]), min, max, sqrt and round(value, 2).", {"expression": _S}, ["expression"]),
     _fn("pc_status", "This PC right now: free and total space on every drive, memory in use, battery, and the programs using the most memory. "
         "Use it for any question about disk space, memory or what is slowing the PC down.", {}, []),
     _fn("biggest_items", "The largest files and subfolders inside a folder, with sizes. Use it to find what is taking up space.",
@@ -1078,7 +1079,7 @@ def _delete_refusal(name: str, args: dict) -> str:
         return ""
     _warned_folders.add(key)
     return (f"Action withheld. {p} is a folder, and nothing was deleted. {_nearby(p / '_')} To delete some of its files, use their "
-            "paths or a wildcard such as *.tmp. Set whole_folder to true only if the user asked to delete the folder itself.")
+            "paths or a wildcard such as *.bak. Set whole_folder to true only if the user asked to delete the folder itself.")
 
 
 def delete_path(path: str, whole_folder: bool = False) -> str:
@@ -1182,6 +1183,22 @@ def _size(n: float) -> str:
 _CALC_NAMES = {"round": round, "sum": sum, "min": min, "max": max, "abs": abs, "len": len, "sqrt": math.sqrt, "pi": math.pi}
 _CALC_OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv,
              ast.Mod: operator.mod, ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos}
+
+
+def unread_numbers(expression: str, request: str, seen: list[str]) -> list[str]:
+    """Numbers in a sum or an answer about the user's files that are in neither the request nor what was read: made up, or from an old answer.
+
+    One such number can be a conversion factor. Two or more in a question about invoices or receipts are inventions.
+    """
+    if not (_FILE_NOUN.search(request or "") or names_existing_path(request or "")):
+        return []
+
+    def numbers(text: str) -> set[Fraction]:
+        return {Fraction(n) for n in re.findall(r"\d+(?:\.\d+)?", re.sub(r"(?<=\d),(?=\d{3}\b)", "", text or ""))}
+
+    known = numbers("\n".join(seen)) | {Fraction(n) for n in (52, 60, 100, 360, 365, 1000, 1024, 3600)}
+    made_up = {n for n in numbers(expression) - known if n.denominator != 1 or n > 31}
+    return [f"{float(n):g}" for n in sorted(made_up)] if len(made_up) >= 2 else []
 
 
 def calculate(expression: str) -> str:
@@ -1572,7 +1589,7 @@ def clean_start(history: list[dict], made: list[str]) -> list[dict]:
 
 
 _THOSE_FILES = re.compile(r"\b(?:rename|move|delete|copy) (?:it|them|those|both|all of them)\b|\bput (?:it|them|those|everything) back\b", re.I)
-_FOOTER_RE = re.compile(r"^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not finished\.\*\* Buddy ran out of steps.*$\n?", re.M)
+_FOOTER_RE = re.compile(r"^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not (?:finished|checked)\.\*\* Buddy (?:ran out of steps|did not open).*$\n?", re.M)
 
 
 def without_footers(text: str) -> str:

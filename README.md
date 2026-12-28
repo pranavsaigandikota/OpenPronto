@@ -98,10 +98,10 @@ Small models still make mistakes, so read each approval before you accept it. Th
 
 | Version | Runs passed |
 | --- | ---: |
-| v0.3.0, as released | 14 of 30 |
-| Current code | 28 of 30 |
+| v0.3.0 | 14 of 30 |
+| v0.3.1 | 28 of 30 |
 
-The failures showed us what to fix. Buddy now reads PDF and Word files in every install, has exact tools for sums, disk space and folder sizes, keeps going when a long job needs more steps, and looks at the result on disk before it says "done". If a step failed, the answer says **Not done** and names it. The receipts job still fails two times in three: the model leaves the two PDF receipts out of the spreadsheet. We kept fixing things until most of these ten passed, so they are not a fair test of new jobs; the file tasks above are.
+The failures showed us what to fix. Buddy now reads PDF and Word files in every install, has exact tools for sums, disk space and folder sizes, keeps going when a long job needs more steps, and looks at the result on disk before it says "done". If a step failed, the answer says **Not done** and names it. The receipts job still goes wrong about half the time (3 of our last 6 tries): the model leaves the two PDF receipts out of the spreadsheet. Once it also put a picture with the documents and said all was well. We kept fixing things until most of these ten passed, so they are not a fair test of new jobs; the file tasks above are.
 
 **Different kinds of questions:** 21 everyday prompts cover chat, sums, memory, writing, code, spreadsheets, files, pictures, admitting what it can't know, and ignoring orders hidden in a file.
 

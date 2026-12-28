@@ -1,4 +1,6 @@
 """File-tool behaviour that small models depend on. Each case comes from a failure seen in benchmarks/run.py."""
+import re
+import json
 import pytest
 import sys
 import pc_tools
@@ -388,3 +390,20 @@ def test_a_pdf_opened_with_powershell_points_to_read_file(tmp_path):
     (tmp_path / "a.pdf").write_bytes(b"%PDF")
     assert "call read_file" in pc_tools.run_powershell(f"Get-Content '{tmp_path / 'a.pdf'}'", str(tmp_path))
     assert "call read_file" not in pc_tools.run_powershell(f"Get-ChildItem '{tmp_path}' -Filter *.pdf", str(tmp_path))
+
+
+def test_which_sums_use_made_up_numbers():
+    check = pc_tools.unread_numbers
+    assert check("sum([84.2, 17.45])", "Add up my invoices", ["Invoices: a.txt"]) == ["17.45", "84.2"]
+    assert not check("sum([84.20, 1150])", "Add up my invoices", ["TOTAL: 84.2", "Rent: 1,150"])
+    assert not check("12*24*30.48", "How long is the file cabinet row?", [])            # one conversion factor
+    assert not check("78+120", "How many calories are in two eggs and toast?", [])       # nothing to read
+
+
+def test_no_benchmark_figure_is_in_what_the_model_is_told():
+    """A small model copies the numbers of an example, so one taken from a benchmark spoils the benchmark and invents sums."""
+    from pathlib import Path
+    told = json.dumps(pc_tools.TOOLS) + pc_tools.TOOLS_PROMPT
+    bench = (Path(pc_tools.__file__).parent / "benchmarks" / "jobs.py").read_text(encoding="utf-8")
+    figures = set(re.findall(r"\b\d+\.\d{2}\b", bench)) | {"1725", "1150", "1,150", "32*24"}
+    assert len(figures) > 5 and not [f for f in figures if f in told]

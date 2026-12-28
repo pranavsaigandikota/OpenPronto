@@ -441,3 +441,9 @@ def test_removing_a_whole_line_leaves_no_empty_one(tmp_path):
     for old, after in (("Greco", "Ito\nHaddad\n"), ("Ito", "Greco\nHaddad\n"), ("Haddad", "Ito\nGreco\n"), ("Gre", "Ito\nco\nHaddad\n")):
         f.write_text("Ito\nGreco\nHaddad\n", encoding="utf-8")
         assert "Verified" in pc_tools.edit_file(str(f), old, "") and f.read_text(encoding="utf-8") == after
+
+
+def test_a_command_that_fails_on_a_pdf_points_to_the_reader(tmp_path):
+    out = pc_tools.run_powershell(f"no-such-tool.py '{tmp_path / 'a.pdf'}'")
+    assert "failed" in out and "call read_file" in out
+    assert "call read_file" not in pc_tools.run_powershell(f"Test-Path '{tmp_path / 'a.pdf'}'")

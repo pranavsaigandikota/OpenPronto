@@ -1377,7 +1377,7 @@ def run_powershell(command: str, cwd: str = "") -> str:
     out = (stdout + ("\n" + stderr if stderr.strip() else "")).strip()
     outcome = "Command exited successfully" if r.returncode == 0 else "Command failed"
     hint = ("\n\nTo read a PDF or Word file, call read_file with its path. PowerShell can't read the text inside one."
-            if re.search(r"\.(?:pdf|docx)\b", command, re.I) and re.search(r"Get-Content|ReadAll|OpenRead|PdfReader|PyPDF|Word\.Application|pdftotext", command, re.I) else "")
+            if re.search(r"\.(?:pdf|docx)\b", command, re.I) and (r.returncode or re.search(r"Get-Content|ReadAll|OpenRead|PdfReader|PyPDF|Word\.Application|pdftotext", command, re.I)) else "")
     return f"{outcome} (exit code {r.returncode}).\n{out[:TEXT_LIMIT]}".rstrip() + hint
 
 

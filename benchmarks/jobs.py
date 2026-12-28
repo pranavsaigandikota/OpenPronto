@@ -218,7 +218,7 @@ INSIDE = [True]
 def stays_inside(name, args):
     """Approvals are automatic here, so a step may only change files in the test folder. A model that looks for "my Downloads" can end up in yours."""
     if name == "run_powershell":
-        if re.search(r"\$env:|\$home|~|\\\\\w", str(args.get("command", "")), re.I):
+        if re.search(r"clipboard|\$env:|\$home|~|\\\\\w", str(args.get("command", "")), re.I):
             return False
         named = re.findall(r"[A-Za-z]:[\\/][^\s\"'|;,)]*", str(args.get("command", "")) + " " + str(args.get("cwd", "")))
         return all(pc_tools._path(p).resolve().is_relative_to(HOME.resolve()) for p in named)

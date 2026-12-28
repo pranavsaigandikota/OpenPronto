@@ -45,6 +45,8 @@ import fit
 import instant
 import mcp_catalog
 import mcp_client
+import mcp_oauth
+import work_loop
 import net_policy
 import pc_tools
 import resource_monitor
@@ -1157,6 +1159,7 @@ class WorkspaceWindow(QWidget):
         self._jobs_layout: QVBoxLayout | None = None
         self._rows: list[SidebarRow] = []
 
+        self._sign_in_box: tuple[str, QMessageBox] | None = None
         self.mcp_catalog_finished.connect(self._catalog_finished)
         self.bot_routine_requested.connect(self._start_bot_routine)
         self._connect_bot_routines()
@@ -3013,8 +3016,8 @@ class WorkspaceWindow(QWidget):
             text = (text + "\n\n" if text else "") + "\n\n".join(f"{a['name']}:\n```\n{a['data']}\n```" for a in files)
         deep = key in self.deep
         # A typed file job goes to the agent loop, which checks every change on disk; chat, voice and pictures stay with the runtime.
-        file_job = key == JARVIS_KEY and bool(typed) and not any(a["kind"] in ("image", "screen") for a in self.attachments) and pc_tools.is_file_job(
-            typed, after_file_job=self._last_was_file_job)
+        file_job = key == JARVIS_KEY and bool(typed) and not any(a["kind"] in ("image", "screen") for a in self.attachments) and (pc_tools.is_file_job(
+            typed, after_file_job=self._last_was_file_job) or mcp_client.manager.about(typed))
         if key == JARVIS_KEY:
             self._last_was_file_job = file_job
         if key == JARVIS_KEY and not deep and not file_job:
@@ -3081,6 +3084,21 @@ class WorkspaceWindow(QWidget):
             return self._stream_once(key, turn_bot, system, turn_history, images if turn_history is history else [],
                                      label or sender_label, deep, routine_state, profile)
 
+        last_user = next((m.get("content", "") for m in reversed(history) if m.get("role") == "user"), "")
+        checked = profile["strategy"] == "verified" or (profile["strategy"] == "single" and pc_tools.routing_settings()["check_work"])
+        if (checked and bot.get("pc_access", True) and not deep and not images and not key.startswith("group:")
+                and not cloud_brain.active() and not resource_monitor.monitor.paused and (folders := work_loop.fits(last_user))):
+            model, _label, offload = pc_tools.pick_model(last_user, bot.get("model") or pc_tools.chat_model())
+            ctx = pc_tools.effective_ctx()
+            if not offload:
+                model, ctx, _note = resource_monitor.monitor.effective_model(model)
+            sender = sender_label or bot["name"]
+            self.stream_started.emit(key, bot["id"], sender)
+            stopped = lambda: key in self.cancel  # noqa: E731
+            answer, shown, _report = agent_profile.run_verified(
+                bot, history, turn, folders, work_loop.asker(model, ctx, stopped), stopped, lambda text: self.stream_chunk.emit(key, f"*{text}\u2026*"))
+            self.stream_finished.emit(key, bot["id"], sender, shown)
+            return answer
         return agent_profile.run_strategy(profile["strategy"] if bot.get("pc_access", True) and not deep else "single",
                                           bot, history, turn, stopped=lambda: key in self.cancel)
 
@@ -3088,10 +3106,25 @@ class WorkspaceWindow(QWidget):
                      sender_label: str | None, deep: bool, routine_state: dict | None, profile: dict) -> str:
         """One agent turn: the model may call PC and web tools (many times in deep research) before it answers."""
         sender = sender_label or bot["name"]
+        # Set when this turn is one pass of a longer check-and-repair run (see agent_profile.run_verified).
+        stage = bot.get("_stage")
+
+        def start() -> None:
+            if stage is None or not stage.get("started"):
+                self.stream_started.emit(key, bot["id"], sender)
+            if stage is not None:
+                stage["started"] = True
+
+        def finish(message: str) -> None:
+            if stage is None:
+                self.stream_finished.emit(key, bot["id"], sender, message)
+            else:
+                stage["shown"] = message        # the run shows one answer, after its last pass
+
         if resource_monitor.monitor.paused:
             msg = "Buddy is paused. Click **Resume** in the sidebar to continue."
-            self.stream_started.emit(key, bot["id"], sender)
-            self.stream_finished.emit(key, bot["id"], sender, msg)
+            start()
+            finish(msg)
             return msg
         default_model = bot.get("model") or pc_tools.chat_model()
         last_user = next((m.get("content", "") for m in reversed(history) if m.get("role") == "user"), "")
@@ -3109,15 +3142,15 @@ class WorkspaceWindow(QWidget):
                 if seeing is None:
                     msg = ("None of your installed models can see images. Install one, such as qwen2.5vl:3b (about 3 GB), "
                            "in Tools & MCP, and I'll use it by myself.")
-                    self.stream_started.emit(key, bot["id"], sender)
-                    self.stream_finished.emit(key, bot["id"], sender, msg)
+                    start()
+                    finish(msg)
                     return msg
                 model = seeing
         eff_ctx = pc_tools.effective_ctx()
         res_note = ""
         if not use_cloud and not deep and not should_offload:
             model, eff_ctx, res_note = resource_monitor.monitor.effective_model(model)
-        self.stream_started.emit(key, bot["id"], sender)
+        start()
         capabilities = None
         if not use_cloud:
             try:
@@ -3143,13 +3176,13 @@ class WorkspaceWindow(QWidget):
         if images and (not isinstance(capabilities, list) or "vision" not in capabilities):
             msg = ("I can't verify this model supports images." if capabilities is None else
                    "This model can't interpret images. Choose a vision-capable model in Settings.")
-            self.stream_finished.emit(key, bot["id"], sender, msg)
+            finish(msg)
             return msg
         if isinstance(capabilities, list) and "tools" not in capabilities and bot.get("pc_access", True):
             from actions_mcp import explicit_action_request
             if explicit_action_request(last_user):
                 msg = "This model can chat, but it can't use tools. Choose a tool-capable model in Settings for that task."
-                self.stream_finished.emit(key, bot["id"], sender, msg)
+                finish(msg)
                 return msg
         steps: list[str] = []
         if res_note:
@@ -3188,11 +3221,14 @@ class WorkspaceWindow(QWidget):
         long_task = use_tools and not deep and pc_tools.is_long_task(last_user)
         # Where figures about files may come from. Earlier answers don't count: one of them may have been wrong.
         seen_text = [str(m.get("content") or "") for m in msgs if m.get("role") == "user"]
+        repairing = bool(stage and stage["more"])
+        msgs += stage["more"] if repairing else []
         sent_to_read = did_read = False
         budget = 40 if deep else pc_tools.LONG_TASK_ROUNDS if long_task else profile["max_rounds"]
         reminders, still_missing, prompt_tokens, reply_errors, length_reminders = 0, None, 0, 0, 0
         allowed = bot.get("tools")         # a bot can be limited to some tools; None means all
-        tools = [t for t in pc_tools.tools_for(last_user, "lean" if eff_ctx < 4096 else profile["tools"])
+        recent = "\n".join(str(m.get("content") or "")[:300] for m in [m for m in history if m.get("role") == "user"][-3:-1])
+        tools = [t for t in pc_tools.tools_for(last_user, "lean" if eff_ctx < 4096 else profile["tools"], recent)
                  if allowed is None or t["function"]["name"] in allowed]
 
         def shown(answer: str) -> str:
@@ -3203,20 +3239,22 @@ class WorkspaceWindow(QWidget):
             return f"{head}\n\n{answer}" if answer else head
 
         full, nudges = "", 0
-        tool_nudge = use_tools and bool(tools) and pc_tools.names_existing_path(last_user)
+        service = use_tools and any(t["function"]["name"].startswith("mcp__") for t in tools) and mcp_client.manager.about(last_user)
+        tool_nudge = use_tools and bool(tools) and (service or pc_tools.names_existing_path(last_user))
         recovering = False
         attempted_actions = set()
         outcomes: dict[tuple, int] = {}
         misses: dict[str, int] = {}    # searches of one folder that found nothing
         ran_out = False
-        approve_all = False
+        approve_all = bool(stage and stage.get("approve_all"))
         changes: list[tuple[str, str, str]] = []     # every step meant to change something: (tool, what, why it failed or "")
         checked_claims = False
         asked_new = pc_tools.files_to_create(last_user) if use_tools and not long_task and not deep else []
         asked_reminded = False
         places: list[Path] = []        # where this turn changed something
         opened: set[Path] = set()      # files this turn read
-        looked_back = sum_checked = used_calculate = asked_to_act = ran_command = told_denied = False
+        looked_back = sum_checked = used_calculate = ran_command = told_denied = False
+        asked_to_act = repairing        # a repair may find that nothing is wrong after all
         looks, seen_at_look = 0, (0, 0)
         gone: set[Path] = set()        # moved or deleted this turn, so missing there is right
         wants_change = pc_tools.wants_change(last_user)
@@ -3325,7 +3363,7 @@ class WorkspaceWindow(QWidget):
                     # Small models often claim they can't open files while holding the tools to do it.
                     tool_nudge = False
                     msgs.append({"role": "assistant", "content": text})
-                    msgs.append({"role": "user", "content": pc_tools.TOOL_NUDGE})
+                    msgs.append({"role": "user", "content": pc_tools.SERVICE_NUDGE if service else pc_tools.TOOL_NUDGE})
                     self.stream_chunk.emit(key, shown(""))
                     continue
                 if calls and round_no >= budget - 1 and extra_rounds < 12 and len(changes) >= 3 and not any(c[2] for c in changes[-3:]):
@@ -3530,6 +3568,12 @@ class WorkspaceWindow(QWidget):
         finally:
             if should_offload:
                 pc_tools.unload(model)
+        made = sum(1 for c in changes if not c[2])
+        if stage is not None:
+            made = stage["made"] = stage.get("made", 0) + made
+            stage["steps"] = stage.get("steps", 0) + len(steps)
+            stage["approve_all"] = approve_all
+            stage["denied"] = stage.get("denied") or any(c[2] == pc_tools.NOT_APPROVED for c in changes)
         full = pc_tools.without_footers(full)       # its own copies of the lines added below
         answer = full.strip() or ("Stopped." if key in self.cancel else "The model returned no final answer. Any tool steps shown above should be checked before retrying.")
         left = unfinished()
@@ -3544,14 +3588,14 @@ class WorkspaceWindow(QWidget):
             # The check is Buddy's, not the model's, so it is stated whatever the model wrote above.
             answer += (f"\n\n**Not done.** {len(left)} of {len(changes)} changes did not go through, so check before relying on the answer above:\n"
                        + "\n".join(f"- {what}: {why}" for _tool, what, why in left[:6]))
-        elif any(not c[2] for c in changes):
-            made = sum(1 for c in changes if not c[2])
+        elif made:
             answer += f"\n\n*Checked on disk: {made} change{'s' if made != 1 else ''} made.*"
         elif wants_change and use_tools and not changes and not ran_command and key not in self.cancel:
             answer += "\n\n*Checked: nothing was changed on disk.*"
-        if steps:
-            answer += f"\n\n*Activity entries: {len(steps)}.*"
-        self.stream_finished.emit(key, bot["id"], sender, answer)
+        count = stage["steps"] if stage is not None else len(steps)
+        if count:
+            answer += f"\n\n*Activity entries: {count}.*"
+        finish(answer)
         return full.strip() or answer
 
     def _approved(self, bot_name: str, action: str, key: str) -> str:
@@ -4554,6 +4598,10 @@ class WorkspaceWindow(QWidget):
         auto_sw.toggled.connect(lambda on: pc_tools.set_routing_setting("auto_route", on))
         card_row(cv_r, "Auto-switch models by task", auto_sw, glyph="shuffle",
                  sub="Loads the specialist model on demand, unloads your chat model to free VRAM, then offloads when done.")
+        check_sw = Switch(rcfg["check_work"])
+        check_sw.toggled.connect(lambda on: pc_tools.set_routing_setting("check_work", on))
+        card_row(cv_r, "Plan first and check the result", check_sw, glyph="shield",
+                 sub="For file jobs with several steps. Buddy compares the folder with your request and fixes what is missing, twice at most. Takes a few seconds longer.")
         names = list_chat_models()
         for title, sub, key, glyph in (
             ("Reasoning & research model", "Used for Deep research and complex analysis, strategy, or architecture.",
@@ -4579,7 +4627,7 @@ class WorkspaceWindow(QWidget):
             if srv.id in have:
                 right = label("Added", "caption")
             else:
-                right = QPushButton("Setup guide" if srv.ask == "guide" else "Add")
+                right = QPushButton("Setup guide" if srv.ask == "guide" else "Connect" if srv.ask in ("sign_in", "client_file") else "Add")
                 right.clicked.connect(lambda _c=False, s=srv: self._add_catalog_server(s))
             card_row(cv_c, srv.name, right, sub=srv.blurb, glyph=srv.glyph)
         self.tools_body.addWidget(card_c)
@@ -4613,6 +4661,10 @@ class WorkspaceWindow(QWidget):
                 rem.clicked.connect(lambda _c=False, i=sid: self._remove_mcp(i))
                 sw = Switch(bool(s.get("enabled", True)))
                 sw.toggled.connect(lambda on, i=sid: self._toggle_mcp(i, on))
+                if s.get("auth") == "oauth" and err:
+                    again = QPushButton("Sign in")
+                    again.clicked.connect(lambda _c=False, e=s: self._sign_in_again(e))
+                    rh.addWidget(again)
                 rh.addWidget(test)
                 rh.addWidget(sw)
                 rh.addWidget(rem)
@@ -4771,8 +4823,11 @@ class WorkspaceWindow(QWidget):
     def _add_catalog_server(self, srv: mcp_catalog.CatalogServer) -> None:
         value = ""
         if srv.ask == "guide":
-            QMessageBox.information(self, f"{srv.name} setup", "Buddy does not yet support this service’s OAuth sign-in. The official guide will open in your browser.")
+            QMessageBox.information(self, f"{srv.name} setup", "Buddy can\u2019t connect to this service yet. Its official guide will open in your browser.")
             webbrowser.open(srv.setup_url)
+            return
+        if srv.ask in ("sign_in", "client_file"):
+            self._connect_with_sign_in(srv)
             return
         if srv.ask == "folder":
             value = QFileDialog.getExistingDirectory(self, srv.ask_label, str(Path.home()))
@@ -4808,7 +4863,101 @@ class WorkspaceWindow(QWidget):
 
         threading.Thread(target=go, daemon=True).start()
 
+    def _connect_with_sign_in(self, srv: mcp_catalog.CatalogServer) -> None:
+        """Connect a service through its own sign-in page. Gmail first needs a small file from Google that names the user's own copy of Buddy."""
+        client: dict[str, str] = {}
+        if self._sign_in_box is not None:
+            QMessageBox.information(self, f"Connect {srv.name}", f"Finish signing in to {self._sign_in_box[0]} first, or cancel it.")
+            return
+        box = QMessageBox(self)
+        box.setWindowTitle(f"Connect {srv.name}")
+        if srv.ask == "client_file":
+            box.setText(f"Connect {srv.name}")
+            box.setInformativeText(
+                "Google asks you to do this once, and it is free:\n\n"
+                "1. Open Google\u2019s setup page and sign in with the account whose mail you want.\n"
+                "2. Keep \u201cDesktop app\u201d, accept Google\u2019s terms and press Continue.\n"
+                "3. Download the client file (it ends in .json).\n"
+                "4. Come back here and choose that file. Your browser then opens Google\u2019s sign-in page.\n\n"
+                "Buddy never sees your password. Buddy keeps an encrypted copy of the file, so you can delete the download afterwards. Anything that changes your mail asks you first.")
+            page = box.addButton("Open Google\u2019s setup page", QMessageBox.ButtonRole.ActionRole)
+            page.clicked.disconnect()           # keeps this window open while the user is on the page
+            page.clicked.connect(lambda: webbrowser.open(srv.setup_url))
+            go_on = box.addButton("Choose the file\u2026", QMessageBox.ButtonRole.ActionRole)      # same role, so the buttons follow the steps
+            box.setDefaultButton(page)
+        else:
+            box.setText(f"{srv.name}\u2019s own sign-in page opens in your browser.")
+            box.setInformativeText("Buddy never sees your password. The sign-in is encrypted on this PC. Anything that changes something there asks you first.")
+            go_on = box.addButton("Open the sign-in page", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(QMessageBox.StandardButton.Cancel)
+        box.exec()
+        if box.clickedButton() is not go_on:
+            return
+        if srv.ask == "client_file":
+            chosen = self._client_file(srv)
+            if chosen is None:
+                return
+            client = chosen
+        self._sign_in(srv, None, **client)
+
+    def _client_file(self, srv: mcp_catalog.CatalogServer) -> dict[str, str] | None:
+        path, _kind = QFileDialog.getOpenFileName(self, "The file from Google", str(Path.home() / "Downloads"), "Client file (*.json)")
+        if not path:
+            return None
+        try:
+            return mcp_oauth.read_client_file(path)
+        except mcp_oauth.SignInError as e:
+            QMessageBox.warning(self, f"Connect {srv.name}", str(e))
+            return None
+
+    def _sign_in_again(self, entry: dict) -> None:
+        srv = next((c for c in mcp_catalog.CATALOG if c.id == entry.get("catalog")), None)
+        if srv is None or self._sign_in_box is not None:
+            return
+        client: dict[str, str] | None = {}
+        if srv.ask == "client_file" and not (mcp_oauth.load(entry["id"]) or {}).get("own_client"):
+            client = self._client_file(srv)         # Buddy's copy is gone, for example on a new PC
+        if client is not None:
+            self._sign_in(srv, entry, **client)
+
+    def _sign_in(self, srv: mcp_catalog.CatalogServer, entry: dict | None, **client: str) -> None:
+        """``entry`` is the server that is there already, or None for a new one, which is added only once the sign-in has worked."""
+        stop = threading.Event()
+        waiting = QMessageBox(self)
+        waiting.setWindowTitle(srv.name)
+        waiting.setText("Finish signing in in your browser.")
+        waiting.setInformativeText("This window closes by itself.")
+        waiting.setStandardButtons(QMessageBox.StandardButton.Cancel)
+        waiting.setModal(False)
+        waiting.rejected.connect(stop.set)
+        self._sign_in_box = (srv.name, waiting)
+        waiting.show()
+
+        def go() -> None:
+            error, sid = "", entry["id"] if entry else f"new:{srv.id}"
+            try:
+                mcp_oauth.sign_in(sid, srv.url, scopes=list(srv.scopes) or None, stopped=stop.is_set, **client)
+                if not entry and not stop.is_set():
+                    added = mcp_catalog.add(srv)["id"]
+                    mcp_oauth.move(sid, added)
+                    sid = added
+                if not stop.is_set():
+                    _, error = mcp_client.manager.refresh(sid)
+            except mcp_oauth.SignInError as e:
+                error = str(e)
+            except Exception as e:
+                error = f"{type(e).__name__} while signing in."
+            finally:
+                if sid.startswith("new:"):
+                    mcp_oauth.forget(sid)
+            self.mcp_catalog_finished.emit(srv.name, "" if stop.is_set() else error)
+
+        threading.Thread(target=go, daemon=True).start()
+
     def _catalog_finished(self, name: str, error: str) -> None:
+        if self._sign_in_box is not None and self._sign_in_box[0] == name:
+            waiting, self._sign_in_box = self._sign_in_box[1], None
+            waiting.done(0)
         if self.pages.currentWidget() is self.tools_page:
             self._fill_tools()
         if error:

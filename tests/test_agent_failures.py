@@ -307,3 +307,18 @@ def test_figures_from_an_old_answer_are_read_again(play, tmp_path):
     assert "Open the files with read_file now" in asked[-1] and "Not checked" not in play.shown and "129.90" in play.shown
     play("Which of those invoices is the biggest?", [guess])
     assert "Not checked" in play.shown and "Not checked" not in pc_tools.without_footers(play.shown)
+
+
+def test_a_model_that_says_it_cannot_reach_a_connected_service_is_corrected_once(play, monkeypatch):
+    import mcp_client
+
+    tool = pc_tools._fn("mcp__gmail__search_threads", "Find mail.", {"query": {"type": "string"}}, ["query"])
+    monkeypatch.setattr(mcp_client.manager, "ollama_tools", lambda request=None: [tool])
+    monkeypatch.setattr(mcp_client.manager, "about", lambda text: "mail" in text)
+    monkeypatch.setattr(mcp_client.manager, "looks_only", lambda _n: True)
+    monkeypatch.setattr(mcp_client.manager, "call_tool", lambda *_a, **_k: '{"threads": [{"id": "t1", "messages": [{"subject": "Lunch"}]}]}')
+    cannot = [{"message": {"content": "I can't access your Gmail. Open the website and look there."}}]
+    out, bodies = play("Any unread mail?", [cannot, _call("mcp__gmail__search_threads", query="is:unread"), [{"message": {"content": "One: Lunch."}}]])
+    assert out == "One: Lunch." and pc_tools.SERVICE_NUDGE == bodies[1]["messages"][-1]["content"]
+    _out, bodies = play("Any unread mail?", [cannot])
+    assert len(bodies) == 2, "asked again only once"

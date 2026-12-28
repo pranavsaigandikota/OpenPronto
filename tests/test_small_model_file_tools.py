@@ -407,3 +407,37 @@ def test_no_benchmark_figure_is_in_what_the_model_is_told():
     bench = (Path(pc_tools.__file__).parent / "benchmarks" / "jobs.py").read_text(encoding="utf-8")
     figures = set(re.findall(r"\b\d+\.\d{2}\b", bench)) | {"1725", "1150", "1,150", "32*24"}
     assert len(figures) > 5 and not [f for f in figures if f in told]
+
+
+def test_files_of_a_kind_nobody_mentioned_are_not_deleted(tmp_path):
+    for n in ("a.log", "plan.txt", "notes.txt"):
+        (tmp_path / n).write_text("x")
+    said = f"Look at the .log files in {tmp_path}. Move the ones with ERROR and delete the other .log files."
+    refused = pc_tools._unasked_delete("delete_path", {"path": str(tmp_path / "plan.txt")}, said)
+    assert "plan.txt" in refused and "nothing was deleted" in refused
+    assert not pc_tools._unasked_delete("delete_path", {"path": str(tmp_path / "a.log")}, said)
+    assert not pc_tools._unasked_delete("delete_path", {"path": str(tmp_path / "plan.txt")}, said + " Also delete plan.txt")
+    assert not pc_tools._unasked_delete("delete_path", {"path": str(tmp_path / "plan.txt")}, "Keep the .log files and delete everything else")
+    assert not pc_tools._unasked_delete("delete_path", {"path": str(tmp_path / "plan.txt")}, "Yes, delete it")
+
+
+def test_written_out_line_breaks_become_real_ones():
+    assert pc_tools.real_line_breaks("list.txt", "a.png\\nb.png") == "a.png\nb.png"
+    for path, text in (("x.py", "print('a\\nb')"), ("p.txt", "C:\\new\\notes"), ("t.txt", "one\ntwo \\n three"), ("d.json", '{"a": "b\\nc"}')):
+        assert pc_tools.real_line_breaks(path, text) == text
+
+
+def test_a_name_without_its_subfolder_gets_a_hint_and_several_patterns_work(tmp_path):
+    (tmp_path / "bills").mkdir()
+    (tmp_path / "bills" / "greco.txt").write_text("x")
+    (tmp_path / "a.jpg").write_text("x")
+    (tmp_path / "b.png").write_text("x")
+    assert f"Did you mean {tmp_path / 'bills' / 'greco.txt'}?" in pc_tools.read_file(str(tmp_path / "greco.txt"))
+    assert len(pc_tools.find_files("*.jpg;*.png", str(tmp_path)).splitlines()) == 2
+
+
+def test_removing_a_whole_line_leaves_no_empty_one(tmp_path):
+    f = tmp_path / "guests.txt"
+    for old, after in (("Greco", "Ito\nHaddad\n"), ("Ito", "Greco\nHaddad\n"), ("Haddad", "Ito\nGreco\n"), ("Gre", "Ito\nco\nHaddad\n")):
+        f.write_text("Ito\nGreco\nHaddad\n", encoding="utf-8")
+        assert "Verified" in pc_tools.edit_file(str(f), old, "") and f.read_text(encoding="utf-8") == after

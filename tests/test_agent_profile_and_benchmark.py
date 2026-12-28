@@ -75,6 +75,83 @@ def _solve(task: str, root: Path, prompt: str) -> str:
         (root / "guests.txt").write_text(text["guests.txt"].replace(f"{out}\n", ""), encoding="utf-8")
     if task == "copy_file":
         (root / "report-backup.txt").write_text(text["report.txt"], encoding="utf-8")
+    if task[:2] in ("m_", "h_") and task in T.TASKS:
+        return _solve_parts(task, root, prompt, text)
+    return "Done."
+
+
+def _solve_parts(task, root, prompt, text):
+    def put(name, content):
+        (root / name).parent.mkdir(exist_ok=True)
+        (root / name).write_text(content, encoding="utf-8")
+
+    def move(name, folder):
+        (root / folder).mkdir(exist_ok=True)
+        (root / name).rename(root / folder / name)
+
+    find = lambda pattern: re.search(pattern, prompt).groups()  # noqa: E731
+    if task == "m_sort_and_list":
+        pics = [n for n in text if n.endswith(".png")]
+        for n in text:
+            if n.endswith((".png", ".pdf")):
+                move(n, "Pictures" if n in pics else "Papers")
+        (root / "old.tmp").unlink()
+        put("index.txt", "\n".join(pics))
+    if task == "m_two_settings_and_backup":
+        put("app-old.json", text["app.json"])
+        a, b = find(r"autosave_minutes to (\d+), .*backup\.keep to (\d+)")
+        cfg = json.loads(text["app.json"])
+        put("app.json", json.dumps({**cfg, "autosave_minutes": int(a), "backup": {"enabled": True, "keep": int(b)}}))
+    if task == "m_guest_list":
+        out, new = find(r"take (\w+) off the list and add (\w+)")
+        put("guests.txt", text["guests.txt"].replace(f"{out}\n", "") + new + "\n")
+        put("count.txt", "6")
+        return "There are 6 guests."
+    if task == "m_totals":
+        rows = [re.search(r"Shop: (\w+)\nTotal: (\d+)", p.read_text(encoding="utf-8")).groups() for p in (root / "bills").iterdir()]
+        put("bills.csv", "shop,total\n" + "\n".join(",".join(r) for r in rows))
+        return f"{sum(int(n) for _s, n in rows)} in all; {max(rows, key=lambda r: int(r[1]))[0]} was the most expensive."
+    if task == "m_rename_and_replace":
+        old, new = find(r"^(\w+) left and (\w+) took over")
+        put(f"contact-{new.lower()}.txt", text["contact.txt"].replace(old, new))
+        put("letter.txt", text["letter.txt"].replace(old, new))
+        (root / "contact.txt").unlink()
+    if task == "m_archive_logs":
+        bad = [n for n, v in text.items() if "ERROR" in v]
+        for n in bad:
+            move(n, "problems")
+        for p in root.glob("*.log"):
+            p.unlink()
+        return " and ".join(bad)
+    if task == "h_trip_folder":
+        city = find(r"going to (\w+)")[0]
+        move("ticket.pdf", city)
+        move("hotel.pdf", city)
+        put(f"{city}/packing.txt", text["packing.txt"] + "umbrella\n")
+    if task == "h_split_list":
+        rows = [x.split(",") for x in text["members.csv"].splitlines()[1:]]
+        put("paid.txt", "\n".join(n for n, p in rows if p == "yes"))
+        put("unpaid.txt", "\n".join(n for n, p in rows if p == "no"))
+        return "3 have not paid."
+    if task == "h_photo_dates":
+        for n in text:
+            if n.endswith(".jpg"):
+                move(n, n[:4])
+        return "One year has 3 photos and the other has 2."
+    if task == "h_fix_ini":
+        s1, port, s2, workers = find(r"port of the (\w+) service to (\d+) and the workers of the (\w+) service to (\d+)")
+        put(f"{s1}.ini", re.sub(r"port = \d+", f"port = {port}", text[f"{s1}.ini"]))
+        put(f"{s2}.ini", re.sub(r"workers = \d+", f"workers = {workers}", text[f"{s2}.ini"]))
+        put("changes.txt", f"{s1}\n{s2}\n")
+    if task == "h_merge_notes":
+        put("week.txt", "".join(text[f"day{i}.txt"] for i in (1, 2, 3)))
+        for i in (1, 2, 3):
+            (root / f"day{i}.txt").unlink()
+    if task == "h_price_change":
+        item, new, gone = find(r"price of the (\w+) to (\d+) and remove the (\w+)")
+        rows = [[n, new if n == item else p] for n, p in (x.split(",") for x in text["prices.csv"].splitlines()[1:]) if n != gone]
+        put("prices.csv", "item,price\n" + "\n".join(",".join(r) for r in rows) + "\n")
+        return f"Together {sum(int(p) for _n, p in rows)}."
     return "Done."
 
 

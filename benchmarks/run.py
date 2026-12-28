@@ -55,7 +55,7 @@ def setup(num_ctx: int):
 
     def confined(name, args, **kw):
         _local.calls = getattr(_local, "calls", 0) + 1
-        if name not in FILE_TOOLS:
+        if name not in _local.tools:
             return f"{name} is not available."
         for key in ("path", "folder", "source", "destination"):
             if key in (args or {}):
@@ -90,6 +90,7 @@ def run_one(mods, model: str, task: str, seed: int, values: dict, timeout_s: flo
     root = WORK / f"job{next(_jobs)}"      # short, like a real folder, and it does not give the task away
     case = T.build(task, seed, root)
     _local.root, _local.calls, _local.trace = root, 0, []
+    _local.tools = FILE_TOOLS | ({"make_folder", "calculate"} if T.TASKS[task][0].startswith("multi") else set())
 
     class Host:
         stream_started = stream_chunk = stream_finished = _Signal()
@@ -103,15 +104,31 @@ def run_one(mods, model: str, task: str, seed: int, values: dict, timeout_s: flo
     host.cancel = set()
     timer = threading.Timer(timeout_s, host.cancel.add, (key,))
     timer.start()
-    bot = {"id": "bench", "name": "Buddy", "model": model, "pc_access": True, "tools": FILE_TOOLS}
+    bot = {"id": "bench", "name": "Buddy", "model": model, "pc_access": True, "tools": _local.tools}
     history = [{"role": "user", "content": case.prompt}]
     t0, answer, error = time.perf_counter(), "", ""
 
-    def turn(b, h, label=None):
-        return ui.WorkspaceWindow._stream_once(host, key, b, "You are Buddy, a helpful assistant.", h, [], label, False, None, profile)
+    first: dict = {}
 
+    def turn(b, h, label=None):
+        said = ui.WorkspaceWindow._stream_once(host, key, b, "You are Buddy, a helpful assistant.", h, [], label, False, None, profile)
+        if not first:       # what the user would have had without any checking, scored on the same run
+            try:
+                first.update(passed=bool(case.check(said)) and key not in host.cancel, seconds=round(time.perf_counter() - t0, 2))
+            except OSError:
+                first.update(passed=False, seconds=round(time.perf_counter() - t0, 2))
+        return said
+
+    report = None
     try:
-        answer = agent_profile.run_strategy(profile["strategy"], bot, history, turn, stopped=lambda: key in host.cancel)
+        import work_loop
+
+        stopped = lambda: key in host.cancel  # noqa: E731
+        if profile["strategy"] == "verified" and (folders := work_loop.fits(case.prompt)):
+            answer, shown, report = agent_profile.run_verified(bot, history, turn, folders, work_loop.asker(model, int(os.environ["JARVIS_NUM_CTX"]), stopped), stopped)
+            report["shown"] = shown.replace(str(root), "<work>")[-300:]
+        else:
+            answer = agent_profile.run_strategy(profile["strategy"], bot, history, turn, stopped=stopped)
     except Exception as e:
         error = f"{type(e).__name__}: {e}"
     seconds = time.perf_counter() - t0
@@ -121,7 +138,8 @@ def run_one(mods, model: str, task: str, seed: int, values: dict, timeout_s: flo
     except OSError as e:
         passed, error = False, f"check: {e}"
     return {"task": task, "at": (t0, t0 + seconds), "split": T.TASKS[task][0], "seed": seed, "passed": passed, "seconds": round(seconds, 2), "tool_calls": _local.calls,
-            "timed_out": key in host.cancel, "error": error, "answer": answer.replace(str(root), "<work>")[:400], "trace": _local.trace}
+            "timed_out": key in host.cancel, "error": error, "answer": answer.replace(str(root), "<work>")[:400], "trace": _local.trace,
+            **({"first_pass": first} if profile["strategy"] != "single" else {}), **({"checked": json.loads(json.dumps(report).replace(json.dumps(str(root))[1:-1], "<work>"))} if report else {})}
 
 
 class Memory:
@@ -253,7 +271,7 @@ def main() -> int:
     ap.add_argument("--model", required=True)
     ap.add_argument("--strategies", default="single,recheck,team")
     ap.add_argument("--set", default="{}", help='profile settings shared by all strategies, as JSON, e.g. {"tools":"lean"}')
-    ap.add_argument("--tasks", default="all", help="all, train, heldout or a comma-separated list")
+    ap.add_argument("--tasks", default="all", help="all, train, heldout, multi_train, multi_heldout or a comma-separated list")
     ap.add_argument("--repeats", type=int, default=2)
     ap.add_argument("--first-seed", type=int, default=0, help="use seeds nobody has looked at when you check a fix")
     ap.add_argument("--workers", type=int, default=1)
@@ -265,7 +283,7 @@ def main() -> int:
     mods = setup(args.num_ctx)
     background = load_now()
     model = cpu_model(args.model, args.cpu_threads) if args.cpu_threads else args.model
-    names = [n for n, (split, _f) in T.TASKS.items() if args.tasks in ("all", split) or n in args.tasks.split(",")]
+    names = [n for n, (split, _f) in T.TASKS.items() if args.tasks == split or (args.tasks == "all" and not split.startswith("multi")) or n in args.tasks.split(",")]
     shared = json.loads(args.set)
     arms = {s: {**shared, "strategy": s} for s in args.strategies.split(",")}
     t0 = time.perf_counter()
@@ -274,6 +292,11 @@ def main() -> int:
               "settings": arms, "summary": {a: summarise(r) for a, r in rows.items()},
               "against_single": {a: mods[0].gate(rows["single"], r) for a, r in rows.items() if a != "single" and "single" in rows},
               "runs": rows}
+    for arm, r in rows.items():
+        both = [(x["first_pass"].get("passed", False), x["passed"]) for x in r if "first_pass" in x]
+        if both:
+            print(f"{arm}: {sum(f for f, _ in both)}/{len(both)} right after the first pass, {sum(p for _, p in both)}/{len(both)} at the end; "
+                  f"{sum(p and not f for f, p in both)} mended, {sum(f and not p for f, p in both)} broken by the checks")
     for arm, g in report["against_single"].items():
         print(f"{arm} vs single: {g['wins']} better, {g['losses']} worse, p={g['p']}, {g['slowdown']}x time")
     print(f"finished in {time.perf_counter() - t0:.0f}s")

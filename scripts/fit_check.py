@@ -85,7 +85,7 @@ def main() -> int:
     else:
         models = [m["name"] for m in pc_tools._ollama("/api/tags")["models"]
                   if "tools" in (pc_tools._ollama("/api/show", {"model": m["name"]}).get("capabilities") or [])]
-    names = [n for n, (split, _f) in bench.T.TASKS.items() if args.tasks in ("all", split) or n in args.tasks.split(",")]
+    names = [n for n, (split, _f) in bench.T.TASKS.items() if args.tasks == split or (args.tasks == "all" and not split.startswith("multi")) or n in args.tasks.split(",")]
     seeds = range(args.first_seed, args.first_seed + args.repeats)
     setups, skipped = _setups(models, args.placements.split(","), fit._room)
     for line in skipped:

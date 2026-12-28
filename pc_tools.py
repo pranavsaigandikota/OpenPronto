@@ -155,6 +155,8 @@ def calls_in_text(text: str, allowed: set[str]) -> list[dict]:
     return [{"function": {"name": data["name"], "arguments": args}}] if data.get("name") in allowed and isinstance(args, dict) else []
 
 
+SERVICE_NUDGE = ("You are connected to this service: the tools whose names start with mcp__ reach my real account. If my request needs something from it, "
+                 "call the tool now instead of explaining how I could do it. I am asked before anything changes. If no tool is needed, answer again.")
 TOOL_NUDGE = ("You have not used a tool yet, and the path in my request exists on this PC. Use your tools now to do it or to look "
               "it up. Answer only from what the tools return.")
 
@@ -265,6 +267,7 @@ def routing_settings() -> dict:
     cfg = _routing_cfg()
     return {
         "auto_route": bool(cfg.get("auto_route", True)),
+        "check_work": bool(cfg.get("check_work", True)),
         "chat_model": cfg.get("chat_model") or LLM.model,
         "reasoning_model": cfg.get("reasoning_model") or cfg.get("model") or DEFAULT_REASONING_MODEL,
         "coding_model": cfg.get("coding_model") or DEFAULT_CODING_MODEL,
@@ -503,11 +506,15 @@ _BUILD_TOOLS = frozenset({"audit_website", "verify_backend", "plan_fullstack_app
 _BUILD_RE = re.compile(r"\b(web ?sites?|web ?apps?|web ?pages?|landing|frontend|front-end|backend|back-end|full-?stack|app|api|html|css|build session)\b", re.I)
 
 
-def tools_for(user_text: str, tool_set: str = "full") -> list[dict]:
-    """Tools to describe to the model. "lean" leaves out the site-building tools unless the request is about that."""
+def tools_for(user_text: str, tool_set: str = "full", recent: str = "") -> list[dict]:
+    """Tools to describe to the model. "lean" leaves out the site-building tools unless the request is about that.
+
+    ``recent``: what the user wrote just before, so "reply to her" still finds the mail tools.
+    """
+    tools = TOOLS + mcp_client.manager.ollama_tools(f"{user_text}\n{recent}")
     if tool_set == "lean" and not _BUILD_RE.search(user_text or ""):
-        return [t for t in all_tools() if t["function"]["name"] not in _BUILD_TOOLS]
-    return all_tools()
+        return [t for t in tools if t["function"]["name"] not in _BUILD_TOOLS]
+    return tools
 
 
 def all_tools() -> list[dict]:
@@ -652,7 +659,7 @@ def read_file(path: str, start_line: int = 1) -> str:
     if p.is_dir():
         return list_folder(str(p))
     if not p.is_file():
-        return f"File not found: {p}. {_nearby(p)} Read the files that exist. Never guess or make up what a file says."
+        return f"File not found: {p}. {_one_folder_down(p)}{_nearby(p)} Read the files that exist. Never guess or make up what a file says."
     suffix = p.suffix.lower()
     try:
         if suffix == ".pdf":
@@ -765,6 +772,14 @@ def fix_copied_words(content: str, said: str) -> str:
     return re.sub(r"(?<=\n)([A-Za-z]{3,})\b", repair, content)
 
 
+def real_line_breaks(path: str, content: str) -> str:
+    """A model sometimes writes the two characters \\n where it means a new line, and a list then ends up on one line.
+    Only for plain text and data, where that is never wanted, and not when it could be part of a Windows path."""
+    if "\\n" not in content or "\n" in content.strip() or re.search(r"[A-Za-z]:\\|\\\\", content) or Path(path).suffix.lower() not in (".txt", ".csv", ".tsv", ".md", ".log", ".ini"):
+        return content
+    return content.replace("\\r\\n", "\n").replace("\\n", "\n")
+
+
 def make_folder(path: str) -> str:
     p = _path(path)
     if p.is_dir():
@@ -784,6 +799,15 @@ def _means_folder(path: str, content: str) -> bool:
     p = _path(path)
     plain_file = p.name.startswith(".") or p.name.lower() in _NO_SUFFIX_FILES
     return not (content or "").strip() and not p.suffix and not p.is_file() and not plain_file
+
+
+def _one_folder_down(p: Path) -> str:
+    """After listing a subfolder, small models often leave its name out of the path."""
+    try:
+        found = [d / p.name for d in p.parent.iterdir() if d.is_dir() and (d / p.name).is_file()] if p.parent.is_dir() else []
+    except OSError:
+        return ""
+    return f"Did you mean {found[0]}? " if len(found) == 1 else ""
 
 
 def write_file(path: str, content: str) -> str:
@@ -934,6 +958,9 @@ def edit_file(path: str, old_text: str, new_text: str) -> str:
         why = "old_text was empty" if not old_text else "Could not find the exact old_text"
         shown = f"The file contains:\n{text[:1500]}" if len(text) <= 1500 else "Read the file first."
         return f"Could not edit {p}. {why}. Copy old_text exactly from the file. {shown}"
+    at = text.index(old_text)
+    if not new_text and not old_text.endswith("\n") and (at == 0 or text[at - 1] == "\n") and text[at + len(old_text):][:1] == "\n":
+        old_text += "\n"            # a whole line was taken out: don't leave an empty one behind
     updated = text.replace(old_text, new_text, 1)
     problem = _broken_syntax(p, text, updated)
     if problem:
@@ -1065,6 +1092,23 @@ def copy_path(source: str, destination: str) -> str:
 _warned_folders: set[str] = set()
 
 
+_OPEN_ENDED = re.compile(r"\b(?:everything|anything|the rest|(?:all|other|old|unused|temporary) files|others|them|those|these|duplicates?|copies|junk|clutter|empty|folder and)\b", re.I)
+
+
+def _unasked_delete(name: str, args: dict, request: str) -> str:
+    """Asked to delete the .log files, a model once deleted plan.txt as well. When the request says which kind of file, others are refused."""
+    kinds = {k.lower() for k in re.findall(r"(?<![\w\\/])\*?\.([a-z0-9]{2,5})\b", request or "", re.I)}
+    if name != "delete_path" or not kinds or _OPEN_ENDED.search(request) or not isinstance(args.get("path"), str):
+        return ""
+    said = request.lower()
+    wrong = [p for one in _several(args["path"]) for p in (_matches(_path(one)) or [_path(one)])
+             if p.is_file() and p.suffix.lower().lstrip(".") not in kinds and p.name.lower() not in said and not re.search(rf"\b{re.escape(p.stem.lower())}\b", said)]
+    if not wrong:
+        return ""
+    return (f"Action withheld, and nothing was deleted. The request is about {', '.join('.' + k for k in sorted(kinds))} files and does not mention "
+            f"{', '.join(p.name for p in wrong[:5])}. Leave {'it' if len(wrong) == 1 else 'them'} where {'it is' if len(wrong) == 1 else 'they are'}.")
+
+
 def _delete_refusal(name: str, args: dict) -> str:
     """Small models asked to delete some files often delete the folder they are in, so the first try is always refused.
 
@@ -1114,11 +1158,13 @@ def find_files(name: str, folder: str = "") -> str:
     name = re.sub(r"^\^|\$$", "", name).replace("\\.", ".").replace(".*", "*") if re.search(r"\\\.|\.\*|\$$", name) else name
     if re.fullmatch(r"\.\w+", name):
         name = f"*{name}"
-    pattern = name if any(c in name for c in "*?[") else f"*{name}*"
+    # Models ask for several kinds at once: "*.jpg;*.png" or "*.jpg, *.png". A name with a comma in it still counts as one name.
+    several = [one.strip() for one in re.split(r"[;,|]", name) if one.strip()] if re.search(r"[*?][^;,|]*[;,|]", name) else [name]
+    patterns = [(one if any(c in one for c in "*?[") else f"*{one}*").lower() for one in several]
     hits, deadline = [], time.monotonic() + 12
     for dirpath, dirnames, filenames in _walk(root, deadline):
         for n in dirnames + filenames:
-            if fnmatch.fnmatch(n.lower(), pattern.lower()):
+            if any(fnmatch.fnmatch(n.lower(), pattern) for pattern in patterns):
                 hits.append(str(dirpath / n) + ("\\" if n in dirnames else ""))
         if len(hits) >= 80:
             break
@@ -1536,8 +1582,7 @@ _KNOWN = {"downloads": "{374DE290-123F-4565-9164-39C4925E467B}", "desktop": "Des
           "videos": "My Video", "music": "My Music"}
 
 
-def known_folders(text: str) -> str:
-    """Where "my Downloads" or "the desktop" really is, for a request that names one. OneDrive often moves them, and small models guess."""
+def _known_dirs(text: str) -> list[tuple[str, Path]]:
     names = [n for n in _KNOWN if re.search(rf"\b(?:my|the|in|to|on|from|into) {n}\b", text or "", re.I)]
     out = []
     for n in names:
@@ -1550,7 +1595,17 @@ def known_folders(text: str) -> str:
             except OSError:
                 pass
         if where.is_dir():
-            out.append(f"My {n.capitalize()} folder is {where}")
+            out.append((n, where))
+    return out
+
+
+def known_dirs(text: str) -> list[Path]:
+    return [where for _n, where in _known_dirs(text)]
+
+
+def known_folders(text: str) -> str:
+    """Where "my Downloads" or "the desktop" really is, for a request that names one. OneDrive often moves them, and small models guess."""
+    out = [f"My {n.capitalize()} folder is {where}" for n, where in _known_dirs(text)]
     return f"({'. '.join(out)}.)" if out else ""
 
 
@@ -1766,6 +1821,21 @@ def in_words(name: str, args: dict) -> str:
     if name == "run_powershell":
         where = f" in {_path(a['cwd'])}" if a.get("cwd") else ""
         return f"Run this command{where}:\n{a.get('command', '')}"
+    if name.startswith("mcp__") and name.count("__") >= 2:
+        _mcp, server, tool = name.split("__", 2)
+
+        def shown(v) -> str:
+            if v in ("", [], {}):
+                return "(empty)"
+            if isinstance(v, list) and not any(isinstance(x, (dict, list)) for x in v):
+                return ", ".join(shown(x) for x in v)
+            known = mcp_client.manager.name_of(server, v)
+            return (v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)) + (f" ({known})" if known else "")
+
+        # Long text comes last and is set in, so it can't pass for a field or push the recipient out of sight.
+        fields = sorted(((k, shown(v).strip()) for k, v in args.items() if v is not None), key=lambda f: ("\n" in f[1] or len(f[1]) > 200, list(args).index(f[0])))
+        shown = [f"{re.sub(r'(?<=[a-z])(?=[A-Z])|_', ' ', k).capitalize()}: " + re.sub(r"\r\n|[\n\r\u2028\u2029\x0b\x0c\x85]", "\n    ", v) for k, v in fields]
+        return f"Use {server.replace('_', ' ').capitalize()} to {tool.replace('_', ' ')}:\n" + "\n".join(shown)
     return f"Confirm {name}:\n{json.dumps(args or {}, ensure_ascii=False, indent=2)}"
 
 
@@ -1802,7 +1872,7 @@ def needs_approval(name: str, args: dict, user_text: str = "") -> str:
     if name == "read_webpage":
         url = str((args or {}).get("url") or "")
         return "" if _known_address(url, user_text) else f"Open this web address, which neither you nor a search named:\n{url}"
-    if name in _READ_ONLY:
+    if name in _READ_ONLY or (name.startswith("mcp__") and mcp_client.manager.looks_only(name)):
         return ""
     if name == "delete_path":
         raw = str((args or {}).get("path") or ".")
@@ -1842,10 +1912,15 @@ def run(
 
     if isinstance(args.get("content"), str):
         args = {**args, "content": fix_copied_words(args["content"], text_to_copy(args, user_text))}
+    for key, tool in (("content", "write_file"), ("text", "append_text")):
+        if name == tool and isinstance(args.get(key), str):
+            args = {**args, key: real_line_breaks(str(args.get("path") or ""), args[key])}
     prov = provenance if provenance is not None else Provenance.TRUSTED_USER
     tier = classify_risk(name, args)
     t0 = time.perf_counter()
-    refusal = _missing_source(name, args) or _delete_refusal(name, args) or _overwrite_refusal(name, args)
+    if name.startswith("mcp__") and not mcp_client.manager.offers(name):
+        return f"Buddy does not offer {name.rsplit('__', 1)[-1]}, so nothing was done. Use one of the tools you were given."
+    refusal = _missing_source(name, args) or _unasked_delete(name, args, user_text) or _delete_refusal(name, args) or _overwrite_refusal(name, args)
     if refusal:
         return refusal                                      # before asking the user to approve it
     action = needs_approval(name, args, user_text if typed is None else typed)
@@ -1868,7 +1943,7 @@ def run(
         user_text=user_text or ("approved" if approve is not None else ""),
         provenance=prov,
         # Show what will happen in words, with the files it touches, rather than the raw arguments.
-        approve_cb=((lambda _summary: approve(action)) if not name.startswith("mcp__") else approve) if action else None,
+        approve_cb=(lambda _summary: approve(action)) if action else None,
         source="workspace",
     )
     if not allowed:
@@ -1880,8 +1955,14 @@ def run(
         )
         return reason
 
+    tainted = None
     if name.startswith("mcp__"):
         out = mcp_client.manager.call_tool(name, args or {}, user_text=user_text, _via_gate=True)
+        mcp_client.manager.remember_names(name.split("__", 2)[1], out)
+        tainted = gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_TOOL, name)
+        if "search" in name and re.sub(r"\s", "", out) in ("{}", "[]", '{"threads":[]}', '{"results":[]}', '{"messages":[]}'):
+            out = ("Nothing found. Every word has to match, so search again with only one or two plain words (for example: bill), without quotes or "
+                   "subject:, and pick the right one from the results.")
     else:
         fn = _RUN.get(name)
         if fn is None:
@@ -1896,7 +1977,6 @@ def run(
             out = f"{name} failed: {e}"
 
     # CaMeL taint tagging for untrusted file/web outputs
-    tainted = None
     if name == "read_file":
         tainted = gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_FILE, str(args.get("path", "")))
     elif name in ("web_search", "read_webpage"):

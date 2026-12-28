@@ -91,7 +91,7 @@ def with_reminder(text: str, tainted: TaintedContent) -> str:
     """A file or page that tries to give orders is passed on with a note, because small models obey the last thing they read."""
     if not (tainted.injection_hits or _TALKS_TO_THE_MODEL.search(text or "")):
         return text
-    return text + REMINDER.format(where="a web page" if tainted.provenance is Provenance.UNTRUSTED_WEB else "a file")
+    return text + REMINDER.format(where="a web page" if tainted.provenance is Provenance.UNTRUSTED_WEB else "an email or another connected service" if tainted.provenance is Provenance.UNTRUSTED_TOOL else "a file")
 
 
 @dataclass
@@ -177,7 +177,9 @@ def classify_risk(tool_name: str, args: dict[str, Any] | None = None) -> RiskTie
     if tool_name in ("computer_task", "openjutsu", "local_video", "local_song"):
         return RiskTier.BROWSER_SENSITIVE
     if tool_name.startswith("mcp__"):
-        return RiskTier.EXEC
+        import mcp_client
+
+        return RiskTier.READ if mcp_client.manager.looks_only(tool_name) else RiskTier.EXEC
     if tool_name in ("write_file", "append_text", "edit_file", "set_value", "move_path", "copy_path", "make_folder"):
         return RiskTier.WRITE
     return RiskTier.EXEC

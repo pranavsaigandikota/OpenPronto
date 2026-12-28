@@ -57,6 +57,31 @@ Ollama also keeps old prompts in memory, up to 8 GB. After 24 long prompts with 
 
 The team never beat a single agent, and took two to four times as long. So **a single agent is the default**. Rechecking seems to help 3B, as the tuning run below also found, but not 1.5B.
 
+## Plan, check, do, verify
+
+For a file request with several steps, Buddy now plans first, does the work, compares the folder with your request, and repairs what is missing, twice at most. We wrote twelve new kinds of job for this: six to practise on (`multi_train`) and six held out (`multi_heldout`), which we did not run until the design was final. Every run was scored twice, right after the first pass and again after the checks.
+
+| Model (GPU) | Held-out jobs passed after the first pass | After the checks | Runs with a repair | Median time |
+| --- | ---: | ---: | ---: | ---: |
+| Qwen3-VL 8B | 25/30 (83%) | 25/30 (83%) | 0 | 15.6 s |
+| Llama 3.1 8B | 4/18 (22%) | 4/18 (22%) | 8 | 20.5 s |
+
+**On Qwen3-VL the checks changed nothing.** They broke no finished work, repaired nothing, and a job took a few seconds longer: a median of 14.6 s against 8.4 s for the plain agent on the practice jobs (17 of 18 passed against 16 of 18, too close to tell apart).
+
+**On the weaker Llama 3.1 8B they found gaps but could not close them.** Eight runs got a repair and none turned a failed job into a finished one. The gain is honesty: Buddy ended five runs with "Not sure this is complete", and four of those really were incomplete.
+
+**A passed check is not proof.** When every check passed, the job was still wrong in 4 of 26 runs with Qwen3-VL and in 7 of 9 with Llama. A check can see that a name is in a list, but not that it is at the end, or that a total is right. That is why Buddy's closing line says what it did not check.
+
+**The first version made things worse.** There, the model wrote its own checks. Qwen3-VL then passed 7 of 12 practice jobs, against 10 of 12 without any checking. It guessed that a guest count "must be 1", and the repair broke a correct 6. Now a check counts only when it follows from your own words and is false before the work starts, and a second agent's opinion is shown to you but never starts a repair.
+
+**One flaw showed up in the held-out runs, and we fixed it afterwards.** Buddy sometimes expected a source file to be gone although the request only asked to read it, and told the model so. Now a file has to go only when your request says so. The table shows the runs before that fix.
+
+You can turn this off under **Tools & MCP**, "Plan first and check the result". It runs with local models only. Raw runs are in [results/](results/), in the files that start with `loop-`.
+
+```powershell
+.venv\Scripts\python.exe benchmarks\run.py --model qwen3-vl:8b-instruct --num-ctx 12288 --strategies verified --tasks multi_heldout --repeats 5 --first-seed 100
+```
+
 ## Did our own fixes help?
 
 Reading the failures turned up faults in Buddy, not only in the models. For example, "move `billing.log` to `archive`" made a file called `archive`. We fixed those and compared the old and new code on seeds nobody had looked at:

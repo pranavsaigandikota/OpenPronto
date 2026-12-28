@@ -11,6 +11,7 @@ BuddyAI is free, open-source, local-first desktop AI software. You do not need a
 
 ## 2. Optional Cloud Features (Your Choice)
 - In **Open**, **Custom**, and **Developer** modes, you may optionally connect external APIs or MCP servers (for example, OpenAI, Anthropic, or Google). When you do, only the prompts/context you send to those providers leave your device under their respective privacy policies.
+- If you connect a service such as Gmail, Buddy talks to that service directly from your PC. We have no server in between and never see your mail or sign-in. What Buddy reads there goes to the model you chose: a local model keeps it on your PC, a cloud model sends it to that provider. Sign-ins are encrypted for your Windows account and deleted when you remove the service.
 - **Offline mode** (Settings, always on in Regulated mode) refuses connections beyond your PC and any host you or your administrator trust. Refused attempts are listed in `data/network_audit.jsonl` on your PC. [What it covers and what it doesn't](OFFLINE_AND_ADMIN.md).
 
 ## 3. Your Data & Portability

@@ -20,7 +20,7 @@ from config import DATA_DIR
 log = logging.getLogger("jarvis.profile")
 
 PROFILE_FILE = DATA_DIR / "agent_profiles.json"
-STRATEGIES = ("single", "recheck", "team")
+STRATEGIES = ("single", "recheck", "team", "verified")
 DEFAULT: dict[str, Any] = {"strategy": "single", "tools": "full", "temperature": None, "max_rounds": 10, "think": "auto"}
 LIMITS: dict[str, Callable[[Any], bool]] = {
     "strategy": lambda v: v in STRATEGIES,
@@ -54,11 +54,33 @@ def validate(values: dict[str, Any]) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ strategies
+def run_verified(bot: dict, history: list[dict], turn: Callable[..., str], folders: list[Path], ask: Callable, stopped: Callable[[], bool] = lambda: False,
+                 say: Callable[[str], None] = lambda _s: None) -> tuple[str, str, dict[str, Any]]:
+    """Plan, check the plan, work, check the result. Returns the answer, the answer with Buddy's own closing lines, and a report.
+
+    ``stage`` travels with the bot, so all passes count as one task: one bubble in the chat, one "approve all", one list of changes."""
+    import work_loop
+
+    request = next((m.get("content", "") for m in reversed(history) if m.get("role") == "user"), "")
+    stage: dict[str, Any] = {"more": [], "started": True}        # the caller has opened the bubble
+
+    def work() -> str:
+        return turn({**bot, "_stage": stage}, history, None)
+
+    def repair(answer: str, prompt: str) -> str:
+        stage["more"] = [{"role": "assistant", "content": answer}, {"role": "user", "content": prompt}]
+        return turn({**bot, "_stage": stage}, history, None)
+
+    answer, report = work_loop.run(request, folders, ask, work, repair, stopped, say, lambda: bool(stage.get("denied")))
+    # After a "no", the chat already lists what was not done.
+    return answer, stage.get("shown", answer) + ("" if stopped() or stage.get("denied") else work_loop.footer(report)), report
+
+
 def run_strategy(strategy: str, bot: dict, history: list[dict], turn: Callable[..., str],
                  stopped: Callable[[], bool] = lambda: False) -> str:
     """Run ``turn(bot, history, label)`` once, or with a check afterwards. Every extra pass is bounded."""
     answer = turn(bot, history, None)
-    if strategy == "single" or stopped():
+    if strategy in ("single", "verified") or stopped():
         return answer
     request = next((m.get("content", "") for m in reversed(history) if m.get("role") == "user"), "")
     done = [*history, {"role": "assistant", "content": answer}]

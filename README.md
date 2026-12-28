@@ -128,10 +128,12 @@ On our fast desktop with the graphics card unused, **gpt-oss 20B** passed 11 of 
 
 - **Chat and voice.** Ask a question, get help writing or coding, customize the wake phrase and voice, or switch to **Think** for harder questions.
 - **Jobs on your files and PC.** “Tidy my Downloads folder”, “rename these photos”, “what is filling up drive C?”, “which plan is cheaper over two years?” Buddy moves, renames, reads (PDF and Word too), edits and adds up, and asks before each change.
+- **Plans, then checks its work.** (New, comes after v0.3.1.) For a file job with several steps, Buddy plans first, does the work, then compares the folder with your request. If something is missing it tries again, twice at most, and otherwise tells you what is not done. A passed check is not a guarantee: [what we measured](benchmarks/README.md#plan-check-do-verify). Switch it off under **Tools & MCP** if you prefer speed.
 - **Choose where models are installed.** AI models are large. Under **Tools & MCP → Where models are installed → Change…**, pick a drive or folder; each drive shows its free space. Buddy can copy the models you have, checks every copied file, and never deletes the old ones. Ollama keeps all models in one place, so the choice is for every model.
 - **Desktop and web tasks.** Say “Use your cursor to open Notepad” to request visible desktop control. Buddy asks for missing details before starting an incomplete cursor request. It can also assign web research to browser agents.
 - **Bots and routines.** Create bots with their own instructions and chats. Under **Routines → New routine**, assign scheduled work to a bot. Keep Buddy running so it can dispatch the routine.
-- **Files, study, and integrations.** Work with local files, study from supported documents, and add available integrations from **Tools & MCP**. Some integrations require credentials or provider setup.
+- **Files and study.** Work with local files, and study from supported documents.
+- **Your mail and other services.** Under **Tools & MCP**, press **Connect** next to Gmail, Notion, Linear or Vercel and sign in on their own page. Then ask “any unread mail?” or “write a reply to Ana”. Buddy reads without asking, and asks before it changes anything. In Gmail it writes drafts and can't send: you press Send. [Setting up Gmail](#connect-gmail) takes a few minutes, because Google wants you to register your own copy of Buddy. (Next version; not in v0.3.1.) You can also add any other MCP server by its address or command.
 - **Chat history and file undo.** Right-click a message to edit it or rewind the conversation. **History** restores chat backups and offers undo for recorded file changes. File undo stops if a file has changed since Buddy's action. Deleting a whole folder always asks, even after **Approve all**.
 - **Optional extras.** Connect a phone through Tailscale, choose the built-in demo voice or import a clip of your own voice (both need an NVIDIA graphics card and [extra setup](TECHNICAL.md)), or review a video proposal before rendering. Video requires a separately configured runtime and models.
 
@@ -142,6 +144,23 @@ Press **Ctrl+Alt+J** to show or hide Buddy, **Ctrl+Alt+M** to mute the microphon
 Local chat and voice can run on your PC. Web research and optional cloud models contact external services. Control screen and camera access under **Computer → Senses**.
 
 The demo voice in `assets/voices` was made with AI and is not a recording of a real person. Only import a voice that is yours, or whose owner agreed.
+
+## Connect Gmail
+
+> New, and not in the v0.3.1 download yet. It comes with the next version.
+
+Google lets an app read mail only if somebody registered it. Buddy has no server and no company behind it, so you register your own copy. It is free and you do it once.
+
+1. In Buddy, open **Tools & MCP**, find **Gmail** and press **Connect**.
+2. Press **Open Google's setup page** and sign in with the account whose mail you want. Keep **Desktop app**, accept Google's terms, and press **Continue**.
+3. Download the client file. Its name ends in `.json`.
+4. Back in Buddy, press **Choose the file…** and pick it. Google's sign-in page opens. Google warns that it hasn't verified the app; that app is yours. Afterwards you can delete the downloaded file: Buddy keeps its own encrypted copy.
+
+Then try: “Do I have unread mail?”, “How much is my power bill? It's in my email.”, or “Reply to Ana's email: Friday works.”
+
+**What Buddy can do:** search and read mail, write and change drafts, add and remove labels, and move a conversation to Trash. It asks before every change. It can't send or delete for good.
+
+**Where your mail goes:** from Google to your PC, and to the model that answers. With a local model it stays on your PC. If you turned on a cloud model, that service sees the mail Buddy reads. Your sign-in is encrypted for your Windows account. To disconnect, remove Gmail under **Tools & MCP**, and take away access in your [Google account](https://myaccount.google.com/connections).
 
 ## Troubleshooting
 
@@ -218,6 +237,13 @@ Small models make mistakes, and [the table](#how-well-small-models-do) shows how
 <summary><b>The drive is full, or models are on the wrong drive</b></summary>
 
 Open **Tools & MCP → Where models are installed → Change…** and choose another drive. Leave **Copy the models I have** ticked so you don't download them again. Ollama restarts, and your old folder stays until you delete it yourself. An external drive works, but models load more slowly, and it has to be plugged in. If it isn't, Buddy starts without those models and finds them again after you plug it in and restart Buddy.
+
+</details>
+
+<details>
+<summary><b>Gmail or another service asks me to sign in again</b></summary>
+
+Open **Tools & MCP**, find the service under **Connected MCP servers** and press **Sign in**. If Gmail does this every week, your Google project is still in testing, and Google ends such sign-ins after seven days. In [Google Cloud](https://console.cloud.google.com/auth/audience), open **Audience** and press **Publish app**. It stays yours alone; you don't need Google's review for your own account.
 
 </details>
 

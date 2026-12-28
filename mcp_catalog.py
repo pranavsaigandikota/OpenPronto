@@ -21,9 +21,14 @@ class CatalogServer:
     args: tuple[str, ...] = ()            # "{input}" is replaced with what the user gives
     url: str = ""
     headers: dict = field(default_factory=dict)
-    ask: str = ""                         # "folder" or "token": what the user must supply
+    ask: str = ""                         # "folder", "token", "sign_in" or "client_file": what the user must supply
     ask_label: str = ""
     setup_url: str = ""
+    scopes: tuple[str, ...] = ()          # what to ask for when signing in; empty for what the server suggests
+    keep: dict[str, str] = field(default_factory=dict)      # only these tools, described in Buddy's words; empty for all
+    hide: tuple[str, ...] = ()            # inputs a small model does better without
+    about: str = ""                       # requests this service is for; empty to always offer its tools
+    trust_read_only: bool = False         # the provider marks its reading tools, so those need no click
 
 
 CATALOG: tuple[CatalogServer, ...] = (
@@ -46,10 +51,33 @@ CATALOG: tuple[CatalogServer, ...] = (
     CatalogServer("supabase", "Supabase", "Connect a Supabase project with a scoped access token. Database SQL is read-only by default.", "database",
                   url="https://mcp.supabase.com/mcp?read_only=true", headers={"Authorization": "Bearer {input}"},
                   ask="token", ask_label="Supabase personal access token", setup_url="https://supabase.com/docs/guides/ai-tools/mcp"),
-    CatalogServer("vercel", "Vercel", "Deployments, projects and logs. Browser sign-in requires OAuth support, which is not yet built into Buddy.", "globe",
-                  ask="guide", setup_url="https://vercel.com/docs/agent-resources/vercel-mcp"),
-    CatalogServer("gmail", "Gmail", "Search and manage Gmail. Google sign-in requires OAuth support, which is not yet built into Buddy.", "globe",
-                  ask="guide", setup_url="https://developers.google.com/workspace/guides/configure-mcp-servers/"),
+    CatalogServer("vercel", "Vercel", "Deployments, projects and logs. You sign in on Vercel's own page.", "globe",
+                  url="https://mcp.vercel.com", ask="sign_in", about=r"\bvercel\b|\bdeploy|\bproduction\b|\bbuild logs?\b"),
+    CatalogServer("notion", "Notion", "Search, read and write your Notion pages. You sign in on Notion's own page.", "pages",
+                  url="https://mcp.notion.com/mcp", ask="sign_in", about=r"\bnotion\b"),
+    CatalogServer("linear", "Linear", "Issues and projects in Linear. You sign in on Linear's own page.", "code",
+                  url="https://mcp.linear.app/mcp", ask="sign_in", about=r"\blinear\b|\b(?:issue|ticket)s?\b"),
+    CatalogServer("gmail", "Gmail", "Search and read your mail, sort it and write drafts. Buddy can't send: you press Send in Gmail.", "globe",
+                  url="https://gmailmcp.googleapis.com/mcp/v1self", ask="client_file",
+                  setup_url="https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp&clientType=desktop&isAgent=true",
+                  scopes=("https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.compose",
+                          "https://www.googleapis.com/auth/gmail.modify"),
+                  about=r"\b(?:g?mails?|e-?mails?|inbox|drafts?|newsletters?|unread|repl(?:y|ies)|senders?|subject line|wrote (?:to )?me)\b",
+                  hide=("attachments", "htmlBody", "includeSignature", "pageToken", "includeTrash", "view", "messageFormat", "bcc"),
+                  trust_read_only=True, keep={
+                      "search_threads": "Find email threads. query is one or two plain words, since every word has to match, or is:unread, from:name, newer_than:7d, has:attachment. "
+                                        "Ask for 10 or fewer with pageSize. Returns ids, senders, dates, subjects and a snippet.",
+                      "get_thread": "Read a whole email conversation by its threadId from search_threads.",
+                      "get_message": "Read one email by its messageId.",
+                      "create_draft": "Write an email draft in Gmail for the user to check and send. to is a list of addresses, body is plain text. "
+                                      "For a reply, set replyToMessageId. Leave out a name you don't know; no placeholders such as [Your Name]. Never say the email was sent.",
+                      "update_draft": "Change a draft by its draftId.",
+                      "list_drafts": "List the drafts in Gmail.",
+                      "list_labels": "List Gmail labels with their ids.",
+                      "label_thread": "Add labels to an email thread by label ids from list_labels.",
+                      "unlabel_thread": "Remove labels from an email thread. Removing INBOX archives it; removing UNREAD marks it as read.",
+                      "trash_thread": "Move an email thread to Trash. It can be restored for 30 days.",
+                  }),
     CatalogServer("google_calendar", "Google Calendar", "Calendar access requires Google OAuth setup.", "calendar",
                   ask="guide", setup_url="https://developers.google.com/workspace/guides/configure-mcp-servers/"),
     CatalogServer("google_drive", "Google Drive", "Drive access requires Google OAuth setup.", "folder",
@@ -121,10 +149,12 @@ def install_runtime(server: CatalogServer) -> str:
 def add(server: CatalogServer, user_input: str = "") -> dict:
     fill = lambda s: s.replace("{input}", user_input)  # noqa: E731
     if server.ask == "guide":
-        raise ValueError("This service requires OAuth support. Open its setup guide instead.")
+        raise ValueError("Buddy can't connect to this service yet. Open its setup guide instead.")
     if server.ask == "token" and not user_input.strip():
         raise ValueError("An access token is required.")
-    if server.url:
+    if server.ask in ("sign_in", "client_file"):
+        cfg = {"transport": "http", "url": server.url, "auth": "oauth"}
+    elif server.url:
         cfg = {"transport": "http", "url": server.url, "headers": {k: fill(v) for k, v in server.headers.items()}}
     else:
         cfg = {"transport": "stdio", "command": server.command, "args": [fill(a) for a in server.args]}

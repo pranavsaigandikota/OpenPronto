@@ -16,11 +16,11 @@ import ssl
 import subprocess
 import threading
 import time
-from pathlib import Path
 from typing import Any
 
 import httpx
 
+import mcp_oauth
 import net_policy
 from config import DATA_DIR
 
@@ -190,13 +190,20 @@ class _HttpConn:
             headers[str(k)] = str(v)
         if self._session_id:
             headers["Mcp-Session-Id"] = self._session_id
-        with httpx.Client(verify=ssl.create_default_context(), timeout=timeout, follow_redirects=not bool(self.cfg.get("headers"))) as c:
+        signed_in = self.cfg.get("auth") == "oauth"
+        private = signed_in or bool(self.cfg.get("headers"))
+        if signed_in:
+            headers["Authorization"] = "Bearer " + mcp_oauth.access_token(self.cfg["id"], self.cfg["url"])
+        with httpx.Client(verify=ssl.create_default_context(), timeout=timeout, follow_redirects=not private) as c:
             r = c.post(self.cfg["url"], json=payload, headers=headers)
-        if r.is_redirect and self.cfg.get("headers"):
+            if r.status_code == 401 and signed_in:          # refused before doing anything, so asking again is safe
+                headers["Authorization"] = "Bearer " + mcp_oauth.access_token(self.cfg["id"], self.cfg["url"], renew=True)
+                r = c.post(self.cfg["url"], json=payload, headers=headers)
+        if r.is_redirect and private:
             raise RuntimeError("MCP server redirected an authenticated request. Verify its configured URL.")
         if r.status_code >= 400:
             if r.status_code in (401, 403):
-                raise RuntimeError(f"HTTP {r.status_code}: access denied. Check the token and permissions.")
+                raise RuntimeError(f"HTTP {r.status_code}: access denied. " + ("Sign in again under Tools & MCP." if signed_in else "Check the token and permissions."))
             raise RuntimeError(f"HTTP {r.status_code}: MCP server rejected the request.")
         sid = r.headers.get("mcp-session-id")
         if sid:
@@ -240,12 +247,73 @@ class _HttpConn:
         self._session_id = None
 
 
+def _catalog(cfg: dict):
+    """Buddy's own entry for this server, if it was added from the list and still points at the same address."""
+    import mcp_catalog
+
+    known = next((s for s in mcp_catalog.CATALOG if s.id == cfg.get("catalog")), None)
+    return known if known and (not known.url or known.url == cfg.get("url")) else None
+
+
+def _short(text: str, limit: int) -> str:
+    text = re.sub(r"\s+", " ", text or "").strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    return (cut[:cut.rfind(". ") + 1] if ". " in cut[limit // 3:] else cut[:cut.rfind(" ")]) or cut
+
+
+def _one_line(text: str) -> str:
+    """Text from outside, shown in an approval: one short line, so it can't pass for part of the question."""
+    return "".join(c for c in re.sub(r"\s+", " ", text) if c.isprintable() and c not in "\u201c\u201d\"").strip()[:90]
+
+
+def compact_schema(schema: Any, depth: int = 0, hide: tuple[str, ...] = ()) -> dict:
+    """The parts of a tool's input description a model needs to call it: names, types, choices and a short explanation."""
+    if not isinstance(schema, dict):
+        return {}
+    out: dict[str, Any] = {k: schema[k] for k in ("type", "enum", "required", "$ref", "anyOf", "oneOf", "const") if k in schema}
+    if schema.get("description") and depth:
+        out["description"] = _short(re.sub(r"^(?:Optional|Required)\. ", "", schema["description"]), 110)
+    if isinstance(schema.get("properties"), dict):
+        out["properties"] = {k: compact_schema(v, depth + 1) for k, v in schema["properties"].items() if k not in hide}
+    if isinstance(schema.get("items"), dict):
+        out["items"] = compact_schema(schema["items"], depth + 1)
+    if depth == 0 and "$ref" in json.dumps(out):
+        out |= {k: {n: compact_schema(d, 1) for n, d in schema[k].items()} for k in ("$defs", "definitions") if isinstance(schema.get(k), dict)}
+    return out
+
+
+TOOL_ROOM = 9000        # characters, about 2,500 tokens, for all connected servers together
+
+
+def _fitting(tools: list[dict], request: str) -> list[dict]:
+    """The tools that match the request best, as many as there is room for, in their usual order."""
+    if sum(len(json.dumps(t)) for t in tools) <= TOOL_ROOM:
+        return tools
+    words = {w for w in re.findall(r"[a-z]{3,}", request.lower())}
+
+    def score(tool: dict) -> int:
+        fn = tool["function"]
+        name, rest = set(re.findall(r"[a-z]{3,}", fn["name"].lower())), set(re.findall(r"[a-z]{3,}", fn["description"].lower()))
+        return 3 * len(words & name) + len(words & rest)
+
+    room, kept = TOOL_ROOM, set()
+    for i in sorted(range(len(tools)), key=lambda i: (-score(tools[i]), i)):
+        size = len(json.dumps(tools[i]))
+        if size <= room:
+            room -= size
+            kept.add(i)
+    return [t for i, t in enumerate(tools) if i in kept]
+
+
 class McpManager:
     """Manages all configured MCP servers, caches their tool lists, and routes tool calls."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._conns: dict[str, _StdioConn | _HttpConn] = {}
+        self._names: dict[str, str] = {}
         self._tools: dict[str, list[dict]] = {}
         self._errors: dict[str, str] = {}
 
@@ -272,6 +340,8 @@ class McpManager:
             entry["url"] = (cfg.get("url") or "").strip()
             if cfg.get("headers"):
                 entry["headers"] = cfg["headers"]
+            if cfg.get("auth"):
+                entry["auth"] = cfg["auth"]
         else:
             entry["command"] = (cfg.get("command") or "").strip()
             entry["args"] = list(cfg.get("args") or [])
@@ -309,6 +379,7 @@ class McpManager:
     def remove_server(self, sid: str) -> None:
         servers = [s for s in _load_servers() if s["id"] != sid]
         _save_servers(servers)
+        mcp_oauth.forget(sid)
         self._drop(sid)
 
     def _drop(self, sid: str) -> None:
@@ -354,13 +425,67 @@ class McpManager:
                 return len(self._tools[sid]), ""
             return -1, ""
 
-    def ollama_tools(self) -> list[dict]:
-        """All tools from enabled MCP servers, formatted for Ollama's tools parameter."""
+    def offers(self, full_name: str) -> bool:
+        """False for a tool that Buddy leaves out on purpose. A model may still know its name, such as one that sends mail."""
+        parts = full_name.split("__", 2)
+        cfg = next((s for s in _load_servers() if len(parts) == 3 and s["id"] == parts[1]), None)
+        known = _catalog(cfg) if cfg else None
+        return not (known and known.keep and parts[2] not in known.keep)
+
+    def remember_names(self, sid: str, out: str) -> None:
+        """Keep what an id stands for, so that an approval can say which email is meant and not only its number."""
+        def walk(node: Any) -> None:
+            if isinstance(node, list):
+                for one in node:
+                    walk(one)
+            elif isinstance(node, dict):
+                first = next((m for m in node.get("messages") or [] if isinstance(m, dict)), node) if isinstance(node.get("messages"), list) else node
+                name = first.get("subject") or first.get("title") or first.get("name")
+                if isinstance(node.get("id"), str) and isinstance(name, str) and name.strip():
+                    sender = first.get("sender")
+                    self._names[f"{sid}/{node['id']}"] = (f"from {_one_line(sender)}: " if isinstance(sender, str) and sender else "") + f"\u201c{_one_line(name)}\u201d"
+                for one in node.values():
+                    walk(one)
+        try:
+            walk(json.loads(out))
+        except (ValueError, RecursionError):
+            return
+        while len(self._names) > 2000:
+            self._names.pop(next(iter(self._names)))
+
+    def name_of(self, sid: str, value: Any) -> str:
+        return self._names.get(f"{sid}/{value}", "") if isinstance(value, str) else ""
+
+    def about(self, text: str) -> bool:
+        """The request is about something a connected service holds, such as "is there mail from Ana?"."""
+        return any(cfg.get("enabled", True) and (known := _catalog(cfg)) and known.about and re.search(known.about, text or "", re.I)
+                   for cfg in _load_servers())
+
+    def looks_only(self, full_name: str) -> bool:
+        """True for a tool that only reads. A server's word for that counts only when it is one Buddy lists itself, at its own address."""
+        parts = full_name.split("__", 2)
+        cfg = next((s for s in _load_servers() if len(parts) == 3 and s["id"] == parts[1]), None)
+        known = _catalog(cfg) if cfg else None
+        if not known or not known.trust_read_only:
+            return False
+        with self._lock:
+            tool = next((t for t in self._tools.get(parts[1]) or [] if t.get("name") == parts[2]), {})
+        return (tool.get("annotations") or {}).get("readOnlyHint") is True
+
+    def ollama_tools(self, request: str | None = None) -> list[dict]:
+        """Tools from enabled MCP servers, formatted for Ollama's tools parameter.
+
+        With ``request``, only what fits it: Gmail's own descriptions take about 30,000 tokens, more than twice what a
+        local model can keep in mind, so they are shortened and the least fitting tools are left out.
+        """
         out: list[dict] = []
         for cfg in _load_servers():
             if not cfg.get("enabled", True):
                 continue
             sid = cfg["id"]
+            known = _catalog(cfg)
+            if request is not None and known and known.about and not re.search(known.about, request, re.I):
+                continue
             with self._lock:
                 cached = self._tools.get(sid)
                 had_err = sid in self._errors
@@ -368,18 +493,18 @@ class McpManager:
                 cached, _ = self.refresh(sid)
             for t in cached or []:
                 tname = t.get("name")
-                if not tname:
+                if not tname or (known and known.keep and tname not in known.keep):
                     continue
-                schema = t.get("inputSchema") or {"type": "object", "properties": {}}
+                own_words = known.keep.get(tname) if known and known.keep else ""
                 out.append({
                     "type": "function",
                     "function": {
                         "name": f"mcp__{sid}__{tname}",
-                        "description": f"[{cfg['name']}] {t.get('description') or tname}",
-                        "parameters": schema,
+                        "description": f"[{cfg['name']}] {own_words or _short(t.get('description') or tname, 300)}",
+                        "parameters": compact_schema(t.get("inputSchema") or {"type": "object", "properties": {}}, hide=known.hide if known else ()),
                     },
                 })
-        return out
+        return _fitting(out, request) if request is not None else out
 
     def call_tool(
         self,
@@ -399,6 +524,8 @@ class McpManager:
         cfg = next((s for s in _load_servers() if s["id"] == sid and s.get("enabled", True)), None)
         if not cfg:
             return f"MCP server '{sid}' is not enabled."
+        if not self.offers(full_name):
+            return f"Buddy does not offer {tname}, so nothing was done."
         if not _via_gate:
             cached = gate.check_duplicate(full_name, args or {})
             if cached is not None:

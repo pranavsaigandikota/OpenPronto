@@ -293,7 +293,7 @@ class Box(Sheet):
         inner = max(self.WIDTH, sum(max(b.minimumWidth(), b.sizeHint().width()) + 8 for b in shown))
         tall = self.screen().availableGeometry().height()
         self._scroll.setFixedSize(inner, min(self._text.heightForWidth(inner) + 2, int(tall * 0.4)))
-        self._more.setFixedWidth(inner)
+        self._more.setFixedSize(inner, self._more.heightForWidth(inner) + 2)
         for one, most in ((self._code, 0.3), (self._details, 0.4)):
             one.ensurePolished()
             wide = one.fontMetrics().horizontalAdvance

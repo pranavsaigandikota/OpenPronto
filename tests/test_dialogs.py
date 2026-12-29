@@ -57,7 +57,7 @@ def test_long_labels_and_long_texts_fit(window):
     def look_at(box):
         seen["cut"] = [b.text() for b in box.buttons() if b.width() < b.sizeHint().width()]
         shown = [w for w in (box._scroll, box._code, box._more, box._toggle) if w.isVisible()]
-        seen["over"] = [i for i, (a, b) in enumerate(zip(shown, shown[1:])) if a.geometry().bottom() >= b.geometry().top()]
+        seen["over"] = [i for i, (a, b) in enumerate(zip(shown, shown[1:])) if b.geometry().top() - a.geometry().bottom() < 8]
         seen["low"] = box.height() <= box.screen().availableGeometry().height() + 2 * dialogs.SHADOW
         seen["default"] = box.defaultButton().text()
         box.reject()

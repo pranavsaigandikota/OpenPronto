@@ -16,6 +16,7 @@ import time
 
 from openpronto.tools import skills
 from openpronto.core import bus
+from openpronto.system import platform_utils
 
 log = logging.getLogger("jarvis.teach")
 
@@ -89,6 +90,8 @@ class Teacher:
 
     # ---------------------------------------------------------- public (event-loop side)
     async def start(self, name: str = "", start_url: str = "") -> str:
+        if not platform_utils.WINDOWS:
+            return platform_utils.off("Learning by watching")
         if self.active:
             return "I'm already watching; show me the steps, then say 'done teaching'."
         hub = self.swarm.hub

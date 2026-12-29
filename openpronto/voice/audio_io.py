@@ -17,6 +17,7 @@ import difflib
 import logging
 import queue
 import re
+import sys
 import threading
 import time
 from collections import deque
@@ -250,6 +251,24 @@ class SapiVoice:
         return data
 
 
+class MacVoice:
+    """The voice that comes with macOS, for when Piper can't load."""
+
+    rate = 24000
+
+    def synth(self, text: str) -> np.ndarray:
+        import subprocess
+        import tempfile
+        import wave
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "said.wav"
+            subprocess.run(["say", "-o", str(file), "--file-format=WAVE", f"--data-format=LEI16@{self.rate}", "-f", "-"], input=text, text=True, check=True, timeout=120)
+            with wave.open(str(file)) as sound:
+                return np.frombuffer(sound.readframes(sound.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+
+
 def _cloned_voice_installed() -> bool:
     """F5-TTS is an optional extra, and it only runs with a CUDA build of PyTorch."""
     import importlib.util
@@ -320,10 +339,10 @@ class Speaker:
             try:
                 self.engine, self.engine_name = PiperVoice(), "piper"
             except Exception as e:
-                log.exception("Piper voice failed, falling back to Windows SAPI: %s", e)
-                bus.emit("toast", f"Voice failed to load ({e}); using the Windows voice.")
+                log.exception("Piper voice failed, falling back to the system's voice: %s", e)
+                bus.emit("toast", f"Voice failed to load ({e}); using the {'Mac' if sys.platform == 'darwin' else 'Windows'} voice.")
         if self.engine is None:
-            self.engine, self.engine_name = SapiVoice(), "sapi"
+            self.engine, self.engine_name = (MacVoice(), "say") if sys.platform == "darwin" else (SapiVoice(), "sapi")
         log.info("voice engine: %s", self.engine_name)
 
     # ---------------------------------------------------------------- API

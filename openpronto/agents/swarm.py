@@ -43,6 +43,7 @@ from openpronto.tools import skills
 from openpronto.agents.computer_use import BLOCK_NOTE, BLOCKED_TARGET, CHECKOUT_URL, Step, TaskResult
 from openpronto.config import AGENT, DATA_DIR, documents_dir
 from openpronto.core import Status, bus, settings, state
+from openpronto.system import platform_utils
 from openpronto.agents.perception import to_b64_jpeg
 
 log = logging.getLogger("jarvis.swarm")
@@ -1190,6 +1191,8 @@ class Swarm:
         return [ranked[0].id] if ranked and score(ranked[0]) >= 1 else []
 
     def start(self, goal: str, origin: dict | None = None, mode: str = "auto") -> str:
+        if not platform_utils.WINDOWS:
+            return platform_utils.off("The agent team")
         goal = goal.strip()
         if mode != "desktop":
             blocked = net_policy.refuse_program("a browser agent")

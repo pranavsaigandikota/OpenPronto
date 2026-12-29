@@ -27,6 +27,7 @@ from pathlib import Path
 
 from openpronto.config import RESOURCES, documents_dir
 from openpronto.core import bus
+from openpronto.system import platform_utils
 
 log = logging.getLogger("jarvis.studio")
 
@@ -193,7 +194,7 @@ class Studio:
             self.last_film = films[0] if films else None
         if not self.last_film:
             return "No finished film yet."
-        os.startfile(str(self.last_film))  # noqa: S606 - opens the user's own video in their default player
+        platform_utils.open_target(str(self.last_film))       # opens the user's own video in their default player
         return f"Playing {self.last_film.parent.name}."
 
     # ------------------------------------------------------------ pipeline

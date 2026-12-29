@@ -27,14 +27,18 @@ import stat
 import tempfile
 import threading
 import time
+import unicodedata
 import uuid
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable
+from urllib.parse import unquote
 
 from openpronto.config import DATA_DIR, PACKAGE, ROOT, documents_dir
+from openpronto.system import platform_utils
+from openpronto.system.platform_utils import MAC, PATH_START
 
 log = logging.getLogger("jarvis.files")
 
@@ -179,8 +183,14 @@ def _in(a: str, b: str) -> bool:
     return a == b or a.startswith(b + os.sep) or a == b + os.sep
 
 
+def _case(p: str | Path) -> str:
+    """A path as it is compared. A Mac's disk takes "Library" and "library" for the same folder, and both ways to write an accent."""
+    p = os.path.normcase(str(p))
+    return unicodedata.normalize("NFC", p).casefold() if MAC else p
+
+
 def within(p: str | Path, folder: str | Path) -> bool:
-    return _in(os.path.normcase(str(p)), os.path.normcase(str(folder)).rstrip("\\/"))
+    return _in(_case(p), _case(folder).rstrip("\\/"))
 
 
 # ------------------------------------------------------------------ never, even with a yes
@@ -219,6 +229,26 @@ def _profile() -> Path:
     return Path.home()
 
 
+_USERS = Path("/Users")             # every account's folder on a Mac
+
+
+def _mac_zones(h: Path) -> list[tuple[Path, str, bool]]:
+    """What a Mac keeps in the user's Library: the programs' settings may be changed after a question, these not."""
+    lib, support = h / "Library", h / "Library/Application Support"
+    out = [(support / n, "browser profiles and saved passwords", True) for n in (
+        "Google/Chrome", "Google/Chrome Beta", "Google/Chrome Canary", "Chromium", "BraveSoftware", "Microsoft Edge", "Firefox", "Vivaldi", "Arc", "com.operasoftware.Opera",
+        "com.operasoftware.OperaGX", "Orion", "zen", "LibreWolf", "Thunderbird", "1Password", "Bitwarden", "KeePassXC", "Dashlane", "LastPass", "Enpass", "Proton Pass")]
+    out += [(lib / n, "browser profiles and saved passwords", True) for n in ("Safari", "Cookies", "HTTPStorages", "WebKit", "Passwords")]
+    out += [(lib / n, "your mail and messages", True) for n in ("Mail", "Messages")]
+    out += [(lib / n, "keys and sign-ins", True) for n in ("Keychains", "Accounts", "IdentityServices", "HomeKit")]
+    out += [(support / "com.apple.TCC", "the list of what programs may do on this Mac", True)]
+    out += [(lib / n, "other programs' private data", True) for n in ("Containers", "Group Containers")]
+    out += [(lib / n, "programs that start by themselves", False) for n in ("LaunchAgents", "LaunchDaemons", "Scripts", "Services", "Workflows", "Input Methods")]
+    out += [(h / n, "programs that start by themselves", False) for n in (
+        ".zshrc", ".zshenv", ".zprofile", ".zlogin", ".zlogout", ".bashrc", ".bash_profile", ".bash_login", ".profile", ".config/fish")]
+    return [*out, (h / "Applications", "installed programs", False)]
+
+
 def zones() -> list[Zone]:
     global _zones
     env = {k: os.environ.get(k, "") for k in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "ProgramData", "APPDATA", "LOCALAPPDATA")}
@@ -232,7 +262,9 @@ def zones() -> list[Zone]:
                 *((env[k], "installed programs", False) for k in ("ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "ProgramData")),
                 (Path(drive) / "Program Files", "installed programs", False), (Path(drive) / "ProgramData", "installed programs", False)]
     else:
-        out += [(x, "the operating system", False) for x in ("/System", "/Library", "/usr", "/bin", "/sbin", "/etc", "/private/etc", "/Applications")]
+        out += [(x, "the operating system or installed programs", False) for x in (
+            "/System", "/Library", "/usr", "/bin", "/sbin", "/etc", "/private/etc", "/private/var/db", "/private/var/root", "/Applications", "/opt", "/cores", "/dev")]
+        out += [("/Library/Keychains", "keys and sign-ins", True)]
     for home in {str(Path.home()), str(_profile())}:
         h = Path(home)
         roaming = {h / "AppData/Roaming", Path(env["APPDATA"] or h / "AppData/Roaming")}
@@ -240,6 +272,7 @@ def zones() -> list[Zone]:
         out += [(h / d, "keys and sign-ins", True) for d in _SECRET_DIRS]
         out += [(h / ".config/gcloud", "keys and sign-ins", True), (h / ".config/gh", "keys and sign-ins", True)]
         out += [(h / "Library/Keychains", "keys and sign-ins", True), (h / "Library/LaunchAgents", "programs that start by themselves", False)]
+        out += _mac_zones(h) if MAC else []
         docs = {h / "Documents", Path(documents_dir()).parent}
         out += [(d / n, "programs that start by themselves", False) for d in docs for n in ("WindowsPowerShell", "PowerShell")]
         for r in roaming:
@@ -256,7 +289,7 @@ def zones() -> list[Zone]:
     for path, what, secret in out:
         if str(path):
             for spelled in {str(path), os.path.realpath(path)}:
-                found.setdefault((os.path.normcase(spelled), secret), Zone(spelled, what, secret, os.path.normcase(spelled).rstrip("\\/")))
+                found.setdefault((_case(spelled), secret), Zone(spelled, what, secret, _case(spelled).rstrip("\\/")))
     _zones = (key, time.monotonic(), list(found.values()))
     return _zones[2]
 
@@ -264,7 +297,7 @@ def zones() -> list[Zone]:
 def never(p: Path, change: bool = True, whole: bool = False) -> str:
     """Why a real path is off limits whatever the user answers, or "". ``whole``: the thing itself is moved or deleted, with all in it."""
     parts = [x.casefold() for x in p.parts]
-    at = os.path.normcase(str(p))
+    at = _case(p)
     for z in zones():
         if _in(at, z.key):
             if z.secret and any(within(p, DATA_DIR / d) or within(p, os.path.realpath(DATA_DIR / d)) for d in _READABLE_DATA) and not change:
@@ -286,11 +319,15 @@ def never(p: Path, change: bool = True, whole: bool = False) -> str:
             own = {Path(h).parts[2].casefold() for h in (str(Path.home()), str(_profile()), os.path.realpath(Path.home())) if within(h, users) and len(Path(h).parts) > 2}
             if parts[2] not in own | {"public"}:
                 return f"{p} belongs to another account on this PC. Pronto never {'changes' if change else 'opens'} that, even if you say yes."
+    if MAC and within(p, _USERS) and _case(p) != _case(_USERS):
+        whose = _case(p.parts[len(_USERS.parts)])
+        if whose not in {_case(Path(h).name) for h in (Path.home(), os.path.realpath(Path.home()))} | {"shared"}:
+            return f"{p} belongs to another account on this Mac. Pronto never {'changes' if change else 'opens'} that, even if you say yes."
     if whole:
-        home = {os.path.normcase(str(h)) for h in (Path.home(), _profile())}
+        home = {_case(h) for h in (Path.home(), _profile())}
         if p == Path(p.anchor) or any(within(h, p) for h in home):
             return f"{p} is a whole drive or your whole user folder. Pronto never moves or deletes that."
-        if any(os.path.normcase(str(p)) == os.path.normcase(str(Path(h) / n)) for h in home for n in ("Desktop", "Documents", "Downloads", "Pictures", "Videos", "Music", "OneDrive")):
+        if any(_case(p) == _case(Path(h) / n) for h in home for n in ("Desktop", "Documents", "Downloads", "Pictures", "Videos", "Music", "OneDrive", *(("Movies", "Library") if MAC else ()))):
             return f"{p} is one of your main folders. Pronto can change what is in it, and never moves or deletes the folder itself."
     return ""
 
@@ -387,7 +424,7 @@ def _take_over() -> list[dict]:
         p = str(real(path) if Path(path).is_dir() else real(Path(path).parent))
         if why_not(p):
             continue
-        same = next((r for r in rows if os.path.normcase(r["path"]) == os.path.normcase(p)), None)
+        same = next((r for r in rows if _case(r["path"]) == _case(p)), None)
         if same is None:
             rows.append({"path": p, "change": change, "why": why})
         elif change and not same["change"]:
@@ -406,7 +443,8 @@ def why_not(folder: str | Path) -> str:
     home = {os.path.realpath(h) for h in (Path.home(), _profile())}
     if p == Path(p.anchor) or any(within(h, p) for h in home):
         return "That is a whole drive or your whole user folder. Choose a folder inside it."
-    if any(os.path.normcase(str(p)) == os.path.normcase(os.path.join(h, *x)) for h in home for x in (("AppData",), ("AppData", "Local"), ("AppData", "Roaming"), ("AppData", "LocalLow"))):
+    if any(_case(p) == _case(os.path.join(h, *x)) for h in home for x in (("AppData",), ("AppData", "Local"), ("AppData", "Roaming"), ("AppData", "LocalLow"),
+                                                                        ("Library",), ("Library", "Application Support"), ("Library", "Preferences"))):
         return "That folder holds the settings and passwords of all your programs. Choose a folder inside it."
     return never(p)
 
@@ -419,7 +457,7 @@ def allow(folder: str | Path, change: bool = True, why: str = "you added it") ->
     p = str(real(folder))
     with _lock:
         rows = folders()
-        same = next((r for r in rows if os.path.normcase(r["path"]) == os.path.normcase(p)), None)
+        same = next((r for r in rows if _case(r["path"]) == _case(p)), None)
         if same is None:
             rows.append({"path": p, "change": change, "why": why})
         elif change and not same["change"]:
@@ -438,7 +476,7 @@ def set_change(folder: str, change: bool) -> None:
 def forget(folder: str | Path) -> None:
     """Take a folder off the list."""
     with _lock:
-        _save([r for r in folders() if os.path.normcase(r["path"]) != os.path.normcase(str(folder))])
+        _save([r for r in folders() if _case(r["path"]) != _case(folder)])
 
 
 def may_change(p: Path) -> bool:
@@ -486,9 +524,9 @@ def _paths_named(text: str) -> list[Path]:
     from openpronto.tools import pc_tools
 
     # One path at a time: "from C:\\a to C:\\b" names two.
-    pieces = re.split(r"(?<![\w\\/])(?=[A-Za-z]:[\\/])", text or "")[1:200]
+    pieces = re.split(rf"(?<![\w\\/])(?={PATH_START})", text or "")[1:200]
     found: list[str | Path] = [*(p for piece in pieces for p in pc_tools._existing_paths(piece)), *pc_tools.known_dirs(text)]
-    for m in re.finditer(r"(?<![\w\\/])([A-Za-z]):[\\/]?(?=[\s.,;?!)]|$)|\b(?:my|the|on|drive) ([A-Za-z])(?: drive\b|:)", text or ""):
+    for m in re.finditer(r"(?<![\w\\/])([A-Za-z]):[\\/]?(?=[\s.,;?!)]|$)|\b(?:my|the|on|drive) ([A-Za-z])(?: drive\b|:)", (text or "") if WIN else ""):
         found.append(f"{(m.group(1) or m.group(2)).upper()}:\\")
     found += [m.group(0).strip().rstrip(".,;:!?") for m in re.finditer(r"\\\\[\w.-]+\\[^\s\"'<>|*?;,]+", text or "")] if WIN else []
     out = []
@@ -586,6 +624,12 @@ def _words_as_paths(value: Any, out: list[str] | None = None) -> list[str]:
             _words_as_paths(v, out)
     elif isinstance(value, str) and len(value) < 1000 and "\n" not in value.strip():
         v = re.sub(r"(?i)^file:/{2,3}(?=[a-z]:)", "", value.strip())
+        if not WIN:
+            v = unquote(re.sub(r"(?i)^file:(?://(?:localhost)?)?(?=/)", "", v)) if v[:5].lower() == "file:" else v
+            top = re.match(r"/+[^/]+", v)           # "/search" is a page of some service, "/Users" is there
+            if re.match(r"~\w*(?:/|$)", v) or top and os.path.lexists(top.group(0)):
+                out.append(os.path.expanduser(v))
+            return out
         if re.match(r"(?i)[a-z]:[\\/]|~[\\/]|\\\\[\w.?-]+\\|//[\w.?-]+/\w|file:|%\w+%[\\/]", v):
             out.append(os.path.expandvars(os.path.expanduser(v)))
     return out
@@ -1025,7 +1069,7 @@ def write_bytes(p: str | Path, data: bytes) -> None:
                 new.unlink(missing_ok=True)
             return
         done = False
-        fd = os.open(q, os.O_RDWR | os.O_CREAT | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOINHERIT", 0))
+        fd = os.open(q, os.O_RDWR | os.O_CREAT | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOINHERIT", 0) | getattr(os, "O_NOFOLLOW", 0))
         try:
             if WIN:
                 import msvcrt
@@ -1362,10 +1406,10 @@ def rules() -> list[tuple[str, str]]:
         ("Never", "Even with your yes, Pronto's file tools don't change: " + "; ".join([*system, *secret]) + "; other accounts on this PC; what is inside a project's .git folder."),
         ("Never opened", "; ".join(secret)[:1].upper() + "; ".join(secret)[1:] + "; files that hold keys, such as id_rsa or .kdbx."),
         ("Deleting", f"Always asks. What is deleted goes to Pronto's undo store, or to the Recycle Bin when it is over {KEEP_COPY // 1_000_000} MB on another drive. If neither works, the question says so."),
-        ("Commands", ("Each command asks. Commands that delete files, erase disks, remove backups, switch off protection, hide what they run or start things by themselves are refused. "
+        ("Commands", platform_utils.off("Running commands").split(", so")[0] + "." if not WIN else ("Each command asks. Commands that delete files, erase disks, remove backups, switch off protection, hide what they run or start things by themselves are refused. "
                       "The check reads the text of a command, so a command can be written to get around it. "
                       "An approved command runs with your own rights, and Pronto can't hold it to these folders.") if may else "Switched off while Pronto is offline."),
-        ("Code Pronto writes", "Runs in a Windows sandbox without internet and without your files." if sandbox.available() else "Isn't run, because this PC has no sandbox for it."),
+        ("Code Pronto writes", "Runs in a Windows sandbox without internet and without your files." if sandbox.available() else "Isn't run, because this computer has no sandbox for it."),
         ("Routines", "Work only in the folders on this list, and never delete."),
         ("Connected tools", "Ask before they change something. A server you add yourself is a program with your rights, and Pronto checks only the paths it hands over."),
     ]

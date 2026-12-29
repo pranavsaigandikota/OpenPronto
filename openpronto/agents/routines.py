@@ -25,6 +25,7 @@ from datetime import datetime, timedelta
 from openpronto.safety import file_guard
 from openpronto.config import DATA_DIR
 from openpronto.core import bus
+from openpronto.system.platform_utils import PATH_START
 
 log = logging.getLogger("jarvis.routines")
 
@@ -102,7 +103,7 @@ _ON_FILE = re.compile(r"\b(?:when(?:ever)?|as soon as|(?:each|every) time)\b|^\s
 # A time in the text wins: "every 30 minutes, check my Downloads when ..." is a schedule.
 _TIMED = re.compile(r"\bevery (?!time\b)|\b(?:daily|hourly|weekly|weekdays?|weekends?)\b|\bonce (?:an?|per|in)\b|\bin \d+ ?(?:m|h)|\bat (?:\d|noon|midnight)", re.I)
 _FILE_NEWS = re.compile(r"\b(?:add|appear|arriv|chang|cop(?:y|ie)|creat|download|edit|land|modif|mov|sav|show(?:s|ed)? up|updat)\w*", re.I)
-_PATH = re.compile(r"[A-Za-z]:[\\/][^\"<>|*?\n]*")
+_PATH = re.compile(PATH_START + r"[^\"<>|*?\n]*")
 _FILE_KINDS = {"pdf": ["pdf"], "word": ["docx", "doc"], "excel": ["xlsx", "xls", "csv"], "spreadsheet": ["xlsx", "xls", "csv"], "csv": ["csv"], "text": ["txt", "md"],
                "image": ["png", "jpg", "jpeg", "webp", "gif", "heic"], "photo": ["png", "jpg", "jpeg", "webp", "heic"], "picture": ["png", "jpg", "jpeg", "webp", "gif", "heic"],
                "screenshot": ["png", "jpg", "jpeg"], "video": ["mp4", "mkv", "mov", "webm", "avi"], "zip": ["zip"], "log": ["log", "txt"], "invoice": ["pdf"]}
@@ -111,7 +112,7 @@ MOST_WATCHED = 5000             # files in one watched folder
 
 
 def _waits_for_file(text: str) -> bool:
-    words = re.sub(r"[A-Za-z]:[\\/]\S*", " ", text or "")
+    words = re.sub(PATH_START + r"\S*", " ", text or "")
     return bool(_ON_FILE.search(words)) and not _TIMED.search(words)
 
 
@@ -127,11 +128,11 @@ def parse_file_trigger(text: str) -> dict | None:
     if place:
         # Where the path ends and the sentence goes on can't be seen, so take the longest part that exists.
         raw = place.group(0).rstrip(" .,;'")
-        while " " in raw and not Path(raw).exists():
+        while " " in raw and not Path(raw).expanduser().exists():
             raw = raw.rpartition(" ")[0].rstrip(" .,;'")
         if re.match(r"\s+[A-Z0-9]", place.group(0)[len(raw):]):         # "D:\Scans 2025" is not there, and D:\Scans is another folder
             return None
-        where = Path(raw)
+        where = Path(raw).expanduser()
     else:
         known = pc_tools.known_dirs(text) or [Path.home() / n.capitalize() for n in ("downloads", "desktop", "documents", "pictures")
                                               if re.search(rf"\b{n}\b", text, re.I) and (Path.home() / n.capitalize()).is_dir()]
@@ -177,7 +178,7 @@ def parse_schedule(text: str, now: datetime | None = None) -> dict | None:
     or a file to wait for: 'when a pdf is added to my Downloads'."""
     if _waits_for_file(text) and (_PATH.search(text) or _FILE_NEWS.search(text) or parse_file_trigger(text)):
         return parse_file_trigger(text)         # None when that folder isn't there: digits in its name are no time of day
-    t = re.sub(r"[a-z]:[\\/]\S*", " ", (text or "").lower()).strip()
+    t = re.sub(PATH_START + r"\S*", " ", (text or "").lower()).strip()
     now = now or datetime.now()
     m = re.search(r"\bin (\d+)\s*(minutes?|mins?|hours?|hrs?)\b", t)
     if m:

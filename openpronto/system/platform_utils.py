@@ -2,11 +2,51 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
 import webbrowser
 from pathlib import Path
+
+WINDOWS = sys.platform == "win32"
+MAC = sys.platform == "darwin"
+
+NO_KEYCHAIN = ("Pronto can't keep passwords or sign-ins on a Mac yet. On Windows the system encrypts them for your account, and Pronto never "
+               "stores them readable. Nothing was saved.")
+CODER_OFF = ("The Coder is not in the Mac version yet. It runs commands to test its work, and the check that keeps those commands safe is written for "
+             "Windows. Nothing was changed. In my chat I can still read, write and edit files for you.")
+# Where a full path begins in a sentence: "C:\\" on Windows, "/" or "~/" elsewhere, but not the slash in "and/or" or in an address.
+PATH_START = r"[A-Za-z]:[\\/]" if WINDOWS else r"(?<![\w/:.~\\])(?:~\w*)?/(?=[^\s/])"
+
+
+def off(what: str) -> str:
+    """The answer of a part that is built on Windows and switched off elsewhere."""
+    return f"{what} is not in the Mac version yet, so nothing was done. Tell the user that it needs Windows."
+
+
+def here(text: str) -> str:
+    """``text`` as it should read on this computer. Prompts and labels are written for Windows, and only a Mac needs other words."""
+    if WINDOWS:
+        return text
+    text = re.sub(r"\bC:\\+(?:folder\\+)?([\w*.]+)", r"/Users/you/folder/\1", text)
+    text = re.sub(r"\bWindows (?=apps?\b|processes\b)", "", re.sub(r"\bWindows PC\b", "Mac", text))
+    # Only in the set phrases of Pronto's own texts, so that a file or a chat of the user with "PC" in its name keeps it.
+    return re.sub(r"(?i)\b(this|the|your|own|another|new|any|every|full|on|for|control|benchmark|quick|weak|other)( |-)PC\b(?![\w/\\.-]*[/\\])", r"\1\2Mac", text)
+
+
+def may_see_screen() -> bool:
+    """macOS gives a program without the user's permission only an empty desktop, so ask for it instead of describing that picture."""
+    if not MAC:
+        return True
+    try:
+        import ctypes
+
+        graphics = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+        graphics.CGPreflightScreenCaptureAccess.restype = graphics.CGRequestScreenCaptureAccess.restype = ctypes.c_bool
+        return graphics.CGPreflightScreenCaptureAccess() or graphics.CGRequestScreenCaptureAccess()
+    except (OSError, AttributeError):
+        return True
 
 
 def platform_name() -> str:

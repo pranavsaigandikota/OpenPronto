@@ -37,6 +37,7 @@ from openpronto.coder import sandbox
 from openpronto.tools import skill_library
 from openpronto.tools import skills
 from openpronto.config import DATA_DIR, LLM, shell_folder
+from openpronto.system import platform_utils
 
 RESEARCH_FILE = DATA_DIR / "research.json"
 DEFAULT_REASONING_MODEL = "qwen3:4b"
@@ -114,7 +115,7 @@ def missing_files(text: str) -> list[str]:
 
 
 _MAKE_RE = re.compile(r"\b(make|create|write|save|put|produce|generate|export|build|draft)\b", re.I)
-_ABS_FILE_RE = re.compile(r"[A-Za-z]:[\\/][^\s\"<>|*?,;]*?\.[A-Za-z0-9]{1,5}(?![\w\\/])")     # no spaces: a guess would name the wrong file
+_ABS_FILE_RE = re.compile(platform_utils.PATH_START + r"[^\s\"<>|*?,;]*?\.[A-Za-z0-9]{1,5}(?![\w\\/])")     # no spaces: a guess would name the wrong file
 
 
 def files_to_create(text: str) -> list[Path]:
@@ -125,7 +126,7 @@ def files_to_create(text: str) -> list[Path]:
             continue
         absolute = _ABS_FILE_RE.findall(sentence)
         for raw in absolute:
-            found[Path(raw.strip())] = None
+            found[Path(raw.strip()).expanduser()] = None
         rest = sentence
         for raw in absolute:
             rest = rest.replace(raw, " ")
@@ -198,7 +199,17 @@ SERVICE_NUDGE = ("You are connected to this service: the tools whose names start
 TOOL_NUDGE = ("You have not used a tool yet, and the path in my request exists on this PC. Use your tools now to do it or to look "
               "it up. Answer only from what the tools return.")
 
-_PATH_RE = re.compile(r"[A-Za-z]:[\\/][^\n\"<>|*?]+")
+_PATH_RE = re.compile(platform_utils.PATH_START + r"[^\n\"<>|*?]+")
+
+
+def instructions() -> str:
+    """``TOOLS_PROMPT`` for this computer."""
+    text = TOOLS_PROMPT.format(home=Path.home(), workspace=DEFAULT_WORK_DIR)
+    if platform_utils.WINDOWS:
+        return text
+    text = text.replace("run PowerShell commands, ", "").replace("Paths like C:\\... are", "Paths that start with / or ~ are")
+    return platform_utils.here(text) + ("\nIn this Mac version you can't run commands, scripts or code, control the screen, or start other agents. "
+                                        "When a request needs that, say so plainly. Never say that you ran or tested something.")
 
 
 def names_existing_path(text: str) -> bool:
@@ -212,6 +223,7 @@ def _existing_paths(text: str) -> list[Path]:
         words = hit.split(" ")[:40]       # a path in the middle of a long sentence has many words after it
         for end in range(len(words), 0, -1):
             candidate = " ".join(words[:end]).rstrip(" .,;:!?'\")")
+            candidate = candidate if platform_utils.WINDOWS else os.path.expanduser(candidate)
             try:
                 if len(candidate) > 3 and os.path.exists(candidate):
                     found.append(Path(candidate))
@@ -285,6 +297,15 @@ TOOLS = [
     _fn("check_build_iteration", "Run frontend and static backend checks. Pass comment IDs only after implementing and checking those changes.", {"session_id": _S, "addressed_comment_ids": {"type": "array", "items": _S}}, ["session_id"]),
 ]
 
+
+def for_this_system(tools: list[dict]) -> list[dict]:
+    """Commands and code are checked and shut in with Windows' own means, so a Mac isn't offered them."""
+    if platform_utils.WINDOWS:
+        return tools
+    return [json.loads(platform_utils.here(json.dumps(t))) for t in tools if t["function"]["name"] not in ("run_powershell", "run_code")]
+
+
+TOOLS = for_this_system(TOOLS)
 
 # Described to the model only when the request could need them, so that ordinary requests keep their short tool list.
 RUN_CODE = _fn("run_code", "Run Python, JavaScript or PowerShell code you wrote, in a sandbox without network and without access to the user's files. No approval is needed. "
@@ -597,7 +618,7 @@ def needs_agent(text: str) -> bool:
 
 def all_tools() -> list[dict]:
     """Built-in PC + web tools plus all tools from enabled MCP servers."""
-    return TOOLS + [RUN_CODE, SEARCH_LIBRARY, GIT_CHANGES] + mcp_client.manager.ollama_tools()
+    return TOOLS + for_this_system([RUN_CODE, SEARCH_LIBRARY, GIT_CHANGES]) + mcp_client.manager.ollama_tools()
 
 
 def describe(name: str, args: dict) -> str:
@@ -676,7 +697,7 @@ def _nearby(p: Path) -> str:
     if not _may_tell(folder):
         return NOT_SEEN
     try:
-        names = sorted(e.name + ("\\" if e.is_dir() else "") for e in folder.iterdir())
+        names = sorted(e.name + (os.sep if e.is_dir() else "") for e in folder.iterdir())
     except OSError:
         return "Use find_files to locate it."
     more = f" and {len(names) - 20} more" if len(names) > 20 else ""
@@ -735,7 +756,7 @@ def _several(raw: str) -> list[str]:
 
 def _into(destination: str) -> str:
     """Several sources can only go into a folder."""
-    return destination if destination.rstrip().endswith(("/", "\\")) else destination.rstrip() + "\\"
+    return destination if destination.rstrip().endswith(("/", "\\")) else destination.rstrip() + os.sep
 
 
 def deletes_folder(name: str, args: dict) -> bool:
@@ -1285,7 +1306,7 @@ def find_files(name: str, folder: str = "") -> str:
     for dirpath, dirnames, filenames in _walk(root, deadline):
         for n in dirnames + filenames:
             if any(fnmatch.fnmatch(n.lower(), pattern) for pattern in patterns):
-                hits.append(str(dirpath / n) + ("\\" if n in dirnames else ""))
+                hits.append(str(dirpath / n) + (os.sep if n in dirnames else ""))
         if len(hits) >= 80:
             break
     if hits:
@@ -1452,7 +1473,7 @@ def biggest_items(folder: str) -> str:
             break
         dirs[:] = [d for d in dirs if not file_guard.is_link(os.path.join(dirpath, d))]
         here = Path(dirpath)
-        top = here.relative_to(root).parts[0] + "\\" if here != root else ""
+        top = here.relative_to(root).parts[0] + os.sep if here != root else ""
         for n in names:
             try:
                 size = (here / n).stat().st_size
@@ -1468,7 +1489,7 @@ def biggest_items(folder: str) -> str:
     out.append("Largest single files:")
     out += [f"  {f.relative_to(root)}  {_size(n)}" for n, f in sorted(files, key=lambda x: -x[0])[:8]]
     names = {n.lower() for n in sizes}
-    if names & {"hiberfil.sys", "pagefile.sys", "windows", "program files", "$winreagent"}:
+    if platform_utils.WINDOWS and names & {"hiberfil.sys", "pagefile.sys", "windows", "program files", "$winreagent"}:
         out.append("Say this to the user: files and folders of Windows and of installed programs must not be deleted by hand. Programs are removed in "
                    "Settings > Apps, and leftovers with Windows' own Storage settings. Never call one of these safe to delete.")
     return "\n".join(out)
@@ -1493,6 +1514,8 @@ def with_quotes(command: str) -> str:
 
 
 def run_powershell(command: str, cwd: str = "") -> str:
+    if not platform_utils.WINDOWS:
+        return "Not run. " + platform_utils.off("Running commands")
     blocked = net_policy.refuse_program("a PowerShell command")
     if blocked:
         return blocked
@@ -1502,12 +1525,8 @@ def run_powershell(command: str, cwd: str = "") -> str:
     if not work_dir.is_dir():
         return f"Working folder not found: {work_dir}"
     try:
-        if os.name == "nt":
-            cmd = ["powershell", "-NoProfile", "-NonInteractive", "-Command", command]
-            flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        else:
-            cmd = ["/bin/zsh", "-c", command]
-            flags = 0
+        cmd = ["powershell", "-NoProfile", "-NonInteractive", "-Command", command]
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         # errors="replace": output that isn't text (printing a PDF, say) otherwise comes back as None.
         r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=120, cwd=str(work_dir), creationflags=flags,
                            env=net_policy.child_environment())
@@ -1526,6 +1545,8 @@ def run_powershell(command: str, cwd: str = "") -> str:
 
 def run_code(code: str, language: str = "python", files: list[str] | str = "") -> str:
     """Code the model wrote, in the container. It can't reach anything, so nobody has to approve it."""
+    if not platform_utils.WINDOWS:
+        return "Nothing was run. " + platform_utils.off("Running code")
     wanted = [_path(str(f)) for f in (files if isinstance(files, list) else _several(files)) if str(f).strip()]
     absent = [str(f) for f in wanted if not f.is_file()]
     if absent:
@@ -1565,8 +1586,13 @@ def open_app_or_url(target: str) -> str:
         return net_policy.refuse("opening a web page", t)
     if os.name == "nt":
         os.startfile(t)
-    elif os.uname().sysname == "Darwin":
-        subprocess.Popen(["open", t])
+    elif platform_utils.MAC:
+        there = net_policy.is_web_target(t) or "://" in t
+        place = t if there else os.path.expanduser(t)
+        # A plain name such as Safari is a program. "--" is not known to open, so nothing that starts with a dash gets there.
+        r = subprocess.run(["open", place] if there or os.path.isabs(place) else ["open", "-a", t.lstrip("-")], capture_output=True, text=True, timeout=20)
+        if r.returncode:
+            return f"Could not open {t}: {r.stderr.strip()[:200] or 'macOS did not find it'}"
     else:
         subprocess.Popen(["xdg-open", t])
     return f"Opened {t}."
@@ -1739,6 +1765,18 @@ _READ_ONLY = frozenset({
     "run_code", "search_library", "git_changes", "use_skill",        # run_code is cut off from the PC, so it can change nothing on it
 })
 _STARTS = re.compile(r"\.(?:exe|com|bat|cmd|ps1|vb[se]|jse?|ws[cfh]|hta|ms[cip]|scr|pif|lnk|url|reg|jar|pyw?|cpl|scf|chm|inf|sct|gadget|application|appref-ms|appx\w*|msix\w*|iso|img|vhdx?|library-ms|settingcontent-ms|xll|docm|xlsm|pptm)$", re.I)
+# "open" on a Mac starts these, and in Terminal also a file without an ending that is marked as a program.
+_STARTS_ON_MAC = re.compile(r"\.(?:app|command|tool|sh|zsh|bash|terminal|m?pkg|dmg|scptd?|applescript|workflow|action|prefpane|mobileconfig|(?:web|file|inet)loc|jar|pyw?|jnlp|docm|xlsm|pptm|osax|saver)$", re.I)
+
+
+def _starts(target: str) -> bool:
+    """Whether opening this runs something, instead of showing it."""
+    if platform_utils.WINDOWS:
+        return _STARTS.search(target) is not None
+    target = os.path.expanduser(target.rstrip("/"))
+    return _STARTS_ON_MAC.search(target) is not None or os.path.isfile(target) and os.access(target, os.X_OK)
+
+
 _OPEN_IT = r"(?:^|[.!;,]\s*|\b(?:and|then|please|now|pronto,?)\s+)(?:please\s+)?(?:open|run|start|launch|execute)\s+(?:(?:up|the|my|this|file|program|script|app)\s+)*[\"'`\u201c]?"
 
 
@@ -1762,7 +1800,7 @@ def _user_named(target: str, user_text: str) -> bool:
         return len(labels) == 2 and re.search(rf"\b{re.escape(labels[0])}\b", said) is not None
     if re.search(r"[\\/]", t) and t in said:
         # "Is C:\\x\\setup.exe safe?" names a program and doesn't ask for it to be started. A document is only shown.
-        return not _STARTS.search(t) or re.search(_OPEN_IT + re.escape(t) + r"(?!\w)[^?\n]*(?:$|\n)", said, re.M) is not None
+        return not _starts(t) or re.search(_OPEN_IT + re.escape(t) + r"(?!\w)[^?\n]*(?:$|\n)", said, re.M) is not None
     # Only a plain program name. A path or a share could hold any program that happens to be called the same.
     return re.fullmatch(r"[\w .+-]+", t) is not None and re.search(rf"\b{re.escape(t.removesuffix('.exe'))}\b", said) is not None
 
@@ -1958,7 +1996,7 @@ def _known_dirs(text: str) -> list[tuple[str, Path]]:
     names = [n for n in _KNOWN if re.search(rf"\b(?:my|the|in|to|on|from|into) {n}\b", text or "", re.I)]
     out = []
     for n in names:
-        where = Path.home() / n.capitalize()
+        where = Path.home() / ("Movies" if n == "videos" and platform_utils.MAC else n.capitalize())
         if os.name == "nt":
             import winreg
             try:

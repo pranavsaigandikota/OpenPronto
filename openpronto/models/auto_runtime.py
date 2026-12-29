@@ -361,6 +361,7 @@ def find_ollama_executable() -> str | None:
         os.path.expandvars(r"%ProgramFiles%\Ollama\ollama.exe"),
         "/opt/homebrew/bin/ollama",
         "/usr/local/bin/ollama",
+        "/Applications/Ollama.app/Contents/Resources/ollama",
     ]
     for path in candidates:
         if path and os.path.isfile(path):

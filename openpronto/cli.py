@@ -20,6 +20,8 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
+from openpronto.system import platform_utils
+
 HERE = Path(__file__).resolve().parents[1]
 OK, FAILED, USAGE, NO_MODEL, NOT_APPROVED, STOPPED = 0, 1, 2, 3, 4, 130
 CHAT_KEY = "bot:terminal"
@@ -911,6 +913,8 @@ def _print_diffs(changes: list[dict], most: int = 400) -> None:
 def cmd_code(args: argparse.Namespace) -> int:
     from openpronto.coder import coder
 
+    if not platform_utils.WINDOWS:
+        raise Problem(platform_utils.CODER_OFF)
     typed = " ".join(args.task).strip()
     if not typed:
         raise Problem('Say what to do, for example: openpronto code . "fix the failing test"', USAGE)
@@ -1022,7 +1026,7 @@ class _Talk:
         elif re.fullmatch(r"/[\w-]+", word) and not skills.named(typed):
             note(f"There is no command {word}. /help shows them all.")
         elif vault.wants_to_keep(typed):
-            note("Save logins in Pronto's window, under Settings. What you typed was not kept and not sent to the model.")
+            note("Save logins in Pronto's window, under Settings. What you typed was not kept and not sent to the model." if vault.available() else platform_utils.NO_KEYCHAIN)
         elif vault.asks_for_password(typed):
             note("Pronto doesn't show passwords in a terminal. Ask in the window, and it copies the password for you.")
         else:

@@ -16,9 +16,15 @@ import uuid
 from urllib.parse import urlsplit
 
 from openpronto.config import DATA_DIR
+from openpronto.system import platform_utils
 
 FILE = DATA_DIR / "logins.json"
 _lock = threading.RLock()
+
+
+def available() -> bool:
+    """False where the system gives Pronto no way to encrypt a password. Then none is asked for."""
+    return platform_utils.WINDOWS
 
 
 def _seal(text: str) -> str:

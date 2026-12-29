@@ -25,6 +25,7 @@ import httpx
 
 from openpronto.safety import net_policy
 from openpronto.config import DATA_DIR
+from openpronto.system import platform_utils
 
 TOKEN_FILE = DATA_DIR / "mcp_signins.json"
 WAIT_SECONDS = 300
@@ -39,6 +40,8 @@ class SignInError(RuntimeError):
 # ------------------------------------------------------------------ storage
 def _dpapi(data: bytes, protect: bool) -> bytes:
     """Encrypt or decrypt with the key Windows keeps for this account."""
+    if not platform_utils.WINDOWS:
+        raise OSError(platform_utils.NO_KEYCHAIN)
     import ctypes
     from ctypes import wintypes
 
@@ -245,6 +248,8 @@ def sign_in(sid: str, server_url: str, *, client_id: str = "", client_secret: st
             open_browser: Callable[[str], Any] = webbrowser.open, stopped: Callable[[], bool] = lambda: False,
             client: httpx.Client | None = None, wait: float = WAIT_SECONDS) -> None:
     """Send the user to the sign-in page and keep the tokens it gives. Raises SignInError with a plain message."""
+    if not platform_utils.WINDOWS:
+        raise SignInError(platform_utils.NO_KEYCHAIN)           # before the user signs in for nothing
     client = client or _client()
     if not client_id and (before := load(sid)) and _origin(before["server"]) == _origin(server_url):
         client_id, client_secret = before.get("own_client") or ("", "")         # signing in again needs no new file

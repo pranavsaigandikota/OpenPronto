@@ -20,6 +20,7 @@ import ctypes
 import json
 import logging
 import re
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from ctypes import wintypes
@@ -27,10 +28,6 @@ from dataclasses import dataclass, field
 
 import mss
 import numpy as np
-import pyautogui
-import win32api
-import win32con
-import win32gui
 from PIL import Image
 
 from openpronto.safety import file_guard
@@ -38,6 +35,13 @@ from openpronto.agents import howto
 from openpronto.config import AGENT
 from openpronto.core import Status, bus, settings, state
 from openpronto.agents.perception import to_b64_jpeg
+from openpronto.system import platform_utils
+
+if sys.platform == "win32":
+    import pyautogui
+    import win32api
+    import win32con
+    import win32gui
 
 log = logging.getLogger("jarvis.agent")
 
@@ -175,6 +179,8 @@ class _LASTINPUTINFO(ctypes.Structure):
 
 
 def _ms_since_input() -> int:
+    if sys.platform != "win32":
+        return 0                        # unknown, so take it that the user is there
     info = _LASTINPUTINFO(cbSize=ctypes.sizeof(_LASTINPUTINFO))
     ctypes.windll.user32.GetLastInputInfo(ctypes.byref(info))
     return (ctypes.windll.kernel32.GetTickCount() - info.dwTime) & 0xFFFFFFFF
@@ -261,9 +267,10 @@ class ComputerAgent:
 
     @staticmethod
     def _init_com() -> None:
-        import comtypes
+        if sys.platform == "win32":
+            import comtypes
 
-        comtypes.CoInitializeEx()
+            comtypes.CoInitializeEx()
 
     @property
     def running(self) -> bool:
@@ -271,6 +278,8 @@ class ComputerAgent:
 
     # ---------------------------------------------------------- public (event-loop side)
     def start(self, goal: str) -> str:
+        if not platform_utils.WINDOWS:
+            return platform_utils.off("Desktop control")
         if not settings.screen_enabled:
             return "Screen access is turned off, so I can't operate the PC. Turn Screen awareness on first."
         if self.running:

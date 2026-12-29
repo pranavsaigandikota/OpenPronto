@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import html
 import os
+import re
 import sys
 import threading
 
@@ -23,7 +24,7 @@ import logging
 import time
 
 from PyQt6.QtCore import QObject, QPoint, QPointF, QRectF, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QAction, QColor, QFont, QFontDatabase, QIcon, QImage, QLinearGradient, QPainter, QPen, QPixmap
+from PyQt6.QtGui import QAction, QColor, QFont, QIcon, QImage, QLinearGradient, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QScrollArea, QSystemTrayIcon,
     QVBoxLayout, QWidget,
@@ -33,6 +34,7 @@ from openpronto.ui import look
 from openpronto.ui import motion
 from openpronto.config import AUDIO, VOICE, documents_dir
 from openpronto.core import Status, bus, settings, setup_logging, wake_phrase
+from openpronto.system.platform_utils import WINDOWS, open_target
 
 log = logging.getLogger("jarvis.hud")
 
@@ -53,7 +55,7 @@ PULSING = {Status.LISTENING, Status.THINKING, Status.SPEAKING, Status.ACTING, St
 STARTUP_TEXT = (
     f"Say \u201c{WAKE_LABEL}\u201d, then talk. In voice chat, you can interrupt by speaking; "
     f"in wake-word mode, say \u201c{WAKE_LABEL}\u201d or press Stop. Or type below. "
-    "I live in the tray: Ctrl+Alt+J hides/shows this panel, Ctrl+Alt+M mutes the mic. "
+    + ("I live in the tray: Ctrl+Alt+J hides/shows this panel, Ctrl+Alt+M mutes the mic. " if WINDOWS else "You find me in the menu bar at the top of the screen. ") +
     "Mention \u201cthis error\u201d, \u201cmy screen\u201d or \u201cwhat am I holding\u201d and I'll look."
 )
 
@@ -61,10 +63,12 @@ ICON_FONT = look.ICON_FONTS[0]
 GLYPHS = {"mic": "\ue720", "camera": "\ue722", "screen": "\ue7f4", "voice": "\ue767", "stop": "\ue71a",
           "collapse": "\ue70d", "expand": "\ue70e", "close": "\ue711", "send": "\ue724", "workspace": "\ue74c"}
 
+_TITLE_FONT = ", ".join(f"'{f}'" for f in look.DISPLAY_FONTS)
+
 # The panel is black in every look, because it lies on top of other programs. Sizes, corners and lines are those of look.py.
 CSS = f"""
 QWidget {{ color: #F5F5F5; font-size: {look.BODY}pt; }}
-QLabel#title {{ font-family: 'Segoe UI Variable Display', 'Segoe UI'; font-weight: 600; }}
+QLabel#title {{ font-family: {_TITLE_FONT}; font-weight: 600; }}
 QLabel#status, QLabel#muted, QLabel#ticker {{ color: #A1A1A6; font-size: {look.SMALL}pt; }}
 QLabel#you {{ color: #A1A1A6; }}
 QLabel#hint {{ color: #FFD60A; font-size: {look.SMALL}pt; }}
@@ -91,12 +95,19 @@ class Bridge(QObject):
     hotkey = pyqtSignal(int)
 
 
+def _keys(text: str) -> str:
+    """``text`` without its keyboard shortcuts where there are none, because only Windows lets Pronto catch keys in other programs."""
+    return text if WINDOWS else re.sub(r"\t.*|\n?Ctrl\+Alt.*|; Ctrl\+Alt\S+ to reopen|  \(Ctrl\+Alt.*", "", text)
+
+
 HK_PANEL, HK_MIC, HK_TALK, HK_STOP, HK_STEALTH, HK_QUICK_ASK = 1, 2, 3, 4, 5, 6
 HOTKEYS = {HK_PANEL: ord("J"), HK_MIC: ord("M"), HK_TALK: 0x20, HK_STOP: ord("X"), HK_STEALTH: ord("H"), HK_QUICK_ASK: ord("K")}
 
 
 def start_hotkeys(bridge: Bridge) -> None:
     """Global hotkeys via RegisterHotKey on a dedicated message-loop thread, backed by shortcuts.py."""
+    if not WINDOWS:
+        return                      # the menu in the menu bar does the same
     import ctypes
     import threading
     from ctypes import wintypes
@@ -372,7 +383,7 @@ class GhostCursor(QWidget):
         p.setPen(QPen(QColor("#ffffff"), 1.6))
         p.drawPolygon(arrow)
         if self.label:
-            f = QFont("Segoe UI")
+            f = QFont(look.TEXT_FONTS[-1])
             f.setPixelSize(12)
             f.setBold(True)
             p.setFont(f)
@@ -511,7 +522,7 @@ class Hud(QWidget):
         self.btn_workspace.clicked.connect(self.open_workspace_window)
         self.btn_collapse = IconToggle(GLYPHS["collapse"], "Collapse / expand", toggle=False, size=look.SMALL_CONTROL)
         self.btn_collapse.clicked.connect(self.toggle_collapsed)
-        self.btn_close = IconToggle(GLYPHS["close"], "Hide (keeps running in the tray; Ctrl+Alt+J to reopen)", toggle=False, size=look.SMALL_CONTROL)
+        self.btn_close = IconToggle(GLYPHS["close"], _keys("Hide (keeps running in the tray; Ctrl+Alt+J to reopen)"), toggle=False, size=look.SMALL_CONTROL)
         self.btn_close.clicked.connect(lambda: settings.set("hud_visible", False))
         header.addWidget(self.orb)
         header.addSpacing(4)
@@ -770,15 +781,16 @@ class Hud(QWidget):
         self.tray = QSystemTrayIcon(icon, self)
         self.tray.setToolTip("Pronto \u2013 starting")
         menu = QMenu()
-        menu.addAction("Show panel\tCtrl+Alt+J", self.toggle_visible)
+        menu.addAction(_keys("Show panel\tCtrl+Alt+J"), self.toggle_visible)
         menu.addAction("Open Workspace Command Center", self.open_workspace_window)
-        menu.addAction("Talk now\tCtrl+Alt+Space", lambda: self.jarvis and self.jarvis.push_to_talk())
-        menu.addAction("Stop (speech or task)\tCtrl+Alt+X", lambda: self.jarvis and self.jarvis.stop())
+        menu.addAction(_keys("Talk now\tCtrl+Alt+Space"), lambda: self.jarvis and self.jarvis.push_to_talk())
+        menu.addAction(_keys("Stop (speech or task)\tCtrl+Alt+X"), lambda: self.jarvis and self.jarvis.stop())
         jobs_menu = menu.addMenu("Agent jobs")
         jobs_menu.aboutToShow.connect(lambda: self._fill_jobs_menu(jobs_menu))
         routines_menu = menu.addMenu("Routines (scheduled checks)")
         routines_menu.aboutToShow.connect(lambda: self._fill_routines_menu(routines_menu))
         self.teach_action = menu.addAction("Teach Pronto a skill (show it once)\u2026", self._toggle_teach)
+        self.teach_action.setVisible(WINDOWS)
         menu.addAction("Open Pronto workspace folder", self._open_workspace)
         menu.addAction("Phone chat URL", self._show_phone_chat_url)
         menu.addSeparator()
@@ -792,7 +804,9 @@ class Hud(QWidget):
             ("hide_from_capture", "Hide from screen recorders"),
             ("shortcuts_enabled", "Enable global keyboard shortcuts"),
         ):
-            act = QAction(label, menu, checkable=True)
+            if key in ("agents_watch", "agent_browser_visible", "shortcuts_enabled") and not WINDOWS:
+                continue
+            act = QAction(_keys(label), menu, checkable=True)
             act.triggered.connect(lambda c, k=key: settings.set(k, c))
             menu.addAction(act)
             self.tray_toggles[key] = act
@@ -850,7 +864,7 @@ class Hud(QWidget):
     def _open_workspace() -> None:
         path = str(documents_dir() / "workspace")
         os.makedirs(path, exist_ok=True)
-        os.startfile(path)
+        open_target(path)
 
     def open_workspace_window(self) -> None:
         if not hasattr(self, "_workspace_win") or self._workspace_win is None:
@@ -882,7 +896,7 @@ class Hud(QWidget):
     def _refresh_tray(self) -> None:
         color, label = STATUS_STYLE.get(self.status, STATUS_STYLE[Status.IDLE])
         self.tray.setIcon(self._orb_icon(color, ring=not settings.mic_enabled))
-        self.tray.setToolTip(f"Pronto \u2013 {self.status_lbl.text()}  (Ctrl+Alt+J panel)")
+        self.tray.setToolTip(f"Pronto \u2013 {self.status_lbl.text()}" + _keys("  (Ctrl+Alt+J panel)"))
 
     def toggle_visible(self) -> None:
         settings.set("hud_visible", not self.isVisible())
@@ -998,7 +1012,7 @@ class Hud(QWidget):
             if not self.isVisible():
                 self.tray.showMessage(
                     "Pronto is online",
-                    f"Running in the background. Say \u201c{WAKE_LABEL}\u201d.\nCtrl+Alt+J panel \u00b7 Ctrl+Alt+M mute \u00b7 Ctrl+Alt+Space talk",
+                    f"Running in the background. Say \u201c{WAKE_LABEL}\u201d." + _keys("\nCtrl+Alt+J panel \u00b7 Ctrl+Alt+M mute \u00b7 Ctrl+Alt+Space talk"),
                     self._orb_icon(STATUS_STYLE[Status.IDLE][0]), 6000,
                 )
         elif name == "toast" and not self.isVisible():
@@ -1146,7 +1160,7 @@ def keep_running_after_errors() -> None:
             return
         log.error("unhandled error", exc_info=(kind, value, tb))
         try:
-            bus.emit("toast", f"Something went wrong ({kind.__name__}). Pronto is still running. Details are in logs\\jarvis.log.")
+            bus.emit("toast", f"Something went wrong ({kind.__name__}). Pronto is still running. Details are in {os.path.join('logs', 'jarvis.log')}.")
         except Exception:
             pass
 
@@ -1177,9 +1191,7 @@ def main() -> int:
     ensure_ollama()
 
     global ICON_FONT
-    families = set(QFontDatabase.families())
-    if ICON_FONT not in families:
-        ICON_FONT = "Segoe MDL2 Assets"
+    ICON_FONT = look.first_font(look.ICON_FONTS)
     hud = Hud(app)
     start_hotkeys(hud.bridge)
     if settings.hud_visible:

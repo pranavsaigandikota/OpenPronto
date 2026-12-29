@@ -60,6 +60,8 @@ from openpronto.chat import work_loop
 from openpronto.safety import net_policy
 from openpronto.tools import pc_tools
 from openpronto.system import resource_monitor
+from openpronto.system import platform_utils
+from openpronto.system.platform_utils import WINDOWS, here
 from openpronto.coder import sandbox
 from openpronto.tools import skill_library
 from openpronto.tools import skills
@@ -129,7 +131,7 @@ DEFAULT_BOTS = [
         "id": "blender-copilot", "kind": "persona", "name": "Blender Copilot", "color": "#F5A03C",
         "model": LLM.model, "messages": [],
         "instructions": (
-            "You are a fast, practical Blender assistant on Windows. Give short step-by-step help, exact "
+            "You are a fast, practical Blender assistant" + (" on Windows" if WINDOWS else "") + ". Give short step-by-step help, exact "
             "shortcuts, and clean bpy scripts the user can paste into Blender's Text Editor."
         ),
     },
@@ -139,7 +141,8 @@ SUGGESTIONS = [
     ("globe", "Research a decision", "Compare options with sources", "Research and compare the best options for "),
     ("screen", "Explain my screen", "Look at what I'm working on", "Explain what's on my screen"),
     ("calendar", "Plan a routine", "Briefings and checks on a schedule", "Create a routine that "),
-    ("robot", "Do it for me", "Control apps on this PC", "Take control and "),
+    ("robot", "Do it for me", "Control apps on this PC", "Take control and ") if WINDOWS else
+    ("folder", "Tidy a folder", "Sort files, with undo", "Sort the files in my Downloads folder by type"),
 ]
 
 FONT = "Segoe UI"
@@ -243,7 +246,7 @@ def init_fonts() -> None:
     global FONT, DISPLAY_FONT, ICON_FONT
     look.install()
     FONT, DISPLAY_FONT = look.first_font(look.TEXT_FONTS), look.first_font(look.DISPLAY_FONTS)
-    ICON_FONT = look.first_font(("Segoe Fluent Icons", "Segoe MDL2 Assets"))
+    ICON_FONT = look.first_font(look.ICON_FONTS)
 
 
 def round_corners(win: QWidget) -> None:
@@ -310,7 +313,7 @@ def _inline(raw: str) -> str:
 
     link = f"color:{look.MARKS['LINK']}; text-decoration:none"
     s = re.sub(r"`([^`]+)`", lambda m: stash(
-        f"<code style=\"background:{look.MARKS['CODE']}; font-family:'Cascadia Code','Consolas'\">&nbsp;{html.escape(m.group(1))}&nbsp;</code>"), raw)
+        f"<code style=\"background:{look.MARKS['CODE']}; font-family:{look.CODE_FONTS}\">&nbsp;{html.escape(m.group(1))}&nbsp;</code>"), raw)
     s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", lambda m: stash(
         f"<a style='{link}' href='{html.escape(m.group(2), quote=True)}'>{html.escape(m.group(1))}</a>"), s)
     s = re.sub(r"https?://[^\s<>)\]]+[^\s<>)\].,;:!?'\"]", lambda m: stash(
@@ -416,7 +419,7 @@ def render_md(text: str) -> str:
                 shown = "\n".join(_diff_line(line) for line in shown.split("\n"))
             out.append(
                 f"<table width='100%' cellpadding='12' bgcolor='{look.MARKS['CODE']}' style='margin-top:6px; margin-bottom:12px'>"
-                f"<tr><td><pre style=\"white-space:pre-wrap; font-family:'Cascadia Code','Consolas'; font-size:{look.SMALL}pt; line-height:125%; color:{look.MARKS['TEXT']}\">"
+                f"<tr><td><pre style=\"white-space:pre-wrap; font-family:{look.CODE_FONTS}; font-size:{look.SMALL}pt; line-height:125%; color:{look.MARKS['TEXT']}\">"
                 f"{shown}</pre></td></tr></table>"
             )
         else:
@@ -1073,6 +1076,7 @@ def make_card() -> tuple[QFrame, QVBoxLayout]:
 
 def card_row(v: QVBoxLayout, title: str, right: QWidget | None = None, sub: str = "", glyph: str = "",
              lead: QWidget | None = None) -> QWidget:
+    title, sub = here(title), here(sub)
     if v.count():
         wrap = QWidget()
         wh = QHBoxLayout(wrap)
@@ -1108,7 +1112,7 @@ def card_row(v: QVBoxLayout, title: str, right: QWidget | None = None, sub: str 
 
 
 def group_label(text: str) -> QLabel:
-    lbl = label(text, "groupLabel")
+    lbl = label(here(text), "groupLabel")
     lbl.setContentsMargins(0, 16, 0, 0)
     return lbl
 
@@ -1334,8 +1338,8 @@ class WorkspaceWindow(QWidget):
 
         lay.addWidget(label("How will you use this?", "h2"))
         lay.addWidget(label(
-            "No sign-up or account required. Everything runs locally on your PC. "
-            "You can change Open, Custom, or Developer settings anytime.",
+            here("No sign-up or account required. Everything runs locally on your PC. "
+                 "You can change Open, Custom, or Developer settings anytime."),
             "caption", wrap=True,
         ))
 
@@ -1447,30 +1451,30 @@ class WorkspaceWindow(QWidget):
             "caption", wrap=True,
         ))
         lay.addWidget(label(f"Recommended tier: {rec.tier}", "h2"))
-        bench_lbl = label("Running quick PC benchmark…", "caption", wrap=True)
+        bench_lbl = label(here("Running quick PC benchmark…"), "caption", wrap=True)
         lay.addWidget(bench_lbl)
         reason_lbl = label(rec.reason + (f"\n{rec.note}" if rec.note else ""), "caption", wrap=True)
         lay.addWidget(reason_lbl)
         lay.addWidget(label(
-            f"Universal safe default: {hw_setup.DEFAULT_UNIVERSAL_MODEL} (runs on any PC). "
+            f"Universal safe default: {hw_setup.DEFAULT_UNIVERSAL_MODEL} (runs on any {'PC' if WINDOWS else 'computer'}). "
             f"Thinking model (only when needed): {rec.reasoning_model}.",
             "caption", wrap=True,
         ))
         if specs.vram_gb < 6 and not cloud_brain.active():
-            tip = label("Tip: this PC can also use a free cloud brain for smarter, faster answers. "
-                        "Turn it on later in Tools & MCP.", "caption", wrap=True)
+            tip = label(here("Tip: this PC can also use a free cloud brain for smarter, faster answers. "
+                             "Turn it on later in Tools & MCP."), "caption", wrap=True)
             lay.addWidget(tip)
 
         picker = QComboBox()
         seen: set[str] = set()
         choices: list[tuple[str, str]] = [
-            (rec.chat_model, f"{rec.chat_model}  (Suggested fast model for your PC)"),
+            (rec.chat_model, here(f"{rec.chat_model}  (Suggested fast model for your PC)")),
         ]
         seen.add(rec.chat_model)
         if hw_setup.DEFAULT_UNIVERSAL_MODEL not in seen:
             choices.append((
                 hw_setup.DEFAULT_UNIVERSAL_MODEL,
-                f"{hw_setup.DEFAULT_UNIVERSAL_MODEL}  (Chat only — runs on every PC)",
+                here(f"{hw_setup.DEFAULT_UNIVERSAL_MODEL}  (Chat only — runs on every PC)"),
             ))
             seen.add(hw_setup.DEFAULT_UNIVERSAL_MODEL)
         for name, desc in hw_setup.MODEL_CATALOG:
@@ -1488,7 +1492,7 @@ class WorkspaceWindow(QWidget):
         preset_models = list(dict.fromkeys([rec.chat_model, rec.reasoning_model, rec.coding_model]))
         presets = QCheckBox("Also install the recommended model set")
         presets.setChecked(True)
-        presets.setToolTip("Download the recommended chat, reasoning, and coding models for this PC. Models can be large.")
+        presets.setToolTip(here("Download the recommended chat, reasoning, and coding models for this PC. Models can be large."))
         lay.addWidget(presets)
         lay.addWidget(label("Recommended set: " + ", ".join(preset_models) + ". Downloads may require substantial disk space.", "caption", wrap=True))
 
@@ -1934,7 +1938,7 @@ class WorkspaceWindow(QWidget):
         for text, tip, callback in (
             ("−", "Minimize", self.showMinimized),
             ("□", "Maximize or restore", self._toggle_maximized),
-            ("×", "Hide Pronto (Ctrl+Alt+J to reopen)", self.close),
+            ("×", "Hide Pronto (Ctrl+Alt+J to reopen)" if WINDOWS else "Hide Pronto (it stays in the menu bar)", self.close),
             ("Quit", "Quit Pronto completely", self._quit_pronto),
         ):
             button = QPushButton(text)
@@ -2406,7 +2410,7 @@ class WorkspaceWindow(QWidget):
 
     def _update_header(self) -> None:
         conv = self._conv(self.current_key)
-        self.btn_project.setVisible(conv.get("id") == CODER_ID)
+        self.btn_project.setVisible(conv.get("id") == CODER_ID and WINDOWS)
         if conv.get("id") == CODER_ID:
             folder = conv.get("project") or ""
             self.btn_project.setText(Path(folder).name if folder else "Choose project")
@@ -2424,7 +2428,7 @@ class WorkspaceWindow(QWidget):
             busy = self.current_key in self.busy
             self.head_dot.show()
             self.head_dot.set_state("#30D158" if self.ollama_ok else "#FF453A", busy)
-            reach = "Uses this PC and the web" if conv.get("pc_access", True) else "Chat only"
+            reach = here("Uses this PC and the web") if conv.get("pc_access", True) else "Chat only"
             model = conv.get("model", LLM.model)
             if conv.get("id") == CODER_ID:
                 reach = "Works in one project folder"
@@ -2443,7 +2447,7 @@ class WorkspaceWindow(QWidget):
         if cloud_brain.active():
             self.foot_sub.setText(f"{cloud_brain.label()} \u00b7 {pc_tools.chat_model()} offline")
         else:
-            self.foot_sub.setText(f"{pc_tools.chat_model()} \u00b7 {'on this PC' if self.ollama_ok else 'Ollama offline'}")
+            self.foot_sub.setText(f"{pc_tools.chat_model()} \u00b7 {here('on this PC') if self.ollama_ok else 'Ollama offline'}")
 
     def _on_resource_state(self, snap: resource_monitor.ResourceSnapshot) -> None:
         if snap.vram_total_mib > 0:
@@ -2644,7 +2648,7 @@ class WorkspaceWindow(QWidget):
         v.addWidget(group_label("Abilities"))
         card, cv = make_card()
         for glyph, title in (("mic", "Voice and wake word"), ("screen", "Sees your screen"),
-                             ("globe", "Researches the web"), ("robot", "Controls apps on this PC"),
+                             ("globe", "Researches the web"), ("robot", "Controls apps on this PC") if WINDOWS else ("folder", "Works with your files"),
                              ("calendar", "Runs routines"), ("chat", "Remembers you")):
             card_row(cv, title, glyph=glyph)
         v.addWidget(card)
@@ -2686,7 +2690,7 @@ class WorkspaceWindow(QWidget):
         pc = Switch(bool(conv.get("pc_access", True)))
         pc.toggled.connect(lambda on: self._persona_changed(pc_access=on))
         card_row(cv, "Full PC, web & MCP access", pc, glyph="screen",
-                 sub="Read/write/edit files, run PowerShell, open apps, search the web, and use connected MCP servers.")
+                 sub=f"Read/write/edit files, {'run PowerShell, ' if WINDOWS else ''}open apps, search the web, and use connected MCP servers.")
         v.addWidget(card)
         v.addWidget(group_label("Instructions"))
         instr = QPlainTextEdit(conv.get("instructions", ""))
@@ -2888,7 +2892,9 @@ class WorkspaceWindow(QWidget):
             title, sub = conv["name"], ", ".join(b["name"] for b in self._group_members(conv)) or "No members yet"
         else:
             title, sub = conv["name"], conv.get("model", LLM.model)
-        if conv.get("id") == CODER_ID:
+        if conv.get("id") == CODER_ID and not WINDOWS:
+            sub = platform_utils.CODER_OFF
+        elif conv.get("id") == CODER_ID:
             sub = ("Describe what to build, change or fix. It plans, edits, runs the tests and fixes what fails." if conv.get("project") else
                    "Choose a project folder, then describe what to build, change or fix.")
             tip = coder.advice(coder.pick_model(conv.get("model", "") if conv.get("model_picked") else "", self.models)[0], self.models) if self.models else ""
@@ -3128,6 +3134,8 @@ class WorkspaceWindow(QWidget):
         if vault.wants_to_keep(text) and (key != f"bot:{CODER_ID}" or vault.holds_password(text)):
             found = vault.parts_of(text)
             site = self._login_dialog(**found)
+            if not vault.available():
+                self.composer.clear()
             if site:
                 say(f"Remember my login for {site}.", f"Saved. Your {site} login is encrypted on this PC, and I never put it in a chat or show it to the model. "
                                                       f"Ask \u201ccopy my {site} password\u201d when you need it.")
@@ -3156,6 +3164,9 @@ class WorkspaceWindow(QWidget):
 
     def _login_dialog(self, site: str = "", user: str = "", password: str = "") -> str:
         """The form for a saved login. Returns the site when it was saved."""
+        if not vault.available():
+            QMessageBox.information(self, "Save a login", platform_utils.NO_KEYCHAIN)
+            return ""
         dlg = QDialog(self)
         dlg.setWindowTitle("Save a login")
         dlg.setMinimumWidth(440)
@@ -3207,6 +3218,9 @@ class WorkspaceWindow(QWidget):
         if key in self.busy:
             return
         if text and self._about_a_password(key, text):
+            return
+        if (self._conv(key) or {}).get("id") == CODER_ID and not WINDOWS:
+            self._show_hint(platform_utils.CODER_OFF)
             return
         if (self._conv(key) or {}).get("id") == CODER_ID and coder.not_a_project(self._conv(key).get("project") or "?") and not self._choose_project():
             return
@@ -3429,10 +3443,10 @@ class WorkspaceWindow(QWidget):
         use_tools = bot.get("pc_access", True) and (not isinstance(capabilities, list) or "tools" in capabilities)
         parts = [system.strip()]
         if use_tools:
-            parts.append(pc_tools.TOOLS_PROMPT.format(home=Path.home(), workspace=pc_tools.DEFAULT_WORK_DIR))
-            if self.jarvis is not None:
+            parts.append(pc_tools.instructions())
+            if self.jarvis is not None and WINDOWS:
                 parts.append("Use computer_task only if the user asks you to control their computer or the task actually requires visible desktop interaction. Prefer your ordinary tools when they can do the job. This operates the user's shared PC, not a separate computer, and runs in the background; do not claim it finished before its result is reported.")
-            if weak_pc:
+            if weak_pc and WINDOWS:
                 parts.append(pc_tools.WEAK_PC_CONTROL_PROMPT)
             if deep:
                 parts.append(pc_tools.DEEP_RESEARCH_PROMPT)
@@ -3595,7 +3609,7 @@ class WorkspaceWindow(QWidget):
                         body["options"]["num_predict"] = 1024
                 if use_tools and round_no < budget and not recovering:
                     body["tools"] = skill_library.offered(tools, allowed)
-                    if self.jarvis is not None and allowed is None and not skill_library.refusal("computer_task"):
+                    if WINDOWS and self.jarvis is not None and allowed is None and not skill_library.refusal("computer_task"):
                         body["tools"] = list(body["tools"]) + [pc_tools._fn(
                             "computer_task", "Start a visible desktop task using Pronto's shared computer operator. The task runs in the background.",
                             {"goal": {"type": "string"}}, ["goal"])]
@@ -4071,6 +4085,9 @@ class WorkspaceWindow(QWidget):
 
         file_guard.start_request(_typed.get(text, text))
         self.stream_started.emit(key, bot["id"], bot["name"])
+        if not WINDOWS:
+            self.stream_finished.emit(key, bot["id"], bot["name"], platform_utils.CODER_OFF)
+            return
         if re.fullmatch(r"\W*(?:please )?(?:undo|roll ?back|revert)(?: (?:that|it|this|everything|all(?: of it)?|(?:all )?(?:the |your )?(?:last )?(?:job|changes?|one)))*(?: please)?\W*", text, re.I):
             if not bot.get("last_job"):
                 self.stream_finished.emit(key, bot["id"], bot["name"], "There is nothing to undo yet.")
@@ -4689,7 +4706,7 @@ class WorkspaceWindow(QWidget):
         mic_box = QComboBox()
         mic_box.addItem("Automatic", "")
         for m in mics:
-            mic_box.addItem(m["name"] + ("  (Windows default)" if m["default"] else ""), m["name"])
+            mic_box.addItem(m["name"] + ("  ({'Windows' if WINDOWS else 'Mac'} default)" if m["default"] else ""), m["name"])
         if settings.microphone and mic_box.findData(settings.microphone) < 0:
             mic_box.addItem(f"{settings.microphone}  (not connected)", settings.microphone)
         mic_box.setCurrentIndex(max(0, mic_box.findData(settings.microphone)))
@@ -4703,7 +4720,7 @@ class WorkspaceWindow(QWidget):
         row.addWidget(mic_box)
         row.addWidget(find)
         card_row(content, "Microphone", controls,
-                 sub="Automatic uses the Windows default and moves on if it is silent. After plugging in a new one, restart Pronto.")
+                 sub=f"Automatic uses the {'Windows' if WINDOWS else 'Mac'} default and moves on if it is silent. After plugging in a new one, restart Pronto.")
 
         class _Found(QObject):
             done = pyqtSignal(str)
@@ -4835,6 +4852,10 @@ class WorkspaceWindow(QWidget):
         hide_cb.toggled.connect(lambda checked: settings.set("hide_from_capture", bool(checked)))
         card_row(content, "Screen capture", hide_cb, sub="Hide Pronto from supported screenshots and recordings.")
 
+        if not WINDOWS:
+            body.addWidget(card)
+            card, content = make_card()             # not shown: only Windows lets Pronto catch keys in other programs
+
         sc_enabled_cb = QCheckBox("Enable global keyboard shortcuts")
         sc_enabled_cb.setChecked(bool(settings.shortcuts_enabled))
         sc_enabled_cb.toggled.connect(lambda checked: settings.set("shortcuts_enabled", bool(checked)))
@@ -4877,7 +4898,8 @@ class WorkspaceWindow(QWidget):
         button_row.addStretch()
         button_row.addLayout(sc_btns)
         content.addWidget(buttons)
-        body.addWidget(card)
+        if WINDOWS:
+            body.addWidget(card)
         body.addWidget(group_label("Module preferences"))
         card, content = make_card()
         content.setContentsMargins(16, 16, 16, 16)
@@ -4908,7 +4930,7 @@ class WorkspaceWindow(QWidget):
         card_row(content, "App colors", app_colors, sub="The colours of the whole window.")
         moving = Switch(settings.animations)
         moving.toggled.connect(lambda on: settings.set("animations", on))
-        card_row(content, "Animations", moving, sub="Short fades and slides. Without them, everything changes at once. They are also off when Windows' own Animation effects are off.")
+        card_row(content, "Animations", moving, sub="Short fades and slides. Without them, everything changes at once. " + ("They are also off when Windows' own Animation effects are off." if WINDOWS else ""))
         reply = QComboBox()
         reply.addItem("Balanced · brief by default, detailed when needed", "balanced")
         reply.addItem("Detailed · more explanation by default", "detailed")
@@ -5003,6 +5025,12 @@ class WorkspaceWindow(QWidget):
             QMessageBox.warning(self, "Voice import failed", error)
 
     def _logins_card(self) -> None:
+        if not vault.available():
+            self.settings_body.addWidget(group_label("Saved logins"))
+            card, content = make_card()
+            card_row(content, "Not in the Mac version yet", sub="Pronto only keeps a password when the system encrypts it for your account. That part is written for Windows.", glyph="shield")
+            self.settings_body.addWidget(card)
+            return
         self.settings_body.addWidget(group_label("Saved logins"))
         card, content = make_card()
         add = QPushButton("Add login")
@@ -5171,9 +5199,9 @@ class WorkspaceWindow(QWidget):
         content.addWidget(status_lbl)
 
         steps_lbl = label(
-            "1. Install Tailscale on your PC and phone (sign into the same account — no router setup needed).\n"
-            "2. Click 'Copy Phone Link & Token' below and open it in your phone's browser.\n"
-            "3. Optional: Enable Auto-Start so OpenPronto launches automatically when your PC turns on.",
+            here("1. Install Tailscale on your PC and phone (sign into the same account — no router setup needed).\n")
+            + "2. Click 'Copy Phone Link & Token' below and open it in your phone's browser."
+            + ("\n3. Optional: Enable Auto-Start so OpenPronto launches automatically when your PC turns on." if WINDOWS else ""),
             "caption",
         )
         steps_lbl.setWordWrap(True)
@@ -5212,6 +5240,7 @@ class WorkspaceWindow(QWidget):
                 auto_btn.setText("Only with OpenProntoSetup.exe")
 
         auto_btn.clicked.connect(_enable_autostart)
+        auto_btn.setVisible(WINDOWS)
         row.addWidget(auto_btn)
         content.addLayout(row)
         self.tools_body.addWidget(card)
@@ -5226,7 +5255,8 @@ class WorkspaceWindow(QWidget):
         card, cv = make_card()
         for glyph, title, sub in (
             ("pages", "Files & folders", "List, find, read (text, PDF, Word), create, edit, move and delete files anywhere on this PC."),
-            ("screen", "PowerShell & apps", "Run any PowerShell command, scripts, git, npm, python, and open apps or URLs."),
+            ("screen", "PowerShell & apps", "Run any PowerShell command, scripts, git, npm, python, and open apps or URLs.") if WINDOWS else
+            ("screen", "Apps & links", "Open files, apps and web addresses. Running commands, the Coder and desktop control are not in the Mac version yet."),
             ("globe", "Web & deep research", "Search the web, read pages, and run multi-step deep research."),
             *([("code", "Code sandbox", "Runs code Pronto writes without network and without access to your files, so it needs no approval.")] if sandbox.available() else []),
         ):
@@ -5272,7 +5302,7 @@ class WorkspaceWindow(QWidget):
         self.tools_body.addWidget(group_label("Task-based model routing"))
         card_r, cv_r = make_card()
         self.tools_body.addWidget(card_r)
-        rec_btn = QPushButton("Benchmark PC && recommend")
+        rec_btn = QPushButton(here("Benchmark PC && recommend"))
         rec_btn.clicked.connect(self._open_setup_dialog)
         card_row(cv_r, "Hardware benchmark & model setup", rec_btn, glyph="robot",
                  sub=f"Active chat model: {rcfg['chat_model']} · Benchmarks GPU/VRAM so responses stay fast.")
@@ -5285,7 +5315,7 @@ class WorkspaceWindow(QWidget):
         self.tools_body.addWidget(group_label("Downloaded AI models"))
         card_m, cv_m = make_card()
         open_dir_btn = QPushButton("Open folder")
-        open_dir_btn.clicked.connect(lambda: os.startfile(str(models_dir)) if models_dir.exists() else None)
+        open_dir_btn.clicked.connect(lambda: platform_utils.open_target(str(models_dir)) if models_dir.exists() else None)
         place = QWidget()
         place_row = QHBoxLayout(place)
         place_row.setContentsMargins(0, 0, 0, 0)
@@ -5640,6 +5670,9 @@ class WorkspaceWindow(QWidget):
 
     def _connect_with_sign_in(self, srv: mcp_catalog.CatalogServer) -> None:
         """Connect a service through its own sign-in page. Gmail first needs a small file from Google that names the user's own copy of Pronto."""
+        if not vault.available():
+            QMessageBox.information(self, f"Connect {srv.name}", platform_utils.NO_KEYCHAIN)
+            return
         client: dict[str, str] = {}
         if self._sign_in_box is not None:
             QMessageBox.information(self, f"Connect {srv.name}", f"Finish signing in to {self._sign_in_box[0]} first, or cancel it.")
@@ -5689,6 +5722,9 @@ class WorkspaceWindow(QWidget):
     def _sign_in_again(self, entry: dict) -> None:
         srv = next((c for c in mcp_catalog.CATALOG if c.id == entry.get("catalog")), None)
         if srv is None or self._sign_in_box is not None:
+            return
+        if not vault.available():
+            QMessageBox.information(self, srv.name, platform_utils.NO_KEYCHAIN)
             return
         client: dict[str, str] | None = {}
         if srv.ask == "client_file" and not (mcp_oauth.load(entry["id"]) or {}).get("own_client"):
@@ -5910,7 +5946,7 @@ class WorkspaceWindow(QWidget):
         from openpronto.safety.safety_gate import gate
 
         esc, out = html.escape, []
-        pre = "white-space:pre-wrap; font-family:'Cascadia Code','Consolas'; font-size:9pt; margin:2px 0 10px 0"
+        pre = f"white-space:pre-wrap; font-family:{look.CODE_FONTS}; font-size:9pt; margin:2px 0 10px 0"
         names = {"thought": "Thought", "tool": "Tool", "check": "Pronto's check", "answer": "Answer"}
         cached = f" ({turn['tokens_cached'] / turn['tokens_in']:.0%} from cache)" if turn["tokens_cached"] and turn["tokens_in"] else ""
         out.append(f"<h3>{esc(turn['request'])}</h3><p>{esc(turn['model'])}, {turn['tokens_in']:,} tokens read{cached}, {turn['tokens_out']:,} written"
@@ -5987,7 +6023,7 @@ class WorkspaceWindow(QWidget):
         PAGES_DIR.mkdir(parents=True, exist_ok=True)
         if not target.exists():
             target.write_text(
-                "<!doctype html><html><body style='font-family:Segoe UI;background:#0a0a0a;color:#f5f5f5;padding:24px'>"
+                "<!doctype html><html><body style='font-family:Segoe UI,system-ui;background:#0a0a0a;color:#f5f5f5;padding:24px'>"
                 f"<h1>{html.escape(fname)}</h1></body></html>",
                 encoding="utf-8",
             )

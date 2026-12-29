@@ -7,7 +7,6 @@ from contextlib import contextmanager
 import ctypes
 import json
 import math
-import msvcrt
 import os
 from pathlib import Path
 import re
@@ -22,6 +21,9 @@ from uuid import uuid4
 import wave
 
 from openpronto.config import PACKAGE, RESOURCES, ROOT, side_project
+
+if sys.platform == "win32":
+    import msvcrt
 
 NOISE = side_project("ai_music_studio")
 JOBS = ROOT / "data/video_jobs"

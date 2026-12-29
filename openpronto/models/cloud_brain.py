@@ -17,6 +17,7 @@ import httpx
 
 from openpronto.safety import net_policy
 from openpronto.config import DATA_DIR, LLM
+from openpronto.system.platform_utils import WINDOWS, here
 
 log = logging.getLogger("jarvis.cloud")
 CLOUD_FILE = DATA_DIR / "cloud.json"
@@ -302,9 +303,9 @@ async def astream(messages: list[dict], tools: list[dict] | None = None,
     yield asm.final()
 
 
-NO_OLLAMA = ("I can't reach Ollama, the program that runs the model. Open Ollama from the Start menu, then ask again. "
+NO_OLLAMA = (f"I can't reach Ollama, the program that runs the model. Open Ollama from the {'Start menu' if WINDOWS else 'Applications folder'}, then ask again. "
              "If it isn't installed, get it from ollama.com.")
-GET_MODEL = "Open Tools & MCP and press Benchmark PC & recommend to download one."
+GET_MODEL = here("Open Tools & MCP and press Benchmark PC & recommend to download one.")
 
 
 class ReplyError(RuntimeError):

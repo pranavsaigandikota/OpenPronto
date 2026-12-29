@@ -17,26 +17,35 @@ import logging
 import os
 import re
 import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
-import pyautogui
-import win32api
-import win32clipboard
-import win32con
-import win32gui
-import win32process
 import psutil
 
 from openpronto.chat import instant
 from openpronto.safety import net_policy
 from openpronto.config import ACTIONS, MEMORY
 from openpronto.core import Status, bus, state
+from openpronto.system import platform_utils
+
+if sys.platform == "win32":
+    import pyautogui
+    import win32api
+    import win32clipboard
+    import win32con
+    import win32gui
+    import win32process
+
+    pyautogui.FAILSAFE = True  # moving the mouse into a screen corner aborts GUI automation
+    pyautogui.PAUSE = 0.03
 
 log = logging.getLogger("jarvis.actions")
-pyautogui.FAILSAFE = True  # moving the mouse into a screen corner aborts GUI automation
-pyautogui.PAUSE = 0.03
+# Built on Windows' own windows, keys and clipboard, or on programs for NVIDIA cards. Elsewhere they are neither offered nor run.
+WINDOWS_ONLY = {"pc_automation": "Desktop control", "computer_task": "The agent team", "continue_or_edit_work": "Working in other programs' windows",
+                "teach": "Learning by watching", "routines": "Running routines", "agent_jobs": "The agent team",
+                "local_video": "Making videos", "openjutsu": "Making videos", "local_song": "Making songs"}
 
 READ_LIMIT = 12000  # room for read-aloud / detailed explain of a file or selection
 
@@ -374,11 +383,18 @@ TOOL_SCHEMAS: list[dict] = [
 ]
 
 
+def schemas() -> list[dict]:
+    """The tools that work on this computer."""
+    if platform_utils.WINDOWS:
+        return TOOL_SCHEMAS
+    return [json.loads(platform_utils.here(json.dumps(t))) for t in TOOL_SCHEMAS if t["function"]["name"] not in WINDOWS_ONLY]
+
+
 def mcp_tool_list() -> list[dict]:
     """Same tools in Model Context Protocol ``tools/list`` shape."""
     return [
         {"name": t["function"]["name"], "description": t["function"]["description"], "inputSchema": t["function"]["parameters"]}
-        for t in TOOL_SCHEMAS
+        for t in schemas()
     ]
 
 
@@ -631,7 +647,7 @@ class ActionEngine:
         self.perception = perception
         self.memory = memory
         self.client = client
-        self.schemas = TOOL_SCHEMAS
+        self.schemas = schemas()
         self._handlers: dict[str, Callable[[dict], Awaitable[str]]] = {
             "local_video": self.local_video,
             "openjutsu": self.openjutsu,
@@ -671,6 +687,8 @@ class ActionEngine:
         handler = self._handlers.get(name)
         if not handler:
             return f"Unknown tool '{name}'."
+        if name in WINDOWS_ONLY and not platform_utils.WINDOWS:
+            return platform_utils.off(WINDOWS_ONLY[name])
         from openpronto.tools import pc_tools
 
         if is_side_effect(name, args) and not explicit_action_request(user_text):
@@ -1077,6 +1095,8 @@ class ActionEngine:
 
     def _pc_sync(self, kind: str, target: str, extra: dict) -> str:
         """The blocking half of ``pc_automation``: apps, windows, volume and media keys. Runs in a worker thread."""
+        if not platform_utils.WINDOWS:
+            return platform_utils.off("Desktop control")
         if kind == "close_app":
             return instant.close_app(target) or f"Couldn't find an open app called '{target}', so nothing was closed."
         if kind == "open_app":
@@ -1183,6 +1203,8 @@ class ActionEngine:
 
     async def _run_shell(self, cmd: str, cwd: str | None) -> str:
         """Run a PowerShell command that passed the blocklist, with a time limit."""
+        if not platform_utils.WINDOWS:
+            return platform_utils.off("Running commands")
         if not cmd:
             return "No command given."
         reason = shell_block_reason(cmd)
@@ -1214,6 +1236,8 @@ class ActionEngine:
         return await asyncio.to_thread(_run)
 
     async def computer_task(self, a: dict) -> str:
+        if not platform_utils.WINDOWS:
+            return platform_utils.off("The agent team")
         goal = (a.get("goal") or "").strip()
         if not goal:
             return "No goal given."

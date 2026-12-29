@@ -27,10 +27,16 @@ from PyQt6.QtWidgets import (
 
 from openpronto.ui import motion
 from openpronto.config import ASSETS_DIR
+from openpronto.system.platform_utils import MAC, WINDOWS
 
 TEXT_FONTS = ("Segoe UI Variable Text", "Segoe UI")
 DISPLAY_FONTS = ("Segoe UI Variable Display", "Segoe UI")
 ICON_FONTS = ("Segoe Fluent Icons", "Segoe MDL2 Assets")
+CODE_FONTS = "'Cascadia Code','Consolas'"
+if not WINDOWS:
+    TEXT_FONTS = DISPLAY_FONTS = (".AppleSystemUIFont",) if MAC else ("Noto Sans", "DejaVu Sans")
+    ICON_FONTS = ("Pronto Icons",)              # assets/ui/pronto-icons.ttf, drawn for Pronto with the same places as Windows' icons
+    CODE_FONTS = "'SF Mono','Menlo','DejaVu Sans Mono'"
 TITLE, HEAD, BODY, SMALL = 22, 13, 10.5, 9       # pt
 CORNER, CARD = 8, 14
 CONTROL, SMALL_CONTROL = 34, 28
@@ -395,6 +401,8 @@ def arguments(argv: list[str]) -> list[str]:
     """Arguments for ``QApplication``. FreeType smooths letters in plain grey; the Windows default (ClearType) gives them
     red and blue edges, which show on black. An argument, not an environment variable: programs Pronto opens would inherit that.
     """
+    if MAC:
+        os.environ.setdefault("QT_FONT_DPI", "96")          # a Mac counts 72 points to the inch, which would make every text a quarter smaller
     if sys.platform != "win32" or "-platform" in argv or os.environ.get("QT_QPA_PLATFORM"):
         return argv
     return [*argv, "-platform", "windows:fontengine=freetype"]
@@ -407,6 +415,8 @@ def install(app: QApplication | None = None) -> None:
     if app is None or app.property("look"):
         return
     app.setProperty("look", True)
+    if not WINDOWS:
+        QFontDatabase.addApplicationFont(str(ASSETS_DIR / "ui" / "pronto-icons.ttf"))
     font = QFont(first_font(TEXT_FONTS))
     font.setPointSizeF(BODY)
     font.setHintingPreference(QFont.HintingPreference.PreferNoHinting)      # letters keep their real shape and spacing

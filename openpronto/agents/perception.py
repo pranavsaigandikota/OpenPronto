@@ -11,6 +11,7 @@ import io
 import logging
 import os
 import re
+import sys
 import threading
 import time
 from collections import deque
@@ -21,12 +22,15 @@ import imagehash
 import mss
 import numpy as np
 import psutil
-import win32gui
-import win32process
 from PIL import Image
 
 from openpronto.config import PERCEPTION
 from openpronto.core import bus, settings
+from openpronto.system.platform_utils import WINDOWS, may_see_screen
+
+if sys.platform == "win32":
+    import win32gui
+    import win32process
 
 log = logging.getLogger("jarvis.perception")
 OWN_PID = os.getpid()
@@ -107,7 +111,8 @@ class WorkspaceState:
         now = time.time()
         lines = [f"Time: {time.strftime('%A %I:%M %p')}"]
         mins = int((now - self.window_since) / 60)
-        lines.append(f"Active window: {self.window.describe()} (for {mins} min)" if self.window.hwnd else "Active window: none")
+        if self.window.hwnd or WINDOWS:             # only Windows says which window is in front
+            lines.append(f"Active window: {self.window.describe()} (for {mins} min)" if self.window.hwnd else "Active window: none")
         if self.screen_note and now - self.screen_note_t < 600:
             lines.append(f"Screen glimpse ({int((now - self.screen_note_t) / 60)} min ago): {self.screen_note}")
         if self.breadcrumbs:
@@ -132,7 +137,7 @@ class Camera:
             order.remove(self.index)
             order.insert(0, self.index)
         for idx in order:
-            cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW)
+            cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW if WINDOWS else cv2.CAP_ANY)
             if cap.isOpened():
                 ok, _ = cap.read()
                 if ok:
@@ -222,6 +227,8 @@ class ScreenTracker(threading.Thread):
         return WindowInfo(hwnd=hwnd, title=title, process=proc, app=app, pid=pid)
 
     def run(self) -> None:
+        if not WINDOWS:
+            return                      # looking all the time would ask a Mac user for screen recording at every start. A question still can.
         while not self._stop.is_set():
             self.enabled.wait()
             if self._stop.is_set():
@@ -325,6 +332,8 @@ class ScreenTracker(threading.Thread):
         return img
 
     def capture_b64(self, region: str = "active_window", max_side: int = PERCEPTION.screen_capture_max_side) -> str | None:
+        if not may_see_screen():
+            return None
         try:
             img = self._grab(region, max_side)
         except Exception as exc:

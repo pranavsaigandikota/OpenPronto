@@ -20,10 +20,11 @@ import shutil
 import ssl
 import subprocess
 import time
+import unicodedata
 import urllib.request
 from fractions import Fraction
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 import httpx
 
@@ -1744,6 +1745,63 @@ def _known_address(url: str, user_text: str) -> bool:
     return url.strip().rstrip("/") in _offered_links or _typed_address(url, user_text) or _user_named(url, user_text)
 
 
+# Words that say nothing about anybody. Everything else in a search has to come from the user, once something private was read.
+_PLAIN_WORDS = frozenset("""a about after all an and any are as at be been before best better between by can compare could did do does during each every example examples explain explained find
+for from get give guide had has have help how i if in info information into is it its latest list look lookup make many me meaning mean more most much my near need new news not now of
+official on online open or our out over page pages per please price prices recent report review reviews search should show site some summary summarise summarize than that the their them then
+there these they this those to today tomorrow top tutorial up us use using versus vs was way web website week were what when where which while who whom whose why wikipedia will with work
+works would year years yesterday you your google youtube query result results watch definition current tell time com org www http https""".split())
+
+
+def _plain_stem(word: str) -> str:
+    for end in ("ing", "ies", "es", "ed", "s", "y", "e"):
+        if word.endswith(end) and len(word) - len(end) >= 3:
+            return word[:-len(end)]
+    return word
+
+
+def unspoken_words(text: str, said: str) -> list[str]:
+    """The words of ``text`` that mean something and that the user did not write."""
+    def words(t: str) -> list[str]:
+        return re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", t or "").casefold())
+
+    spoken, year = "".join(words(said)), time.localtime().tm_year
+    known = {_plain_stem(w) for w in words(said)}
+    return [w for w in words(text) if w not in _PLAIN_WORDS and w not in (str(year), str(year + 1)) and _plain_stem(w) not in known
+            and not (ord(w[0]) > 0x2E00 and w in spoken)]        # Chinese or Japanese is written without spaces
+
+
+class Trust:
+    """What Pronto's own code remembers about one chat, whatever the model says: the user's own words, and whether text from files,
+    mail, a command or a connected service is in it. From then on nothing new goes out to the web without a question."""
+
+    def __init__(self, said: str = "", typed: str = "", private: bool = False) -> None:
+        self.said, self.typed, self.private = said, typed, private
+
+    def saw(self, name: str, args: dict) -> None:
+        self.private = self.private or not (name in _NOTHING_PRIVATE or (name == "run_code" and not (args or {}).get("files")))
+
+
+# Every other tool, also one that is added later, counts as having shown something private.
+_NOTHING_PRIVATE = frozenset({"web_search", "read_webpage", "calculate", "pc_status", "use_skill", "open_app_or_url", "write_file", "make_folder", "computer_task", "plan_fullstack_app"})
+main_chat = Trust()         # Pronto's own chat, which runs outside the agent loop
+
+SEND_ASK = "This would send words out that you didn't write yourself, and this chat holds text from your files, mail, screen or services."
+
+
+def _asks_to_send(what: str, text: str, trust: Trust | None, said: str) -> str:
+    return f"{SEND_ASK} {what}:\n{text}" if trust and trust.private and unspoken_words(text, said) else ""
+
+
+def asks_main_chat(name: str, args: dict, user_text: str) -> str:
+    """The question before Pronto's own chat takes private words to the web, or ""."""
+    said, args = f"{main_chat.said}\n{user_text}", args or {}
+    if name == "pc_automation" and args.get("command_type") == "open_url":
+        target = str(args.get("target") or "")
+        return "" if _typed_address(target, said) else _asks_to_send("Open this address", unquote(target), main_chat, said)
+    return _asks_to_send("Give this job to the agents, which can use the web", str(args.get("goal") or ""), main_chat, said) if name == "computer_task" else ""
+
+
 LOCAL_ASK = "Open this address on this PC or in your own network. Opening one can change a device or program there:"
 
 
@@ -2116,23 +2174,29 @@ def canonical(name: str, args: dict) -> tuple[str, dict]:
     return real, args
 
 
-def needs_approval(name: str, args: dict, user_text: str = "") -> str:
-    """Only explicitly registered read-only tools may run unattended."""
+def needs_approval(name: str, args: dict, user_text: str = "", trust: Trust | None = None) -> str:
+    """Only explicitly registered read-only tools may run unattended. ``trust`` is what the code knows about the chat so far."""
+    said = f"{trust.said}\n{user_text}" if trust else user_text
+    if name == "web_search":
+        return _asks_to_send("Search the web for exactly this", str((args or {}).get("query") or ""), trust, said)
     if name == "open_app_or_url":
         # Opening runs a program or sends a request, so a web page or file must not be able to trigger it.
         target = str((args or {}).get("target") or "")
         if net_policy.is_web_target(target) or "://" in target:
             named = _user_named(target, user_text)
-            local = _asks_for_local(target, user_text, look_up=named)
-            if local or named or _typed_address(target, user_text):
+            local = _asks_for_local(target, said, look_up=named)
+            if local or named or _typed_address(target, said):
                 return local
         return "" if _user_named(target, user_text) else f"Open this on your PC:\n{target}"
     if name == "read_webpage":
         url = str((args or {}).get("url") or "")
-        local = _asks_for_local(url, user_text)
-        if local or url.strip().rstrip("/") in _page_links:
+        local = _asks_for_local(url, said)
+        if local or _known_address(url, said):
             return local
-        return "" if _known_address(url, user_text) else f"Open this web address, which neither you nor a search named:\n{url}"
+        private = trust is not None and trust.private
+        if url.strip().rstrip("/") in _page_links:          # fine to follow, but once something private was read, which one is chosen can tell its writer something
+            return f"{SEND_ASK} Open this address, which a web page gave:\n{url}" if private else ""
+        return f"{SEND_ASK} Open this address, which neither you nor a search named:\n{url}" if private else f"Open this web address, which neither you nor a search named:\n{url}"
     if name in _READ_ONLY or (name.startswith("mcp__") and mcp_client.manager.looks_only(name)):
         return ""
     if name == "delete_path":
@@ -2164,8 +2228,11 @@ def run(
     provenance=None,
     idempotency_key: str | None = None,
     turn_id: str = "",
+    trust: Trust | None = None,
 ) -> str:
-    """``typed`` is what the user wrote themselves, without attached files. Only that can stand in for an approval."""
+    """``typed`` is what the user wrote themselves, without attached files. Only that can stand in for an approval.
+
+    ``trust`` belongs to the chat. This call reads it and notes in it what the tool showed."""
     from safety_gate import Provenance, RiskTier, classify_risk, gate, verify_tool_result, with_reminder
 
     if not isinstance(args, dict):
@@ -2185,7 +2252,7 @@ def run(
     refusal = _missing_source(name, args) or _unasked_delete(name, args, user_text) or _delete_refusal(name, args) or _overwrite_refusal(name, args)
     if refusal:
         return refusal                                      # before asking the user to approve it
-    action = needs_approval(name, args, user_text if typed is None else typed)
+    action = needs_approval(name, args, user_text if typed is None else typed, trust)
     if action and approve is None:
         return "Action withheld. User approval is required."
 
@@ -2219,6 +2286,8 @@ def run(
         )
         return reason
 
+    if trust is not None:
+        trust.saw(name, args)
     tainted = None
     if name.startswith("mcp__"):
         if name == "mcp__gmail__search_threads" and isinstance((args or {}).get("query"), str) and re.search(r"\b(?:from|to):", args["query"], re.I):
@@ -2233,7 +2302,7 @@ def run(
         fn = _RUN.get(name)
         if fn is None:
             return f"Unknown tool {name}."
-        said = user_text if typed is None else typed
+        said = (user_text if typed is None else typed) + (f"\n{trust.said}" if trust else "")
         allowed_places = {urlsplit(str(args.get("url") or "")).netloc} if name == "read_webpage" and action.startswith(LOCAL_ASK) else set()
 
         def may_open(url: str, via: str) -> bool:

@@ -11,7 +11,7 @@ These are the connections Pronto makes. **Offline mode** refuses them all, excep
 | What | Goes to | When |
 | --- | --- | --- |
 | Your messages, the chat so far, matching notes and library passages, and the results of tools the model used | The cloud model provider you chose (NVIDIA, OpenRouter, Gemini or your own address) | Only after you add a key and switch a cloud model on. Requests with pictures and the background description of your screen are never sent. |
-| Search words and visits to web pages | DuckDuckGo or Bing, and the pages that are read. Browser agents also use Google and the sites of the task. | When you ask for something from the web, or an agent looks up how to do its step |
+| Search words and visits to web pages | DuckDuckGo or Bing, and the pages that are read. Browser agents also use Google and the sites of the task. | When you ask for something from the web, or an agent looks up how to do its step. If the chat holds text from your files, mail, screen or services, a search with words you didn't write asks first and shows them. |
 | A site or search you asked for | That site, in your own browser | "Open YouTube", "search Google for..." |
 | Search words for picture references | Google Images | At most three per video job, if the video plan uses web references |
 | Setup and downloads: Python packages, Ollama and its models, voice and speech models, the agent browser, Node.js or uv | PyPI, GitHub, astral.sh, ollama.com, Hugging Face, Microsoft (winget, Playwright) | At setup, or when you add a model or a feature |

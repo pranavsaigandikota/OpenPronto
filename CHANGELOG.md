@@ -14,6 +14,7 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - With a small context, Pronto forgot everything but the last message of the chat.
 - When Pronto had started Ollama on a PC without a graphics card, each message loaded the chat model again.
 - The speed of chat answers was not recorded.
+- Text from your files or mail could end up in a web search without a question. Once a chat holds such text, Pronto shows you the exact words first, unless they are all your own.
 - A web page could make Pronto open addresses in your own network, such as your router, without asking. Such addresses now ask every time unless you typed them, also when a page redirects there.
 - The question about a web address that nobody named was skipped, and the page was read without your answer.
 - Approved commands and local MCP servers no longer get the keys and tokens in Pronto's environment. To pass one on purpose, see [the Coder guide](docs/CODER.md#what-runs-in-the-sandbox-and-what-asks-first).

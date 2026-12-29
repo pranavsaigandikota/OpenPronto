@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pc_tools
 from config import DATA_DIR, LLM
+from safety_gate import gate
 
 STUDY_FILE = DATA_DIR / "study_decks.json"
 _LOCK = threading.RLock()
@@ -175,9 +176,17 @@ def _strs(items) -> list[str]:
 
 
 # ------------------------------------------------------------------ research
+def _trust(deck: dict, said: list[str] = ()) -> pc_tools.Trust:
+    """An exam made from the user's own notes holds private text, and so do the topics found in them."""
+    return pc_tools.Trust("\n".join([deck["name"], *said]), private=bool(deck.get("notes")) or bool(deck.get("read_files")))
+
+
 def _search_and_read(queries: list[str], max_pages: int, on_status=None, prefer: tuple[str, ...] = (),
-                     page_chars: int = 6000) -> list[tuple[str, str]]:
+                     page_chars: int = 6000, trust: pc_tools.Trust | None = None) -> list[tuple[str, str]]:
     """Run web searches, then read the best pages. Returns [(url, text)] including the search snippets."""
+    ask = [q for q in queries if pc_tools.needs_approval("web_search", {"query": q}, "", trust)]
+    if ask and not gate.ask_user(f"{pc_tools.SEND_ASK} Search the web for exactly this:\n" + "\n".join(ask)):
+        queries = [q for q in queries if q not in ask]
     found: list[str] = []
     out: list[tuple[str, str]] = []
     for q in queries:
@@ -317,9 +326,10 @@ def _topic_notes(deck: dict, topic: dict, on_status=None, objectives: list[str] 
     name, exam = topic["name"], deck["name"]
     subject = exam if _norm(name) in _norm(exam) else f"{exam} {name}"
     objectives = objectives if objectives is not None else topic.get("objectives") or []
-    teach = _search_and_read([f"{subject} explained study guide"], 2, on_status)
+    trust = _trust(deck, [m["content"] for m in deck.get("chat") or [] if m["role"] == "user"])
+    teach = _search_and_read([f"{subject} explained study guide"], 2, on_status, trust=trust)
     practice = _search_and_read([f"{subject} practice questions", f"{subject} quizlet flashcards"], 3,
-                                on_status, prefer=PRACTICE_HOSTS)
+                                on_status, prefer=PRACTICE_HOSTS, trust=trust)
     if on_status:
         on_status(f"Writing notes: {name}")
     data = _json(
@@ -584,6 +594,8 @@ def tutor_chat(deck_id: str, user_text: str, current_question: dict | None = Non
     deck = get_deck(deck_id)
     if not deck:
         return {"reply": "This exam was deleted.", "quiz": None}
+    own = [m["content"] for m in deck.get("chat") or [] if m["role"] == "user"] + [user_text]
+    trust = _trust(deck, own)
     history = (deck.get("chat") or []) + [{"role": "user", "content": user_text, "ts": time.time()}]
     update_deck(deck_id, chat=history)
     r = readiness(deck)
@@ -650,14 +662,15 @@ def tutor_chat(deck_id: str, user_text: str, current_question: dict | None = Non
             else:
                 if on_status:
                     on_status(pc_tools.describe(name, args))
-                out = pc_tools.run(name, args)
+                # Changes are still refused here; only what goes out to the web can be answered with a yes.
+                out = pc_tools.run(name, args, typed=user_text, trust=trust, approve=gate.ask_user if name in ("web_search", "read_webpage") else None)
                 if name in ("web_search", "read_webpage", "read_file"):
                     gathered += "\n\n" + out[:2500]
             msgs.append({"role": "tool", "tool_name": name, "content": out})
     reply = reply or "(no reply)"
     latest = get_deck(deck_id) or deck
     chat = (latest.get("chat") or []) + [{"role": "assistant", "content": reply, "ts": time.time()}]
-    fields: dict = {"chat": chat[-60:]}
+    fields: dict = {"chat": chat[-60:], "read_files": trust.private}
     if gathered:
         fields["material"] = ((latest.get("material") or "") + gathered)[-24000:]
     update_deck(deck_id, **fields)

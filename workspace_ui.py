@@ -74,6 +74,7 @@ MAX_RENDERED = 150
 JARVIS_ID = "jarvis-main"
 JARVIS_KEY = f"bot:{JARVIS_ID}"
 _made: dict[str, list[str]] = {}  # chat -> the file changes that really happened in it, newest last
+_private: set[str] = set()       # chats whose running request holds text from files, mail, the screen or a service
 _typed: dict[str, str] = {}  # a message as it was sent -> the user's own words in it, without attached files
 COLUMN_WIDTH = 760
 BOT_PALETTE = ["#3B82F6", "#3EC5A8", "#F5A03C", "#6A6BF5", "#9B5CF6", "#F2622A", "#D9508A", "#F5F5F5"]
@@ -1159,6 +1160,13 @@ class WindowControlsHotspot(QWidget):
             self.controls.hide()
 
 
+def trust_of(history: list[dict]) -> pc_tools.Trust:
+    """What Pronto's code knows about a chat: the user's own words in it, and whether private text is."""
+    own = [str(m["_typed"] if "_typed" in m else _typed.get(m.get("content"), m.get("content")) or "") for m in history if m.get("role") == "user"]
+    attached = any(m.get("role") == "user" and "_typed" not in m and _typed.get(m.get("content"), m.get("content")) != m.get("content") for m in history)
+    return pc_tools.Trust("\n".join(own), own[-1] if own else "", attached or any(m.get("_private") for m in history))
+
+
 class WorkspaceWindow(QWidget):
     """The app window: sidebar, chats, inspector and the Tools, Routines, Computer and Settings pages."""
 
@@ -1207,6 +1215,7 @@ class WorkspaceWindow(QWidget):
         self.attachments: list[dict] = []
         self.deep: set[str] = set()
         self.current_key = JARVIS_KEY
+        self._sync_trust(JARVIS_KEY)
         self._jobs_layout: QVBoxLayout | None = None
         self._rows: list[SidebarRow] = []
 
@@ -1830,7 +1839,7 @@ class WorkspaceWindow(QWidget):
     @staticmethod
     def _for_disk(conv: dict) -> dict:
         """The chat as it is stored: a password that someone typed into a message stays on the screen only."""
-        return {**conv, "messages": [{**m, "content": vault.masked(m["content"])} if m.get("role") == "user" and vault.holds_password(m.get("content")) else m
+        return {**conv, "messages": [{**m, "content": vault.masked(m["content"])} | ({"typed": vault.masked(m["typed"])} if "typed" in m else {}) if m.get("role") == "user" and vault.holds_password(m.get("content")) else m
                                      for m in conv["messages"]]}
 
     def _conv(self, key: str) -> dict | None:
@@ -2893,6 +2902,7 @@ class WorkspaceWindow(QWidget):
             return
         msg.setdefault("ts", time.time())
         conv["messages"].append(msg)
+        self._sync_trust(key)
         self._save_timer.start()
         if key == self.current_key and self.pages.currentWidget() is self.chat_page:
             self.chat.add(self._make_row(key, conv, msg))
@@ -3219,7 +3229,7 @@ class WorkspaceWindow(QWidget):
         self.composer.clear()
         self.attachments = []
         self._fill_chips()
-        self._append(key, {"role": "user", "content": shown})
+        self._append(key, {"role": "user", "content": shown} | ({"typed": typed, "private": True} if shown != typed else {}))
         _typed[shown] = typed  # an attached file can't approve anything
         if key == JARVIS_KEY:
             self._to_remember = text
@@ -3246,12 +3256,12 @@ class WorkspaceWindow(QWidget):
         threading.Thread(target=self._run_persona, args=(key, text, []), daemon=True).start()
 
     def _history(self, conv: dict, group: bool, limit: int = 16) -> list[dict]:
+        """The latest messages for a model. What starts with "_" is for Pronto's own code and is not sent."""
         out = []
         for m in conv["messages"][-limit:]:
-            if group and m["role"] != "user":
-                out.append({"role": "assistant", "content": f"{m.get('sender', '')}: {m['content']}"})
-            else:
-                out.append({"role": m["role"], "content": pc_tools.without_footers(m["content"]) if m["role"] == "assistant" else m["content"]})
+            content = pc_tools.without_footers(m["content"]) if m["role"] == "assistant" else m["content"]
+            out.append({"role": "assistant" if group and m["role"] != "user" else m["role"], "content": f"{m.get('sender', '')}: {content}" if group and m["role"] != "user" else content}
+                       | ({"_private": True} if m.get("private") else {}) | ({"_typed": m["typed"]} if "typed" in m else {}))
         return out
 
     def _stream(self, key: str, bot: dict, system: str, history: list[dict], images: list[str],
@@ -3260,10 +3270,12 @@ class WorkspaceWindow(QWidget):
         import agent_profile
 
         profile = agent_profile.active()
+        trust = trust_of(history)           # one for all passes: a later pass also sees what an earlier one wrote
+        trust.private = trust.private or key in _private
 
         def turn(turn_bot: dict, turn_history: list[dict], label: str | None = None) -> str:
             return self._stream_once(key, turn_bot, system, turn_history, images if turn_history is history else [],
-                                     label or sender_label, deep, routine_state, profile)
+                                     label or sender_label, deep, routine_state, profile, trust)
 
         last_user = next((m.get("content", "") for m in reversed(history) if m.get("role") == "user"), "")
         checked = profile["strategy"] == "verified" or (profile["strategy"] == "single" and pc_tools.routing_settings()["check_work"])
@@ -3284,7 +3296,7 @@ class WorkspaceWindow(QWidget):
                                           bot, history, turn, stopped=lambda: key in self.cancel)
 
     def _stream_once(self, key: str, bot: dict, system: str, history: list[dict], images: list[str],
-                     sender_label: str | None, deep: bool, routine_state: dict | None, profile: dict) -> str:
+                     sender_label: str | None, deep: bool, routine_state: dict | None, profile: dict, trust: pc_tools.Trust | None = None) -> str:
         """One agent turn: the model may call PC and web tools (many times in deep research) before it answers."""
         sender = sender_label or bot["name"]
         # Set when this turn is one pass of a longer check-and-repair run (see agent_profile.run_verified).
@@ -3310,6 +3322,8 @@ class WorkspaceWindow(QWidget):
         default_model = bot.get("model") or pc_tools.chat_model()
         last_user = next((m.get("content", "") for m in reversed(history) if m.get("role") == "user"), "")
         typed = _typed.get(last_user, last_user)
+        trust = trust or trust_of(history)
+        trust.private = trust.private or bool(images)
         from safety_gate import gate
 
         gate.new_turn()
@@ -3395,6 +3409,7 @@ class WorkspaceWindow(QWidget):
         if key == JARVIS_KEY and (deep or chat_context.asks_about_before(typed)):
             known = self._chat_background(typed)
             if known:
+                trust.private = True
                 parts.append("From earlier in this chat and from past chats (background, use it only if it fits):\n" + known)
         learned = past_jobs().like(typed) if job and settings.remember_chats and stage is None else []
         if learned:
@@ -3407,7 +3422,7 @@ class WorkspaceWindow(QWidget):
             record.step("check", steps[-1])
         msgs = [{"role": "system", "content": "\n\n".join(p for p in parts if p)}]
         for i, m in enumerate(history):
-            entry = dict(m)
+            entry = {k: v for k, v in m.items() if not k.startswith("_")}
             if images and i == len(history) - 1 and m["role"] == "user":
                 entry["images"] = images
             msgs.append(entry)
@@ -3417,6 +3432,7 @@ class WorkspaceWindow(QWidget):
         if use_tools and (git_info.ASKS.search(typed) or pc_tools.classify_task(typed) == "coding"):
             for place in pc_tools._existing_paths(typed)[:1]:
                 state_now = git_info.one_line(place)
+                trust.private = trust.private or bool(state_now)
                 where = "\n".join(p for p in (where, f"({state_now})" if state_now else "") if p)
             project = (self._bot(CODER_ID) or {}).get("project") or ""
             if git_info.about_project(typed) and project and not pc_tools._existing_paths(typed):
@@ -3455,7 +3471,7 @@ class WorkspaceWindow(QWidget):
         outcomes: dict[tuple, int] = {}
         misses: dict[str, int] = {}    # searches of one folder that found nothing
         ran_out = False
-        approve_all = bool(stage and stage.get("approve_all"))
+        approve_all, approve_sending = bool(stage and stage.get("approve_all")), bool(stage and stage.get("approve_sending"))
         changes: list[tuple[str, str, str]] = []     # every step meant to change something: (tool, what, why it failed or "")
         checked_claims = False
         asked_new = pc_tools.files_to_create(last_user) if use_tools and not long_task and not deep else []
@@ -3713,7 +3729,7 @@ class WorkspaceWindow(QWidget):
                     began = time.perf_counter()
                     self.stream_chunk.emit(key, shown(""))
                     operation = (name, json.dumps(args, sort_keys=True))
-                    needs_ok = pc_tools.needs_approval(name, args, typed)
+                    needs_ok = pc_tools.needs_approval(name, args, trust.typed, trust)
                     if allowed is not None and name not in allowed:
                         result = f"{name} is not available to this agent."
                     elif needs_ok and operation in attempted_actions:
@@ -3723,15 +3739,19 @@ class WorkspaceWindow(QWidget):
                             # A different action changes the situation, so an earlier one may be worth repeating.
                             attempted_actions = {operation}
                         def approve_action(action):
-                            nonlocal approve_all
+                            nonlocal approve_all, approve_sending
                             if key in self.cancel:
                                 return False
                             from safety_gate import requests_deletion, requests_installation
                             deletes = name != "delete_path" and requests_deletion(name, args)        # a single deleted file can be undone
-                            if approve_all and not deletes and not action.startswith(pc_tools.LOCAL_ASK) and not requests_installation(name, args) and not pc_tools.deletes_folder(name, args):
+                            sending = action.startswith(pc_tools.SEND_ASK)       # a yes to other steps is no yes to sending private words out
+                            if (approve_sending if sending else approve_all) and not deletes and not action.startswith(pc_tools.LOCAL_ASK) and not requests_installation(name, args) and not pc_tools.deletes_folder(name, args):
                                 return True
                             decision = self._approved(bot.get("name", "Pronto"), action, key)
-                            approve_all = decision == "all" or (approve_all and decision == "once")
+                            if sending:
+                                approve_sending = decision == "all" or (approve_sending and decision == "once")
+                            else:
+                                approve_all = decision == "all" or (approve_all and decision == "once")
                             return decision in {"once", "all"} and key not in self.cancel
 
                         # The refusal does not repeat the numbers, or the model would take them from there.
@@ -3754,7 +3774,7 @@ class WorkspaceWindow(QWidget):
                                 if routine_state is not None and "started in the background" in result:
                                     routine_state["desktop_pending"] = True
                         else:
-                            result = pc_tools.run(name, args, approve=approve_action, user_text=last_user, typed=typed, turn_id=record.id)
+                            result = pc_tools.run(name, args, approve=approve_action, user_text=last_user, typed=trust.typed, turn_id=record.id, trust=trust)
                             used_calculate = used_calculate or name in ("calculate", "run_code")
                             if name == "read_file" and isinstance(args.get("path"), str):
                                 opened.add(pc_tools._path(args["path"]))
@@ -3798,11 +3818,13 @@ class WorkspaceWindow(QWidget):
         finally:
             if should_offload:
                 pc_tools.unload(model)
+        if trust.private:
+            _private.add(key)
         made = sum(1 for c in changes if not c[2])
         if stage is not None:
             made = stage["made"] = stage.get("made", 0) + made
             stage["steps"] = stage.get("steps", 0) + len(steps)
-            stage["approve_all"] = approve_all
+            stage["approve_all"], stage["approve_sending"] = approve_all, approve_sending
             stage["denied"] = stage.get("denied") or any(c[2] == pc_tools.NOT_APPROVED for c in changes)
         full = pc_tools.regroup_numbers(pc_tools.without_footers(full), seen_text)      # its own copies of the lines added below
         answer = full.strip() or ("Stopped." if key in self.cancel else "The model returned no final answer. Any tool steps shown above should be checked before retrying.")
@@ -3854,7 +3876,7 @@ class WorkspaceWindow(QWidget):
         shown = approval_preview(req["text"])
         box.setText(f"{req['bot']} wants to do this:\n\n{shown}")
         more = " Open Details to see all of it." if shown != req["text"] else ""
-        box.setInformativeText("Approve all applies only to this task, including commands and connected tools. Deleting a whole folder and opening an address in your own network always ask." + more)
+        box.setInformativeText("Approve all applies only to this task, including commands and connected tools. Deleting a whole folder and opening an address in your own network always ask. Sending words from your files or mail out asks separately." + more)
         box.setDetailedText(req["text"])
         once = box.addButton("Approve once", QMessageBox.ButtonRole.AcceptRole)
         all_actions = box.addButton("Approve all for this task", QMessageBox.ButtonRole.YesRole)
@@ -3877,8 +3899,15 @@ class WorkspaceWindow(QWidget):
             asking.cancel()
             return ""
 
+    def _sync_trust(self, key: str) -> None:
+        """What the code knows about Pronto's own chat follows the messages that are still in it."""
+        if key == JARVIS_KEY:
+            now = trust_of(self._history(self._conv(key), group=False))
+            pc_tools.main_chat.said, pc_tools.main_chat.private = now.said, now.private
+
     def _sync_brain(self, key: str, only_if_new: bool = False) -> None:
         """Pronto's chat brain keeps its own copy of the chat. Tell it when the chat on screen was edited, rewound or restored."""
+        self._sync_trust(key)
         brain, loop = getattr(self.jarvis, "brain", None), getattr(self.jarvis, "loop", None)
         if key == JARVIS_KEY and brain is not None and loop is not None:
             loop.call_soon_threadsafe(brain.take_over, [dict(m) for m in self._conv(key)["messages"]], only_if_new)
@@ -3960,6 +3989,7 @@ class WorkspaceWindow(QWidget):
             self.stream_finished.emit(key, bot["id"], bot["name"], shown)
 
     def _run_persona(self, key: str, text: str, images: list[str], deep: bool = False) -> None:
+        _private.discard(key)
         self.busy_changed.emit(key, True)
         try:
             bot = self._conv(key)
@@ -3977,6 +4007,7 @@ class WorkspaceWindow(QWidget):
             self.busy_changed.emit(key, False)
 
     def _run_group(self, key: str, text: str, images: list[str], deep: bool = False) -> None:
+        _private.discard(key)
         self.busy_changed.emit(key, True)
         try:
             group = self._conv(key)
@@ -4039,6 +4070,8 @@ class WorkspaceWindow(QWidget):
         conv = self._conv(key)
         if conv is not None:
             msg = {"role": "assistant", "bot_id": bot_id, "sender": sender, "content": text, "ts": time.time()}
+            if key in _private or (key == JARVIS_KEY and pc_tools.main_chat.private):
+                msg["private"] = True
             if key == JARVIS_KEY and self._to_remember:
                 # The voice and chat runtime keeps its own history. Without this it knows nothing of what was just done.
                 asked, self._to_remember = self._to_remember, ""
@@ -4046,6 +4079,7 @@ class WorkspaceWindow(QWidget):
                 if brain is not None and loop is not None:
                     loop.call_soon_threadsafe(brain._remember_exchange, asked, pc_tools.without_footers(text), True)
             conv["messages"].append(msg)
+            self._sync_trust(key)
             self._save_timer.start()
             if key == self.current_key and self.pages.currentWidget() is self.chat_page and self.live_row is None:
                 self.chat.add(self._make_row(key, conv, msg))
@@ -4128,6 +4162,7 @@ class WorkspaceWindow(QWidget):
         if self.current_key == JARVIS_KEY and self.jarvis is not None:
             self.jarvis.brain.reset_conversation()
         conv["messages"] = []
+        self._sync_trust(self.current_key)
         self._save_all()
         self._render()
 
@@ -4302,7 +4337,8 @@ class WorkspaceWindow(QWidget):
             goal = prompt
             prompt += "\n\nThe files this is about:\n" + "\n".join(req["files"])
             _typed[prompt] = goal           # a file's name can't approve anything
-        self._append(key, {"role": "user", "content": prompt})
+        self._append(key, {"role": "user", "content": prompt} | ({"typed": goal, "private": True} if req.get("files") else {}))
+        _private.discard(key)
         history = self._history(bot, group=False)
 
         def run() -> None:

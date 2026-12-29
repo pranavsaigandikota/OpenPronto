@@ -679,6 +679,8 @@ class ActionEngine:
         handler = self._handlers.get(name)
         if not handler:
             return f"Unknown tool '{name}'."
+        import pc_tools
+
         if is_side_effect(name, args) and not explicit_action_request(user_text):
             log.warning("blocked %s(%s): request %r isn't an explicit instruction", name, args, user_text)
             return (
@@ -689,13 +691,14 @@ class ActionEngine:
                 and re.search(r"[^\\/\s]\.\w{1,8}$", str(args.get("target_app") or ""))):
             args = {**args, "path": args["target_app"]}         # models sometimes put the file name there
         if args.get("content"):
-            import pc_tools
-
             args = {**args, "content": pc_tools.fix_copied_words(str(args["content"]), pc_tools.text_to_copy(args, user_text))}
         tier = classify_risk(name, args)
         cached = gate.check_duplicate(name, args)
         if cached is not None:
             return cached
+        question = pc_tools.asks_main_chat(name, args, user_text)
+        if question and not await asyncio.to_thread(gate.ask_user, question):
+            return "Action withheld. The user didn't approve sending this out. Don't retry it."
         allowed, reason, approved_by = await gate.authorize_async(
             name, args, user_text=user_text, provenance=Provenance.TRUSTED_USER, source="jarvis"
         )
@@ -715,6 +718,9 @@ class ActionEngine:
             log.exception("tool %s failed", name)
             result = f"Tool error: {e}"
         dur_ms = (time.perf_counter() - t0) * 1000
+        if (name in ("inspect_screen_region", "inspect_camera_view", "recall_memory") or str(args.get("action") or "").startswith("read_")
+                or (name == "pc_automation" and args.get("command_type") in ("run_shell", "list_windows"))):
+            pc_tools.main_chat.private = True
         verified, _vmsg = verify_tool_result(name, args, result)
         if verified and not TOOL_FAILED.match(str(result)):     # a failure must be tried again, not repeated from memory
             gate.record_receipt(name, args, result)

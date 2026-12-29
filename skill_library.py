@@ -40,6 +40,7 @@ MAX_FILES, MAX_BYTES, MAX_GUIDE = 10, 200_000, 12_000     # files and bytes of o
 MAX_LINE = 4000                                           # longer lines are data or a trick, and they make searching slow
 MAX_INDEX, MAX_SKILLS = 1_000_000, 2000
 ENDINGS = (".md", ".txt", ".csv", ".json")
+HIDES = "private details"
 CATEGORIES = ("Everyday", "Work", "Study", "Developers", "Creative")
 
 # What a skill may ask for, what that means, and the tools it opens. A tool that is in no list, such as PowerShell, the cursor or
@@ -256,6 +257,8 @@ def check(name: str, files: dict[str, bytes]) -> tuple[dict, list[str]]:
     needs = needs_in(meta)
     about = {"name": meta.get("name"), "version": meta.get("version"), "description": meta.get("description"), "category": meta.get("category"),
              "author": meta.get("author"), "licence": meta.get("licence"), "needs": needs, "examples": meta.get("examples")}
+    if meta.get("hides") not in (None, HIDES):
+        wrong.append(f"hides can only be \u201c{HIDES}\u201d")
     if about["name"] != name:
         wrong.append(f"The name in SKILL.md ({about['name']!r}) must be the name of the folder")
     if not _VERSION.fullmatch(str(about["version"] or "")):
@@ -628,6 +631,33 @@ def end() -> None:
 
 def in_use() -> dict | None:
     return (getattr(_here, "use", None) or {}).get("skill")
+
+
+# "hides: private details" in a skill: told to leave them out, an 8B model copied a mail address and a token into a bug report all the same.
+_PRIVATE = (
+    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S), "[removed]"),
+    (re.compile(r"(?i)\b(authorization\s*[:=]\s*(?:bearer|basic|token)\s+)[^\s'\",;]+"), r"\1[removed]"),
+    (re.compile(r"(?i)\b(bearer\s+)[\w.~+/=-]{8,}"), r"\1[removed]"),
+    (re.compile(r"(?i)([\w-]*(?:api[_-]?key|token|secret|passw(?:or)?d|pwd|passphrase|session(?:[_-]?id)?|cookie|credential)s?[\"']?\s*[:=]\s*[\"']?)(?!\[removed)[^\s\"',;&]{3,}"), r"\1[removed]"),
+    (re.compile(r"\b(?:sk|pk|rk|ghp|gho|ghs|github_pat|glpat|xox[abprs]|hf|AKIA|AIza|ya29)[-_]?[\w-]{12,}"), "[removed]"),
+    (re.compile(r"\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]*)?"), "[removed]"),
+    (re.compile(r"(?i)(\b[a-z][a-z0-9+.-]*://[^\s:/@]+:)[^\s@/]+@"), r"\1[removed]@"),
+    (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[removed]"),
+    (re.compile(r"(?i)((?:[a-z]:)?[\\/]{1,2}(?:users|home)[\\/]{1,2})(?!public\b)[^\\/\s\"':*?<>|]+"), r"\1[removed]"),
+    (re.compile(r"(?<![\w.])(?!127\.0\.0\.1|0\.0\.0\.0)(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}(?![\w.])"), "[removed]"),
+)
+
+
+def hides_private(skill: dict | None) -> bool:
+    return bool(skill) and str(skills._parse_frontmatter(_text(Path(skill["path"])))[0].get("hides") or "").strip().lower() == HIDES
+
+
+def without_private(text: str) -> str:
+    """``text`` with mail addresses, sign-in secrets, IP addresses and user names in paths replaced, while a skill that promises it is in use."""
+    if hides_private(in_use()):
+        for pattern, instead in _PRIVATE:
+            text = pattern.sub(instead, text)
+    return text
 
 
 def _stopped() -> bool:

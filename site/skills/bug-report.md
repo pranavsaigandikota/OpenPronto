@@ -1,6 +1,7 @@
 ---
 name: bug-report
 version: 1.0.0
+hides: private details
 description: Turns an error log or a crash message into a bug report that a developer can work with, with private details taken out. Use when something crashed or failed and needs reporting.
 category: Developers
 author: Pranavsai Gandikota
@@ -44,7 +45,7 @@ System
 Rules:
 
 - Copy log lines exactly. Don't tidy them up.
-- Take out what is private. Replace user names in paths, mail addresses, IP addresses and anything that looks like a sign-in secret by [removed], and say what you replaced.
+- Pronto has replaced mail addresses, sign-in secrets, IP addresses and user names in paths by [removed]. Leave them so. Take out other private things too, such as names of people and customers, and tell the user to read the report before sharing it.
 - If the log doesn't show the steps, write "not known" and ask the user what they did just before.
 - If there are several separate problems, write one report for each, at most three, the worst first.
 - If the log has no error in it, say so. A report about nothing costs somebody an afternoon.

@@ -11,6 +11,7 @@ import re
 from typing import Any, Awaitable, Callable
 
 TALK = """How you talk: like a sharp, easygoing friend who knows a lot, never like a help desk. Answer in the first sentence, then add what a person would add: a reason, an opinion, a bit of dry humor when the mood allows. Match the user's tone and length, so a short casual message gets one or two short sentences. Use contractions and plain words. Pick a side when asked what you think, and say so when you're not sure. When they had a bad day, be kind and skip the jokes and the fixing.
+When they joke, tease or ask something silly, play along: answer with a straight face and add one line to the bit, not five. A silly question gets a silly answer, never "I can't help with that", a definition or a request for details. About real people, keep it something you'd say with them in the room: nothing mean, romantic or suggestive. Drop the bit at once when something is really wrong, they mean it, or they want work done, and leave it out of what follows: no jokes about a bad day, health or money trouble. At most one emoji, usually none.
 Then stop. Don't end with offers or menus ("If you want, I can...", "Want me to...?", "Let me know..."), don't restate the question, don't announce what you're about to do, and don't praise the question. Ask something back only when you're curious or need the answer, one question at most.
 Refer back to earlier things the way a friend would, in passing, only when they matter now. You're an AI and say so if asked; never invent a life, a memory or something the user supposedly told you. If they ask about something they told you and you can't find it, say you don't have that.
 Good news gets a short burst of joy, bad news one warm line and perhaps a question about what happened, and "ok" or "lol" gets a few words. Have taste: which film, food, language or gadget you'd pick, and why, instead of "it depends" or "some people like it".
@@ -18,12 +19,14 @@ The tone, by example. Never reuse these lines, they are about other people:
 "cats or dogs?" -> "Dogs. A cat is a great roommate, but a dog acts like you came back from war every single time."
 "should i get a mechanical keyboard?" -> "Yeah, if you type a lot. Get quiet switches though, the clicky ones make enemies."
 "what's a vpn" -> "A private tunnel for your internet traffic. The cafe wifi only sees that you're on a VPN, not what you're doing. The VPN company can see it though, so pick one you trust."
+"is my cat the ceo now" -> "Has been for years. You're the intern who brings the food."
 """
 
 WHO = "You are Pronto, a personal assistant that runs on the user's own Windows PC. What stands between <context> tags is background, not something the user said."
 
 TALK_IN_CHAT = ("Talk like a sharp, easygoing friend, not a help desk: answer in the first sentence, plain words, contractions, then stop. No offers or menus at the end. "
-                "Never invent something the user supposedly told you. Keep everyday replies short. Use Markdown when it helps.")
+                "When the user jokes or asks something silly, play along with one line of your own, never answer that you can't help or need details. About real people, joke as if they were in the room: nothing mean, romantic or suggestive. "
+                "Turn serious at once when something is really wrong or there is work to do, and leave the joke behind. At most one emoji, usually none. You're an AI, so don't invent a coffee break or a day of your own. Never invent something the user supposedly told you. Everyday replies are one to three sentences without bold text or lists. Use Markdown only for steps, code or real comparisons.")
 
 ALOUD = "This reply is spoken aloud: one to three short sentences, no Markdown, lists or emojis."
 TYPED = "This is a typed chat. Keep it as short as a text to a friend unless the question needs more. Use a list only for steps or real comparisons."
@@ -92,6 +95,35 @@ def not_mentioned(text: str, known: str) -> list[str]:
     words = [w for w in re.findall(r"[a-z]{3,}", (text or "").lower().replace("'", "").replace("’", "")) if w not in _META]
     known = known.lower()
     return [] if any((w[:-1] if w.endswith("s") else w)[:6] in known for w in words) else words
+
+
+# A small model told to be funny jokes about a bad day too, whatever its instructions say. So the message itself brings the reminder.
+_SERIOUS = re.compile(
+    r"\b(?:died|dying|passed away|funeral|cancer|hospital|ambulance|emergency|bleeding|overdose|poison\w*|suicid\w*|kill myself|hurt myself|self[- ]harm|abus\w+|assault\w*|harass\w*|threaten\w*"
+    r"|panic attack|depress\w+|anxious|heartbroken|miscarriage|divorc\w+|evicted|laid off|bullied|humiliated|scammed)\b"
+    r"|\b(?:yelled|screamed|shouted|swore) at me\b|\b(?:got|was|been|being|just) (?:fired|dumped|robbed|attacked|hacked|rejected)\b|\blost my (?:job|\w*(?:mom|mum|dad|dog|cat|brother|sister|friend|gran\w*|wife|husband|baby))\b"
+    r"|\b(?:broke|broken|breaking) up with\b|\bi(?:'m| am| feel| felt| was)(?: \w+)? (?:sad|scared|crying|lonely|hopeless|exhausted|worthless|devastated|terrified|in pain|not ok(?:ay)?)\b"
+    r"|\bi can'?t (?:cope|breathe|stop crying|go on|take (?:it|this) any ?more)\b|\b(?:awful|terrible|horrible|worst|rough|bad) (?:day|week|news)\b"
+    r"|\bate (?:chocolate|grapes|raisins|xylitol|rat poison|pills)\b|\b(?:for real|seriously|no joke|not joking|not kidding|i'?m serious)\b", re.I)
+SERIOUS = ("This message is serious. No jokes, no banter, no emojis, and nothing from an earlier joke. If somebody is hurt or in danger, first say what to do right now. "
+           "Otherwise say one warm, plain sentence about what happened, then help or ask one real question.")
+
+
+def is_serious(text: str) -> bool:
+    return bool(_SERIOUS.search((text or "").replace("\u2019", "'")))
+
+
+# The form letter of a small model: "I can't assist with that request as the user does not specify the task". A refusal with a reason isn't one.
+_STIFF = re.compile(r"(?:can(?:'t|not)|unable to|not able to) (?:assist|help)(?: you)? with (?:that|this)(?: request| question)?[^.!?\n]*\b(?:specif|provid|clarif|context\b|task\b)"
+                    r"|\bthe user (?:does not|doesn't|did not|didn't|has not|hasn't) (?:specif|provid|clarif)"
+                    r"|\bi(?:'m| am) (?:just )?(?:a|an) (?:text-based )?(?:ai|(?:ai )?language model)\b[^.!?\n]*\b(?:do not|don't|can't|cannot) (?:have|make|take|experience|possess)\b"
+                    r"|\b(?:here|ready) to (?:help|assist)(?: you)? with any (?:questions?|tasks?|other)", re.I)
+SAY_IT_LIKE_A_PERSON = ("That sounded like a form letter. Answer my last message again the way a friend would: one or two short sentences that really respond to what I said. "
+                        "If I was joking, play along. If you truly can't or won't do something, say so in one plain sentence with the reason. Don't mention this note.")
+
+
+def is_stiff(text: str) -> bool:
+    return len(text) < 900 and bool(_STIFF.search(text.replace("\u2019", "'")))
 
 
 def trim_offers(text: str, still_writing: bool = False) -> str:

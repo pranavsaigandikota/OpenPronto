@@ -714,6 +714,8 @@ class Brain:
                     chat_context.ALOUD if source != "text" or settings.tts_enabled else chat_context.TYPED)}]
             if asks_how(text):
                 directive += "\nThey want to know how, so answer in words. Don't open or run anything."
+            if talk and chat_context.is_serious(text):
+                directive += "\n" + chat_context.SERIOUS
             if chat_context.asks_about_before(text):
                 directive += "\n" + chat_context.FROM_NOTES
                 if re.search(r"\bjust (?:ask|say|tell|talk)", text, re.I) and self.history:

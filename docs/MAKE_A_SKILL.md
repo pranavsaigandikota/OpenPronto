@@ -40,6 +40,7 @@ Rules:
 | `description` | What it does, then "Use when...". 20 to 300 characters. The first sentence is on the card. Pronto compares the whole line with requests. |
 | `category` | `Everyday`, `Work`, `Study`, `Developers` or `Creative` |
 | `needs` | What it uses, see below. `none` when the chat is enough. |
+| `hides` | Optional. `private details` makes Pronto replace mail addresses, sign-in secrets, IP addresses and user names in paths by [removed], in what the skill reads and answers. It can't recognise everything, such as names of people. |
 | `examples` | One to five requests a person would type. Put quotes around one with a colon in it. |
 
 ## What it needs

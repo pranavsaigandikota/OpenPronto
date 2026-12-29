@@ -30,8 +30,12 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - For each connected service you can choose "Read only", "Ask before changes" or "Off", and switch single tools off, under Tools & MCP. Pronto's code enforces it, not the model.
 - Sending, deleting, archiving and bulk changes in a service ask every time, and the question says how many items are affected. "Approve all" doesn't cover them.
 - Answers from web pages, your files or your library end with a short list of what Pronto really opened. It comes from the steps, not from the model.
+- A skill can promise to hide private details. Pronto then replaces mail addresses, sign-in secrets, IP addresses and user names in paths before the model sees them. `bug-report` does this.
+- Pronto and your own agents play along when you joke, and stop when something is really wrong.
 
 **Fixed**
+- A new agent used the first model in the list, often the tiny starter model. It now uses the model of your main chat until you choose another one.
+- Small models answered jokes and small talk with "I can't assist with that request". Pronto now asks them again for a real answer.
 - Asked to add a line to a short file, a small model could replace the whole file with it. Pronto now refuses that.
 - Words inside an attached text counted as if you had typed them, so a question about a text could start a file job.
 - With a small context, Pronto forgot everything but the last message of the chat.

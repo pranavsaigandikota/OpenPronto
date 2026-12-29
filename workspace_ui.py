@@ -1807,7 +1807,7 @@ class WorkspaceWindow(QWidget):
             b.setdefault("messages", [])
             if b["kind"] == "persona":
                 b.setdefault("model", LLM.model)
-                if b["model"] == LLM.model and not b.get("model_picked"):   # nobody chose it, so use what Pronto uses
+                if (b["model"] == LLM.model or b["id"] != CODER_ID) and not b.get("model_picked"):   # nobody chose it, so use what Pronto uses
                     b["model"] = pc_tools.chat_model() or LLM.model
                 b.setdefault("instructions", f"You are {b['name']}, a helpful assistant.")
         return bots
@@ -3436,6 +3436,8 @@ class WorkspaceWindow(QWidget):
         job = use_tools and ((key == JARVIS_KEY and not deep) or pc_tools.is_file_job(typed) or bool(mcp_client.manager.about(typed)))
         parts.append("Answer completely with runnable code and explanation when requested. Avoid filler." if detail else
                      "Keep everyday replies concise. Use Markdown when it helps." if job else chat_context.TALK_IN_CHAT)
+        if not job and chat_context.is_serious(typed):
+            parts.append(chat_context.SERIOUS)
         if key == JARVIS_KEY and (deep or chat_context.asks_about_before(typed)):
             known = self._chat_background(typed)
             if known:
@@ -3484,7 +3486,7 @@ class WorkspaceWindow(QWidget):
         asked = len(msgs) - 1
         repairing = bool(stage and stage["more"])
         msgs += stage["more"] if repairing else []
-        sent_to_read = did_read = False
+        sent_to_read = did_read = stiff_told = False
         budget = 40 if deep else pc_tools.LONG_TASK_ROUNDS if long_task else profile["max_rounds"]
         reminders, still_missing, prompt_tokens, reply_errors, length_reminders = 0, None, 0, 0, 0
         allowed = bot.get("tools")         # a bot can be limited to some tools; None means all
@@ -3747,6 +3749,13 @@ class WorkspaceWindow(QWidget):
                             "your final answer, and say only what this result shows." + pc_tools.UNSEEN_DRAFT)})
                         self.stream_chunk.emit(key, shown(""))
                         continue
+                if not calls and not stiff_told and not images and key not in self.cancel and round_no < budget - 1 and chat_context.is_stiff(text):
+                    # Without its own earlier form letters in view, or it copies them
+                    stiff_told = True
+                    msgs[:] = [m for m in msgs if not (m.get("role") == "assistant" and not m.get("tool_calls") and chat_context.is_stiff(str(m.get("content") or "")))]
+                    msgs.append({"role": "user", "content": chat_context.SAY_IT_LIKE_A_PERSON})
+                    self.stream_chunk.emit(key, shown(""))
+                    continue
                 if may_go_on and not sent_to_read and not images and pc_tools.unread_numbers(text, last_user, seen_text):
                     sent_to_read = True
                     msgs.append({"role": "assistant", "content": text})
@@ -3831,6 +3840,7 @@ class WorkspaceWindow(QWidget):
                                     routine_state["desktop_pending"] = True
                         else:
                             result = pc_tools.run(name, args, approve=approve_action, user_text=last_user, typed=trust.typed, turn_id=record.id, trust=trust)
+                            result = skill_library.without_private(result) if isinstance(result, str) else result       # the model can't repeat what it never saw
                             used_calculate = used_calculate or name in ("calculate", "run_code")
                             if name == "read_file" and isinstance(args.get("path"), str):
                                 opened.add(pc_tools._path(args["path"]))
@@ -3890,6 +3900,7 @@ class WorkspaceWindow(QWidget):
             stage["denied"] = stage.get("denied") or any(c[2] == pc_tools.NOT_APPROVED for c in changes)
         full = pc_tools.regroup_numbers(pc_tools.without_footers(full), seen_text)      # its own copies of the lines added below
         answer = full.strip() or ("Stopped." if key in self.cancel else "The model returned no final answer. Any tool steps shown above should be checked before retrying.")
+        answer = skill_library.without_private(answer)         # what the user pasted themself
         left = unfinished()
         unsaved = [f for f in asked_new if not f.exists()]
         if sent_to_read and not did_read and key not in self.cancel and pc_tools.unread_numbers(answer, last_user, seen_text):
@@ -4080,7 +4091,7 @@ class WorkspaceWindow(QWidget):
         _private.discard(key)
         self.busy_changed.emit(key, True)
         try:
-            bot = self._conv(key)
+            bot = self._follow_main_model(self._conv(key))
             if bot.get("id") == CODER_ID:
                 self._run_coder(key, bot, text)
                 return
@@ -4109,6 +4120,7 @@ class WorkspaceWindow(QWidget):
             team = ", ".join(b["name"] for b in members)
 
             def ask(bot: dict, role: str, sender_label: str | None = None, imgs: list[str] | None = None) -> None:
+                bot = self._follow_main_model(bot)
                 system = f"{bot.get('instructions', '')}\nYou are {bot['name']} in a group chat with {team}. {role}"
                 self._stream(key, bot, system, self._history(group, group=True), imgs or [], sender_label, deep)
 
@@ -4259,14 +4271,28 @@ class WorkspaceWindow(QWidget):
         self.jarvis.loop.call_soon_threadsafe(brain.forget_chats)
         button.setText("Forgotten")
 
+    @staticmethod
+    def _main_model() -> str:
+        """The model of the main chat, or "" when it isn't installed."""
+        name = pc_tools.chat_model()
+        return name if name in list_chat_models() else ""
+
+    def _follow_main_model(self, bot: dict) -> dict:
+        """An agent for which nobody chose a model uses the one of the main chat. Before, a new one got the first in the list, often the tiny starter model."""
+        if bot.get("kind") == "persona" and bot.get("id") != CODER_ID and not bot.get("model_picked"):
+            bot["model"] = self._main_model() or bot.get("model")
+            if bot.get("instructions") == f"You are {bot.get('name')}, a helpful assistant.":        # what the app wrote before 0.5.0
+                bot["instructions"] = f"You are {bot['name']}. The user made you and gave you this name, so let it show a little in how you talk."
+        return bot
+
     def _create_agent(self) -> None:
         name, ok = QInputDialog.getText(self, "New agent", "Name")
         if not ok or not name.strip():
             return
         bot = {
             "id": f"bot-{int(time.time() * 1000)}", "kind": "persona", "name": name.strip(),
-            "color": BOT_PALETTE[len(self.bots) % (len(BOT_PALETTE) - 1)], "model": self.models[0], "messages": [],
-            "instructions": f"You are {name.strip()}, a helpful assistant.",
+            "color": BOT_PALETTE[len(self.bots) % (len(BOT_PALETTE) - 1)], "model": self._main_model() or self.models[0], "messages": [],
+            "instructions": f"You are {name.strip()}. The user made you and gave you this name, so let it show a little in how you talk.",
         }
         self.bots.append(bot)
         self._save_all()

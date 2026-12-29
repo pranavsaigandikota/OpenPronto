@@ -533,6 +533,19 @@ def test_settings(ollama, place, monkeypatch, capsys):
         net_policy.set_user_offline(False)
 
 
+def test_a_form_letter_is_asked_for_again(ollama, place, monkeypatch, capsys):
+    ollama.replies = ["Sorry, I can't assist with that request as the user does not specify the task. I am here to help with any questions or tasks you may have.", "Chair. She has work to do."]
+    code, said, _err = run(monkeypatch, capsys, "ask", "chair or bed")
+    assert code == 0 and said.strip() == "Chair. She has work to do."
+
+
+def test_a_form_letter_is_only_asked_for_again_once(ollama, place, monkeypatch, capsys):
+    letter = "Sorry, I can't assist with that request as the user does not specify the task."
+    ollama.replies = [letter, letter, "never asked for"]
+    code, said, _err = run(monkeypatch, capsys, "ask", "chair or bed")
+    assert code == 0 and "can't assist" in said and "never" not in said
+
+
 def test_window_opens_the_app_and_gives_the_terminal_back(monkeypatch, capsys):
     started = []
     monkeypatch.setattr(subprocess, "Popen", lambda cmd, **kw: started.append((cmd, kw)))

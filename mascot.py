@@ -13,6 +13,8 @@ from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QCursor, QPainter, QPainterPath, QPen, QPixmap, QPolygonF, QRadialGradient
 from PyQt6.QtWidgets import QWidget
 
+import motion
+
 PAGE = QColor("#0A0A0A")
 WORKING: set[str] = set()  # identities whose characters animate as working
 
@@ -325,26 +327,70 @@ _live: "weakref.WeakSet[QWidget]" = weakref.WeakSet()
 _timer: QTimer | None = None
 
 
+MOVING, RESTING, UNSEEN = 33, 100, 500      # ms between two looks at the characters
+_resting: tuple | None = None               # where the pointer was and when the next blink is, while nothing moves
+
+
+def _next_blink(seed: int, now: float) -> float:
+    every = 3.4 + (seed % 30) / 10
+    return now + every - (now + (seed % 997) / 997 * 5.0) % every
+
+
 def _tick() -> None:
-    """Repaint only characters on screen that changed: working, following the pointer, or blinking."""
-    cursor = QCursor.pos()
-    now = time.monotonic()
+    """Repaint only characters on screen that changed: working, following the pointer, or blinking. In between, just look for the pointer."""
+    global _resting
+    cursor, now = QCursor.pos(), time.monotonic()
+    if _resting is not None and not WORKING and cursor == _resting[0] and now < _resting[1]:
+        return
+    _resting = None
+    if motion.still():
+        _pace(UNSEEN)
+        for w in list(_live):
+            _still_one(w)
+        return
+    seen, moved, blink = False, False, now + 1.0        # at least once a second, for characters that are new on screen
     for w in list(_live):
         try:
             if not w.isVisible() or w.window().isMinimized() or w.visibleRegion().isEmpty():
                 continue
+            seen = True
             if w._advance(cursor, now):
+                moved = True
                 w.update()
+            blink = min(blink, _next_blink(identity_seed(getattr(w, "identity", "") or "agent"), now))
         except RuntimeError:
             _live.discard(w)
+    if moved or WORKING and seen:
+        _pace(MOVING)
+    elif seen:
+        _resting = (cursor, blink)
+        _pace(RESTING)
+    else:
+        _pace(UNSEEN)
+
+
+def _still_one(w: QWidget) -> None:
+    """Animations are off: the eyes look straight ahead."""
+    try:
+        if getattr(w, "_gaze", None) not in (None, [0.0, 0.0]):
+            w._gaze = [0.0, 0.0]
+            w.update()
+    except RuntimeError:
+        _live.discard(w)
+
+
+def _pace(ms: int) -> None:
+    if _timer is not None and _timer.interval() != ms:
+        _timer.setInterval(ms)
 
 
 def _register(w: QWidget) -> None:
-    global _timer
+    global _timer, _resting
     _live.add(w)
+    _resting = None
     if _timer is None:
         _timer = QTimer()
-        _timer.setInterval(33)
+        _timer.setInterval(MOVING)
         _timer.timeout.connect(_tick)
         _timer.start()
 
@@ -391,7 +437,8 @@ class Mascot(QWidget):
 
     def paintEvent(self, _e) -> None:
         p = QPainter(self)
-        paint_mascot(p, QRectF(self.rect()), self.identity, self.body_color, self.working, gaze=tuple(self._gaze), happy=self._hovered)
+        paint_mascot(p, QRectF(self.rect()), self.identity, self.body_color, self.working, now=0.5 if motion.still() else None,
+                     gaze=tuple(self._gaze), happy=self._hovered)
         p.end()
 
 

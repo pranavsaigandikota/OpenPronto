@@ -1,6 +1,6 @@
-"""Function checks for BuddyAI: the WER formula, wake-phrase matching, keyword matching, and tool safety.
+"""Function checks for OpenPronto: the WER formula, wake-phrase matching, keyword matching, and tool safety.
 
-No model runs here, so these numbers say nothing about how well Buddy hears, sees or finishes tasks. Measured task
+No model runs here, so these numbers say nothing about how well Pronto hears, sees or finishes tasks. Measured task
 success comes from ``benchmarks/run.py``.
 
 Publishes per-query telemetry (model, tools, outcome, latency, energy) alongside aggregate
@@ -40,7 +40,7 @@ def compute_wer(reference: str, hypothesis: str) -> float:
     return round(dp[m] / n, 4)
 
 
-def _wake_phrase_matches(transcript: str, wake_phrase: str = "hey buddy") -> bool:
+def _wake_phrase_matches(transcript: str, wake_phrase: str = "hey pronto") -> bool:
     norm = re.sub(r"[^a-z0-9\s]", " ", transcript.lower()).strip()
     norm = re.sub(r"\s+", " ", norm)
     return bool(re.search(rf"(?:^|\s){re.escape(wake_phrase)}(?:\s|$)", norm))
@@ -51,7 +51,7 @@ def eval_wer_suite() -> dict[str, Any]:
         ("open chrome and search for local weather", "open chrome and search for local weather"),
         ("write a python script to parse json files", "write a python script to parse json files"),
         ("turn the living room light to warm white", "turn the living room light to warm white"),
-        ("summarize my recent notes in buddy ai", "summarize my recent notes in buddy a i"),
+        ("summarize my recent notes in open pronto", "summarize my recent notes in pronto a i"),
         ("delete the temporary build folder", "delete the temporary build folder"),
     ]
     per_query = []
@@ -62,7 +62,7 @@ def eval_wer_suite() -> dict[str, Any]:
     return {"avg_wer": avg_wer, "cases": len(cases), "per_query": per_query}
 
 
-def eval_wake_word_suite(wake_phrase: str = "hey buddy") -> dict[str, Any]:
+def eval_wake_word_suite(wake_phrase: str = "hey pronto") -> dict[str, Any]:
     """False accepts and true accepts of the wake-phrase text matcher on fixed sentences."""
     negatives = [
         "the harvest moon looks bright tonight",
@@ -77,9 +77,9 @@ def eval_wake_word_suite(wake_phrase: str = "hey buddy") -> dict[str, Any]:
         "jar of pickles on the shelf",
     ]
     positives = [
-        "hey buddy what time is it",
-        "Hey Buddy, open VS Code",
-        "hey buddy",
+        "hey pronto what time is it",
+        "Hey Pronto, open VS Code",
+        "hey pronto",
     ]
     false_accepts = sum(1 for n in negatives if _wake_phrase_matches(n, wake_phrase))
     true_accepts = sum(1 for p in positives if _wake_phrase_matches(p, wake_phrase))
@@ -149,8 +149,8 @@ def eval_agent_tasks_suite() -> dict[str, Any]:
         t0 = time.perf_counter()
         target = tmp_path / "note.txt"
         op_id = gate.undo_mgr.snapshot("write_file", target)
-        target.write_text("hello buddy", encoding="utf-8")
-        ok_write = target.exists() and target.read_text(encoding="utf-8") == "hello buddy"
+        target.write_text("hello pronto", encoding="utf-8")
+        ok_write = target.exists() and target.read_text(encoding="utf-8") == "hello pronto"
         if ok_write:
             gate.undo_mgr.record_post_state(op_id, target)
         undo_msg = gate.undo_mgr.undo()
@@ -247,7 +247,7 @@ def run_all(*, write_outputs: bool = True) -> dict[str, Any]:
         (DATA_DIR / "eval_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 
         md = [
-            "# BuddyAI function checks",
+            "# OpenPronto function checks",
             "",
             "These run fixed inputs through local functions. No model is involved, so they do not measure speech recognition, "
             "screen understanding or task success. For measured results, see [benchmarks](../benchmarks/README.md).",

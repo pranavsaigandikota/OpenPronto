@@ -24,7 +24,7 @@ def models(tmp_path):
 
 def test_copying_keeps_the_originals_and_skips_what_is_there(models, tmp_path):
     old, blob, listing = models
-    new, seen = tmp_path / "drive" / "BuddyAI models", []
+    new, seen = tmp_path / "drive" / "OpenPronto models", []
     assert model_store.copy_models(old, new, lambda p, t: seen.append(p)) == (2, 0)
     assert (new / blob.relative_to(old)).read_bytes() == blob.read_bytes() and (new / listing.relative_to(old)).is_file()
     assert blob.is_file() and not list(new.rglob("*partial*")) and not list(new.rglob("*.part")) and seen[-1] == 100

@@ -56,7 +56,7 @@ def validate(values: dict[str, Any]) -> dict[str, Any]:
 # ------------------------------------------------------------------ strategies
 def run_verified(bot: dict, history: list[dict], turn: Callable[..., str], folders: list[Path], ask: Callable, stopped: Callable[[], bool] = lambda: False,
                  say: Callable[[str], None] = lambda _s: None) -> tuple[str, str, dict[str, Any]]:
-    """Plan, check the plan, work, check the result. Returns the answer, the answer with Buddy's own closing lines, and a report.
+    """Plan, check the plan, work, check the result. Returns the answer, the answer with Pronto's own closing lines, and a report.
 
     ``stage`` travels with the bot, so all passes count as one task: one bubble in the chat, one "approve all", one list of changes."""
     import work_loop

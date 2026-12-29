@@ -58,7 +58,7 @@ def test_portable_data_export_import_and_tamper_rejection(tmp_path: Path):
     d1 = tmp_path / "pc1"
     d2 = tmp_path / "pc2"
     d1.mkdir()
-    (d1 / "settings.json").write_text('{"voice": "buddy"}', encoding="utf-8")
+    (d1 / "settings.json").write_text('{"voice": "pronto"}', encoding="utf-8")
     (d1 / "memory.db").write_bytes(b"sqlite-stub")
 
     archive = tmp_path / "backup.zip"
@@ -70,7 +70,7 @@ def test_portable_data_export_import_and_tamper_rejection(tmp_path: Path):
     ok_imp, _msg2, count = data_portability.import_user_data(archive, data_dir=d2)
     assert ok_imp is True
     assert count == 2
-    assert (d2 / "settings.json").read_text(encoding="utf-8") == '{"voice": "buddy"}'
+    assert (d2 / "settings.json").read_text(encoding="utf-8") == '{"voice": "pronto"}'
 
     # Tamper with archive file -> SHA-256 check rejects import
     bad_zip = tmp_path / "tampered.zip"

@@ -1,4 +1,4 @@
-"""Opt-in Telegram messaging gateway for BuddyAI, strictly whitelisted by Telegram user ID.
+"""Opt-in Telegram messaging gateway for OpenPronto, strictly whitelisted by Telegram user ID.
 
 Disabled by default. Enable by setting ``TELEGRAM_BOT_TOKEN`` and ``TELEGRAM_ALLOWED_USER_IDS``
 (comma-separated numeric Telegram user IDs).
@@ -64,7 +64,7 @@ class TelegramGateway:
 
         if text.startswith("/status"):
             pending = gate.list_pending()
-            return f"BuddyAI online. Pending approvals: {len(pending)}"
+            return f"OpenPronto online. Pending approvals: {len(pending)}"
         if text.startswith("/approve "):
             req_id = text.split(None, 1)[1].strip()
             ok = gate.resolve_approval(req_id, True, decided_by=f"telegram:{uid}")
@@ -91,10 +91,10 @@ class TelegramGateway:
             log.info("Telegram gateway disabled (missing token or TELEGRAM_ALLOWED_USER_IDS)")
             return
         if net_policy.refuse("Telegram"):
-            log.info("Telegram gateway not started: Buddy is offline")
+            log.info("Telegram gateway not started: Pronto is offline")
             return
         if net_policy.current().pc_only:
-            log.info("Telegram gateway not started: Buddy takes requests from this PC only")
+            log.info("Telegram gateway not started: Pronto takes requests from this PC only")
             return
         self._running = True
         url = f"https://api.telegram.org/bot{self.bot_token}/getUpdates"

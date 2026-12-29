@@ -1,4 +1,4 @@
-"""Modular feature toggles for BuddyAI (first-time install & runtime UI).
+"""Modular feature toggles for OpenPronto (first-time install & runtime UI).
 
 Allows users to install and enable only the features they need (e.g. skip Study,
 Coding, Voice, Browser Agents, Phone Control, or Media) to keep disk usage small.

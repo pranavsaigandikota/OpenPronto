@@ -45,17 +45,17 @@ t('list', lambda: os.listdir(r'{Path.home()}'))
 t('write', lambda: open(r'{tmp_path / "made.txt"}', 'w'))
 t('this pc', lambda: socket.create_connection(('127.0.0.1', {server.getsockname()[1]}), 2))
 t('internet', lambda: socket.create_connection(('1.1.1.1', 443), 2))
-print('token' in ' '.join(os.environ).lower(), os.environ.get('BUDDY_TEST_KEY'))
+print('token' in ' '.join(os.environ).lower(), os.environ.get('PRONTO_TEST_KEY'))
 open('own.txt', 'w').write('fine')
 """
-    os.environ["BUDDY_TEST_KEY"] = "hidden"
+    os.environ["PRONTO_TEST_KEY"] = "hidden"
     try:
         r = sandbox.run(code, root=tmp_path / "runs")
     finally:
-        del os.environ["BUDDY_TEST_KEY"]
+        del os.environ["PRONTO_TEST_KEY"]
         server.close()
     assert "ALLOWED" not in r["output"] and r["output"].count("blocked") == 5, r["output"]
-    assert "None" in r["output"]                                   # Buddy's own environment is not passed on
+    assert "None" in r["output"]                                   # Pronto's own environment is not passed on
     assert r["exit"] == 0 and [p.name for p in r["made"]] == ["own.txt"]
     assert not (tmp_path / "made.txt").exists()
 
@@ -264,7 +264,7 @@ def test_activity_shows_steps_speed_and_the_exact_change(tmp_path):
     from safety_gate import SafetyGate
 
     log = activity.ActivityLog(tmp_path / "a.db")
-    turn = activity.Turn("Buddy", "change the port", "m")
+    turn = activity.Turn("Pronto", "change the port", "m")
     turn.step("tool", "Editing x", "result", 12)
     turn.spoke({"eval_count": 50, "eval_duration": 1_000_000_000, "prompt_eval_count": 7})
     log.save(turn, "changed files")
@@ -328,7 +328,7 @@ def test_logins_are_encrypted_and_only_fit_their_own_site(logins):
 def test_a_password_typed_in_the_chat_is_read_into_the_form():
     cases = {
         "remember my netflix password is hunter2!": ("netflix", "", "hunter2!"),
-        "Buddy, save my login for github.com: user bob, password: a,b;c9": ("github.com", "bob", "a,b;c9"),
+        "Pronto, save my login for github.com: user bob, password: a,b;c9": ("github.com", "bob", "a,b;c9"),
         "remember my github login email bob@x.com password Tr0ub4dor": ("github", "bob@x.com", "Tr0ub4dor"),
         "store the password for my home wifi: password is abc123": ("home wifi", "", "abc123"),
         "I want you to remember my password": ("", "", ""),

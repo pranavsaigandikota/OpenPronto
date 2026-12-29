@@ -1,14 +1,14 @@
 #!/bin/bash
-# macOS installer for Buddy AI. In development: Windows is the only supported system, and parts of Buddy do not work here yet.
-# Double-click this file in Finder to install Ollama, Python 3.11, Buddy's dependencies,
-# create /Applications/Buddy.app, and launch Buddy.
+# macOS installer for OpenPronto. In development: Windows is the only supported system, and parts of Pronto do not work here yet.
+# Double-click this file in Finder to install Ollama, Python 3.11, Pronto's dependencies,
+# create /Applications/Pronto.app, and launch Pronto.
 set -e
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
 echo ""
-echo "  Buddy AI — One-Click macOS Setup"
+echo "  OpenPronto — One-Click macOS Setup"
 echo "  ================================="
 echo ""
 
@@ -38,7 +38,7 @@ if ! command -v uv >/dev/null 2>&1; then
     export PATH="$HOME/.local/bin:$PATH"
 fi
 
-echo "==> Setting up Python 3.11 and Buddy dependencies..."
+echo "==> Setting up Python 3.11 and Pronto dependencies..."
 if [ ! -x "$ROOT/.venv/bin/python" ]; then
     uv venv "$ROOT/.venv" --python 3.11
 fi
@@ -47,8 +47,8 @@ uv pip install -r "$ROOT/requirements-mac.txt" --python "$ROOT/.venv/bin/python"
 echo "==> Installing local memory embeddings (nomic-embed-text)..."
 ollama pull nomic-embed-text || true
 
-echo "==> Creating /Applications/Buddy.app..."
-APP="/Applications/Buddy.app"
+echo "==> Creating /Applications/Pronto.app..."
+APP="/Applications/Pronto.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
@@ -57,18 +57,18 @@ cat > "$APP/Contents/Info.plist" << 'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Buddy</string>
-  <key>CFBundleDisplayName</key><string>Buddy AI</string>
-  <key>CFBundleIdentifier</key><string>ai.buddy.desktop</string>
+  <key>CFBundleName</key><string>Pronto</string>
+  <key>CFBundleDisplayName</key><string>OpenPronto</string>
+  <key>CFBundleIdentifier</key><string>ai.pronto.desktop</string>
   <key>CFBundleVersion</key><string>1.0.0</string>
-  <key>CFBundleExecutable</key><string>Buddy</string>
+  <key>CFBundleExecutable</key><string>Pronto</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>
 PLIST
 
-cat > "$APP/Contents/MacOS/Buddy" << LAUNCHER
+cat > "$APP/Contents/MacOS/Pronto" << LAUNCHER
 #!/bin/bash
 export PATH="\$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:\$PATH"
 if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
@@ -78,10 +78,10 @@ fi
 cd "$ROOT"
 exec "$ROOT/.venv/bin/python" "$ROOT/workspace_ui.py"
 LAUNCHER
-chmod +x "$APP/Contents/MacOS/Buddy"
+chmod +x "$APP/Contents/MacOS/Pronto"
 
-echo "==> Launching Buddy..."
+echo "==> Launching Pronto..."
 open "$APP"
 echo ""
-echo "Done! Buddy is now in your Applications folder and launching."
+echo "Done! Pronto is now in your Applications folder and launching."
 echo "Pick your recommended model in the popup and click OK."

@@ -5,7 +5,7 @@
     python scripts/fit_check.py --apply                           and use the winner for chat from now on
     python scripts/fit_check.py --undo                            go back to the model used before
 
-A model calculator guesses from sizes. This runs Buddy's own agent on temporary files, checks the files afterwards,
+A model calculator guesses from sizes. This runs Pronto's own agent on temporary files, checks the files afterwards,
 and counts a setup only by what it finished and how long that took on this PC, with whatever else is running.
 """
 from __future__ import annotations
@@ -19,13 +19,13 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = Path(os.environ.get("JARVIS_DATA_DIR") or os.environ.get("BUDDY_DATA_DIR") or ROOT / "data")
+DATA = Path(os.environ.get("JARVIS_DATA_DIR") or os.environ.get("PRONTO_DATA_DIR") or ROOT / "data")
 sys.path[:0] = [str(ROOT), str(ROOT / "benchmarks")]
 PLACEMENTS = {"auto": {}, "cpu": {"num_gpu": 0}}
 
 
 def _routing(update: dict | None = None) -> dict:
-    """Buddy's own model settings. Read before the benchmark moves this process to a temporary data folder."""
+    """Pronto's own model settings. Read before the benchmark moves this process to a temporary data folder."""
     import pc_tools
 
     if update:
@@ -129,7 +129,7 @@ def main() -> int:
         _routing({"chat_model": best["model"], "chat_model_before_fit": old, "fit_test": {
             "model": best["model"], "placement": best["placement"], "think": best["think"], "passed": sum(r["passed"] for r in best["runs"]), "runs": len(best["runs"]),
             "median_s": best["median_s"], "date": time.strftime("%Y-%m-%d"), "fingerprint": fit.fingerprint(best["model"])}})
-        print(f"Buddy will use {best['model']} for chat. Undo with: python scripts/fit_check.py --undo")
+        print(f"Pronto will use {best['model']} for chat. Undo with: python scripts/fit_check.py --undo")
     return 0
 
 

@@ -389,7 +389,7 @@ class OrchestratorEngine:
         }
 
 
-def create_buddy_orchestrator(host: str = "http://127.0.0.1:11434") -> OrchestratorEngine:
+def create_pronto_orchestrator(host: str = "http://127.0.0.1:11434") -> OrchestratorEngine:
     """Build an OrchestratorEngine pre-tuned to this PC's specs and installed Ollama models."""
     import auto_runtime
     import hw_setup

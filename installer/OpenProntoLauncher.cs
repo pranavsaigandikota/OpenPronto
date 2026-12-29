@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows.Forms;
 
-namespace BuddyAI
+namespace OpenPronto
 {
     static class Program
     {
@@ -14,13 +14,13 @@ namespace BuddyAI
             string pythonw = Path.Combine(root, ".venv", "Scripts", "pythonw.exe");
             string setupDone = Path.Combine(root, ".venv", "setup-complete");
             string mainPy = Path.Combine(root, "main.py");
-            string installScript = Path.Combine(root, "scripts", "install_buddy.ps1");
+            string installScript = Path.Combine(root, "scripts", "install_openpronto.ps1");
 
             if (!File.Exists(mainPy))
             {
                 MessageBox.Show(
-                    "Buddy AI could not find its app files in:\n" + root,
-                    "Buddy AI",
+                    "OpenPronto could not find its app files in:\n" + root,
+                    "OpenPronto",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
@@ -30,8 +30,8 @@ namespace BuddyAI
             if (!File.Exists(pythonw) || !File.Exists(setupDone))
             {
                 DialogResult choice = MessageBox.Show(
-                    "Welcome to Buddy AI!\n\nBuddy needs to finish setting up before it can start. This downloads what it needs and can take several minutes. Start setup now?",
-                    "Buddy AI Setup",
+                    "Welcome to OpenPronto!\n\nPronto needs to finish setting up before it can start. This downloads what it needs and can take several minutes. Start setup now?",
+                    "OpenPronto Setup",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Information
                 );
@@ -41,7 +41,7 @@ namespace BuddyAI
                 {
                     MessageBox.Show(
                         "Setup script not found:\n" + installScript,
-                        "Buddy AI",
+                        "OpenPronto",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error
                     );
@@ -66,7 +66,7 @@ namespace BuddyAI
                 {
                     MessageBox.Show(
                         "Setup could not start:\n" + ex.Message,
-                        "Buddy AI",
+                        "OpenPronto",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error
                     );
@@ -92,8 +92,8 @@ namespace BuddyAI
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Buddy AI failed to start:\n" + ex.Message,
-                    "Buddy AI",
+                    "OpenPronto failed to start:\n" + ex.Message,
+                    "OpenPronto",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );

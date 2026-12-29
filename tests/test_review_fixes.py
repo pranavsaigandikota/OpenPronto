@@ -102,7 +102,7 @@ def test_no_new_file_is_forgotten(tmp_path, monkeypatch):
     asyncio.run(scenario())
 
 
-def test_files_that_came_while_buddy_was_closed(tmp_path, monkeypatch):
+def test_files_that_came_while_pronto_was_closed(tmp_path, monkeypatch):
     async def scenario():
         w = Watch(tmp_path, monkeypatch)
         w.add("known.txt")
@@ -291,7 +291,7 @@ def ollama(tmp_path, monkeypatch):
     monkeypatch.setattr(auto_runtime, "DATA_DIR", tmp_path)
     monkeypatch.setenv("LLAMA_ARG_SPEC_TYPE", "x")              # so that it is put back after the test
     monkeypatch.delenv("LLAMA_ARG_SPEC_TYPE")
-    monkeypatch.delenv("BUDDY_SPECULATION", raising=False)
+    monkeypatch.delenv("PRONTO_SPECULATION", raising=False)
     monkeypatch.setattr(auto_runtime, "os", SimpleNamespace(**{**vars(os), "name": "test"}))
     monkeypatch.setattr(auto_runtime, "find_ollama_executable", lambda: "ollama")
     monkeypatch.setattr(auto_runtime, "_installed_ollama_version", lambda _exe: "0.50.0")
@@ -315,7 +315,7 @@ def ollama(tmp_path, monkeypatch):
 def test_a_setting_that_breaks_ollama_stays_off(ollama):
     auto_runtime.ensure_ollama_healthy(wait_s=0)
     check = lambda version="0.50.0": auto_runtime.check_speculation("http://x", version, "m", 2048)  # noqa: E731
-    assert "turned that setting off" in check()                 # checked, although only Buddy had set it
+    assert "turned that setting off" in check()                 # checked, although only Pronto had set it
     auto_runtime.ensure_ollama_healthy(wait_s=0)
     assert ollama.started == ["ngram-mod", None]
     assert auto_runtime.speculation_env("0.51.0")               # a newer Ollama gets another chance
@@ -328,7 +328,7 @@ def test_too_little_memory_is_not_blamed_on_the_setting(ollama, monkeypatch):
 
 
 def test_the_setting_can_be_kept_off(ollama, monkeypatch):
-    monkeypatch.setenv("BUDDY_SPECULATION", "0")
+    monkeypatch.setenv("PRONTO_SPECULATION", "0")
     assert auto_runtime.speculation_env("0.50.0") == {}
 
 

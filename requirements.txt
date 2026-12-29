@@ -1,4 +1,4 @@
-# Everything Buddy can use, for Windows, Python 3.11 and an NVIDIA graphics card (CUDA 12.4).
+# Everything Pronto can use, for Windows, Python 3.11 and an NVIDIA graphics card (CUDA 12.4).
 # requirements-core.txt is the small set for chat, files and the app window.
 # Install:  uv pip install -r requirements.txt --native-tls --index-strategy unsafe-best-match
 # (or)      pip install -r requirements.txt
@@ -53,7 +53,7 @@ numpy>=1.26,<2.3
 # HUD
 PyQt6>=6.7
 
-# Phone ↔ Buddy chat over Tailscale (bound to tailnet IP; see docs/PHONE_CHAT.md)
+# Phone ↔ Pronto chat over Tailscale (bound to tailnet IP; see docs/PHONE_CHAT.md)
 fastapi>=0.115
 uvicorn[standard]>=0.30
 python-multipart>=0.0.9   # phone image/file uploads

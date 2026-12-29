@@ -1,4 +1,4 @@
-"""What a new user meets first. A mistake here closed Buddy on the very first click."""
+"""What a new user meets first. A mistake here closed Pronto on the very first click."""
 from __future__ import annotations
 
 import json
@@ -63,7 +63,7 @@ def test_welcome_benchmark_and_health_popups_open(monkeypatch):
             window = workspace.WorkspaceWindow()
         try:
             window._maybe_show_setup_dialog()
-            assert opened == ["Welcome to BuddyAI — Choose Setup Mode", "Buddy Hardware Benchmark & Model Setup"]
+            assert opened == ["Welcome to OpenPronto — Choose Setup Mode", "OpenPronto Hardware Benchmark & Model Setup"]
             # The button on that popup: it must really switch the model, for every bot.
             chosen = []
             monkeypatch.setattr(workspace.pc_tools, "set_chat_model", chosen.append)
@@ -73,13 +73,13 @@ def test_welcome_benchmark_and_health_popups_open(monkeypatch):
             assert chosen == ["some-model:4b"] and all(b["model"] == "some-model:4b" for b in window.bots)
             with patch.object(workspace.threading, "Thread"):       # the check itself is tested elsewhere
                 window._run_health_check_dialog()
-            assert opened[-1] == "Buddy AI Health Check & Auto-Fix"
+            assert opened[-1] == "OpenPronto Health Check & Auto-Fix"
         finally:
             window.close()
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows app")
-def test_an_unhandled_error_is_logged_and_does_not_close_buddy(monkeypatch, caplog):
+def test_an_unhandled_error_is_logged_and_does_not_close_pronto(monkeypatch, caplog):
     import main
 
     monkeypatch.setattr(sys, "excepthook", sys.excepthook)
@@ -258,7 +258,7 @@ def test_web_agents_use_edge_on_a_pc_without_brave(monkeypatch, tmp_path):
     assert asked["channel"] == "msedge" and asked["executable_path"] is None
 
 
-def test_without_ollama_buddy_says_what_to_do(monkeypatch):
+def test_without_ollama_pronto_says_what_to_do(monkeypatch):
     import asyncio
     import dataclasses
 
@@ -283,10 +283,10 @@ def test_files_go_to_the_documents_folder_that_windows_shows(monkeypatch, tmp_pa
     import config
 
     (tmp_path / "OneDrive" / "Documents").mkdir(parents=True)
-    monkeypatch.setenv("BUDDY_TEST_HOME", str(tmp_path))
-    monkeypatch.setattr(winreg, "QueryValueEx", lambda *_a: (r"%BUDDY_TEST_HOME%\OneDrive\Documents", 2))
+    monkeypatch.setenv("PRONTO_TEST_HOME", str(tmp_path))
+    monkeypatch.setattr(winreg, "QueryValueEx", lambda *_a: (r"%PRONTO_TEST_HOME%\OneDrive\Documents", 2))
     assert config.shell_folder("Documents", "Personal") == tmp_path / "OneDrive" / "Documents"
-    monkeypatch.setattr(winreg, "QueryValueEx", lambda *_a: (r"%BUDDY_TEST_HOME%\gone", 2))
+    monkeypatch.setattr(winreg, "QueryValueEx", lambda *_a: (r"%PRONTO_TEST_HOME%\gone", 2))
     assert config.shell_folder("Documents", "Personal") == Path.home() / "Documents"
 
 

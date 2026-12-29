@@ -1,4 +1,4 @@
-"""Enforced offline mode for the whole BuddyAI process.
+"""Enforced offline mode for the whole OpenPronto process.
 
 If each call site had to ask "is the network allowed?", any module that forgot to ask could still reach the
 internet. This module installs one Python audit hook instead. While the policy is offline it refuses every DNS
@@ -6,12 +6,12 @@ lookup, TCP connection, UDP send and listening socket that is not on this PC or 
 whichever library made the call. Audit hooks cannot be removed once installed. asyncio on Windows connects
 without raising an audit event, so its proactor is guarded separately.
 
-A second rule is on unless the user turns it off: requests come from this PC only (``pc_only``). Buddy then opens no port that
+A second rule is on unless the user turns it off: requests come from this PC only (``pc_only``). Pronto then opens no port that
 another device could reach, whether or not it is offline, and the phone page does not start.
 
 What decides the policy, strongest first:
 
-1. ``%ProgramData%\\BuddyAI\\policy.json`` (``/etc/buddyai/policy.json`` elsewhere), written by an administrator.
+1. ``%ProgramData%\\OpenPronto\\policy.json`` (``/etc/openpronto/policy.json`` elsewhere), written by an administrator.
 2. Locked down mode (``modes.py``).
 3. The user's own switch, ``data/network_policy.json``.
 
@@ -41,10 +41,18 @@ from config import DATA_DIR
 
 log = logging.getLogger("jarvis.netpolicy")
 
-ADMIN_POLICY_FILE = (
-    Path(os.environ.get("ProgramData") or r"C:\ProgramData") / "BuddyAI" / "policy.json"
-    if sys.platform == "win32" else Path("/etc/buddyai/policy.json")
-)
+
+
+def _admin_policy_file() -> Path:
+    """The administrator's file. One written for the app's old name, BuddyAI, still counts."""
+    if sys.platform != "win32":
+        return Path("/etc/openpronto/policy.json")
+    base = Path(os.environ.get("ProgramData") or r"C:\ProgramData")
+    new, old = base / "OpenPronto" / "policy.json", base / "BuddyAI" / "policy.json"
+    return old if old.exists() and not new.exists() else new
+
+
+ADMIN_POLICY_FILE = _admin_policy_file()
 USER_POLICY_FILE = DATA_DIR / "network_policy.json"
 AUDIT_FILE = DATA_DIR / "network_audit.jsonl"
 AUDIT_MAX_BYTES = 1_000_000
@@ -64,7 +72,7 @@ class NetworkPolicy:
     trusted_hosts: tuple[str, ...] = ()        # reachable while offline, e.g. a LAN Ollama host
     allow_shell_offline: bool = False          # PowerShell and MCP programs can open their own connections
     mode: str = ""                             # setup mode an administrator requires, or ""
-    pc_only: bool = True                       # nothing outside this PC can send Buddy a request
+    pc_only: bool = True                       # nothing outside this PC can send Pronto a request
     pc_only_managed: bool = False              # an administrator requires that
 
 
@@ -108,7 +116,7 @@ def _resolve(admin_file: Path, user_file: Path, regulated: bool, mode_error: str
     try:
         admin = _read(admin_file)
     except ValueError as e:
-        return NetworkPolicy(True, f"The administrator policy is not valid, so Buddy stays offline ({e}).", managed=True)
+        return NetworkPolicy(True, f"The administrator policy is not valid, so Pronto stays offline ({e}).", managed=True)
     try:
         user = _read(user_file) or {}
         user_error = ""
@@ -129,7 +137,7 @@ def _resolve(admin_file: Path, user_file: Path, regulated: bool, mode_error: str
     if regulated:
         return NetworkPolicy(True, "Locked down mode is offline.", True, hosts, False)
     if user_error:
-        return NetworkPolicy(True, f"Your network settings are not valid, so Buddy stays offline ({user_error}).")
+        return NetworkPolicy(True, f"Your network settings are not valid, so Pronto stays offline ({user_error}).")
     if mode_error:
         return NetworkPolicy(True, mode_error, False, hosts, shell)
     if user.get("offline"):
@@ -164,7 +172,7 @@ def reload() -> NetworkPolicy:
             regulated, mode_error = mode_manager.chosen_regulated(), mode_manager.load_error
         except Exception as e:
             log.exception("setup mode unavailable")
-            regulated, mode_error = False, f"The setup mode could not be read, so Buddy stays offline ({e})."
+            regulated, mode_error = False, f"The setup mode could not be read, so Pronto stays offline ({e})."
         _current = resolve(ADMIN_POLICY_FILE, USER_POLICY_FILE, regulated, mode_error)
         _resolved.clear()
         _loaded = True
@@ -188,7 +196,7 @@ def set_user_offline(on: bool) -> tuple[bool, str]:
     data["offline"] = bool(on)
     _save_user(data)
     if on:
-        return True, "Offline mode is on. Restart Buddy to close connections that were already open."
+        return True, "Offline mode is on. Restart Pronto to close connections that were already open."
     return (True, "Offline mode is off.") if not _current.offline else (False, _current.reason)
 
 
@@ -213,8 +221,8 @@ def set_pc_only(on: bool) -> tuple[bool, str]:
     phone = sys.modules.get("phone_chat")
     if on and phone is not None:
         phone.stop_phone_chat()         # it may be running from when this was off
-    return True, ("Buddy now takes requests from this PC only." if on else
-                  "Your own devices can now reach Buddy through Tailscale, with the phone link and its token. Restart Buddy to start the phone page.")
+    return True, ("Pronto now takes requests from this PC only." if on else
+                  "Your own devices can now reach Pronto through Tailscale, with the phone link and its token. Restart Pronto to start the phone page.")
 
 
 # ------------------------------------------------------------------ decisions
@@ -301,7 +309,7 @@ def refuse(what: str, target: str = "", *, always: bool = False) -> str:
     if not offline() and not always:
         return ""
     _record("tool", f"{what} {target}".strip())
-    return f"Blocked: {what} needs the network and Buddy is offline. {_current.reason}".strip()
+    return f"Blocked: {what} needs the network and Pronto is offline. {_current.reason}".strip()
 
 
 def refuse_program(what: str) -> str:
@@ -309,7 +317,7 @@ def refuse_program(what: str) -> str:
     if not offline() or current().allow_shell_offline:
         return ""
     _record("program", what)
-    return (f"Blocked: {what} starts a separate program that could reach the network, and Buddy is offline. "
+    return (f"Blocked: {what} starts a separate program that could reach the network, and Pronto is offline. "
             f"{_current.reason}").strip()
 
 
@@ -317,7 +325,7 @@ def check_model(model: Any) -> None:
     """Raise when ``model`` would leave this PC while offline."""
     if offline() and is_remote_model(model):
         _record("model", str(model))
-        raise OfflineBlocked(f"{model} runs on ollama.com, and Buddy is offline. Choose a model installed on this PC.")
+        raise OfflineBlocked(f"{model} runs on ollama.com, and Pronto is offline. Choose a model installed on this PC.")
 
 
 # ------------------------------------------------------------------ audit trail
@@ -367,7 +375,7 @@ def _refuse_port(address: tuple) -> None:
         _record("listening socket", f"{address[0] or '*'}:{address[1]}")
     finally:
         _guard.busy = False
-    raise OfflineBlocked("Buddy takes requests from this PC only, so it did not open a port to other devices. Settings has the switch.")
+    raise OfflineBlocked("Pronto takes requests from this PC only, so it did not open a port to other devices. Settings has the switch.")
 
 
 def _guard_listen() -> None:

@@ -1,4 +1,4 @@
-"""Buddy's coding agent: works in one project folder until the project's own checks say it is right.
+"""Pronto's coding agent: works in one project folder until the project's own checks say it is right.
 
 A local model writes good pieces of code and loses the thread of a long job. So the thread is kept here, in code:
 
@@ -7,7 +7,7 @@ A local model writes good pieces of code and loses the thread of a long job. So 
   do       one step at a time in a fresh, short conversation: read, edit, run, read the output
   prove    syntax, leftovers such as "rest of the code", and the project's tests, run on a copy without network
   fix      what failed goes back with its output, ``MAX_FIXES`` times at most; the last try starts from a clean conversation
-  report   the files that changed and what the checks showed, written by Buddy and not by the model
+  report   the files that changed and what the checks showed, written by Pronto and not by the model
 
 The user picks the folder, and that is the permission to change files in it. Its file changes can be undone. Nothing outside the
 folder can be read or changed, tests that were there before can't be rewritten to make them pass, and a command that can't run
@@ -46,7 +46,7 @@ SKIP = {".git", ".hg", ".svn", "node_modules", "__pycache__", ".venv", "venv", "
         ".ruff_cache", "target", "obj", ".idea", ".vs", ".gradle", "coverage"}
 CODE = {".py", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".java", ".kt", ".cs", ".go", ".rs", ".c", ".h", ".cpp", ".hpp", ".rb", ".php", ".swift", ".lua", ".ps1", ".sh", ".bat"}
 TEXT = CODE | {".html", ".css", ".scss", ".json", ".toml", ".yaml", ".yml", ".ini", ".cfg", ".md", ".txt", ".sql", ".xml", ".csv", ".vue", ".svelte", ".env", ".example", ""}
-RULES = ("BUDDY.md", "AGENTS.md")
+RULES = ("PRONTO.md", "BUDDY.md", "AGENTS.md")
 _TEST_FILE = re.compile(r"(?:^|[\\/])(?:tests?|__tests__|spec)[\\/]|(?:^|[\\/])test_[^\\/]*\.py$|_test\.(?:py|go)$|\.(?:test|spec)\.[cm]?[jt]sx?$", re.I)
 _LEFT_OUT = re.compile(r"(?:#|//|/\*|<!--)\s*(?:\.{3}|\u2026)?\s*(?:rest of (?:the |your )?(?:code|file|function|implementation)|(?:the )?(?:existing|remaining|previous|other) (?:code|functions?|methods?)"
                        r"(?: (?:here|remains?|stays?|unchanged|goes here)){0,2}\s*(?:\.{3}|\u2026|$|\*/|-->)|your code here|implementation goes here|same as before)", re.I | re.M)
@@ -57,7 +57,7 @@ _WANTS_PASS = re.compile(r"\b(?:so|until|make|run|pass)\b(?:\W+\w+){0,3}?\W+test
 _SKIPS = re.compile(r"\bskip\w*|\bxfail\b|\bexpectedFailure\b|\.only\b|\btodo\b", re.I)
 _QUESTION = re.compile(r"^\W*(?:what|how|why|where|which|who|when|is|are|does|do|can you (?:explain|tell|show|describe)|explain|describe|tell me|show me|summari[sz]e|review|find)\b", re.I)
 
-SYSTEM = """You are Buddy, a careful software developer working in one project folder on the user's PC. You act through the tools.
+SYSTEM = """You are Pronto, a careful software developer working in one project folder on the user's PC. You act through the tools.
 
 How you work:
 - Read a file before you change it, and find out how the code is used before you change what it does. Don't guess about code you have not read.
@@ -1542,7 +1542,7 @@ def advice(model: str, installed: list[str]) -> str:
 
 
 def pick_model(chosen: str = "", installed: list[str] | None = None) -> tuple[str, int]:
-    """(model, context) for a coding job: the one the user picked for the Coder or for coding, else the one that did best in our tests, else Buddy's own."""
+    """(model, context) for a coding job: the one the user picked for the Coder or for coding, else the one that did best in our tests, else Pronto's own."""
     import pc_tools
 
     installed = sorted(pc_tools.installed_models() if installed is None else installed)

@@ -1,4 +1,4 @@
-# BuddyAI function checks
+# OpenPronto function checks
 
 These run fixed inputs through local functions. No model is involved, so they do not measure speech recognition, screen understanding or task success. For measured results, see [benchmarks](../benchmarks/README.md).
 

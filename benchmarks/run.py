@@ -1,4 +1,4 @@
-"""Measure task success, time and memory of Buddy's real agent loop on this PC.
+"""Measure task success, time and memory of Pronto's real agent loop on this PC.
 
     python benchmarks/run.py --model qwen2.5:3b                       compare single, recheck and team
     python benchmarks/run.py --model qwen2.5:1.5b --cpu-threads 4     the same without the GPU, on 4 threads
@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(Path(__file__).resolve().parent)]
-_TMP = tempfile.TemporaryDirectory(prefix="buddy-bench-", ignore_cleanup_errors=True)
+_TMP = tempfile.TemporaryDirectory(prefix="pronto-bench-", ignore_cleanup_errors=True)
 WORK = Path(_TMP.name).resolve()
 os.environ["JARVIS_DATA_DIR"] = str(WORK / "data")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -106,14 +106,14 @@ def run_one(mods, model: str, task: str, seed: int, values: dict, timeout_s: flo
     host.cancel = set()
     timer = threading.Timer(timeout_s, host.cancel.add, (key,))
     timer.start()
-    bot = {"id": "bench", "name": "Buddy", "model": model, "pc_access": True, "tools": _local.tools}
+    bot = {"id": "bench", "name": "Pronto", "model": model, "pc_access": True, "tools": _local.tools}
     history = [{"role": "user", "content": case.prompt}]
     t0, answer, error = time.perf_counter(), "", ""
 
     first: dict = {}
 
     def turn(b, h, label=None):
-        said = ui.WorkspaceWindow._stream_once(host, key, b, "You are Buddy, a helpful assistant.", h, [], label, False, None, profile)
+        said = ui.WorkspaceWindow._stream_once(host, key, b, "You are Pronto, a helpful assistant.", h, [], label, False, None, profile)
         if not first:       # what the user would have had without any checking, scored on the same run
             try:
                 first.update(passed=bool(case.check(said)) and key not in host.cancel, seconds=round(time.perf_counter() - t0, 2))
@@ -234,7 +234,7 @@ def environment(model: str, num_ctx: int) -> dict:
     commit = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     tag = next((m for m in pc_tools._ollama("/api/tags")["models"] if m["name"] in (model, f"{model}:latest")), {})
     loaded = next((m for m in pc_tools._ollama("/api/ps")["models"] if m["name"] in (model, f"{model}:latest")), {})
-    return {"date": time.strftime("%Y-%m-%d"), "buddy": commit, "python": platform.python_version(), "os": platform.platform(),
+    return {"date": time.strftime("%Y-%m-%d"), "pronto": commit, "python": platform.python_version(), "os": platform.platform(),
             "cpu": s.cpu_name, "logical_cpus": s.cpu_cores, "ram_gb": s.ram_gb, "gpu": s.gpu_name, "vram_gb": s.vram_gb,
             "ollama": pc_tools._ollama("/api/version")["version"], "model": model, "digest": tag.get("digest", "")[:12],
             "quantization": (tag.get("details") or {}).get("quantization_level", ""), "num_ctx": num_ctx,
@@ -259,7 +259,7 @@ def cpu_model(model: str, threads: int) -> str:
     """A copy of ``model`` that stays off the GPU. It shares the weights, so it needs no extra disk space."""
     import pc_tools
 
-    name = f"buddy-cpu{threads}-{model.replace(':', '-')}"
+    name = f"pronto-cpu{threads}-{model.replace(':', '-')}"
     pc_tools._ollama("/api/create", {"model": name, "from": model, "parameters": {"num_gpu": 0, "num_thread": threads}, "stream": False})
     return name
 

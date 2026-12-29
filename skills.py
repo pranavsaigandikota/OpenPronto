@@ -303,7 +303,7 @@ def added() -> list[dict]:
 
 
 def found_on_pc() -> list[Path]:
-    """Skill folders other assistants on this PC use (``.<name>/skills`` in the user's folder) that Buddy doesn't have yet."""
+    """Skill folders other assistants on this PC use (``.<name>/skills`` in the user's folder) that Pronto doesn't have yet."""
     have, out = {s["slug"] for s in added()}, {}
     copied = {(Path(s["path"]).parent / ADDED).read_text(encoding="utf-8") for s in added()}
     try:
@@ -318,7 +318,7 @@ def found_on_pc() -> list[Path]:
 
 
 def add(source: str | Path) -> tuple[list[str], list[str]]:
-    """Copy one skill, or a folder or zip of several, into Buddy. Returns (names added, reasons for the ones left out)."""
+    """Copy one skill, or a folder or zip of several, into Pronto. Returns (names added, reasons for the ones left out)."""
     import tempfile
     import zipfile
 
@@ -382,7 +382,7 @@ def _add_one(folder: Path, name: str, only: bool = False) -> str:
         raise ValueError("its SKILL.md is a link or bigger than 2 MB")
     to = SKILLS_DIR / slug(name)
     if folder.resolve() == to.resolve():
-        raise ValueError("Buddy has it already")
+        raise ValueError("Pronto has it already")
     if (to.exists() and not (to / ADDED).is_file()) or to.with_name(f"{to.name}.json").is_file() or (BUILTIN_SKILLS_DIR / to.name / "SKILL.md").is_file():
         raise ValueError(f"you already have a skill called {name}")
     new = SKILLS_DIR.parent / f"skill-{to.name}.new"    # complete first, so a full disk does not cost the old version

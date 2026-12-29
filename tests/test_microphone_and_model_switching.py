@@ -1,4 +1,4 @@
-"""Buddy finds a working microphone, listens to new users, and switches to a model that can do the job."""
+"""Pronto finds a working microphone, listens to new users, and switches to a model that can do the job."""
 from __future__ import annotations
 
 import asyncio
@@ -174,7 +174,7 @@ def test_a_borrowed_model_is_given_back_unless_the_user_chose_another():
 
 
 @pytest.mark.parametrize("text", ["can you hear me?", "Why can't you hear me?", "is my mic working", "why is my mic not picking up input?",
-                                  "hey buddy, can you hear me", "check my mic", "why aren't you hearing me"])
+                                  "hey pronto, can you hear me", "check my mic", "why aren't you hearing me"])
 def test_questions_about_the_microphone_get_a_real_answer(text):
     assert brain.MIC_QUESTION.fullmatch(text)
 
@@ -189,7 +189,7 @@ def test_the_first_model_is_the_best_installed_one_until_the_user_picks(monkeypa
 
     cfg = {}
     monkeypatch.delenv("JARVIS_MODEL", raising=False)
-    monkeypatch.delenv("BUDDY_MODEL", raising=False)
+    monkeypatch.delenv("PRONTO_MODEL", raising=False)
     monkeypatch.setattr(pc_tools, "_routing_cfg", lambda: cfg)
     monkeypatch.setattr(pc_tools, "set_chat_model", lambda m: cfg.update(chat_model=m))
     monkeypatch.setattr("hw_setup.recommend_model", lambda _s: SimpleNamespace(chat_model="good:8b"))
@@ -259,7 +259,7 @@ def test_opening_a_microphone_works_from_a_background_thread():
     assert not any("0x00000490" in r for r in result), result
 
 
-def test_a_bare_file_name_goes_to_the_workspace_not_to_buddys_own_folder(monkeypatch, tmp_path):
+def test_a_bare_file_name_goes_to_the_workspace_not_to_prontos_own_folder(monkeypatch, tmp_path):
     import asyncio
     from types import SimpleNamespace
 
@@ -275,7 +275,7 @@ def test_a_bare_file_name_goes_to_the_workspace_not_to_buddys_own_folder(monkeyp
     assert not (tmp_path.parent / "groceries.txt").exists()
 
 
-def test_agents_use_buddys_model_until_the_user_picks_one_for_them():
+def test_agents_use_prontos_model_until_the_user_picks_one_for_them():
     from types import SimpleNamespace
 
     import workspace_ui as ui

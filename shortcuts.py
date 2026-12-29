@@ -1,4 +1,4 @@
-"""Customizable global & in-app keyboard shortcuts for BuddyAI."""
+"""Customizable global & in-app keyboard shortcuts for OpenPronto."""
 from __future__ import annotations
 
 import json

@@ -1,6 +1,13 @@
 # Changelog
 
-The main changes in each version. The [release pages](https://github.com/pranavsaigandikota/BuddyAI/releases) have the details, the known problems and the downloads.
+The main changes in each version. The [release pages](https://github.com/pranavsaigandikota/OpenPronto/releases) have the details, the known problems and the downloads.
+
+## 0.5.0
+
+**Changed**
+- The app is now called OpenPronto. It was called BuddyAI. The assistant in it is Pronto, and the wake phrase is "Hey Pronto". To keep saying "Hey Buddy", set it as your wake phrase in the voice settings.
+- The blue character is now the app icon and logo.
+- An update keeps the old install folder, so chats, settings, sign-ins and models stay where they are. `BUDDY.md` files and `BUDDY_...` settings still work.
 
 ## 0.4.2
 

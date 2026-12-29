@@ -1,7 +1,7 @@
 """Setup modes: Open, Custom, Developer and Locked down (saved as "regulated").
 
-A mode is a preset of protections. Open, Custom and Developer restrict nothing. Locked down keeps Buddy
-offline, blocks export, import and the developer API, and can't be left from inside Buddy.
+A mode is a preset of protections. Open, Custom and Developer restrict nothing. Locked down keeps Pronto
+offline, blocks export, import and the developer API, and can't be left from inside Pronto.
 """
 from __future__ import annotations
 
@@ -39,15 +39,15 @@ MODE_DESCRIPTIONS: dict[SetupMode, tuple[str, str]] = {
     ),
     SetupMode.REGULATED: (
         "Locked down",
-        "Offline only: no cloud model, web search or other connection beyond this PC. Buddy prefers "
-        "administrator-approved models, and exporting or importing data is blocked. You can't leave this mode from inside Buddy.",
+        "Offline only: no cloud model, web search or other connection beyond this PC. Pronto prefers "
+        "administrator-approved models, and exporting or importing data is blocked. You can't leave this mode from inside Pronto.",
     ),
 }
 
 
 @dataclass(frozen=True)
 class AllowlistedModel:
-    """A model that Buddy may choose by itself in Locked down mode."""
+    """A model that Pronto may choose by itself in Locked down mode."""
     model_id: str
     publisher: str
     license: str
@@ -160,7 +160,7 @@ class ModeManager:
                 return data
         except Exception as e:
             # Falling back to Open here would silently unlock a locked-down PC.
-            self.load_error = (f"The saved setup mode could not be read ({type(e).__name__}), so Buddy stays offline. "
+            self.load_error = (f"The saved setup mode could not be read ({type(e).__name__}), so Pronto stays offline. "
                                "Choose a setup mode again in Settings.")
         return {
             "mode": SetupMode.OPEN.value,
@@ -256,7 +256,7 @@ class ModeManager:
             self._state["warned_protections"] = warned
             warning = (
                 f"Heads up: turning off '{key}' reduces automatic safety checks. "
-                "BuddyAI will respect your choice."
+                "OpenPronto will respect your choice."
             )
         self._save()
         return True, warning or f"Updated '{key}'."

@@ -1,6 +1,6 @@
-"""What Buddy learned from earlier jobs: which step failed, why, and what worked instead.
+"""What Pronto learned from earlier jobs: which step failed, why, and what worked instead.
 
-Written by Buddy's own checks, never by the model, so a wrong story can't become a memory. A lesson is only offered again for
+Written by Pronto's own checks, never by the model, so a wrong story can't become a memory. A lesson is only offered again for
 a request that shares its main words. Stored in ``data/past_jobs.db``; the user can clear it on the Activity page.
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ DB = DATA_DIR / "past_jobs.db"
 KEEP = 2000
 _STOP = frozenset("a an and all are as at be by can could do does every for from get give go have help how i in into is it its just like make me my need new of on one or "
                   "our out please put so some that the their them then there these they this those to up use want was we what when which will with would you your "
-                  "file files folder folders buddy".split())
+                  "file files folder folders pronto".split())
 
 
 def _words(text: str) -> set[str]:

@@ -1,4 +1,4 @@
-# Contributing to Buddy
+# Contributing to Pronto
 
 Bug reports, fixes and ideas are welcome. For anything large, open an issue first so that we can agree on the direction.
 
@@ -15,7 +15,7 @@ py -3.11 -m venv .venv
 
 This is what the build machine uses to run the tests. It is also enough for chat and files. For voice and the rest, see the module list in [`features.py`](features.py), or install everything with `requirements.txt` (NVIDIA graphics card, several GB).
 
-To talk to a real model, install [Ollama](https://ollama.com) and run `python main.py`. If you also use Buddy yourself, set `BUDDY_DATA_DIR` to an empty folder first, so that your own chats stay separate.
+To talk to a real model, install [Ollama](https://ollama.com) and run `python main.py`. If you also use Pronto yourself, set `PRONTO_DATA_DIR` to an empty folder first, so that your own chats stay separate.
 
 ## Where things are
 

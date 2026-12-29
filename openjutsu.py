@@ -4,7 +4,7 @@ Needs the separate Openjutsu project, ComfyUI with its custom nodes, the model f
 Without them the video tools say what is missing.
 
 Openjutsu lives at Documents/openjutsu. It needs ComfyUI on 8188 with custom nodes
-(Noise Studio's 8190 instance keeps custom nodes off for Wan). Buddy starts the
+(Noise Studio's 8190 instance keeps custom nodes off for Wan). Pronto starts the
 Openjutsu Comfy, the API proxy, and the Next app, then posts a simple swap job.
 """
 from __future__ import annotations
@@ -54,7 +54,7 @@ MERGE_XFADE = 0.5
 
 
 def doctor() -> dict:
-    """What Buddy needs before an Openjutsu swap can run."""
+    """What Pronto needs before an Openjutsu swap can run."""
     checks = {
         "openjutsu": OPENJUTSU.is_dir(),
         "comfy_launch": COMFY_LAUNCH.is_file(),
@@ -190,8 +190,8 @@ def gpu_reserved():
     return False
 
 
-def release_buddy_models():
-    """Ask Ollama to unload Buddy's own models, so that a swap has enough graphics memory."""
+def release_pronto_models():
+    """Ask Ollama to unload Pronto's own models, so that a swap has enough graphics memory."""
     from config import LLM
 
     host = LLM.host.rstrip("/")
@@ -215,7 +215,7 @@ def monitor(job_id):
     batch = JOBS/job_id
     try:
         if (_vram_mb()[1] or 0) < 10240:
-            release_buddy_models()
+            release_pronto_models()
             from local_video import COMFY as wan_comfy
             for server in (COMFY_URL, wan_comfy):
                 try:
@@ -235,7 +235,7 @@ def monitor(job_id):
                 break
             time.sleep(2)
         else:
-            raise RuntimeError("OpenJutsu needs 10 GiB of free VRAM after releasing Buddy's models.")
+            raise RuntimeError("OpenJutsu needs 10 GiB of free VRAM after releasing Pronto's models.")
         count = len(json.loads((batch/"plan.json").read_text("utf8"))["bits"])
         deadline = time.monotonic() + count * 2 * (BIT_STALL_TIMEOUT + 180)
         while True:
@@ -380,7 +380,7 @@ def start(video: str, character: str, role: str = "", seconds: float = 60, start
           target: str = "person", resolution: str = "736p", no_lip_sync: bool = True,
           motion: int = 768, clip_seconds: float = OPENJUTSU_DEFAULT_CLIP, seed: int | None = None,
           mode: str = "simple") -> dict:
-    """Queue a simple Openjutsu character swap. Returns a Buddy job folder id.
+    """Queue a simple Openjutsu character swap. Returns a Pronto job folder id.
 
     Defaults to a 16 GB-safe recipe: DMAD 6-step, 736p, motion 768, 6 s clips, nvfp4 32B text encoder, 8B describer.
     """
@@ -655,7 +655,7 @@ def _ensure_app() -> None:
 
 def _submit(video: Path, character: Path, fields: dict) -> dict:
     # Prefer the Openjutsu app API so workflows stay pruned the way the UI does.
-    boundary = f"----buddy{int(time.time())}"
+    boundary = f"----pronto{int(time.time())}"
     body = bytearray()
     for key, value in fields.items():
         body.extend(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n".encode())

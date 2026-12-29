@@ -125,7 +125,7 @@ class QuestionCard(QFrame):
             if q.get("kind") == "online" and src.startswith("http"):
                 v.addWidget(rich(f"<a style='color:#459FFE; text-decoration:none' href='{src}'>From {host(src)}</a>", "8.5pt"))
             else:
-                v.addWidget(label("Practice question written by Buddy", "caption"))
+                v.addWidget(label("Practice question written by Pronto", "caption"))
 
     def _choose(self, i: int) -> None:
         if self.done:
@@ -137,7 +137,7 @@ class QuestionCard(QFrame):
             b.set_state("right" if j == ans else "wrong" if j == i else "dim")
         text = "Correct." if ok else f"Not quite. The answer is {LETTERS[ans]}."
         if self.q.get("kind") == "online" and not self.q.get("answer_from_source", True):
-            text += " The source didn't give an answer, so this is Buddy's pick. Double-check it."
+            text += " The source didn't give an answer, so this is Pronto's pick. Double-check it."
         if self.q.get("explanation"):
             text += "\n\n" + self.q["explanation"]
         self.feedback.setText(text)
@@ -273,7 +273,7 @@ class StudyPage(QWidget):
         v.addWidget(m, 0, Qt.AlignmentFlag.AlignHCenter)
         t = label("Get ready for an exam", "largeTitle")
         v.addWidget(t, 0, Qt.AlignmentFlag.AlignHCenter)
-        sub = label("Buddy finds the official outline online, writes study notes that cover every objective with tips "
+        sub = label("Pronto finds the official outline online, writes study notes that cover every objective with tips "
                     "and real practice questions, tutors you, and tells you when you're ready.", "caption", wrap=True)
         sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         sub.setFixedWidth(460)
@@ -535,7 +535,7 @@ class StudyPage(QWidget):
         name_ed.setPlaceholderText("e.g. AWS Solutions Architect Associate, AP Biology, CompTIA Security+")
         v.addWidget(name_ed)
         paths: list[str] = []
-        files_lbl = label("Add your own notes, slides or PDFs if you have them. Buddy also researches the exam online "
+        files_lbl = label("Add your own notes, slides or PDFs if you have them. Pronto also researches the exam online "
                           "and then writes your study notes, which takes a few minutes; you can chat meanwhile.",
                           "caption", wrap=True)
         v.addWidget(files_lbl)
@@ -703,7 +703,7 @@ class StudyPage(QWidget):
             b.setObjectName("primary")
             b.clicked.connect(lambda: self.build_notes(deck["id"]))
             card_row(cv, "Study notes", b, glyph="study",
-                     sub="Buddy researches every exam objective online and writes notes with things to remember, exam "
+                     sub="Pronto researches every exam objective online and writes notes with things to remember, exam "
                          "tips and traps, with practice questions it finds next to each part.")
         else:
             cov = deck.get("coverage") or {}
@@ -713,7 +713,7 @@ class StudyPage(QWidget):
                 sub = ("Every objective in the exam outline has notes." if not missing else
                        "Not covered yet: " + "; ".join(m["objective"] for m in missing[:6]) + ("\u2026" if len(missing) > 6 else ""))
             else:
-                title, sub = f"{len(sections)} sections", "Checked against the outline Buddy found for this exam."
+                title, sub = f"{len(sections)} sections", "Checked against the outline Pronto found for this exam."
             b = QPushButton("Fill gaps" if missing else "Rewrite notes")
             if missing:
                 b.setObjectName("primary")

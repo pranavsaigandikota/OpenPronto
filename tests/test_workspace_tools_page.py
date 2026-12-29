@@ -28,7 +28,7 @@ def test_tools_and_mcp_page_opens_and_refreshes():
                 window.show_page("tools")
                 assert window.pages.currentWidget() is window.tools_page
                 labels = [box.text() for box in window.tools_page.findChildren(QCheckBox)]
-                assert any("Hide BuddyAI" in text for text in labels)
+                assert any("Hide OpenPronto" in text for text in labels)
                 assert any("Enable global keyboard shortcuts" in text for text in labels)
                 app.processEvents()
             window.nav["settings"].click()

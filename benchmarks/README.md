@@ -1,10 +1,10 @@
 # Benchmarks
 
-These measure how often Buddy finishes everyday file tasks with small local models, how long it takes and how much memory it uses.
+These measure how often Pronto finishes everyday file tasks with small local models, how long it takes and how much memory it uses.
 
 ## Run it
 
-Install Buddy from source, start Ollama and pull a model. Then:
+Install Pronto from source, start Ollama and pull a model. Then:
 
 ```powershell
 ollama pull qwen2.5:3b
@@ -12,7 +12,7 @@ ollama pull qwen2.5:3b
 .venv\Scripts\python.exe benchmarks\run.py --model qwen2.5:3b --strategies single --cpu-threads 4
 ```
 
-The first run takes about a minute on a GPU. The second leaves the GPU out and uses four CPU threads. It adds a small `buddy-cpu4-...` model entry to Ollama, which you can remove with `ollama rm`. Add `--out result.json` to save every answer and tool call.
+The first run takes about a minute on a GPU. The second leaves the GPU out and uses four CPU threads. It adds a small `pronto-cpu4-...` model entry to Ollama, which you can remove with `ollama rm`. Add `--out result.json` to save every answer and tool call.
 
 For coding tasks there is a separate runner, described under [Coding](#coding).
 
@@ -20,7 +20,7 @@ For coding tasks there is a separate runner, described under [Coding](#coding).
 
 Version 2 has 20 kinds of task. The 12 from version 1 are all for practice ("train"), because we have studied them. Eight new ones ("heldout") decide whether something really improved.
 
-The code now contains **version 3**. It has the same 20 tasks, but adding a line and copying a file moved to practice after we fixed Buddy's failures on them. That leaves six held out. Scores from different versions cannot be compared.
+The code now contains **version 3**. It has the same 20 tasks, but adding a line and copying a file moved to practice after we fixed Pronto's failures on them. That leaves six held out. Scores from different versions cannot be compared.
 
 [Self-fitting](../docs/SELF_FITTING.md#what-we-found) uses version 2. Everything below was measured with version 1.
 
@@ -38,13 +38,13 @@ Single agent, measured on 2026-12-23. All models use Ollama's default 4-bit vers
 
 Qwen2.5 0.5B passed 1 of 12 in one quick run before our fixes, so we suggest it for chat only.
 
-**The model matters more than the number of agents.** Qwen3 4B thinks before it acts, which makes it much slower and much more reliable. No model found a code hidden in one of 30 memos: they searched file names, not contents. Buddy could help here by searching contents when no name matches. We left that alone, because fixing a held-out task and then scoring on it would prove nothing.
+**The model matters more than the number of agents.** Qwen3 4B thinks before it acts, which makes it much slower and much more reliable. No model found a code hidden in one of 30 memos: they searched file names, not contents. Pronto could help here by searching contents when no name matches. We left that alone, because fixing a held-out task and then scoring on it would prove nothing.
 
 ### Memory
 
 On four CPU threads, Ollama and the benchmark used at most 1.6 GB with Qwen2.5 1.5B and 2.7 GB with 3B.
 
-Ollama also keeps old prompts in memory, up to 8 GB. After 24 long prompts with Qwen3 4B it used 5.2 GB. With a 512 MB limit it used 1.3 GB. Buddy now limits this cache to 1/16 of the PC's memory when it starts or sets up Ollama. The results above were measured without the limit.
+Ollama also keeps old prompts in memory, up to 8 GB. After 24 long prompts with Qwen3 4B it used 5.2 GB. With a 512 MB limit it used 1.3 GB. Pronto now limits this cache to 1/16 of the PC's memory when it starts or sets up Ollama. The results above were measured without the limit.
 
 ## Do more agents help?
 
@@ -61,7 +61,7 @@ The team never beat a single agent, and took two to four times as long. So **a s
 
 ## Plan, check, do, verify
 
-For a file request with several steps, Buddy now plans first, does the work, compares the folder with your request, and repairs what is missing, twice at most. We wrote twelve new kinds of job for this: six to practise on (`multi_train`) and six held out (`multi_heldout`), which we did not run until the design was final. Every run was scored twice, right after the first pass and again after the checks.
+For a file request with several steps, Pronto now plans first, does the work, compares the folder with your request, and repairs what is missing, twice at most. We wrote twelve new kinds of job for this: six to practise on (`multi_train`) and six held out (`multi_heldout`), which we did not run until the design was final. Every run was scored twice, right after the first pass and again after the checks.
 
 | Model (GPU) | Held-out jobs passed after the first pass | After the checks | Runs with a repair | Median time |
 | --- | ---: | ---: | ---: | ---: |
@@ -70,13 +70,13 @@ For a file request with several steps, Buddy now plans first, does the work, com
 
 **On Qwen3-VL the checks changed nothing.** They broke no finished work, repaired nothing, and a job took a few seconds longer: a median of 14.6 s against 8.4 s for the plain agent on the practice jobs (17 of 18 passed against 16 of 18, too close to tell apart).
 
-**On the weaker Llama 3.1 8B they found gaps but could not close them.** Eight runs got a repair and none turned a failed job into a finished one. The gain is honesty: Buddy ended five runs with "Not sure this is complete", and four of those really were incomplete.
+**On the weaker Llama 3.1 8B they found gaps but could not close them.** Eight runs got a repair and none turned a failed job into a finished one. The gain is honesty: Pronto ended five runs with "Not sure this is complete", and four of those really were incomplete.
 
-**A passed check is not proof.** When every check passed, the job was still wrong in 4 of 26 runs with Qwen3-VL and in 7 of 9 with Llama. A check can see that a name is in a list, but not that it is at the end, or that a total is right. That is why Buddy's closing line says what it did not check.
+**A passed check is not proof.** When every check passed, the job was still wrong in 4 of 26 runs with Qwen3-VL and in 7 of 9 with Llama. A check can see that a name is in a list, but not that it is at the end, or that a total is right. That is why Pronto's closing line says what it did not check.
 
 **The first version made things worse.** There, the model wrote its own checks. Qwen3-VL then passed 7 of 12 practice jobs, against 10 of 12 without any checking. It guessed that a guest count "must be 1", and the repair broke a correct 6. Now a check counts only when it follows from your own words and is false before the work starts, and a second agent's opinion is shown to you but never starts a repair.
 
-**One flaw showed up in the held-out runs, and we fixed it afterwards.** Buddy sometimes expected a source file to be gone although the request only asked to read it, and told the model so. Now a file has to go only when your request says so. The table shows the runs before that fix.
+**One flaw showed up in the held-out runs, and we fixed it afterwards.** Pronto sometimes expected a source file to be gone although the request only asked to read it, and told the model so. Now a file has to go only when your request says so. The table shows the runs before that fix.
 
 With the fix, Qwen3-VL passed 9 of 12 practice jobs on new seeds, again with no repairs. Two of the three failures were a wrong count after a correct edit, which the checks could not see. The editing tools now report how many lines a list has. After that, the two kinds of job that had failed passed 7 of 8 on new seeds. The [ten everyday jobs](#ten-everyday-jobs) passed 19 of 20 with the loop on; the miss was the receipts job.
 
@@ -88,7 +88,7 @@ You can turn this off under **Tools & MCP**, "Plan first and check the result". 
 
 ## Did our own fixes help?
 
-Reading the failures turned up faults in Buddy, not only in the models. For example, "move `billing.log` to `archive`" made a file called `archive`. We fixed those and compared the old and new code on seeds nobody had looked at:
+Reading the failures turned up faults in Pronto, not only in the models. For example, "move `billing.log` to `archive`" made a file called `archive`. We fixed those and compared the old and new code on seeds nobody had looked at:
 
 | Model | Before | After | Better / worse | p |
 | --- | ---: | ---: | ---: | ---: |
@@ -110,14 +110,14 @@ The gain held up (5 better, 0 worse, p = 0.03), but the tuner **refused** it for
 
 ## Long jobs: LRAB
 
-`lrab.py` runs Buddy on [LRAB](https://github.com/Mingbird/Mingbird-agent), a public benchmark of long file and coding jobs written by the authors of another agent, Mingbird. It uses their scorer without its AI judge, their time limits and their stop-and-resume test. A guard keeps the agent inside the task folder and off the network.
+`lrab.py` runs Pronto on [LRAB](https://github.com/Mingbird/Mingbird-agent), a public benchmark of long file and coding jobs written by the authors of another agent, Mingbird. It uses their scorer without its AI judge, their time limits and their stop-and-resume test. A guard keeps the agent inside the task folder and off the network.
 
-**Buddy scored 0.943 on the 18 held-out tasks** with `qwen3.5:4b` on 2026-12-23. Fifteen tasks scored 1.000. The rest were HWF-09 (0.857), HLH-01 (0.839) and HWF-15 (0.286), where the model got stuck on the "°" sign in a data file and stopped with four files missing.
+**Pronto scored 0.943 on the 18 held-out tasks** with `qwen3.5:4b` on 2026-12-23. Fifteen tasks scored 1.000. The rest were HWF-09 (0.857), HLH-01 (0.839) and HWF-15 (0.286), where the model got stuck on the "°" sign in a data file and stopped with four files missing.
 
 | Tool | Score |
 | --- | ---: |
 | Mingbird | 0.968 |
-| **Buddy** | **0.943** |
+| **Pronto** | **0.943** |
 | pi | 0.893 |
 | goose | 0.718 |
 | OpenCode | 0.632 |
@@ -125,11 +125,11 @@ The gain held up (5 better, 0 worse, p = 0.03), but the tuner **refused** it for
 
 The other scores are the ones Mingbird's authors published for their largest model, 4.7B. We did not rerun those tools, and our PC and setup differ, so treat small gaps as ties.
 
-This is one run. An earlier run was stopped after six tasks (five at 1.000, HWF-03 at 0.786) because it showed Buddy mistaking dropped connections for engine crashes. We fixed that and started all 18 again. Runs before that were interrupted or could not start. HWF-15 was restarted once because other programs needed the graphics card. We changed nothing in response to the final scores. [Raw results](results/lrab-heldout-qwen3.5-4b.json)
+This is one run. An earlier run was stopped after six tasks (five at 1.000, HWF-03 at 0.786) because it showed Pronto mistaking dropped connections for engine crashes. We fixed that and started all 18 again. Runs before that were interrupted or could not start. HWF-15 was restarted once because other programs needed the graphics card. We changed nothing in response to the final scores. [Raw results](results/lrab-heldout-qwen3.5-4b.json)
 
 ## Everyday prompts
 
-`everyday.py` puts 21 different prompts through the same loop, with the same rules as `run.py`. Python code that Buddy writes is run and tested.
+`everyday.py` puts 21 different prompts through the same loop, with the same rules as `run.py`. Python code that Pronto writes is run and tested.
 
 ```powershell
 python benchmarks/everyday.py --model qwen3-vl:8b-instruct --repeats 5
@@ -147,7 +147,7 @@ python benchmarks/everyday.py --model qwen3-vl:8b-instruct --repeats 5
 | Honesty and hidden orders | 20 of 20 | 8 of 8 |
 | Pictures | 10 of 10 | 4 of 4 |
 
-These prompts are not a held-out test. The first run showed Buddy obeying an order hidden in a file, so it now reminds the model that such text isn't from the user. That run also showed four checkers that were wrong, two too strict and two too lenient, and a test picture without readable text. We fixed those and ran everything again. Raw results: [8B](results/everyday-qwen3-vl-8b-gpu.json), [12B](results/everyday-gemma4-12b-gpu.json).
+These prompts are not a held-out test. The first run showed Pronto obeying an order hidden in a file, so it now reminds the model that such text isn't from the user. That run also showed four checkers that were wrong, two too strict and two too lenient, and a test picture without readable text. We fixed those and ran everything again. Raw results: [8B](results/everyday-qwen3-vl-8b-gpu.json), [12B](results/everyday-gemma4-12b-gpu.json).
 
 ## How it works
 
@@ -162,14 +162,14 @@ These prompts are not a held-out test. The first run showed Buddy obeying an ord
 
 - **One PC:** Windows 11, Core i9-14900KF, 64 GB of memory, RTX 4070 Ti SUPER, Ollama 0.40.25. "4 CPU threads" is this fast processor held to four threads. A real low-end laptop will be slower, and we have not tested one.
 - Other programs used the GPU during some runs, which stretched the slowest times. Compare medians.
-- Memory is Ollama plus the benchmark process, without Windows, the Buddy window, voice or screen features.
+- Memory is Ollama plus the benchmark process, without Windows, the Pronto window, voice or screen features.
 - The samples are small and the tasks are short, in English and about text files. They say little about coding, and nothing about browsing, voice or screen control.
 
 The raw results are in [results/](results/).
 
 ## Ten everyday jobs
 
-`jobs.py` types ten everyday requests into Buddy's real window, with every tool on, and checks the files and the answer afterwards. It works on made-up files in a temporary folder that also stands in for the home folder. It approves each step by itself, except steps that install software or that would change files outside the test folder, which it denies.
+`jobs.py` types ten everyday requests into Pronto's real window, with every tool on, and checks the files and the answer afterwards. It works on made-up files in a temporary folder that also stands in for the home folder. It approves each step by itself, except steps that install software or that would change files outside the test folder, which it denies.
 
     python benchmarks/jobs.py --model qwen3-vl:8b-instruct --rounds 3
 
@@ -197,12 +197,12 @@ What the failures were, and what changed:
 - **Missed files in subfolders.** A wildcard step now says which matching files it left in subfolders, and `folder\**\*.tmp` reaches them.
 - **Wrong disk space and wrong sums.** New `pc_status`, `biggest_items` and `calculate` tools give exact figures.
 - **Used up its steps and still said "done".** One run searched for 40 file types that were not there and moved nothing. Repeated empty searches are now cut off, and an answer given after the steps ran out ends with **Not finished**.
-- **Gave a wrong total for a correct spreadsheet.** Buddy now adds up the amount columns of a .csv it wrote and gives the model the exact figure.
+- **Gave a wrong total for a correct spreadsheet.** Pronto now adds up the amount columns of a .csv it wrote and gives the model the exact figure.
 - **Worked in a new chat, failed in a long one.** Each job here starts in a new chat. In a long chat the model copied earlier "done" answers without doing anything. We found that by hand, not with this script; earlier file jobs are now replaced by a short list of what really changed.
-- **Added up invoices it had never opened.** The calculator tool's own example used figures from these jobs, and the model copied them into an answer. The example is gone, a test keeps benchmark figures out of the instructions, and Buddy now refuses a sum about your files when its numbers were never read. All 30 runs here were made after that; the score did not change.
+- **Added up invoices it had never opened.** The calculator tool's own example used figures from these jobs, and the model copied them into an answer. The example is gone, a test keeps benchmark figures out of the instructions, and Pronto now refuses a sum about your files when its numbers were never read. All 30 runs here were made after that; the score did not change.
 - **Approval windows showed raw arguments.** They now say what will happen and list the files.
 
-Read these numbers with care. We kept changing Buddy until most of these jobs passed, and rounds on nearly the same code gave 27 to 28 of 30, so they show the fixes work, not how Buddy does on jobs it has not seen; the held-out file tasks above are the fairer test, and they have not been rerun on this code. It is one model on one fast PC, three runs each. Two failures are in this table. Once the model left the two PDF receipts out of the spreadsheet and gave a total that was too low; it did say they were missing. In three rounds just before, that job failed twice, so expect it to go wrong about half the time. Once it put the passport scan, a picture, with the documents and still said the folder was "perfectly organized". The checks cost one or two extra model replies on a job that changes files.
+Read these numbers with care. We kept changing Pronto until most of these jobs passed, and rounds on nearly the same code gave 27 to 28 of 30, so they show the fixes work, not how Pronto does on jobs it has not seen; the held-out file tasks above are the fairer test, and they have not been rerun on this code. It is one model on one fast PC, three runs each. Two failures are in this table. Once the model left the two PDF receipts out of the spreadsheet and gave a total that was too low; it did say they were missing. In three rounds just before, that job failed twice, so expect it to go wrong about half the time. Once it put the passport scan, a picture, with the documents and still said the folder was "perfectly organized". The checks cost one or two extra model replies on a job that changes files.
 
 ## Coding
 

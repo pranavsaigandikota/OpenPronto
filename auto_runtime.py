@@ -1,6 +1,6 @@
 """Adaptive hardware profiling, usage-learned model load/offload, and self-healing engine.
 
-Designed for BuddyAI to run smoothly across wildly different PCs (4 GB RAM laptops
+Designed for OpenPronto to run smoothly across wildly different PCs (4 GB RAM laptops
 to 24 GB+ VRAM workstations) with zero manual tuning:
 
 1. Profiles GPU/VRAM, RAM, CPU, disk, and Ollama version to derive safe VRAM budgets
@@ -94,11 +94,11 @@ def _remember_speculation(result: str, version: str, state: Path | None = None) 
 
 
 def speculation_env(ollama_version: str) -> dict[str, str]:
-    """What to add when Buddy starts Ollama. BUDDY_SPECULATION=0 keeps the setting off."""
+    """What to add when Pronto starts Ollama. PRONTO_SPECULATION=0 keeps the setting off."""
     import ollama_client
 
     found = ollama_client._parse_semver(ollama_version)
-    if (os.environ.get("LLAMA_ARG_SPEC_TYPE") or os.environ.get("BUDDY_SPECULATION") == "0" or not found or found < SPECULATION_SINCE
+    if (os.environ.get("LLAMA_ARG_SPEC_TYPE") or os.environ.get("PRONTO_SPECULATION") == "0" or not found or found < SPECULATION_SINCE
             or _speculation_tested().get("broken_with") == ollama_version):
         return {}
     return {"LLAMA_ARG_SPEC_TYPE": SPECULATION}
@@ -287,7 +287,7 @@ def managed_models_dir() -> Path:
 
     Honors ``OLLAMA_MODELS`` if already set. Otherwise keeps existing models in
     ``~/.ollama/models`` if non-empty (so nothing is orphaned/re-downloaded), or
-    uses ``%LOCALAPPDATA%\\BuddyAI\\models`` on fresh installs.
+    uses ``%LOCALAPPDATA%\\OpenPronto\\models`` on fresh installs.
     """
     env_dir = os.environ.get("OLLAMA_MODELS")
     if env_dir:
@@ -301,7 +301,8 @@ def managed_models_dir() -> Path:
             pass
     local_app = os.environ.get("LOCALAPPDATA")
     if local_app:
-        return Path(local_app) / "BuddyAI" / "models"
+        old = Path(local_app) / "BuddyAI" / "models"      # the app's name before 0.5.0
+        return old if old.is_dir() else Path(local_app) / "OpenPronto" / "models"
     return DATA_DIR / "models"
 
 
@@ -769,7 +770,7 @@ def ensure_ollama_healthy(host: str = LLM.host, *, wait_s: float = 15.0) -> tupl
     models_dir = managed_models_dir()
     if not Path(models_dir.anchor).exists():
         # The drive with the models is unplugged. Ollama would not start at all, so use the standard folder until it is back.
-        actions.append(f"The drive with your models ({models_dir}) isn't connected. Plug it in and restart Buddy to use them.")
+        actions.append(f"The drive with your models ({models_dir}) isn't connected. Plug it in and restart Pronto to use them.")
         ledger.record_heal("models_drive_missing", actions[-1], resolved=False)
         models_dir = Path.home() / ".ollama" / "models"
     try:
@@ -819,7 +820,7 @@ def verify_and_heal(host: str = LLM.host, *, auto_start: bool = True) -> dict[st
     if free_disk and free_disk < 2.5:
         warnings.append(f"Low disk space ({free_disk:.1f} GB free). At least 2.5 GB recommended.")
     if free_ram and free_ram < 1.2:
-        warnings.append(f"Low free system RAM ({free_ram:.1f} GB available). Closing heavy apps will speed up Buddy.")
+        warnings.append(f"Low free system RAM ({free_ram:.1f} GB available). Closing heavy apps will speed up Pronto.")
 
     base = host.rstrip("/")
     ollama_ok = False
@@ -873,7 +874,7 @@ def verify_and_heal(host: str = LLM.host, *, auto_start: bool = True) -> dict[st
     chat_installed = [n for n in installed_names if not _is_embed(n)]
     has_embed = any(_is_embed(n) for n in installed_names)
     if ollama_ok and not chat_installed:
-        warnings.append(f"No chat model installed yet. Buddy will recommend {prof.recommended_chat} (default floor: {prof.universal_default}).")
+        warnings.append(f"No chat model installed yet. Pronto will recommend {prof.recommended_chat} (default floor: {prof.universal_default}).")
     if ollama_ok and not has_embed:
         warnings.append("Memory embedding model (nomic-embed-text) is missing.")
     if ollama_ok and ollama_ver and _speculation_tested().get("works_with") != ollama_ver and _ollama_speculates():

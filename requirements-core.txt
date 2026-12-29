@@ -1,4 +1,4 @@
-# Slim core requirements for BuddyAI (chat, memory, UI, screen context).
+# Slim core requirements for OpenPronto (chat, memory, UI, screen context).
 # Optional modules (voice, study, browser, phone, media) are installed only when selected.
 httpx>=0.27
 truststore>=0.10

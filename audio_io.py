@@ -6,7 +6,7 @@ Input:  mic (16 kHz, 32 ms frames) -> wake detect (phrase/STT on AUDIO.wake_word
 Output: sentence queue -> F5-TTS voice clone (NVIDIA GPU), Piper (CPU) or the Windows voice
         -> callback-driven playback that can be cut instantly (barge-in / Stop button).
 
-Barge-in without an echo canceller: while Buddy talks we learn how loud its own
+Barge-in without an echo canceller: while Pronto talks we learn how loud its own
 voice is in the mic (echo coupling) and only treat speech as an interruption when the
 mic is clearly louder than that echo *and* VAD is confident for ~260 ms. Saying the
 wake word always interrupts (phrase mode: short VAD clip + STT while speaking).
@@ -484,7 +484,7 @@ class Listener(threading.Thread):
         self._mic_search = False
         self._next_search = 0.0
         self._silent_since = 0.0
-        self._has_heard: set[str] = set()       # microphones that delivered sound since Buddy started
+        self._has_heard: set[str] = set()       # microphones that delivered sound since Pronto started
         bus.on("setting:mic_enabled", self._on_mic_toggle)
         bus.on("setting:microphone", lambda _name: self.use_microphone())
         bus.on("speech_done", lambda _: self._open_follow_up())
@@ -721,7 +721,7 @@ class Listener(threading.Thread):
             self.level = 0.8 * self.level + 0.2 * rms
             self._watch_microphone(clock, rms)
             prob = float(self.vad(self.torch.from_numpy(frame), AUDIO.sample_rate).item())
-            # Half-duplex: while Buddy is generating/speaking (and briefly after) the mic is not
+            # Half-duplex: while Pronto is generating/speaking (and briefly after) the mic is not
             # treated as user speech, so its own voice can never become a command.
             talking = self.speaker.busy
             deaf = talking or (now - self.speaker.last_audio_end) < AUDIO.post_speech_deaf_s
@@ -910,7 +910,7 @@ class Listener(threading.Thread):
                 accept, why = gate.evaluate(audio, said_wake=bool(prefix.match(raw)) and not doubtful)
             except Exception:
                 log.exception("speaker verification failed")
-                # Without a learned voice there is nothing to protect, so a broken filter must not make Buddy deaf.
+                # Without a learned voice there is nothing to protect, so a broken filter must not make Pronto deaf.
                 accept, why = not (DATA_DIR / "voiceprint.npz").exists(), "speaker verification unavailable"
             if not accept:
                 log.info("voice filter dropped clip (%s)", why)
@@ -969,7 +969,7 @@ class Listener(threading.Thread):
             self.on_utterance(text)
 
     def _is_self_echo(self, heard: str) -> bool:
-        """True if the transcript is (mostly) something Buddy itself just said."""
+        """True if the transcript is (mostly) something Pronto itself just said."""
         norm = lambda s: re.sub(r"[^a-z0-9 ]+", "", s.lower()).strip()
         h = norm(heard)
         if len(h) < 4:

@@ -6,7 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Speech.Synthesis;
 
-public static class BuddySpeech
+public static class ProntoSpeech
 {
     public class Word
     {
@@ -35,7 +35,7 @@ try {
         $voice.SetOutputToWaveFile($item.path, $format)
         $words = @()
         if ($item.text) {
-            $words = @([BuddySpeech]::Speak($voice, $item.text))
+            $words = @([ProntoSpeech]::Speak($voice, $item.text))
         }
         else {
             $silence = New-Object System.Speech.Synthesis.PromptBuilder

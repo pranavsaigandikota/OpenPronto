@@ -1,4 +1,4 @@
-"""How Buddy talks, and what it keeps of a conversation.
+"""How Pronto talks, and what it keeps of a conversation.
 
 A chat is kept word for word as long as there is room. Then the oldest part becomes short notes: only the notes that hold up against
 the words they came from are kept, and nothing leaves the chat before its notes exist. The notes stay with the chat, and they are
@@ -20,7 +20,7 @@ The tone, by example. Never reuse these lines, they are about other people:
 "what's a vpn" -> "A private tunnel for your internet traffic. The cafe wifi only sees that you're on a VPN, not what you're doing. The VPN company can see it though, so pick one you trust."
 """
 
-WHO = "You are Buddy, a personal assistant that runs on the user's own Windows PC. What stands between <context> tags is background, not something the user said."
+WHO = "You are Pronto, a personal assistant that runs on the user's own Windows PC. What stands between <context> tags is background, not something the user said."
 
 TALK_IN_CHAT = ("Talk like a sharp, easygoing friend, not a help desk: answer in the first sentence, plain words, contractions, then stop. No offers or menus at the end. "
                 "Never invent something the user supposedly told you. Keep everyday replies short. Use Markdown when it helps.")
@@ -57,7 +57,7 @@ _META = set("remember recall told tell telling say said saying talk talked talki
             "going doing been being get got fix make there then than some more please hey yes yeah not dont didnt".split())
 
 NOTES_FORMAT = {"type": "object", "properties": {"notes": {"type": "array", "maxItems": 8, "items": {"type": "string"}}}, "required": ["notes"]}
-NOTES_PROMPT = """Below is an older part of a chat between a user and their assistant Buddy. It is about to leave Buddy's view. Write the notes Buddy needs to carry on like someone who was there.
+NOTES_PROMPT = """Below is an older part of a chat between a user and their assistant Pronto. It is about to leave Pronto's view. Write the notes Pronto needs to carry on like someone who was there.
 
 Keep what the user said about themselves and their life: people and pets with names, plans, dates, places, amounts, problems, projects, opinions, feelings, decisions, and anything left open or promised. Write each as a sentence such as "User has a cat named Milo." Put related details in one note.
 Skip general knowledge questions and their answers, greetings and jokes. If only that is left, return an empty list.
@@ -76,7 +76,7 @@ def asks_about_whole_chat(text: str) -> bool:
 
 
 def not_mentioned(text: str, known: str) -> list[str]:
-    """What a question about before is about, when none of it can be found in what Buddy knows."""
+    """What a question about before is about, when none of it can be found in what Pronto knows."""
     words = [w for w in re.findall(r"[a-z]{3,}", (text or "").lower().replace("'", "").replace("’", "")) if w not in _META]
     known = known.lower()
     return [] if any((w[:-1] if w.endswith("s") else w)[:6] in known for w in words) else words
@@ -101,7 +101,7 @@ def trim_offers(text: str, still_writing: bool = False) -> str:
 
 
 def room_for_chat(ctx: int) -> int:
-    """Tokens a chat may take word for word. Buddy's instructions and tools need about 6,500, or 700 where only the short set fits."""
+    """Tokens a chat may take word for word. Pronto's instructions and tools need about 6,500, or 700 where only the short set fits."""
     return 1000 if 4000 <= ctx < 7000 else max(400, min(6000, (ctx - 7500) // 2))
 
 
@@ -126,7 +126,7 @@ def split(turns: list[dict], room: int) -> tuple[list[dict], list[dict]]:
     return turns[:cut], turns[cut:]
 
 
-_COMMON = {"user", "users", "buddy", "the", "they", "their", "he", "she", "it", "his", "her", "i", "ai", "a", "an", "in", "on", "at", "and", "but", "is", "was"}
+_COMMON = {"user", "users", "pronto", "buddy", "the", "they", "their", "he", "she", "it", "his", "her", "i", "ai", "a", "an", "in", "on", "at", "and", "but", "is", "was"}
 
 
 def holds_up(note: str, source: str) -> bool:
@@ -153,7 +153,7 @@ def parts(turns: list[dict], room: int = 1000) -> list[list[dict]]:
 
 
 _ABOUT_ME = re.compile(r"\b(?:i|im|i'm|ive|i've|id|i'd|my|mine|me|we|we're|our)\b", re.I)
-_ASKING = re.compile(r"\?|^\W*(?:(?:hey|so|ok|okay|and|but|buddy|please)\W+)*(?:what|whats|how|why|when|where|who|which|whose|can|could|would|will|should|shall|is|are|am|do|does|did|"
+_ASKING = re.compile(r"\?|^\W*(?:(?:hey|so|ok|okay|and|but|pronto|buddy|please)\W+)*(?:what|whats|how|why|when|where|who|which|whose|can|could|would|will|should|shall|is|are|am|do|does|did|"
                      r"have you|has|tell me|show me|give me|make me|help me|write|open|find|search|play|remind me|look|check|i need you to|i want you to)\b", re.I)
 
 
@@ -166,7 +166,7 @@ def own_words(message: str) -> str:
 
 
 def _said_already(note: str, quotes: list[str]) -> bool:
-    words = {w[:5] for w in re.findall(r"[a-z0-9]{3,}", note.lower())} - {"user", "the", "and", "their", "they", "has", "for", "with", "said", "buddy"}
+    words = {w[:5] for w in re.findall(r"[a-z0-9]{3,}", note.lower())} - {"user", "the", "and", "their", "they", "has", "for", "with", "said", "pronto", "buddy"}
     return any(len(words & {w[:5] for w in re.findall(r"[a-z0-9]{3,}", q.lower())}) >= 0.6 * len(words) for q in quotes)
 
 
@@ -175,8 +175,8 @@ async def make_notes(turns: list[dict], chat: Callable[..., Awaitable[dict]]) ->
 
     Raises when the model can't be reached, so the caller keeps the chat and tries again later.
     """
-    # What Buddy read in mail, files or connected services is other people's text: it must not turn into something Buddy "knows".
-    lines = [f"{'User' if m.get('role') == 'user' else 'Buddy'}: "
+    # What Pronto read in mail, files or connected services is other people's text: it must not turn into something Pronto "knows".
+    lines = [f"{'User' if m.get('role') == 'user' else 'Pronto'}: "
              + ("(an answer from the user's mail, files or services)" if m.get("_outside") else ' '.join(re.sub(r"```.*?(?:```|$)", "(attached text)", str(m.get('content') or ''), flags=re.S).split())[:700 if m.get('role') == 'user' else 260])
              for m in turns]
     source = "\n".join(lines)
@@ -191,7 +191,7 @@ async def make_notes(turns: list[dict], chat: Callable[..., Awaitable[dict]]) ->
     quotes = [q for q in (own_words(str(m.get("content") or "")) for m in turns if m.get("role") == "user") if q]
     notes: list[str] = list(dict.fromkeys(quotes))
     for note in found:
-        note = re.sub(r"^(User|Buddy): *", r"\1 said: ", " ".join(str(note or "").split()))[:300]     # "User: ..." reads like a chat log
+        note = re.sub(r"^(User|Pronto): *", r"\1 said: ", " ".join(str(note or "").split()))[:300]     # "User: ..." reads like a chat log
         # What the user is said to have said must come from the user's own words, not from an answer.
         if len(note) > 11 and holds_up(note, said if note.startswith("User") else source) and not _said_already(note, notes):
             notes.append(note)

@@ -10,9 +10,9 @@ Its saved OAuth token (DPAPI, this Windows account) is reused by running its own
 The app doesn't use this file. It is a tool of the maintainer: it needs the separate Noise Studio project, which is not public,
 and a YouTube channel that is signed in there.
 
-Because Noise Studio de-duplicates by asset id only, this module keeps a ledger keyed by the BuddyAI job id:
+Because Noise Studio de-duplicates by asset id only, this module keeps a ledger keyed by the OpenPronto job id:
 one job -> one asset -> at most one YouTube video. Before any upload it checks the ledger, Noise Studio's
-uploads table and the channel itself (the description carries "ref: buddyai-<job id>"), so a retry can resume
+uploads table and the channel itself (the description carries "ref: openpronto-<job id>"), so a retry can resume
 but never post a second copy.
 
     python publish.py check                      # validate the whole handoff, changes nothing
@@ -49,7 +49,7 @@ MAX_IMPORT = 250 * 1024**2  # Noise Studio rejects request bodies over 350 MB; b
 
 
 def ref(job_id: str) -> str:
-    return f"ref: buddyai-{job_id}"
+    return f"ref: openpronto-{job_id}"
 
 
 def _now() -> str:
@@ -81,7 +81,7 @@ def _set(job_id: str, **fields) -> None:
         db.execute(f"UPDATE publications SET {', '.join(f'{k}=?' for k in fields)} WHERE job_id=?", (*fields.values(), job_id))
 
 
-# ------------------------------------------------------------------ BuddyAI video jobs
+# ------------------------------------------------------------------ OpenPronto video jobs
 def finished_video(job_id: str) -> Path:
     import local_video
 
@@ -224,7 +224,7 @@ def import_job(job_id: str) -> dict:
             raise ValueError(f"Job {job_id} was already imported as asset {e['asset_id']} but final.mp4 has changed since; "
                              "not importing a second version without your say-so.")
         return {"job_id": job_id, "asset_id": e["asset_id"], "already_imported": True}
-    label = f"BuddyAI {job_id}"
+    label = f"OpenPronto {job_id}"
     existing = [a for a in api("/api/state", timeout=30).get("assets", []) if a.get("label") == label]
     if existing:  # imported before but the ledger write didn't happen
         asset_id = existing[0]["id"]
@@ -232,7 +232,7 @@ def import_job(job_id: str) -> dict:
         if final.stat().st_size > MAX_IMPORT:
             raise ValueError("final.mp4 is too large for Noise Studio's import (max ~250 MB).")
         data = base64.b64encode(final.read_bytes()).decode()
-        asset_id = api("/api/upload", {"name": f"buddyai_{job_id}.mp4", "data": data, "label": label}, timeout=300)["id"]
+        asset_id = api("/api/upload", {"name": f"openpronto_{job_id}.mp4", "data": data, "label": label}, timeout=300)["id"]
     _set(job_id, sha256=digest, asset_id=asset_id, state="imported")
     return {"job_id": job_id, "asset_id": asset_id, "already_imported": bool(existing)}
 

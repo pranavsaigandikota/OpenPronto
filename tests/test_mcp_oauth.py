@@ -36,7 +36,7 @@ class Service:
                                              "token_endpoint": self.change.get("token", "https://login.example/token"), "code_challenge_methods_supported": ["S256"],
                                              **({"registration_endpoint": "https://login.example/register"} if self.change.get("register") else {})})
         if url == "https://login.example/register":
-            return httpx.Response(201, json={"client_id": "made-for-buddy"})
+            return httpx.Response(201, json={"client_id": "made-for-pronto"})
         if url == "https://login.example/token":
             form = {k: v[0] for k, v in parse_qs(request.content.decode()).items()}
             self.forms.append(form)
@@ -48,7 +48,7 @@ class Service:
         return httpx.Response(404)
 
     def browser(self, **reply):
-        """Stands in for the user's browser: signs in and is sent back to Buddy."""
+        """Stands in for the user's browser: signs in and is sent back to Pronto."""
         def go(url):
             self.asked = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
             self.challenge = self.asked["code_challenge"]
@@ -83,16 +83,16 @@ def test_signing_in_again_needs_no_new_file():
     mcp_oauth.sign_in("mail", SERVER, client_id="mine", client_secret="hush", open_browser=s.browser(), client=s.client, wait=10)
     mcp_oauth.sign_in("mail", SERVER, open_browser=s.browser(), client=s.client, wait=10)
     assert s.asked["client_id"] == "mine" and s.forms[1]["client_secret"] == "hush"
-    # A client Buddy registered by itself belongs to one return address, so that one is made anew.
+    # A client Pronto registered by itself belongs to one return address, so that one is made anew.
     r = Service(register=True)
     mcp_oauth.sign_in("notes", SERVER, open_browser=r.browser(), client=r.client, wait=10)
     assert mcp_oauth.load("notes")["own_client"] is None
 
 
-def test_a_service_that_lets_buddy_register_needs_no_file():
+def test_a_service_that_lets_pronto_register_needs_no_file():
     s = Service(register=True)
     mcp_oauth.sign_in("mail", SERVER, open_browser=s.browser(), client=s.client, wait=10)
-    assert s.asked["client_id"] == "made-for-buddy"
+    assert s.asked["client_id"] == "made-for-pronto"
     with pytest.raises(mcp_oauth.SignInError, match="client file"):
         mcp_oauth.sign_in("mail", SERVER, open_browser=s.browser(), client=Service().client, wait=10)
 

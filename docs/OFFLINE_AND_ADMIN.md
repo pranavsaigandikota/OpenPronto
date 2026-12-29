@@ -2,8 +2,8 @@
 
 ## Turn it on
 
-- **One person:** Settings → **Offline mode**. Restart Buddy to close connections that were already open.
-- **A managed PC:** an administrator creates `C:\ProgramData\BuddyAI\policy.json` and restarts Buddy.
+- **One person:** Settings → **Offline mode**. Restart Pronto to close connections that were already open.
+- **A managed PC:** an administrator creates `C:\ProgramData\OpenPronto\policy.json` and restarts Pronto.
 
 ```json
 {
@@ -21,12 +21,12 @@
 | `allow_shell_offline` | Allow PowerShell, MCP servers and browser agents while offline. These are separate programs that can open their own connections, so the default is `false`. |
 | `mode` | Require a setup mode: `open`, `custom`, `developer` or `regulated` (shown as **Locked down** in the app). [What it does](THREAT_MODEL_AND_CONTROLS.md#locked-down-mode) |
 
-With an administrator file in place, its exceptions are the only ones. A user can be stricter, never looser. A file with a typo, an unknown setting or invalid JSON keeps Buddy offline and says why.
+With an administrator file in place, its exceptions are the only ones. A user can be stricter, never looser. A file with a typo, an unknown setting or invalid JSON keeps Pronto offline and says why.
 
 **Set the file permissions.** By default, standard users can create files under `C:\ProgramData`. Run this in an administrator PowerShell:
 
 ```powershell
-icacls C:\ProgramData\BuddyAI /inheritance:r /grant "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" "Users:(OI)(CI)RX"
+icacls C:\ProgramData\OpenPronto /inheritance:r /grant "Administrators:(OI)(CI)F" "SYSTEM:(OI)(CI)F" "Users:(OI)(CI)RX"
 ```
 
 ## Check it
@@ -41,20 +41,20 @@ The check tries TCP, DNS, UDP, a network listener, four HTTP and async clients, 
 
 | Path | Enforced by |
 | --- | --- |
-| Every Python connection, DNS lookup, UDP send and network listener in Buddy's process | A Python audit hook, plus a guard on asyncio's Windows proactor, which raises no audit event |
+| Every Python connection, DNS lookup, UDP send and network listener in Pronto's process | A Python audit hook, plus a guard on asyncio's Windows proactor, which raises no audit event |
 | PowerShell, MCP servers, browser agents, installs | Refused before the program starts |
 | Models that run on ollama.com | Refused by name and by the `remote_host` Ollama reports. They are never chosen automatically, online or offline. |
-| Model downloads | Refused before Buddy asks Ollama |
-| Telemetry | Buddy has none, so there is nothing to switch off |
+| Model downloads | Refused before Pronto asks Ollama |
+| Telemetry | Pronto has none, so there is nothing to switch off |
 
 Refusals are written to `data\network_audit.jsonl` with the time, target and reason. The file rotates at 1 MB and keeps one older copy. Targets can include addresses the assistant tried to open, so treat the file as sensitive.
 
 ## What this does not cover
 
-- **Ollama is a separate program.** Offline mode controls what Buddy asks it to do. When Buddy starts Ollama while offline, it sets `OLLAMA_NO_CLOUD=1`. An Ollama that was already running keeps its own settings.
+- **Ollama is a separate program.** Offline mode controls what Pronto asks it to do. When Pronto starts Ollama while offline, it sets `OLLAMA_NO_CLOUD=1`. An Ollama that was already running keeps its own settings.
 - **Native code** inside a Python package could open a connection without Python seeing it. We know of no such path in normal use, but have not audited every dependency.
-- **Someone who can edit Buddy's files** can remove the check. Install it where standard users cannot write.
-- **A hard boundary needs the operating system.** For high-assurance use, add outbound firewall rules for Buddy's `python.exe` and `pythonw.exe` and for `ollama.exe`, or use a network without internet access.
+- **Someone who can edit Pronto's files** can remove the check. Install it where standard users cannot write.
+- **A hard boundary needs the operating system.** For high-assurance use, add outbound firewall rules for Pronto's `python.exe` and `pythonw.exe` and for `ollama.exe`, or use a network without internet access.
 
 This has not been reviewed by an independent security auditor and carries no certification.
 
@@ -66,4 +66,4 @@ This has not been reviewed by an independent security auditor and carries no cer
 | Action log, receipts and undo copies | `data\safety.db`, `data\undo\` | Until you delete them |
 | Agent profiles | `data\agent_profiles.json` | Every version is kept |
 
-To recover a damaged network or mode setting, choose the setting again in Buddy. To undo a tuned agent profile, run `scripts\tune_agent.py --rollback`. Before an update, use Settings → **Export my data** and keep the previous installer: updates do not yet roll back on their own.
+To recover a damaged network or mode setting, choose the setting again in Pronto. To undo a tuned agent profile, run `scripts\tune_agent.py --rollback`. Before an update, use Settings → **Export my data** and keep the previous installer: updates do not yet roll back on their own.

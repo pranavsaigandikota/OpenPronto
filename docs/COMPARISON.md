@@ -1,13 +1,13 @@
-# How Buddy compares with other projects
+# How Pronto compares with other projects
 
-Many good projects run AI models on your own PC. This page is meant to help you choose, including when Buddy is the wrong choice.
+Many good projects run AI models on your own PC. This page is meant to help you choose, including when Pronto is the wrong choice.
 
-**How we checked:** on 2026-12-23 and 2026-12-28 we read the README, documentation and release notes of the projects below, partly with an automated tool. We did not install them. "Not found" means we didn't find it on those pages, so it may still exist. Projects change quickly: if something is wrong or out of date, please [tell us](https://github.com/pranavsaigandikota/BuddyAI/issues).
+**How we checked:** on 2026-12-23 and 2026-12-28 we read the README, documentation and release notes of the projects below, partly with an automated tool. We did not install them. "Not found" means we didn't find it on those pages, so it may still exist. Projects change quickly: if something is wrong or out of date, please [tell us](https://github.com/pranavsaigandikota/OpenPronto/issues).
 
 ## Choose something else if
 
-- **You use a Mac or Linux.** Buddy supports Windows only. Jan, LM Studio, AnythingLLM, Goose and others have finished builds.
-- **You want a signed installer or a widely used product.** Several of these projects have both. Buddy has neither yet.
+- **You use a Mac or Linux.** Pronto supports Windows only. Jan, LM Studio, AnythingLLM, Goose and others have finished builds.
+- **You want a signed installer or a widely used product.** Several of these projects have both. Pronto has neither yet.
 - **You want a chat server for a team.** Look at Open WebUI or LibreChat.
 - **You mainly write code with a strong model.** Goose and OpenHands are built for that.
 
@@ -15,7 +15,7 @@ Many good projects run AI models on your own PC. This page is meant to help you 
 
 | Project (version read) | Offline control | Agents | Published task results on modest hardware |
 | --- | --- | --- | --- |
-| Buddy (0.4.2) | A switch refuses connections beyond the PC, and an administrator can enforce it. A script tests it. It doesn't cover Ollama itself. | Up to six browser workers, a coding agent, routines | [Files, everyday jobs and prompts](../benchmarks/README.md) with 1.5B to 20B models, on one PC |
+| Pronto (0.4.2) | A switch refuses connections beyond the PC, and an administrator can enforce it. A script tests it. It doesn't cover Ollama itself. | Up to six browser workers, a coding agent, routines | [Files, everyday jobs and prompts](../benchmarks/README.md) with 1.5B to 20B models, on one PC |
 | [Atomic Agent](https://github.com/AtomicBot-ai/atomic-agent) (0.12.0) | [`network.offline`](https://github.com/AtomicBot-ai/atomic-agent/blob/50b410e/src/config/docs/user-defaults.md) refuses connections beyond the PC. Usage analytics are on by default, with an opt-out. | A planner with workers, and skills it learns after long tasks | [GAIA level 1](https://github.com/AtomicBot-ai/atomic-agent#benchmarks): 52.8% with a 9B model, 69.8% with a 35B model |
 | [Open WebUI](https://github.com/open-webui/open-webui) (0.14.3) | [`OFFLINE_MODE`](https://docs.openwebui.com/tutorials/maintenance/offline-mode) stops updates and downloads. Its docs say other connections keep working. | Subagents, off by default | Not found |
 | [Jan](https://github.com/janhq/jan) (0.8.8) | Runs offline; no switch that blocks connections found | Parallel subagents | Not found |
@@ -26,7 +26,7 @@ Many good projects run AI models on your own PC. This page is meant to help you 
 
 ## Other abilities
 
-| Ability | Buddy | Elsewhere |
+| Ability | Pronto | Elsewhere |
 | --- | --- | --- |
 | Asks before it changes a file | Yes. The Coder is the exception: choosing the project folder is the permission. | Common, for example in [Goose](https://goose-docs.ai/docs/guides/managing-tools/goose-permissions/) and [AnythingLLM](https://docs.anythingllm.com/agent/usage/file-system-agent) |
 | Checks the files on disk after a job | Yes. [It still misses some mistakes.](../benchmarks/README.md#plan-check-do-verify) | Not found described |
@@ -37,7 +37,7 @@ Many good projects run AI models on your own PC. This page is meant to help you 
 
 We also read the pages of Msty, GPT4All, Cherry Studio, LibreChat, Clippy, UI-TARS Desktop, Screenpipe, Khoj, Leon, the Ollama app, OpenClaw, Hermes Agent and NVIDIA G-Assist.
 
-## What Buddy still lacks
+## What Pronto still lacks
 
 - A signed installer, and updates that can roll back.
 - Tests on a real PC with 8 GB of memory and no graphics card.

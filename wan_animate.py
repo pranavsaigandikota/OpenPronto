@@ -344,7 +344,7 @@ def render(job, brief):
     sizing = f"scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1"
     mask_name = None
     if brief.get("mask"):
-        mask_name = f"buddy_animate_mask_{job.name}.png"
+        mask_name = f"pronto_animate_mask_{job.name}.png"
         video.ffmpeg("-i", brief["mask"], "-vf", sizing, "-frames:v", "1", str(staging / mask_name))
     parts_dir = job / "parts"
     parts_dir.mkdir(exist_ok=True)
@@ -362,7 +362,7 @@ def render(job, brief):
         begin += chunk
         if part.exists() and part.stat().st_size > 0:
             continue
-        clip = staging / f"buddy_animate_{job.name}_{index:03}.mp4"
+        clip = staging / f"pronto_animate_{job.name}_{index:03}.mp4"
         # Wan requires 4n+1 frames. Pad the tail, then trim before concatenation.
         keep = max(1, round(begin * FPS) - round((begin - chunk) * FPS))
         padded = max(9, ((keep + 2) // 4) * 4 + 1)
@@ -378,7 +378,7 @@ def render(job, brief):
             parts.pop()
             break
         nodes = graph(brief, video.reference(character, job, 0), clip.name, mask_name,
-                      (width, height), frames, f"buddy/{job.name}/part-{index:03}", int(job.name, 16) + index)
+                      (width, height), frames, f"pronto/{job.name}/part-{index:03}", int(job.name, 16) + index)
         video.status(job, "generating", part=index, parts=int((span + PASS_SECONDS - 0.001) // PASS_SECONDS), seconds=round(span, 2))
         raw = parts_dir / f"raw-{index:03}.mp4"
         video.comfy_render(nodes, raw)

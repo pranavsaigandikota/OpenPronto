@@ -103,15 +103,15 @@ def test_the_mouse_wheel_glides_and_stops_at_the_end(app):
         wait(app, lambda: bar.value() == bar.maximum())
 
 
-def test_only_buddy_itself_gets_the_text_setting(monkeypatch):
+def test_only_pronto_itself_gets_the_text_setting(monkeypatch):
     import os
     import look
 
     monkeypatch.delenv("QT_QPA_PLATFORM", raising=False)
-    assert look.arguments(["buddy"])[1:] == ["-platform", "windows:fontengine=freetype"]
+    assert look.arguments(["pronto"])[1:] == ["-platform", "windows:fontengine=freetype"]
     assert "QT_QPA_PLATFORM" not in os.environ
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    assert look.arguments(["buddy"]) == ["buddy"]
+    assert look.arguments(["pronto"]) == ["pronto"]
 
 
 def test_the_light_layer_is_drawn_over_the_button(app):

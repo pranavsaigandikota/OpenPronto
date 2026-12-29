@@ -34,7 +34,7 @@ def setup_logging(level: int = logging.INFO) -> None:
 
 
 class Status:
-    """What Buddy is doing now, as shown in the panel and on the lights."""
+    """What Pronto is doing now, as shown in the panel and on the lights."""
     BOOTING = "booting"
     IDLE = "idle"              # waiting for wake word
     LISTENING = "listening"    # recording an utterance
@@ -84,14 +84,14 @@ class Settings:
     wake_phrase: str = ""
     microphone: str = ""          # "" = automatic; otherwise a name from microphones.available()
     sfx_enabled: bool = True
-    voice: str = "buddy"          # assets/voices/<voice>.wav
+    voice: str = "pronto"          # assets/voices/<voice>.wav
     agent_browser_visible: bool = False  # on = show the agents' browser (to sign in); off = agents run invisibly
     agents_watch: bool = True      # agents work in tiled on-screen windows, each with its own coloured cursor
     light_enabled: bool = True     # Govee bulb shows listening/thinking/speaking, synced to the voice
     light_screen_sync: bool = False  # while idle the bulb follows the screen's colours
     ambient_enabled: bool = PERCEPTION.ambient_enabled  # a local model describes the active window while idle
     preview: str = "off"          # off | screen
-    hide_from_capture: bool = False  # hide BuddyAI windows from screen recorders (OBS/Zoom/Teams/screenshots)
+    hide_from_capture: bool = False  # hide OpenPronto windows from screen recorders (OBS/Zoom/Teams/screenshots)
     shortcuts_enabled: bool = True   # global & in-app keyboard shortcuts
     hud_visible: bool = False     # runs in the tray; Ctrl+Alt+J shows the panel
     hud_collapsed: bool = False
@@ -114,6 +114,8 @@ class SettingsStore:
                     setattr(self.data, k, v)
             if self.data.preview not in ("off", "screen"):      # the camera preview of older versions
                 self.data.preview = "off"
+            if self.data.voice == "buddy":                       # the demo voice, under the app's old name
+                self.data.voice = "pronto"
             if self.data.app_palette == "olive":                 # the look every older version started with; it is "green" now
                 self.data.app_palette = "black"
         except FileNotFoundError:

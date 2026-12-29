@@ -1,13 +1,13 @@
 """Agent swarm: one request -> a plan -> several sub-agents working at the same time -> one answer.
 
-* Web sub-agents each drive their own Brave window (dedicated Buddy profile) over the DevTools
+* Web sub-agents each drive their own Brave window (dedicated Pronto profile) over the DevTools
   protocol, so they click and type in parallel without touching the user's mouse or keyboard.
   Each has its own coloured cursor drawn inside its page.
 * One desktop sub-agent (computer_use.ComputerAgent) for local apps; it borrows the real
   input, so desktop steps never run two at a time.
 * The orchestrator plans with the LLM (JSON), runs independent tasks in parallel and dependent
   ones after their inputs are ready (their results are handed over), then writes one spoken answer
-  plus a full report in Documents/Buddy/reports.
+  plus a full report in Documents/Pronto/reports.
 * Anything that publishes, sends, spends or deletes is blocked; agents only read and prepare.
 * Several jobs can run at once (each its own plan and agents); every job can be stopped on its own.
 * When an agent doesn't know how to do something it looks the steps up online (howto.py) and keeps going.
@@ -49,7 +49,7 @@ log = logging.getLogger("jarvis.swarm")
 
 BRAVE = Path(r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe")
 NO_BROWSER_MODULE = ("Web agents need the browser module, which isn't installed. Tick \"Browser & Desktop Agents\" in Settings \u2192 "
-                     "Module preferences, then run BuddySetup.exe again.")
+                     "Module preferences, then run OpenProntoSetup.exe again.")
 PROFILE = Path(os.environ.get("JARVIS_BROWSER_PROFILE") or DATA_DIR / "browser")  # the agents' signed-in profile
 REPORTS = documents_dir() / "reports"
 COLORS = [("Cyan", "#4cc9ff"), ("Magenta", "#ff5cc8"), ("Lime", "#7dff6a"), ("Amber", "#ffb84c"), ("Violet", "#ac8cff"), ("Coral", "#ff8275")]
@@ -111,7 +111,7 @@ GUARD_JS = r"""
   const block = (e, why) => {
     e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
     window.__jarvisBlocked = why;
-    try { console.warn('[Buddy] blocked: ' + why); } catch (_) {}
+    try { console.warn('[Pronto] blocked: ' + why); } catch (_) {}
   };
   const user = () => window.__jarvisUser === true;
   for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick', 'auxclick', 'touchstart']) {
@@ -154,7 +154,7 @@ BROWSER_IDLE_CLOSE_S = 180       # background browser is shut down after this lo
 
 WEB_ACTIONS = ["click", "double_click", "type", "key", "scroll", "goto", "back", "read_page", "lookup", "share", "wait", "done", "ask_user"]
 
-WEB_PROMPT = """You are one of Buddy's web bots, working in your own browser window on ONE sub-task as part of a team. Each step you see a screenshot of the page, your log, and the team board (what your teammates found). Reply with JSON for exactly ONE next action.
+WEB_PROMPT = """You are one of Pronto's web bots, working in your own browser window on ONE sub-task as part of a team. Each step you see a screenshot of the page, your log, and the team board (what your teammates found). Reply with JSON for exactly ONE next action.
 
 Coordinates: "x", "y" = centre of the target in the screenshot, normalised 0-1000 (0,0 top-left).
 
@@ -194,12 +194,12 @@ WEB_SCHEMA = {
     "required": ["thought", "action"],
 }
 
-PLAN_PROMPT = """You are Buddy's orchestrator. Split the user's request into sub-tasks for a team of bots that work AT THE SAME TIME and share findings on a team board.
+PLAN_PROMPT = """You are Pronto's orchestrator. Split the user's request into sub-tasks for a team of bots that work AT THE SAME TIME and share findings on a team board.
 
 Bot kinds:
 - "web": its own browser (signed in to the user's Google account), any website. Strongly preferred.
 - "desktop": controls local Windows apps with the user's real mouse, interrupting them. Only when a local app with no web version is needed.
-- "draft": a writer bot (no browser). Writes a document from the other bots' findings: a report, an email/message DRAFT for the user to send themselves, notes, a tracker table, or a "spec" (a brief for a coding agent). Saved as a file in the user's Buddy workspace.
+- "draft": a writer bot (no browser). Writes a document from the other bots' findings: a report, an email/message DRAFT for the user to send themselves, notes, a tracker table, or a "spec" (a brief for a coding agent). Saved as a file in the user's Pronto workspace.
 - "review": a reviewer bot (no browser). Checks a draft for mistakes, gaps and tone; the writer then fixes it once.
 
 The user's apps (web bots use these URLs):
@@ -223,7 +223,7 @@ Rules:
 WORKSPACE = documents_dir() / "workspace"  # shared by every bot: drafts, trackers, specs
 DOC_DIRS = {"email": "drafts", "spec": "handoffs", "tracker": "trackers"}
 
-DRAFT_PROMPT = """You are the Writer bot on Buddy's team. Write the requested document using ONLY the team's findings (never invent facts, numbers, names or links; write [missing: ...] where something is unknown).
+DRAFT_PROMPT = """You are the Writer bot on Pronto's team. Write the requested document using ONLY the team's findings (never invent facts, numbers, names or links; write [missing: ...] where something is unknown).
 Document type: {doc_type}.
 - email: a DRAFT the user will send themselves: a "Subject: ..." line, then the body. Tone as the request asks (default: friendly, concise).
 - report: markdown; a short summary paragraph first, then sections; cite source links from the findings.
@@ -232,7 +232,7 @@ Document type: {doc_type}.
 - spec: a brief for a coding agent: Goal, Context, Requirements (numbered), Acceptance criteria, Out of scope, Open questions.
 Reply with the document only."""
 
-REVIEW_PROMPT = """You are the Reviewer bot on Buddy's team. Check the draft against the request and the findings: invented or wrong facts, items the request asked for that are missing, unclear or wrong tone, formatting. Reply as JSON: verdict "ok" or "revise", and notes = the specific fixes (max 80 words)."""
+REVIEW_PROMPT = """You are the Reviewer bot on Pronto's team. Check the draft against the request and the findings: invented or wrong facts, items the request asked for that are missing, unclear or wrong tone, formatting. Reply as JSON: verdict "ok" or "revise", and notes = the specific fixes (max 80 words)."""
 
 REVIEW_SCHEMA = {
     "type": "object",
@@ -1513,7 +1513,7 @@ class Swarm:
         msg = await self.client.chat(
             [
                 {"role": "system", "content": (
-                    "You are Buddy reporting back by voice after your agents worked on the user's request. Max 60 words, "
+                    "You are Pronto reporting back by voice after your agents worked on the user's request. Max 60 words, "
                     "plain spoken sentences, no markdown or lists: the answer or outcome first (key facts, numbers, the "
                     "best option and why, or the user's priorities in order), then only if needed one short note on what "
                     "an agent couldn't do or needs from the user. Never offer to send, post or buy anything. Use ONLY facts "
@@ -1527,7 +1527,7 @@ class Swarm:
         spoken = (msg.get("content") or "").strip() or "; ".join(r.summary for r in rs)
         if job.files:
             names = ", ".join(Path(f).name for f in job.files)
-            spoken += f" The draft is saved in your Buddy workspace ({names})."
+            spoken += f" The draft is saved in your Pronto workspace ({names})."
             if any(Path(f).parent.name == "handoffs" for f in job.files) and not job.quiet:
                 await asyncio.to_thread(open_in_cursor, [f for f in job.files if Path(f).parent.name == "handoffs"][0])
         try:

@@ -1,7 +1,7 @@
 """Saved logins, on this PC only.
 
 Passwords are encrypted with the key Windows keeps for this account (DPAPI), so ``data/logins.json`` is useless on another PC
-or to another Windows user. They are never part of a prompt, a chat, a log, Buddy's memory or an export: the model is told at
+or to another Windows user. They are never part of a prompt, a chat, a log, Pronto's memory or an export: the model is told at
 most that a login was filled in. A password is only typed into a page whose address belongs to the site it was saved for.
 """
 from __future__ import annotations
@@ -129,7 +129,7 @@ def named(text: str) -> dict | None:
 # ------------------------------------------------------------ what the user types in the chat
 _PASS = r"pass ?(?:word|code|phrase)"
 # The login has to be what is kept: "remember my GitHub login", not "remember to sign in tomorrow" or "add a login page".
-_KEEP = re.compile(rf"^\W*(?:(?:hey|ok(?:ay)?|buddy|please|can you|could you|i want you to|now)\W+)*(?:remember|save|store|keep|add|note)\b(?!\s+(?:that|to|in mind)\b)"
+_KEEP = re.compile(rf"^\W*(?:(?:hey|ok(?:ay)?|pronto|buddy|please|can you|could you|i want you to|now)\W+)*(?:remember|save|store|keep|add|note)\b(?!\s+(?:that|to|in mind)\b)"
                    rf"(?:(?!\b(?:about|forgot)\b).){{0,80}}?\b(?:{_PASS}|log ?-?in|sign ?-?in|credentials)\b"
                    rf"(?=\s*(?:$|[:=]|[.,;!?](?:\s|$)|(?:for|is|on|user\w*|e-?mail|{_PASS}|with|and|please)\b))", re.I | re.S)
 _NOT_KEEP = re.compile(r"\b(?:how|why|don.t|do not|never|should i|is it safe|to (?:change|reset|update|check|pay|call|renew|buy))\b", re.I)
@@ -138,12 +138,12 @@ _VALUE_END = re.compile(rf"\b{_PASS}\s+(\S+)\s*$", re.I)
 _USER = re.compile(r"\b(?:user ?name|user|e-?mail(?: address)?|account name)\b\s*(?:is|[:=])?\s*(\S+?)(?=[,;]?(?:\s|$))", re.I)
 _MAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _SITE = re.compile(rf"\b(?:my|the)\s+([\w.\- ]{{2,40}}?)\s+(?:account\s+)?(?:{_PASS}|log ?-?in|sign ?-?in|account|credentials)\b|\b(?:for|on|to|at)\s+(?!remember\b|save\b|store\b|keep\b|add\b|note\b)(?:my\s+|the\s+)?([\w\-]+(?:\.[\w\-]+)*(?:\s(?!is\b|user|e-?mail|pass|with\b|account\b)[\w\-]+)?)", re.I)
-_ASK = re.compile(rf"^\W*(?:(?:hey|buddy|please|can you|could you)\W+)*(?:what(?:'s|s| is| was)|show(?: me)?|give me|tell me|copy|get(?: me)?|find)\s+(?:my|the)\b.{{0,60}}\b(?:{_PASS}|log ?-?in|credentials)\b"
+_ASK = re.compile(rf"^\W*(?:(?:hey|pronto|buddy|please|can you|could you)\W+)*(?:what(?:'s|s| is| was)|show(?: me)?|give me|tell me|copy|get(?: me)?|find)\s+(?:my|the)\b.{{0,60}}\b(?:{_PASS}|log ?-?in|credentials)\b"
                   r"(?=\s*(?:$|[.!?,]|(?:for|to|on|at|again|please|is)\b))", re.I)
 
 
 # With a password in the message, asking to remember it can come before or after it.
-_KEEP_IT = re.compile(rf"(?:^|[.,;:!?\n]|\b(?:and|so|please|now|buddy|you|to))\s*(?:remember|save|store|keep|note|(?:don.?t|do not|never) forget)\b"
+_KEEP_IT = re.compile(rf"(?:^|[.,;:!?\n]|\b(?:and|so|please|now|pronto|buddy|you|to))\s*(?:remember|save|store|keep|note|(?:don.?t|do not|never) forget)\b"
                       rf"(?=\s*(?:$|[.,;!?]|(?:it|this|that|them)\s*(?:$|[.,;!?]|(?:for|please|safe)\b)|[^\n]{{0,40}}\b{_PASS}\b))", re.I)
 _KEEP_NOT = re.compile(r"\b(?:don.?t|do not|never|not to|shouldn.?t)\s+(?:\w+\s+)?(?:remember|save|store|keep|note)\b|^\W*(?:how|why|should|is it|when|where|what)\b", re.I)
 # "My password is wrong" tells about a password and does not give one.
@@ -187,7 +187,7 @@ def _given(text: str) -> list[re.Match]:
 def masked(text: str) -> str:
     """``text`` for the chat, a log or the history, without the password in it."""
     if wants_to_keep(text):
-        return "(A login to remember. Buddy does not write it down here.)"      # the password can stand anywhere in it
+        return "(A login to remember. Pronto does not write it down here.)"      # the password can stand anywhere in it
     out, done = "", 0
     for m in _given(text):
         if m.start(1) >= done:

@@ -6,11 +6,11 @@
 * task   - any job on a schedule; reports its result.
 
 A routine can also wait for a file instead of a time: "when a PDF is added to my Downloads" or "when C:\\logs\\app.log changes".
-Those run with Buddy's own file tools, and every change they want to make still asks for approval.
+Those run with Pronto's own file tools, and every change they want to make still asks for approval.
 
 Scheduled jobs run quietly (invisible browser, no pop-ups) and leave one job slot free for the user.
 Alerts are spoken when the user is around and it isn't quiet hours; otherwise they're shown in the tray
-and Buddy mentions them the next time the user talks to it. Stored in data/routines.json.
+and Pronto mentions them the next time the user talks to it. Stored in data/routines.json.
 """
 from __future__ import annotations
 
@@ -338,7 +338,7 @@ class Scheduler:
             if rt.spec and (not rt.next_run or rt.next_run < time.time() - 3600):
                 rt.next_run = next_run(rt.spec, datetime.now()) or 0.0
             self.routines[rt.id] = rt
-        try:                        # kept on disk, so files that came while Buddy was closed still count
+        try:                        # kept on disk, so files that came while Pronto was closed still count
             kept = json.loads(self._files_store().read_text(encoding="utf-8"))
             self._files = {i: {k: {n: tuple(s) if s else None for n, s in f[k].items()} for k in ("before", "waiting")} for i, f in kept.items() if i in self.routines}
         except FileNotFoundError:
@@ -458,7 +458,7 @@ class Scheduler:
 
     # ---------------------------------------------------------- loop
     async def loop(self) -> None:
-        await asyncio.sleep(30)  # let Buddy finish booting
+        await asyncio.sleep(30)  # let Pronto finish booting
         while True:
             try:
                 self._tick()
@@ -489,7 +489,7 @@ class Scheduler:
                 continue
             was = json.dumps(self._files.get(r.id))
             ready = self._news(r, now)
-            # A log that is written to all the time must not keep Buddy busy: the same floor as for schedules.
+            # A log that is written to all the time must not keep Pronto busy: the same floor as for schedules.
             pause = 300 if r.spec["on"] == "changed" else 60
             if ready and self.bot_runner is not None and r.id not in self.running and time.time() - r.last_run >= pause:
                 self._launch(r, files=ready)
@@ -522,7 +522,7 @@ class Scheduler:
             return f"{r.name} is already running."
         if "folder" in r.spec:
             if self.bot_runner is None:
-                return f"Couldn't start {r.name}: open the Buddy workspace first."
+                return f"Couldn't start {r.name}: open the Pronto workspace first."
             self.running[r.id] = -1
             r.last_run = time.time()
             r.runs += 1
@@ -534,7 +534,7 @@ class Scheduler:
                 r.last_status = "waiting for workspace"
                 r.next_run = time.time() + 120
                 self._save()
-                return f"Couldn't start {r.name}: open the Buddy workspace first."
+                return f"Couldn't start {r.name}: open the Pronto workspace first."
             self.running[r.id] = -1
             r.last_run = time.time()
             r.runs += 1

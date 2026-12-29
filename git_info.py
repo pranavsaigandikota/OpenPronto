@@ -45,7 +45,7 @@ def _refuse(root: Path) -> str:
         name, _, value = setting.partition("\n")
         if scope in ("local", "worktree") and _RUNS_PROGRAMS.fullmatch(name) and not (name.lower().startswith("filter.") and _GIT_LFS.fullmatch(value)):
             odd.append(f"{name}={value}")
-    return f"This project's own Git settings start a program ({odd[0][:80]}), so Buddy did not look at it." if odd else ""
+    return f"This project's own Git settings start a program ({odd[0][:80]}), so Pronto did not look at it." if odd else ""
 
 
 def changes(folder: str) -> str:

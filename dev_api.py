@@ -51,7 +51,7 @@ def create_dev_app():
     from fastapi import FastAPI, Header, HTTPException
     import pc_tools
 
-    app = FastAPI(title="BuddyAI Local Developer API", version="1.0.0")
+    app = FastAPI(title="OpenPronto Local Developer API", version="1.0.0")
     token = get_or_create_dev_token()
 
     def _auth(authorization: str | None) -> None:

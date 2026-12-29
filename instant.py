@@ -24,7 +24,7 @@ WIN = sys.platform == "win32"
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 _FILLER = re.compile(
-    r"^(?:(?:hey|hi|ok|okay|yo)\s+)?(?:buddy|jarvis)?[\s,]*(?:please\s+|can you\s+|could you\s+|would you\s+)?", re.I)
+    r"^(?:(?:hey|hi|ok|okay|yo)\s+)?(?:pronto|buddy|jarvis)?[\s,]*(?:please\s+|can you\s+|could you\s+|would you\s+)?", re.I)
 _TRAIL = re.compile(r"[\s,]*(?:please|for me|now|thanks|thank you)?[\s.!?]*$", re.I)
 
 SITES = {
@@ -330,7 +330,7 @@ def try_run(text: str) -> str | None:
         _press("vol_up", round(level / 2))
         return f"Volume {level}%."
 
-    # Bare "stop" is left alone: it means "stop talking" to Buddy.
+    # Bare "stop" is left alone: it means "stop talking" to Pronto.
     if re.fullmatch(r"(?:pause|play|resume)(?: (?:the )?(?:music|song|video|track|media|playback))?"
                     r"|stop (?:the )?(?:music|song|video|playback)", t):
         _press("play_pause")

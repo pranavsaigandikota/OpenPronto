@@ -96,13 +96,13 @@ def problem_with(target: Path, current: Path, need_gb: float) -> str:
     try:
         existed = target.exists()
         target.mkdir(parents=True, exist_ok=True)
-        probe = target / ".buddy-write-test"
+        probe = target / ".pronto-write-test"
         probe.write_bytes(b"ok")
         probe.unlink()
         if not existed:
             target.rmdir()
     except OSError as e:
-        return f"Buddy can't write to that folder ({e.strerror or e})."
+        return f"Pronto can't write to that folder ({e.strerror or e})."
     here = target if target.exists() else Path(target.anchor)
     free = shutil.disk_usage(here).free / GB
     already = size_gb(target) if target.exists() else 0.0
@@ -147,7 +147,7 @@ def copy_models(source: Path, target: Path, on_progress: Callable[[int, str], No
 
 
 def remember(folder: Path) -> None:
-    """Make Ollama use this folder from now on, also when it is started without Buddy."""
+    """Make Ollama use this folder from now on, also when it is started without Pronto."""
     os.environ["OLLAMA_MODELS"] = str(folder)
     if os.name != "nt":
         return

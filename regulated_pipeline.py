@@ -1,4 +1,4 @@
-"""Experimental library for extracting facts from documents with evidence. The Buddy app does not use it.
+"""Experimental library for extracting facts from documents with evidence. The Pronto app does not use it.
 
 It offers:
   1. Immutable original hashing (SHA-256) + copy-only processing.

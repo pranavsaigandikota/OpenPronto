@@ -74,7 +74,7 @@ def export_user_data(dest_zip: Path, *, data_dir: Path = DATA_DIR) -> tuple[bool
 
 
 def import_user_data(src_zip: Path, *, data_dir: Path = DATA_DIR) -> tuple[bool, str, int]:
-    """Verify SHA-256 manifest and restore portable BuddyAI data onto this PC."""
+    """Verify SHA-256 manifest and restore portable OpenPronto data onto this PC."""
     if mode_manager.mode.value == "regulated":
         return False, "Importing data is blocked in Locked down mode.", 0
 
@@ -104,7 +104,7 @@ def _import(src_zip: Path, data_dir: Path) -> tuple[bool, str, int]:
     restored, contents = 0, {}
     with zipfile.ZipFile(src_zip, "r") as zf:
         if "manifest.json" not in zf.namelist():
-            return False, "Invalid BuddyAI export archive (missing manifest.json).", 0
+            return False, "Invalid OpenPronto export archive (missing manifest.json).", 0
         manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
         expected = manifest.get("files") or {}
 

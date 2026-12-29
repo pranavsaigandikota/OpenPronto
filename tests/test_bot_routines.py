@@ -42,6 +42,6 @@ def test_bot_routine_waits_for_workspace(tmp_path, monkeypatch):
     routines.STORE.write_text("[]", encoding="utf-8")
     scheduler = routines.Scheduler(SimpleNamespace(jobs={}), None, lambda *args: None)
     scheduler.create("Report", "Check notes", "daily at 8:30", kind="task", bot_id="bot-1")
-    assert "open the Buddy workspace" in scheduler.run_now("Report")
+    assert "open the Pronto workspace" in scheduler.run_now("Report")
     assert scheduler.find("Report").last_status == "waiting for workspace"
     assert not scheduler.running

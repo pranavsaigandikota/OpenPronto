@@ -1,6 +1,6 @@
 ---
 name: Idea
-about: Suggest something Buddy should do
+about: Suggest something Pronto should do
 labels: enhancement
 ---
 

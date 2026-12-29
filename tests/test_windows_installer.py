@@ -12,23 +12,23 @@ pytestmark = pytest.mark.skipif(not POWERSHELL.exists(), reason="Windows PowerSh
 
 
 def test_installer_is_ascii_and_parses_on_windows_powershell():
-    script = ROOT / "scripts/install_buddy.ps1"
+    script = ROOT / "scripts/install_openpronto.ps1"
     script.read_text(encoding="ascii")
-    (ROOT / "Install-Buddy.bat").read_text(encoding="ascii")
-    command = "$tokens=$null;$errors=$null;[System.Management.Automation.Language.Parser]::ParseFile($env:BUDDY_INSTALLER_TEST,[ref]$tokens,[ref]$errors)|Out-Null;if($errors.Count){$errors;exit 1}"
-    result = subprocess.run([str(POWERSHELL), "-NoProfile", "-Command", command], env={**os.environ, "BUDDY_INSTALLER_TEST": str(script)}, capture_output=True, text=True)
+    (ROOT / "Install-OpenPronto.bat").read_text(encoding="ascii")
+    command = "$tokens=$null;$errors=$null;[System.Management.Automation.Language.Parser]::ParseFile($env:PRONTO_INSTALLER_TEST,[ref]$tokens,[ref]$errors)|Out-Null;if($errors.Count){$errors;exit 1}"
+    result = subprocess.run([str(POWERSHELL), "-NoProfile", "-Command", command], env={**os.environ, "PRONTO_INSTALLER_TEST": str(script)}, capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_installer_stops_when_python_environment_creation_fails(tmp_path):
     (tmp_path / "scripts").mkdir()
-    shutil.copy(ROOT / "scripts/install_buddy.ps1", tmp_path / "scripts/install_buddy.ps1")
+    shutil.copy(ROOT / "scripts/install_openpronto.ps1", tmp_path / "scripts/install_openpronto.ps1")
     harness = tmp_path / "test.ps1"
     harness.write_text('''
 function ollama { $global:LASTEXITCODE = 0 }
 function uv { $global:LASTEXITCODE = 23 }
 function Invoke-WebRequest { return "ok" }
-& "$PSScriptRoot\\scripts\\install_buddy.ps1" -Features coding -SkipModelDownload -NoShortcuts -NoLaunch -NoPersistentSettings
+& "$PSScriptRoot\\scripts\\install_openpronto.ps1" -Features coding -SkipModelDownload -NoShortcuts -NoLaunch -NoPersistentSettings
 ''', encoding="ascii")
     result = subprocess.run([str(POWERSHELL), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(harness)], capture_output=True, text=True)
     assert result.returncode != 0
@@ -42,13 +42,13 @@ def test_modules_ticked_in_settings_are_installed_the_next_time(tmp_path):
     (tmp_path / "scripts").mkdir()
     (tmp_path / "data").mkdir()
     (tmp_path / "data/features.json").write_text('{"voice": true, "browser": true, "media": false}', encoding="utf-8")
-    shutil.copy(ROOT / "scripts/install_buddy.ps1", tmp_path / "scripts/install_buddy.ps1")
+    shutil.copy(ROOT / "scripts/install_openpronto.ps1", tmp_path / "scripts/install_openpronto.ps1")
     harness = tmp_path / "test.ps1"
     harness.write_text('''
 function ollama { $global:LASTEXITCODE = 0 }
 function uv { $global:LASTEXITCODE = 23 }
 function Invoke-WebRequest { return "ok" }
-& "$PSScriptRoot\\scripts\\install_buddy.ps1" -NonInteractive -SkipModelDownload -NoShortcuts -NoLaunch -NoPersistentSettings
+& "$PSScriptRoot\\scripts\\install_openpronto.ps1" -NonInteractive -SkipModelDownload -NoShortcuts -NoLaunch -NoPersistentSettings
 ''', encoding="ascii")
     result = subprocess.run([str(POWERSHELL), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(harness)], capture_output=True, text=True)
     assert "enabling voice, coding, browser." in result.stdout, result.stdout + result.stderr
@@ -61,8 +61,8 @@ def test_setup_recovers_from_a_half_made_folder_and_survives_a_shortcut_that_can
     (app / ".venv/Scripts/partial").touch()
     (app / "requirements-core.txt").write_text("httpx\n", encoding="ascii")
     # The checks that start the new Python are left out: there is none here.
-    script = (ROOT / "scripts/install_buddy.ps1").read_text(encoding="ascii").replace('& "$Root\\.venv\\Scripts\\python.exe" -c', "newpython -c")
-    (app / "scripts/install_buddy.ps1").write_text(script, encoding="ascii")
+    script = (ROOT / "scripts/install_openpronto.ps1").read_text(encoding="ascii").replace('& "$Root\\.venv\\Scripts\\python.exe" -c', "newpython -c")
+    (app / "scripts/install_openpronto.ps1").write_text(script, encoding="ascii")
     harness = app / "test.ps1"
     harness.write_text('''
 function ollama { $global:LASTEXITCODE = 0 }
@@ -73,7 +73,7 @@ function uv {
     if (Test-Path -LiteralPath $args[1]) { $global:LASTEXITCODE = 2 } else { New-Item -ItemType Directory $args[1] | Out-Null }
 }
 function Invoke-WebRequest { return "ok" }
-& "$PSScriptRoot\\scripts\\install_buddy.ps1" -Features coding -SkipModelDownload -NoLaunch -NoPersistentSettings -ShortcutDirectory "$PSScriptRoot\\menu"
+& "$PSScriptRoot\\scripts\\install_openpronto.ps1" -Features coding -SkipModelDownload -NoLaunch -NoPersistentSettings -ShortcutDirectory "$PSScriptRoot\\menu"
 ''', encoding="ascii")
     result = subprocess.run([str(POWERSHELL), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(harness)], capture_output=True, text=True, errors="replace")
     assert result.returncode == 0, result.stdout + result.stderr
@@ -82,29 +82,29 @@ function Invoke-WebRequest { return "ok" }
 
 def test_ollama_is_downloaded_directly_when_winget_fails(tmp_path):
     (tmp_path / "scripts").mkdir()
-    shutil.copy(ROOT / "scripts/install_buddy.ps1", tmp_path / "scripts/install_buddy.ps1")
+    shutil.copy(ROOT / "scripts/install_openpronto.ps1", tmp_path / "scripts/install_openpronto.ps1")
     harness = tmp_path / "test.ps1"
     harness.write_text('''
 function Get-Command { param($Name) if ($Name -eq "winget") { "winget" } }
 function winget { $global:LASTEXITCODE = -1978335217 }
 function Invoke-WebRequest { param($Uri, $OutFile, [switch]$UseBasicParsing) throw "asked for $Uri" }
-& "$PSScriptRoot\\scripts\\install_buddy.ps1" -Features coding -SkipModelDownload -NoShortcuts -NoLaunch -NoPersistentSettings
+& "$PSScriptRoot\\scripts\\install_openpronto.ps1" -Features coding -SkipModelDownload -NoShortcuts -NoLaunch -NoPersistentSettings
 ''', encoding="ascii")
     result = subprocess.run([str(POWERSHELL), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(harness)], capture_output=True, text=True)
     assert "asked for https://ollama.com/download/OllamaSetup.exe" in result.stdout, result.stdout + result.stderr
 
 
 def _app(tmp_path):
-    app = tmp_path / "BuddyAI"
+    app = tmp_path / "OpenPronto"
     (app / "scripts").mkdir(parents=True)
     (app / "data").mkdir()
-    shutil.copy(ROOT / "scripts/uninstall_buddy.ps1", app / "scripts/uninstall_buddy.ps1")
+    shutil.copy(ROOT / "scripts/uninstall_openpronto.ps1", app / "scripts/uninstall_openpronto.ps1")
     return app
 
 
 def _uninstall(app, *flags, **env):
     r = subprocess.run([str(POWERSHELL), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                        str(app / "scripts/uninstall_buddy.ps1"), "-Silent", "-KeepAppDir", *flags],
+                        str(app / "scripts/uninstall_openpronto.ps1"), "-Silent", "-KeepAppDir", *flags],
                        capture_output=True, text=True, env={**os.environ, **env})
     assert r.returncode == 0, r.stdout + r.stderr
 
@@ -112,23 +112,23 @@ def _uninstall(app, *flags, **env):
 def test_uninstall_never_deletes_shared_ollama_models(tmp_path):
     app, shared, local = _app(tmp_path), tmp_path / "shared-models", tmp_path / "local"
     (shared / "blobs").mkdir(parents=True)
-    (local / "BuddyAI" / "models").mkdir(parents=True)
+    (local / "OpenPronto" / "models").mkdir(parents=True)
     _uninstall(app, "-RemoveModels", OLLAMA_MODELS=str(shared), LOCALAPPDATA=str(local))
     assert (shared / "blobs").exists()
-    assert not (local / "BuddyAI" / "models").exists()
+    assert not (local / "OpenPronto" / "models").exists()
 
 
 def test_uninstall_keeps_shortcuts_of_another_install(tmp_path):
     app, roaming = _app(tmp_path), tmp_path / "roaming"
     menu = roaming / "Microsoft/Windows/Start Menu/Programs"
     menu.mkdir(parents=True)
-    make = ("$w=New-Object -ComObject WScript.Shell;foreach($p in @(@('Buddy.lnk',$env:MINE),@('Buddy AI.lnk',$env:OTHER))){"
-            "$s=$w.CreateShortcut((Join-Path $env:MENU $p[0]));$s.TargetPath=(Join-Path $p[1] 'BuddyAI.exe');$s.Save()}")
+    make = ("$w=New-Object -ComObject WScript.Shell;foreach($p in @(@('Buddy AI.lnk',$env:MINE),@('OpenPronto.lnk',$env:OTHER))){"
+            "$s=$w.CreateShortcut((Join-Path $env:MENU $p[0]));$s.TargetPath=(Join-Path $p[1] 'OpenPronto.exe');$s.Save()}")
     subprocess.run([str(POWERSHELL), "-NoProfile", "-Command", make], check=True,
-                   env={**os.environ, "MENU": str(menu), "MINE": str(app), "OTHER": str(tmp_path / "BuddyAI-other")})
+                   env={**os.environ, "MENU": str(menu), "MINE": str(app), "OTHER": str(tmp_path / "OpenPronto-other")})
     assert len(list(menu.glob("*.lnk"))) == 2
     _uninstall(app, APPDATA=str(roaming))
-    assert [p.name for p in menu.glob("*.lnk")] == ["Buddy AI.lnk"]
+    assert [p.name for p in menu.glob("*.lnk")] == ["OpenPronto.lnk"]
 
 
 def test_uninstall_restores_ollama_settings_it_changed(tmp_path):
@@ -136,8 +136,8 @@ def test_uninstall_restores_ollama_settings_it_changed(tmp_path):
     import winreg
 
     app = _app(tmp_path)
-    names = {"OLLAMA_BUDDYTEST_RESTORE": "ours", "OLLAMA_BUDDYTEST_CHANGED": "edited-by-user", "OLLAMA_BUDDYTEST_NEW": "ours",
-             "LLAMA_ARG_BUDDYTEST": "ours"}
+    names = {"OLLAMA_PRONTOTEST_RESTORE": "ours", "OLLAMA_PRONTOTEST_CHANGED": "edited-by-user", "OLLAMA_PRONTOTEST_NEW": "ours",
+             "LLAMA_ARG_PRONTOTEST": "ours"}
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_ALL_ACCESS) as key:
         def read(name):
             try:
@@ -148,22 +148,22 @@ def test_uninstall_restores_ollama_settings_it_changed(tmp_path):
             for name, value in names.items():
                 winreg.SetValueEx(key, name, 0, winreg.REG_SZ, value)
             (app / "data/install-state.json").write_text(json.dumps({
-                "previous": {"OLLAMA_BUDDYTEST_RESTORE": "before", "OLLAMA_BUDDYTEST_CHANGED": "before", "OLLAMA_BUDDYTEST_NEW": None,
-                             "LLAMA_ARG_BUDDYTEST": None},
+                "previous": {"OLLAMA_PRONTOTEST_RESTORE": "before", "OLLAMA_PRONTOTEST_CHANGED": "before", "OLLAMA_PRONTOTEST_NEW": None,
+                             "LLAMA_ARG_PRONTOTEST": None},
                 "applied": {**{n: "ours" for n in names}, "PATH": "ours"}}), encoding="utf-8-sig")
             _uninstall(app)
-            assert read("OLLAMA_BUDDYTEST_RESTORE") == "before"
-            assert read("OLLAMA_BUDDYTEST_CHANGED") == "edited-by-user"
-            assert read("OLLAMA_BUDDYTEST_NEW") is None
-            assert read("LLAMA_ARG_BUDDYTEST") is None
+            assert read("OLLAMA_PRONTOTEST_RESTORE") == "before"
+            assert read("OLLAMA_PRONTOTEST_CHANGED") == "edited-by-user"
+            assert read("OLLAMA_PRONTOTEST_NEW") is None
+            assert read("LLAMA_ARG_PRONTOTEST") is None
         finally:
             for name in names:
                 if read(name) is not None:
                     winreg.DeleteValue(key, name)
 
 
-def test_uninstall_stops_buddy_but_not_a_neighbouring_folder(tmp_path):
-    app, neighbour = _app(tmp_path), tmp_path / "BuddyAI_legacy"
+def test_uninstall_stops_pronto_but_not_a_neighbouring_folder(tmp_path):
+    app, neighbour = _app(tmp_path), tmp_path / "OpenPronto_legacy"
     neighbour.mkdir()
     ping = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/PING.EXE"
     running = []
@@ -182,7 +182,7 @@ def test_uninstall_stops_buddy_but_not_a_neighbouring_folder(tmp_path):
 
 def test_installer_lets_setup_follow_uv_folder_links():
     # Without this, setup started by the installer cannot open uv's Python: "untrusted mount point (os error 448)".
-    lines = (ROOT / "installer/BuddySetup.iss").read_text(encoding="utf-8").splitlines()
+    lines = (ROOT / "installer/OpenProntoSetup.iss").read_text(encoding="utf-8").splitlines()
     # 32-bit PowerShell cannot see nvidia-smi, so graphics cards went unnoticed.
     assert sum(line.startswith('Filename: "{sysnative}') for line in lines) == 2
     assert "RedirectionGuard=no" in lines and "PrivilegesRequired=lowest" in lines

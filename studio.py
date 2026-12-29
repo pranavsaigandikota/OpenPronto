@@ -1,4 +1,4 @@
-"""Buddy studio: turns an idea into a short animated Blender film with a team of short-lived sub-agents.
+"""Pronto studio: turns an idea into a short animated Blender film with a team of short-lived sub-agents.
 
 Pipeline (each agent is created for its job and discarded when it's done):
   Director      idea -> logline, characters, location, props, story beats     (skills/studio/director.md)

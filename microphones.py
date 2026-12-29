@@ -1,6 +1,6 @@
-"""Which microphone Buddy listens to: a chosen one, or Automatic.
+"""Which microphone Pronto listens to: a chosen one, or Automatic.
 
-Automatic starts with the Windows default. If that one is dead silent, such as a switched-off headset, Buddy looks for
+Automatic starts with the Windows default. If that one is dead silent, such as a switched-off headset, Pronto looks for
 one that works. Only volume is measured here. Nothing is recorded or saved.
 """
 from __future__ import annotations

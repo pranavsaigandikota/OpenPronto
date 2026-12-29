@@ -2,30 +2,30 @@
 
 [Back to the README](../README.md)
 
-Not sure what is wrong? Type **“Diagnose yourself”** to Buddy. It checks Ollama and the model.
+Not sure what is wrong? Type **“Diagnose yourself”** to Pronto. It checks Ollama and the model.
 
 ## Windows warns about an unknown publisher
 
-The installer isn't signed yet. If you downloaded it from [this project's releases](https://github.com/pranavsaigandikota/BuddyAI/releases/latest) and trust it, choose **More info → Run anyway**. Each release lists SHA-256 checksums you can compare.
+The installer isn't signed yet. If you downloaded it from [this project's releases](https://github.com/pranavsaigandikota/OpenPronto/releases/latest) and trust it, choose **More info → Run anyway**. Each release lists SHA-256 checksums you can compare.
 
-## Norton blocks setup, or Buddy opens and closes after a minute
+## Norton blocks setup, or Pronto opens and closes after a minute
 
 Norton can run new, unsigned programs in a sandbox, a separate copy of your PC, before it trusts them. We saw this with Norton 360 on one PC:
 
-- **Setup seems to run, but nothing is installed,** or Windows says "Access is denied". Running `BuddySetup.exe` again later worked for us.
-- **Buddy opens, closes after about a minute, then opens again.** The first window is Norton's temporary copy, so chats you type there are lost. Use the second one.
+- **Setup seems to run, but nothing is installed,** or Windows says "Access is denied". Running `OpenProntoSetup.exe` again later worked for us.
+- **Pronto opens, closes after about a minute, then opens again.** The first window is Norton's temporary copy, so chats you type there are lost. Use the second one.
 
-If you downloaded Buddy from [this project's releases](https://github.com/pranavsaigandikota/BuddyAI/releases/latest) and trust it, add an exception in Norton's settings for this one file, with your own Windows user name:
+If you downloaded Pronto from [this project's releases](https://github.com/pranavsaigandikota/OpenPronto/releases/latest) and trust it, add an exception in Norton's settings for this one file, with your own Windows user name:
 
-`C:\Users\YOUR-NAME\AppData\Local\BuddyAI\BuddyAI.exe`
+`C:\Users\YOUR-NAME\AppData\Local\OpenPronto\OpenPronto.exe`
 
 Norton then checks that file less strictly. Leave Norton itself on.
 
 ## Setup fails or stops halfway
 
-The message names the step that failed, and the log says why: `%LOCALAPPDATA%\BuddyAI\logs\setup.log`. Fix that, for example a lost connection or a full disk, then open **Buddy AI** again and setup carries on.
+The message names the step that failed, and the log says why: `%LOCALAPPDATA%\OpenPronto\logs\setup.log`. Fix that, for example a lost connection or a full disk, then open **OpenPronto** again and setup carries on.
 
-## Buddy doesn't answer, or says it can't reach the model
+## Pronto doesn't answer, or says it can't reach the model
 
 1. Check that Ollama is running. Its icon is in the tray, or open it from the Start menu.
 2. Open **Tools & MCP** and check that a model is downloaded. **Benchmark PC & recommend** can pick one.
@@ -36,21 +36,21 @@ The message names the step that failed, and the log says why: `%LOCALAPPDATA%\Bu
 - Pick a smaller model. See [On a low-end PC](LOW_END_PC.md).
 - Close games and other programs that use the graphics card. The sidebar shows memory use.
 
-## Buddy doesn't hear me
+## Pronto doesn't hear me
 
-Ask **“Why can't you hear me?”**, or open **Settings → Microphone**. The bar should move while you talk. **Find my mic** tries each microphone while you speak. On Automatic, Buddy leaves a microphone that is completely silent. Press **Ctrl+Alt+M** in case the microphone is muted, and use **Ctrl+Alt+Space** to talk without the wake phrase.
+Ask **“Why can't you hear me?”**, or open **Settings → Microphone**. The bar should move while you talk. **Find my mic** tries each microphone while you speak. On Automatic, Pronto leaves a microphone that is completely silent. Press **Ctrl+Alt+M** in case the microphone is muted, and use **Ctrl+Alt+Space** to talk without the wake phrase.
 
-## The Buddy window is gone
+## The Pronto window is gone
 
-Buddy keeps running in the tray. Press **Ctrl+Alt+J** to bring it back.
+Pronto keeps running in the tray. Press **Ctrl+Alt+J** to bring it back.
 
-## Buddy is doing something I don't want
+## Pronto is doing something I don't want
 
 Press **Ctrl+Alt+X** to stop everything. **History** can undo recorded file changes, unless the file changed again afterwards.
 
-## Buddy can't see my screen
+## Pronto can't see my screen
 
-Turn on **Computer → Senses → Screen awareness**, and download a model that can see pictures. Buddy switches to it for that question.
+Turn on **Computer → Senses → Screen awareness**, and download a model that can see pictures. Pronto switches to it for that question.
 
 ## A file task came out wrong
 
@@ -58,7 +58,7 @@ Small models make mistakes, and [our tests](../benchmarks/README.md) show how of
 
 ## The drive is full, or models are on the wrong drive
 
-Open **Tools & MCP → Where models are installed → Change…** and choose another drive. Leave **Copy the models I have** ticked so you don't download them again. Ollama restarts, and your old folder stays until you delete it yourself. An external drive works, but models load more slowly, and it has to be plugged in. If it isn't, Buddy starts without those models and finds them again after you plug it in and restart Buddy.
+Open **Tools & MCP → Where models are installed → Change…** and choose another drive. Leave **Copy the models I have** ticked so you don't download them again. Ollama restarts, and your old folder stays until you delete it yourself. An external drive works, but models load more slowly, and it has to be plugged in. If it isn't, Pronto starts without those models and finds them again after you plug it in and restart Pronto.
 
 ## Gmail or another service asks me to sign in again
 
@@ -66,4 +66,4 @@ Open **Tools & MCP**, find the service under **Connected MCP servers** and press
 
 ## Something else
 
-[Report it](https://github.com/pranavsaigandikota/BuddyAI/issues/new/choose) with your Buddy version, your model, and the files from `%LOCALAPPDATA%\BuddyAI\logs`. Remove anything private first.
+[Report it](https://github.com/pranavsaigandikota/OpenPronto/issues/new/choose) with your Pronto version, your model, and the files from `%LOCALAPPDATA%\OpenPronto\logs`. Remove anything private first.

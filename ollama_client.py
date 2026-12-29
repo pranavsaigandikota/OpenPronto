@@ -68,7 +68,7 @@ def _friendly_http_error(status: int, text: str) -> str:
     low = (text or "").lower()
     if status == 400:
         if _is_format_object_error(text):
-            return "Your Ollama version is outdated for structured output; Buddy switched to compatibility mode."
+            return "Your Ollama version is outdated for structured output; Pronto switched to compatibility mode."
         return f"The AI backend rejected the request (HTTP 400): {text[:180]}"
     if status == 404:
         return f"That model isn't installed. {cloud_brain.GET_MODEL}"
@@ -274,7 +274,7 @@ class OllamaClient:
             if resolved not in candidates:
                 candidates.append(resolved)
 
-        # Prefer models that can actually execute Buddy's tool calls. Ollama's
+        # Prefer models that can actually execute Pronto's tool calls. Ollama's
         # capabilities endpoint is optional on older servers; unknown is not a rejection.
         # Cloud entries are tiny stubs, so "smallest installed" would pick one and send the chat to ollama.com.
         chat_entries = [m for m in raw_models if m.get("name") and not _is_embed_model(m["name"])

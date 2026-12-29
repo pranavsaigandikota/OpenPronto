@@ -1,4 +1,4 @@
-"""What Buddy can see: an on-demand webcam and a perceptual-hash screen tracker.
+"""What Pronto can see: an on-demand webcam and a perceptual-hash screen tracker.
 
 Nothing here talks to the VLM. It produces cheap signals (active window,
 breadcrumbs, "screen changed") plus on-demand JPEG captures.
@@ -94,7 +94,7 @@ class Breadcrumb:
 
 @dataclass
 class WorkspaceState:
-    """What Buddy knows about the desktop right now, and how it is told to the model."""
+    """What Pronto knows about the desktop right now, and how it is told to the model."""
     window: WindowInfo
     window_since: float
     breadcrumbs: list[Breadcrumb]
@@ -353,7 +353,7 @@ class Perception:
 
     @property
     def work_window(self) -> WindowInfo:
-        """Last focused window that isn't Buddy itself (where edits/typing should go)."""
+        """Last focused window that isn't Pronto itself (where edits/typing should go)."""
         return self.screen.window
 
     def set_screen_note(self, note: str) -> None:

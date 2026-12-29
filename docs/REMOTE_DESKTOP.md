@@ -1,6 +1,6 @@
 # Remote Desktop Integration (Sunshine + Moonlight / RustDesk)
 
-BuddyAI does not reinvent screen streaming. Pair your Tailscale VPN with either **Sunshine + Moonlight** (low-latency GPU streaming) or **RustDesk** (cross-platform remote desktop).
+OpenPronto does not reinvent screen streaming. Pair your Tailscale VPN with either **Sunshine + Moonlight** (low-latency GPU streaming) or **RustDesk** (cross-platform remote desktop).
 
 ## Option A: Sunshine + Moonlight over Tailscale
 

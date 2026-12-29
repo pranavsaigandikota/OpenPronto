@@ -2,11 +2,11 @@
 
 [Back to the README](README.md)
 
-How Buddy is built, and where to find things. For measurements, see [benchmarks](benchmarks/README.md). To change the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
+How Pronto is built, and where to find things. For measurements, see [benchmarks](benchmarks/README.md). To change the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Architecture
 
-Buddy is one Python 3.11 process with a PyQt6 window. Models run in [Ollama](https://ollama.com), a separate program on the same PC. State is kept in SQLite and JSON files under `data/`, logs under `logs/`.
+Pronto is one Python 3.11 process with a PyQt6 window. Models run in [Ollama](https://ollama.com), a separate program on the same PC. State is kept in SQLite and JSON files under `data/`, logs under `logs/`.
 
 ```mermaid
 flowchart TD
@@ -40,7 +40,7 @@ A request with several parts goes through plan, check the plan, do, verify and r
 
 ### The Coder: `coder.py`
 
-Works in one project folder. Buddy's code runs the job (look, plan, do, prove, fix, review, report) and gives the model one small step at a time in a fresh conversation. Limits are at the top of the file: six steps, 16 model replies per step, three fixes. Choosing the folder is the permission to edit files in it. Commands that can't run in the sandbox ask first. [Guide](docs/CODER.md)
+Works in one project folder. Pronto's code runs the job (look, plan, do, prove, fix, review, report) and gives the model one small step at a time in a fresh conversation. Limits are at the top of the file: six steps, 16 model replies per step, three fixes. Choosing the folder is the permission to edit files in it. Commands that can't run in the sandbox ask first. [Guide](docs/CODER.md)
 
 ### The sandbox: `sandbox.py`
 
@@ -59,8 +59,8 @@ The planner makes up to 12 tasks. Independent ones run at the same time, in up t
 
 ### Safety
 
-- `safety_gate.py` and `pc_tools.py` ask for approval, record what was done and keep copies for undo. Text from web pages, files and servers is marked as coming from outside and can't stand in for your approval. This idea comes from [CaMeL](https://arxiv.org/abs/2503.18813), but Buddy doesn't implement that design.
-- `net_policy.py` refuses connections through a Python audit hook, so a module that forgets to ask is covered too. An administrator's file is stronger than Locked down mode, which is stronger than the user's switch. If the policy can't be read, Buddy is offline. [Guide](docs/OFFLINE_AND_ADMIN.md)
+- `safety_gate.py` and `pc_tools.py` ask for approval, record what was done and keep copies for undo. Text from web pages, files and servers is marked as coming from outside and can't stand in for your approval. This idea comes from [CaMeL](https://arxiv.org/abs/2503.18813), but Pronto doesn't implement that design.
+- `net_policy.py` refuses connections through a Python audit hook, so a module that forgets to ask is covered too. An administrator's file is stronger than Locked down mode, which is stronger than the user's switch. If the policy can't be read, Pronto is offline. [Guide](docs/OFFLINE_AND_ADMIN.md)
 - `vault.py` encrypts saved logins with Windows DPAPI. They never reach a model, a log or an export.
 - `mcp_oauth.py` signs in to services in your own browser (OAuth 2.1 with PKCE).
 
@@ -72,7 +72,7 @@ The [threat model](docs/THREAT_MODEL_AND_CONTROLS.md) lists what this doesn't co
 
 ### Voice: `audio_io.py`, `voiceprint.py`
 
-Silero finds speech, faster-whisper writes it down, and Buddy looks for the wake phrase in that text. Piper speaks on the processor. F5-TTS, the cloned voice, is optional.
+Silero finds speech, faster-whisper writes it down, and Pronto looks for the wake phrase in that text. Piper speaks on the processor. F5-TTS, the cloned voice, is optional.
 
 ### Experimental or separate
 
@@ -91,7 +91,7 @@ uv pip install -r requirements.txt --system-certs --index-strategy unsafe-best-m
 
 **Phone.** Needs Tailscale. [Guide](docs/PHONE_CHAT.md)
 
-**Settings by environment variable.** [`config.py`](config.py) lists them: models, audio devices, voice, wake phrase and more. Names start with `BUDDY_`. The older `JARVIS_` names still work, because that was the project's first name.
+**Settings by environment variable.** [`config.py`](config.py) lists them: models, audio devices, voice, wake phrase and more. Names start with `PRONTO_`. The older `JARVIS_` names still work, because that was the project's first name.
 
 ## Run from source
 
@@ -106,7 +106,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup_ollama.ps1
 
 `setup_ollama.ps1` sets Ollama options for your Windows account and downloads models, so read it first. It closes and restarts Ollama and downloads `qwen3-vl:8b-instruct`, about 6 GB, which is too big for a small PC. There, run `ollama pull qwen2.5:1.5b` and `ollama pull nomic-embed-text` instead.
 
-This gives you chat and files. For voice and the other modules use `Install-Buddy.bat`, which does all of this with questions.
+This gives you chat and files. For voice and the other modules use `Install-OpenPronto.bat`, which does all of this with questions.
 
 ## Performance
 
@@ -120,7 +120,7 @@ Measured on one PC: Windows 11, NVIDIA RTX 4070 Ti SUPER with 16 GB, Python 3.11
 | Loading the cloned voice | 57 | 3.2 s | 6.7 s |
 | Loading the chat model | 58 | 10.7 s | 17.4 s |
 
-The first row leaves out recording, speech synthesis and playback. While idle with the chat model loaded, Buddy used about 1.7% of one processor core and 2,350 MB of memory in one session.
+The first row leaves out recording, speech synthesis and playback. While idle with the chat model loaded, Pronto used about 1.7% of one processor core and 2,350 MB of memory in one session.
 
 ## Tests
 
@@ -131,7 +131,7 @@ First install what the tests need: see [CONTRIBUTING.md](CONTRIBUTING.md).
 .venv\Scripts\python.exe scripts\verify_offline.py
 ```
 
-GitHub runs both for every build, then installs, opens and uninstalls Buddy on a clean Windows machine. Neither uses a model. The [benchmarks](benchmarks/README.md) do, and [scripts](scripts/README.md) has checks to run by hand. Word error rate, false accepts of the voice filter and the accuracy of screen understanding are not measured yet.
+GitHub runs both for every build, then installs, opens and uninstalls Pronto on a clean Windows machine. Neither uses a model. The [benchmarks](benchmarks/README.md) do, and [scripts](scripts/README.md) has checks to run by hand. Word error rate, false accepts of the voice filter and the accuracy of screen understanding are not measured yet.
 
 ## Open work
 

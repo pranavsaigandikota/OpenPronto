@@ -1,4 +1,4 @@
-"""Full local PC, web, and MCP tools for Buddy agents.
+"""Full local PC, web, and MCP tools for Pronto agents.
 
 Runs locally on the user's Windows PC: read, write, edit, move, delete files; run PowerShell; open apps/URLs;
 search the web and read pages; plus any connected MCP servers from mcp_client.
@@ -39,9 +39,9 @@ RESEARCH_FILE = DATA_DIR / "research.json"
 DEFAULT_REASONING_MODEL = "qwen3:4b"
 DEFAULT_CODING_MODEL = "qwen2.5-coder:3b"
 DEFAULT_CTX = RESEARCH_CTX = LLM.num_ctx
-DEFAULT_WORK_DIR = Path.home() / "Documents" / "BuddyAI Workspace"
-if not DEFAULT_WORK_DIR.is_dir():          # a folder from an earlier version stays in use
-    DEFAULT_WORK_DIR = shell_folder("Documents", "Personal") / "BuddyAI Workspace"
+# A folder from an earlier version stays in use. Before 0.5.0 the app was called BuddyAI.
+DEFAULT_WORK_DIR = next((p for name in ("OpenPronto Workspace", "BuddyAI Workspace") for p in (Path.home() / "Documents" / name, shell_folder("Documents", "Personal") / name) if p.is_dir()),
+                        shell_folder("Documents", "Personal") / "OpenPronto Workspace")
 
 VRAM_CAP_MIB = 13500  # upper fallback if GPU total VRAM cannot be queried
 
@@ -115,7 +115,7 @@ _ABS_FILE_RE = re.compile(r"[A-Za-z]:[\\/][^\s\"<>|*?,;]*?\.[A-Za-z0-9]{1,5}(?![
 
 
 def files_to_create(text: str) -> list[Path]:
-    """Files the request asks Buddy to make that are not there yet. Called before the work starts and again before the answer."""
+    """Files the request asks Pronto to make that are not there yet. Called before the work starts and again before the answer."""
     folder, found = _job_folder(text), {}
     for sentence in re.split(r"(?<=[.!?])\s+|\n", text or ""):
         if not _MAKE_RE.search(sentence):
@@ -285,7 +285,7 @@ TOOLS = [
 RUN_CODE = _fn("run_code", "Run Python, JavaScript or PowerShell code you wrote, in a sandbox without network and without access to the user's files. No approval is needed. "
                "Print what you want to see. To work on the user's files, name them in files: copies are put next to the script, so open them by file name only. "
                "Python has its standard library only.", {"code": _S, "language": {"type": "string", "enum": ["python", "javascript", "powershell"]}, "files": {"type": "array", "items": _S}}, ["code"])
-SEARCH_LIBRARY = _fn("search_library", "Search the folders the user added to Buddy's library (their notes, documents and code) by meaning and by words. Returns the best "
+SEARCH_LIBRARY = _fn("search_library", "Search the folders the user added to Pronto's library (their notes, documents and code) by meaning and by words. Returns the best "
                      "passages with file and line. Use it for any question about what the user's own files say, then name the file in your answer.", {"query": _S}, ["query"])
 GIT_CHANGES = _fn("git_changes", "What changed in the Git project at a folder: branch, uncommitted files, the changes line by line, and the last commits.", {"folder": _S}, ["folder"])
 
@@ -351,7 +351,7 @@ def choose_first_model() -> str:
 
     import hw_setup
 
-    if _routing_cfg().get("chat_model") or os.environ.get("JARVIS_MODEL") or os.environ.get("BUDDY_MODEL"):
+    if _routing_cfg().get("chat_model") or os.environ.get("JARVIS_MODEL") or os.environ.get("PRONTO_MODEL"):
         return ""
     best = hw_setup.recommend_model(hw_setup.detect_specs()).chat_model
     if best == LLM.model or not {best, f"{best}:latest"} & installed_models():
@@ -581,7 +581,7 @@ def extra_tools(text: str) -> list[dict]:
 
 
 def needs_agent(text: str) -> bool:
-    """A typed request in Buddy's own chat that only the agent loop has the tools for: running code, or the user's own documents."""
+    """A typed request in Pronto's own chat that only the agent loop has the tools for: running code, or the user's own documents."""
     return wants_code_run(text) or library.asks_library(text) or git_info.about_project(text) or skills.named(text) is not None
 
 
@@ -748,8 +748,8 @@ def read_file(path: str, start_line: int = 1) -> str:
                 return f"{p.name} is a binary file ({p.stat().st_size:,} bytes) and can't be read as text."
             text = raw.decode("utf-8", errors="replace")
     except ImportError as e:
-        return (f"Can't read {suffix} files: this copy of Buddy is missing its {e.name} part. Do not install anything yourself. "
-                "Tell the user to run Buddy's installer again, which adds it, and carry on with the files you can read.")
+        return (f"Can't read {suffix} files: this copy of Pronto is missing its {e.name} part. Do not install anything yourself. "
+                "Tell the user to run Pronto's installer again, which adds it, and carry on with the files you can read.")
     except OSError as e:
         return f"Can't read {p}: {e}"
     lines = text.splitlines()
@@ -1778,11 +1778,11 @@ def clean_start(history: list[dict], made: list[str]) -> list[dict]:
 
 
 _THOSE_FILES = re.compile(r"\b(?:rename|move|delete|copy) (?:it|them|those|both|all of them)\b|\bput (?:it|them|those|everything) back\b", re.I)
-_FOOTER_RE = re.compile(r"^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not (?:finished|checked)\.\*\* Buddy (?:ran out of steps|did not open).*$\n?", re.M)
+_FOOTER_RE = re.compile(r"^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not (?:finished|checked)\.\*\* Pronto (?:ran out of steps|did not open).*$\n?", re.M)
 
 
 def without_footers(text: str) -> str:
-    """Answer text without the lines Buddy adds itself. A model that sees them in the chat learns to write them, and then "does" jobs by copying."""
+    """Answer text without the lines Pronto adds itself. A model that sees them in the chat learns to write them, and then "does" jobs by copying."""
     return re.sub(r"\n{3,}", "\n\n", _FOOTER_RE.sub("", text or "")).strip()
 
 
@@ -2069,7 +2069,7 @@ def run(
     tier = classify_risk(name, args)
     t0 = time.perf_counter()
     if name.startswith("mcp__") and not mcp_client.manager.offers(name):
-        return f"Buddy does not offer {name.rsplit('__', 1)[-1]}, so nothing was done. Use one of the tools you were given."
+        return f"Pronto does not offer {name.rsplit('__', 1)[-1]}, so nothing was done. Use one of the tools you were given."
     refusal = _missing_source(name, args) or _unasked_delete(name, args, user_text) or _delete_refusal(name, args) or _overwrite_refusal(name, args)
     if refusal:
         return refusal                                      # before asking the user to approve it

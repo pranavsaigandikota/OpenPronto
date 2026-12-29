@@ -4,7 +4,7 @@ Design rules:
 * Every tool returns a short plain-text result the model can speak from.
 * Anything that edits files makes a ``.jarvis.bak`` backup and only writes under
   ``ACTIONS.write_roots``. Shell commands pass a destructive-command blocklist.
-* Typing/pasting goes to the user's *work window* (last focused non-Buddy window),
+* Typing/pasting goes to the user's *work window* (last focused non-Pronto window),
   so talking to the HUD never redirects edits into the HUD itself.
 
 ``python actions_mcp.py --schemas`` prints the MCP tool list as JSON.
@@ -261,8 +261,8 @@ TOOL_SCHEMAS: list[dict] = [
             "description": (
                 "Control the user's Govee light bulbs. action: on | off | color (color = a name like 'red', "
                 "'warm white', or a hex code; optional level) | brightness (level 1-100) | scene (scene = focus, "
-                "reading, relax, night, movie, party, buddy, or 'screen sync' for four bulbs to follow the four "
-                "quadrants of the center third of the screen while BuddyAI is idle) | status | scan | open_controls "
+                "reading, relax, night, movie, party, pronto, or 'screen sync' for four bulbs to follow the four "
+                "quadrants of the center third of the screen while OpenPronto is idle) | status | scan | open_controls "
                 "(open the standalone Govee Screen Sync desktop app when asked to open Govee or its controls). "
                 "For requests to sync the bulbs to the screen, use action scene with scene 'screen sync'. "
                 "The Google Home Mini speaker can't be controlled."
@@ -476,7 +476,7 @@ def is_side_effect(name: str, args: dict) -> bool:
 
 
 _ASKS_HOW = re.compile(
-    r"^\W*(?:(?:hey|hi|ok(?:ay)?|so|and|but|buddy|btw|quick question)\b\W*)*"
+    r"^\W*(?:(?:hey|hi|ok(?:ay)?|so|and|but|pronto|buddy|btw|quick question)\b\W*)*"
     r"(?:how (?:do|can|should|would|could|does|did) (?:i|we|you|one|people|it|this|that)\b|how to\b|(?:any|got any|have any|do you have any) (?:idea|ideas|tips?|advice|thoughts)\b"
     r"|what(?:'s| is|s) (?:the|a) (?:best|good|easiest|fastest|right|quickest) way\b|do you know how\b|why (?:do|does|is|are|did|won't|can't|doesn't|isn't)\b)", re.I)
 _AND_DO_IT = re.compile(r"\b(?:for me|please|do it|go ahead|show me|take (?:over|control)|and (?:open|run|do|fix|start|play|launch|then))\b", re.I)
@@ -493,7 +493,7 @@ def explicit_action_request(user_text: str) -> bool:
     if not text:
         return False
     if re.fullmatch(r"(yes|yeah|yep|sure|ok(ay)?|do it|go ahead|confirm|proceed)( please)?[.!]*", text, re.I):
-        return True  # confirming something Buddy just proposed
+        return True  # confirming something Pronto just proposed
     return len(text.split()) >= 2 and bool(_ACTION_WORDS.search(text)) and not asks_how(text)
 
 
@@ -633,7 +633,7 @@ def _find_file(name: str, workspace_hint: str = "") -> Path | None:
 
 # ------------------------------------------------------------------ registry
 class ActionEngine:
-    """Runs the tools offered to Buddy's own chat and voice loop. One handler per schema in ``TOOL_SCHEMAS``."""
+    """Runs the tools offered to Pronto's own chat and voice loop. One handler per schema in ``TOOL_SCHEMAS``."""
 
     def __init__(self, perception, memory, client) -> None:
         self.perception = perception
@@ -994,7 +994,7 @@ class ActionEngine:
             import pc_tools
 
             raw = a.get("path") or ""
-            # A bare file name goes to the workspace folder, not to Buddy's own folder, which uninstalling deletes.
+            # A bare file name goes to the workspace folder, not to Pronto's own folder, which uninstalling deletes.
             path = pc_tools._path(raw) if raw else await asyncio.to_thread(self._active_file)
             if not path:
                 return "Which file? I couldn't work it out from the active window."

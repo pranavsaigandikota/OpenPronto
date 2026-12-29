@@ -1,7 +1,7 @@
-"""Buddy app window: agents, group chats, routines, computer and pages in one desktop workspace.
+"""Pronto app window: agents, group chats, routines, computer and pages in one desktop workspace.
 
-Opened from the Buddy HUD, the tray menu, or `main.py --workspace`. The Buddy agent runs on the
-live BuddyAI runtime (voice, memory, screen, browser research, desktop control), so typed and
+Opened from the Pronto HUD, the tray menu, or `main.py --workspace`. The Pronto agent runs on the
+live OpenPronto runtime (voice, memory, screen, browser research, desktop control), so typed and
 spoken turns land in the same conversation. Other agents chat, see attached screenshots and files, work
 together in group chats, and use PC, web and MCP tools, asking before they change something.
 """
@@ -103,15 +103,16 @@ G = {
 }
 
 CODER_ID = "coder"
+BRAND_BLUE = "#3B82F6"  # the app icon, the logo and the assistant itself
 DEFAULT_BOTS = [
-    {"id": JARVIS_ID, "kind": "jarvis", "name": ASSISTANT_NAME, "color": "#3B82F6", "messages": []},
+    {"id": JARVIS_ID, "kind": "jarvis", "name": ASSISTANT_NAME, "color": BRAND_BLUE, "messages": []},
     {
         "id": "decision-helper", "kind": "persona", "name": "Decision Helper", "color": "#9B5CF6",
         "model": LLM.model, "messages": [],
         "instructions": (
             "You help the user make decisions. Ask what matters to them, lay the options side by side with "
             "pros, cons, costs and risks, then give a clear recommendation and what would change it. "
-            "Say when you need current facts; the user can ask Buddy to research them."
+            "Say when you need current facts; the user can ask Pronto to research them."
         ),
     },
     {
@@ -382,7 +383,7 @@ def glyph_icon(glyph: str, color: str = "#D8D8DC", px: int = 16) -> QIcon:
 
 
 def app_icon() -> QIcon:
-    return QIcon(mascot_pixmap("buddy", "#F5F5F5", 64))
+    return QIcon(mascot_pixmap(JARVIS_ID, BRAND_BLUE, 64))
 
 
 def rounded(pm: QPixmap, radius: float) -> QPixmap:
@@ -1166,7 +1167,7 @@ class WorkspaceWindow(QWidget):
     voice_import_finished = pyqtSignal(str, str)
     capture_exclusion_changed = pyqtSignal(bool)
     _voice_importing = False
-    """The Buddy desktop app: sidebar of agents and groups, chat, and an inspector."""
+    """The Pronto desktop app: sidebar of agents and groups, chat, and an inspector."""
 
     stream_started = pyqtSignal(str, str, str)        # key, bot id, sender label
     stream_chunk = pyqtSignal(str, str)               # key, text so far
@@ -1183,7 +1184,7 @@ class WorkspaceWindow(QWidget):
         init_fonts()
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
         self.setObjectName("app")
-        self.setWindowTitle("Buddy")
+        self.setWindowTitle("OpenPronto")
         self.setWindowIcon(app_icon())
         self.resize(1280, 820)
         self.setMinimumSize(980, 620)
@@ -1258,7 +1259,7 @@ class WorkspaceWindow(QWidget):
         self._check_ollama()
         self._health_timer.start()
         self._first_model_chosen(pc_tools.chat_model())     # it may have been chosen while this window was being built
-        if not os.environ.get("BUDDY_NO_SETUP_POPUP"):      # tests: nobody is there to click it away
+        if not os.environ.get("PRONTO_NO_SETUP_POPUP"):      # tests: nobody is there to click it away
             QTimer.singleShot(600, self._maybe_show_setup_dialog)
 
     def set_jarvis(self, jarvis_ref) -> None:
@@ -1271,7 +1272,7 @@ class WorkspaceWindow(QWidget):
         self._refresh_footer()
 
     def _first_model_chosen(self, model_name: str) -> None:
-        """Buddy picked its own first model at start. The other agents would otherwise stay on the tiny default."""
+        """Pronto picked its own first model at start. The other agents would otherwise stay on the tiny default."""
         for b in self._personas():
             if b["model"] == LLM.model and not b.get("model_picked"):
                 b["model"] = model_name
@@ -1319,7 +1320,7 @@ class WorkspaceWindow(QWidget):
         import modes
 
         dlg = QDialog(self)
-        dlg.setWindowTitle("Welcome to BuddyAI — Choose Setup Mode")
+        dlg.setWindowTitle("Welcome to OpenPronto — Choose Setup Mode")
         dlg.setMinimumWidth(540)
         lay = QVBoxLayout(dlg)
         lay.setSpacing(10)
@@ -1355,8 +1356,8 @@ class WorkspaceWindow(QWidget):
         _update_desc()
 
         legal_lbl = label(
-            "Privacy & License: BuddyAI collects zero telemetry and requires no account. "
-            "Provided under the MIT License without warranty. No mode makes Buddy certified for medical, "
+            "Privacy & License: OpenPronto collects zero telemetry and requires no account. "
+            "Provided under the MIT License without warranty. No mode makes Pronto certified for medical, "
             "legal or other regulated work.",
             "caption", wrap=True,
         )
@@ -1389,7 +1390,7 @@ class WorkspaceWindow(QWidget):
         files = (root / "docs" / "PRIVACY_POLICY.md", root / "LICENSE", root / "THIRD_PARTY_NOTICES.md")
         text = "\n\n---\n\n".join(f.read_text(encoding="utf-8") for f in files if f.is_file())
         dlg = QDialog(self)
-        dlg.setWindowTitle("BuddyAI Privacy Policy, License & Disclaimers")
+        dlg.setWindowTitle("OpenPronto Privacy Policy, License & Disclaimers")
         dlg.setMinimumSize(560, 440)
         lay = QVBoxLayout(dlg)
         view = QPlainTextEdit()
@@ -1424,7 +1425,7 @@ class WorkspaceWindow(QWidget):
         installed = pc_tools.installed_models()
 
         dlg = QDialog(self)
-        dlg.setWindowTitle("Buddy Hardware Benchmark & Model Setup")
+        dlg.setWindowTitle("OpenPronto Hardware Benchmark & Model Setup")
         dlg.setMinimumWidth(520)
         lay = QVBoxLayout(dlg)
         lay.setSpacing(10)
@@ -1658,7 +1659,7 @@ class WorkspaceWindow(QWidget):
         lay.setContentsMargins(22, 20, 22, 18)
         lay.setSpacing(10)
         lay.addWidget(label("Where should models be installed?", "h2"))
-        lay.addWidget(label(f"Now: {current}. Ollama keeps all models in one folder, so this is for every model, in Buddy and in other programs "
+        lay.addWidget(label(f"Now: {current}. Ollama keeps all models in one folder, so this is for every model, in Pronto and in other programs "
                             "that use Ollama.", "caption", wrap=True))
         picks: list[tuple[QRadioButton, Path]] = []
         drive_group = QButtonGroup(dlg)
@@ -1670,7 +1671,7 @@ class WorkspaceWindow(QWidget):
             pick = QRadioButton(text + ("  (in use now)" if here else ""))
             pick.setEnabled(not here)
             drive_group.addButton(pick)
-            picks.append((pick, Path(d["root"]) / "BuddyAI models"))
+            picks.append((pick, Path(d["root"]) / "OpenPronto models"))
             lay.addWidget(pick)
         other = QRadioButton("Another folder…")
         drive_group.addButton(other)
@@ -1792,17 +1793,17 @@ class WorkspaceWindow(QWidget):
                        "#ff6b9a", "#ff375f", "#e6c84a", "#64d2ff"}
         for i, b in enumerate(bots):
             b["kind"] = "jarvis" if b["id"] == JARVIS_ID else "persona"
-            if b["kind"] == "jarvis" and b.get("name") == "JARVIS":
-                b["name"] = ASSISTANT_NAME          # saved before the assistant was called Buddy
+            if b["kind"] == "jarvis" and b.get("name") in ("JARVIS", "Buddy"):
+                b["name"] = ASSISTANT_NAME          # saved under one of its old names
             if b["id"] == "decision-helper" and b.get("instructions"):
-                b["instructions"] = b["instructions"].replace("ask JARVIS to", "ask Buddy to")
+                b["instructions"] = b["instructions"].replace("ask JARVIS to", "ask Pronto to").replace("ask Buddy to", "ask Pronto to")
             if not b.get("color") or b["color"].lower() in old_palette:
                 default = next((d["color"] for d in DEFAULT_BOTS if d["id"] == b["id"]), None)
                 b["color"] = default or BOT_PALETTE[i % len(BOT_PALETTE)]
             b.setdefault("messages", [])
             if b["kind"] == "persona":
                 b.setdefault("model", LLM.model)
-                if b["model"] == LLM.model and not b.get("model_picked"):   # nobody chose it, so use what Buddy uses
+                if b["model"] == LLM.model and not b.get("model_picked"):   # nobody chose it, so use what Pronto uses
                     b["model"] = pc_tools.chat_model() or LLM.model
                 b.setdefault("instructions", f"You are {b['name']}, a helpful assistant.")
         return bots
@@ -1921,8 +1922,8 @@ class WorkspaceWindow(QWidget):
         for text, tip, callback in (
             ("−", "Minimize", self.showMinimized),
             ("□", "Maximize or restore", self._toggle_maximized),
-            ("×", "Hide Buddy (Ctrl+Alt+J to reopen)", self.close),
-            ("Quit", "Quit Buddy completely", self._quit_buddy),
+            ("×", "Hide Pronto (Ctrl+Alt+J to reopen)", self.close),
+            ("Quit", "Quit Pronto completely", self._quit_pronto),
         ):
             button = QPushButton(text)
             button.setToolTip(tip)
@@ -1943,8 +1944,6 @@ class WorkspaceWindow(QWidget):
                             "FONT": FONT, "DISPLAY": DISPLAY_FONT, "ICON": ICON_FONT, "CHECK": look.asset("check.svg"), "CHEVRON": look.asset("chevron.svg")}.items():
             style = style.replace(f"@{mark}@", value)
         look.colours(QApplication.instance(), window, card, text)
-        if hasattr(self, "brand_mascot"):
-            self.brand_mascot.set_identity("buddy", text)
         self.setStyleSheet(style)
 
     def _place_window_controls(self):
@@ -1959,7 +1958,7 @@ class WorkspaceWindow(QWidget):
     def _toggle_maximized(self):
         self.showNormal() if self.isMaximized() else self.showMaximized()
 
-    def _quit_buddy(self):
+    def _quit_pronto(self):
         self.close()
         QApplication.instance().quit()
 
@@ -1984,9 +1983,9 @@ class WorkspaceWindow(QWidget):
         brand = QHBoxLayout()
         brand.setContentsMargins(6, 0, 0, 0)
         brand.setSpacing(8)
-        self.brand_mascot = Mascot("buddy", LOOKS.get(settings.app_palette, LOOKS["black"])[4], 40)
+        self.brand_mascot = Mascot(JARVIS_ID, BRAND_BLUE, 40)
         brand.addWidget(self.brand_mascot)
-        brand.addWidget(label("Buddy", "brand"), 1)
+        brand.addWidget(label("OpenPronto", "brand"), 1)
         compose = icon_button("compose", "New chat (Ctrl+N)", 32)
         compose.clicked.connect(self._new_chat)
         brand.addWidget(compose)
@@ -2151,7 +2150,7 @@ class WorkspaceWindow(QWidget):
         th.addLayout(tv, 1)
         self.mode_badge = QPushButton("Mode: Open")
         self.mode_badge.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.mode_badge.setToolTip("Current BuddyAI setup mode (click to view or switch)")
+        self.mode_badge.setToolTip("Current OpenPronto setup mode (click to view or switch)")
         self.mode_badge.clicked.connect(self._open_mode_wizard)
         self._refresh_mode_badge()
         th.addWidget(self.mode_badge, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -3080,10 +3079,10 @@ class WorkspaceWindow(QWidget):
             self.btn_think.blockSignals(False)
 
     _last_was_file_job = False
-    _to_remember = ""        # a request the agent loop is answering in Buddy's own chat
+    _to_remember = ""        # a request the agent loop is answering in Pronto's own chat
 
     def _about_a_password(self, key: str, text: str) -> bool:
-        """Passwords are handled here, before anything reaches a model, the chat file or Buddy's memory."""
+        """Passwords are handled here, before anything reaches a model, the chat file or Pronto's memory."""
         def say(asked: str, answer: str) -> None:
             self.composer.clear()
             self._append(key, {"role": "user", "content": asked})
@@ -3128,7 +3127,7 @@ class WorkspaceWindow(QWidget):
         lay.setContentsMargins(22, 20, 22, 18)
         lay.setSpacing(8)
         lay.addWidget(label("Save a login", "h2"))
-        lay.addWidget(label("Encrypted with your Windows account and kept on this PC. Use the website address, such as netflix.com, if Buddy should be able to sign in there.",
+        lay.addWidget(label("Encrypted with your Windows account and kept on this PC. Use the website address, such as netflix.com, if Pronto should be able to sign in there.",
                             "caption", wrap=True))
         fields = []
         for title, value in (("Website or name", site), ("User name or email", user), ("Password", password)):
@@ -3190,7 +3189,7 @@ class WorkspaceWindow(QWidget):
             self._last_was_file_job = file_job
         if key == JARVIS_KEY and not deep and not file_job:
             if self.jarvis is None:
-                self._show_hint(f"{self._conv(key)['name']} isn't running. Open Buddy from its shortcut.")
+                self._show_hint(f"{self._conv(key)['name']} isn't running. Open Pronto from its shortcut.")
                 return
             pictures = [a["data"] for a in self.attachments if a["kind"] == "image"]
             if any(a["kind"] == "screen" for a in self.attachments):
@@ -3304,7 +3303,7 @@ class WorkspaceWindow(QWidget):
                 stage["shown"] = message        # the run shows one answer, after its last pass
 
         if resource_monitor.monitor.paused:
-            msg = "Buddy is paused. Click **Resume** in the sidebar to continue."
+            msg = "Pronto is paused. Click **Resume** in the sidebar to continue."
             start()
             finish(msg)
             return msg
@@ -3367,7 +3366,7 @@ class WorkspaceWindow(QWidget):
                 finish(msg)
                 return msg
         steps: list[str] = []
-        record = Turn(bot.get("name", "Buddy"), vault.masked(typed), model)
+        record = Turn(bot.get("name", "Pronto"), vault.masked(typed), model)
         if res_note:
             steps.append(res_note)
             self.stream_chunk.emit(key, f"*{res_note}\u2026*")
@@ -3481,7 +3480,7 @@ class WorkspaceWindow(QWidget):
             for round_no in range(budget + 2 + 12):
                 if round_no >= budget + 2:
                     break
-                # What Buddy's own checks told the model since the last reply, and the draft they were about.
+                # What Pronto's own checks told the model since the last reply, and the draft they were about.
                 for m in msgs[noted:]:
                     if m.get("role") == "user":
                         record.step("check", str(m.get("content") or ""))
@@ -3515,7 +3514,7 @@ class WorkspaceWindow(QWidget):
                     body["tools"] = tools
                     if self.jarvis is not None and allowed is None:
                         body["tools"] = list(body["tools"]) + [pc_tools._fn(
-                            "computer_task", "Start a visible desktop task using Buddy's shared computer operator. The task runs in the background.",
+                            "computer_task", "Start a visible desktop task using Pronto's shared computer operator. The task runs in the background.",
                             {"goal": {"type": "string"}}, ["goal"])]
                 if not use_cloud:
                     pc_tools.keep_request_in_room(msgs, asked, eff_ctx, body.get("tools") or [])
@@ -3731,7 +3730,7 @@ class WorkspaceWindow(QWidget):
                             deletes = name != "delete_path" and requests_deletion(name, args)        # a single deleted file can be undone
                             if approve_all and not deletes and not requests_installation(name, args) and not pc_tools.deletes_folder(name, args):
                                 return True
-                            decision = self._approved(bot.get("name", "Buddy"), action, key)
+                            decision = self._approved(bot.get("name", "Pronto"), action, key)
                             approve_all = decision == "all"
                             return decision in {"once", "all"} and key not in self.cancel
 
@@ -3810,13 +3809,13 @@ class WorkspaceWindow(QWidget):
         left = unfinished()
         unsaved = [f for f in asked_new if not f.exists()]
         if sent_to_read and not did_read and key not in self.cancel and pc_tools.unread_numbers(answer, last_user, seen_text):
-            answer += "\n\n**Not checked.** Buddy did not open the files for these figures, so they may be wrong."
+            answer += "\n\n**Not checked.** Pronto did not open the files for these figures, so they may be wrong."
         if ran_out and wants_change and key not in self.cancel:
-            answer += "\n\n**Not finished.** Buddy ran out of steps before the job was done, so part of the answer above may be wrong. Send the same request again to finish the rest."
+            answer += "\n\n**Not finished.** Pronto ran out of steps before the job was done, so part of the answer above may be wrong. Send the same request again to finish the rest."
         if unsaved and key not in self.cancel:
             answer += "\n\n**Not done.** The file you asked for was not saved: " + ", ".join(str(f) for f in unsaved[:6])
         if left and key not in self.cancel:
-            # The check is Buddy's, not the model's, so it is stated whatever the model wrote above.
+            # The check is Pronto's, not the model's, so it is stated whatever the model wrote above.
             answer += (f"\n\n**Not done.** {len(left)} of {len(changes)} changes did not go through, so check before relying on the answer above:\n"
                        + "\n".join(f"- {what}: {why}" for _tool, what, why in left[:6]))
         elif made:
@@ -3851,7 +3850,7 @@ class WorkspaceWindow(QWidget):
             return
         box = QMessageBox(self)
         box.setTextFormat(Qt.TextFormat.PlainText)
-        box.setWindowTitle("Buddy needs your approval")
+        box.setWindowTitle("Pronto needs your approval")
         shown = approval_preview(req["text"])
         box.setText(f"{req['bot']} wants to do this:\n\n{shown}")
         more = " Open Details to see all of it." if shown != req["text"] else ""
@@ -3879,7 +3878,7 @@ class WorkspaceWindow(QWidget):
             return ""
 
     def _sync_brain(self, key: str, only_if_new: bool = False) -> None:
-        """Buddy's chat brain keeps its own copy of the chat. Tell it when the chat on screen was edited, rewound or restored."""
+        """Pronto's chat brain keeps its own copy of the chat. Tell it when the chat on screen was edited, rewound or restored."""
         brain, loop = getattr(self.jarvis, "brain", None), getattr(self.jarvis, "loop", None)
         if key == JARVIS_KEY and brain is not None and loop is not None:
             loop.call_soon_threadsafe(brain.take_over, [dict(m) for m in self._conv(key)["messages"]], only_if_new)
@@ -3917,7 +3916,7 @@ class WorkspaceWindow(QWidget):
             self.stream_finished.emit(key, bot["id"], bot["name"], said + ("\n\nNot undone:\n" + "\n".join(f"- {one}" for one in left) if left else ""))
             return
         if resource_monitor.monitor.paused:
-            self.stream_finished.emit(key, bot["id"], bot["name"], "Buddy is paused. Click **Resume** in the sidebar to continue.")
+            self.stream_finished.emit(key, bot["id"], bot["name"], "Pronto is paused. Click **Resume** in the sidebar to continue.")
             return
         model, ctx = coder.pick_model(bot.get("model") if bot.get("model_picked") else "")
         record = Turn(bot["name"], vault.masked(text) if vault.holds_password(text) else text, model)
@@ -3983,7 +3982,7 @@ class WorkspaceWindow(QWidget):
             group = self._conv(key)
             members = self._group_members(group)
             if not members:
-                self.stream_finished.emit(key, "", "Buddy", "Add members to this group in its details panel.")
+                self.stream_finished.emit(key, "", "Pronto", "Add members to this group in its details panel.")
                 return
             low = text.lower()
             named = [b for b in members if f"@{b['name'].lower()}" in low or f"@{b['name'].split()[0].lower()}" in low]
@@ -4135,9 +4134,9 @@ class WorkspaceWindow(QWidget):
     def _forget_past_chats(self, button) -> None:
         brain = getattr(self.jarvis, "brain", None)
         if brain is None:
-            self._show_hint("Buddy isn't running. Open it from its shortcut.")
+            self._show_hint("Pronto isn't running. Open it from its shortcut.")
             return
-        if QMessageBox.question(self, "Forget past chats", "Delete Buddy's notes from all your chats? This can't be undone.") != QMessageBox.StandardButton.Yes:
+        if QMessageBox.question(self, "Forget past chats", "Delete Pronto's notes from all your chats? This can't be undone.") != QMessageBox.StandardButton.Yes:
             return
         self.jarvis.loop.call_soon_threadsafe(brain.forget_chats)
         button.setText("Forgotten")
@@ -4272,7 +4271,7 @@ class WorkspaceWindow(QWidget):
             rh.addWidget(run)
             rh.addWidget(sw)
             bot = self._bot(r.get("bot_id")) if r.get("bot_id") else None
-            owner = bot["name"] if bot else ("Missing bot" if r.get("bot_id") else "Buddy's agent team")
+            owner = bot["name"] if bot else ("Missing bot" if r.get("bot_id") else "Pronto's agent team")
             status = f" · Last run: {r['last_status']}" if r.get("last_status") else ""
             card_row(cv, r.get("name", "Routine"), right, sub=f"{r.get('schedule', '')} · {owner}{status}", glyph="routines")
         self.routines_body.addWidget(card)
@@ -4321,7 +4320,7 @@ class WorkspaceWindow(QWidget):
 
     def _new_routine_dialog(self) -> None:
         if self.jarvis is None or not getattr(self.jarvis, "routines", None):
-            QMessageBox.information(self, "Routines", "Open Buddy from its shortcut to schedule routines.")
+            QMessageBox.information(self, "Routines", "Open Pronto from its shortcut to schedule routines.")
             return
         dlg = QDialog(self)
         dlg.setWindowTitle("New routine")
@@ -4334,14 +4333,14 @@ class WorkspaceWindow(QWidget):
         schedule = QLineEdit()
         schedule.setPlaceholderText("weekdays at 8:30, or: when a PDF is added to my Downloads")
         owner = QComboBox()
-        owner.addItem("Buddy's agent team", "")
+        owner.addItem("Pronto's agent team", "")
         for bot in self._personas():
             if bot["id"] != CODER_ID:               # it works in a project folder with the user there to answer
                 owner.addItem(bot["name"], bot["id"])
         for title, widget in (("Name", name), ("Task", goal), ("Schedule", schedule), ("Run with", owner)):
             layout.addWidget(QLabel(title))
             layout.addWidget(widget)
-        note = QLabel("Bot routines use that bot's model and instructions. Keep Buddy running; desktop actions may need approval.")
+        note = QLabel("Bot routines use that bot's model and instructions. Keep Pronto running; desktop actions may need approval.")
         note.setWordWrap(True)
         layout.addWidget(note)
         create = QPushButton("Create routine")
@@ -4366,7 +4365,7 @@ class WorkspaceWindow(QWidget):
         if not name:
             return
         if self.jarvis is None:
-            self._show_hint("Open Buddy from its shortcut to run or pause routines.")
+            self._show_hint("Open Pronto from its shortcut to run or pause routines.")
             return
         self.jarvis.routine_cmd(action, name)
 
@@ -4448,7 +4447,7 @@ class WorkspaceWindow(QWidget):
 
         only_sw.toggled.connect(_set_pc_only)
         card_row(mcv, "Requests from this PC only", only_sw, glyph="shield",
-                 sub="Nothing on your network or the internet can send Buddy a request. Turn it off only to use Buddy from your own phone.")
+                 sub="Nothing on your network or the internet can send Pronto a request. Turn it off only to use Pronto from your own phone.")
         self.settings_body.addWidget(mcard)
         self._logins_card()
 
@@ -4457,7 +4456,7 @@ class WorkspaceWindow(QWidget):
         exp_btn = QPushButton("Export my data (.zip)")
 
         def _do_export() -> None:
-            dest, _ = QFileDialog.getSaveFileName(self, "Export BuddyAI Data", "buddyai-backup.zip", "Zip Archives (*.zip)")
+            dest, _ = QFileDialog.getSaveFileName(self, "Export OpenPronto Data", "openpronto-backup.zip", "Zip Archives (*.zip)")
             if not dest:
                 return
             ok, msg, _ = data_portability.export_user_data(Path(dest))
@@ -4473,7 +4472,7 @@ class WorkspaceWindow(QWidget):
         imp_btn = QPushButton("Import data (.zip)")
 
         def _do_import() -> None:
-            src, _ = QFileDialog.getOpenFileName(self, "Import BuddyAI Data", "", "Zip Archives (*.zip)")
+            src, _ = QFileDialog.getOpenFileName(self, "Import OpenPronto Data", "", "Zip Archives (*.zip)")
             if not src:
                 return
             ok, msg, _ = data_portability.import_user_data(Path(src))
@@ -4520,7 +4519,7 @@ class WorkspaceWindow(QWidget):
         row.addWidget(mic_box)
         row.addWidget(find)
         card_row(content, "Microphone", controls, glyph="mic",
-                 sub="Automatic uses the Windows default and moves on if it is silent. After plugging in a new one, restart Buddy.")
+                 sub="Automatic uses the Windows default and moves on if it is silent. After plugging in a new one, restart Pronto.")
 
         class _Found(QObject):
             done = pyqtSignal(str)
@@ -4567,14 +4566,14 @@ class WorkspaceWindow(QWidget):
         mrow.addWidget(level)
         why = label("", "caption", wrap=True)
         why.setContentsMargins(16, 0, 16, 12)
-        card_row(content, "What Buddy hears", meter, sub="Talk normally. The bar should move.")
+        card_row(content, "What Pronto hears", meter, sub="Talk normally. The bar should move.")
         content.addWidget(why)
 
         def tick() -> None:
             on = listener is not None and settings.mic_enabled
             now.setText((listener.mic_name or "Starting…") if on else "Microphone is off")
             level.setValue(min(100, int(600 * listener.level)) if on else 0)
-            why.setText(listener.why() if listener is not None else "Open Buddy from its shortcut to use the microphone.")
+            why.setText(listener.why() if listener is not None else "Open Pronto from its shortcut to use the microphone.")
 
         timer = QTimer(meter)
         timer.timeout.connect(tick)
@@ -4590,7 +4589,7 @@ class WorkspaceWindow(QWidget):
             forget.setText("Forgotten")
 
         forget.clicked.connect(forget_voice)
-        card_row(content, "Learned voice", forget, sub="Buddy learns who says the wake phrase and then ignores others. Reset it if Buddy ignores you.")
+        card_row(content, "Learned voice", forget, sub="Pronto learns who says the wake phrase and then ignores others. Reset it if Pronto ignores you.")
 
     def _voice_settings(self, body=None) -> None:
         if body is None:
@@ -4604,7 +4603,7 @@ class WorkspaceWindow(QWidget):
         def save_phrase():
             value = " ".join(phrase.text().split())
             if not re.fullmatch(r"[^\W\d_]+(?:[ '-][^\W\d_]+){0,7}", value, flags=re.UNICODE):
-                QMessageBox.information(self, "Wake phrase", "Enter one to eight words, such as Hey Buddy.")
+                QMessageBox.information(self, "Wake phrase", "Enter one to eight words, such as Hey Pronto.")
                 return
             settings.set("wake_phrase", value)
             settings.set("wake_word_required", True)
@@ -4647,15 +4646,15 @@ class WorkspaceWindow(QWidget):
 
         body.addWidget(group_label("Privacy & shortcuts"))
         card, content = make_card()
-        hide_cb = QCheckBox("Hide BuddyAI")
+        hide_cb = QCheckBox("Hide OpenPronto")
         hide_cb.setChecked(bool(settings.hide_from_capture))
         hide_cb.toggled.connect(lambda checked: settings.set("hide_from_capture", bool(checked)))
-        card_row(content, "Screen capture", hide_cb, sub="Hide Buddy from supported screenshots and recordings.")
+        card_row(content, "Screen capture", hide_cb, sub="Hide Pronto from supported screenshots and recordings.")
 
         sc_enabled_cb = QCheckBox("Enable global keyboard shortcuts")
         sc_enabled_cb.setChecked(bool(settings.shortcuts_enabled))
         sc_enabled_cb.toggled.connect(lambda checked: settings.set("shortcuts_enabled", bool(checked)))
-        card_row(content, "Global shortcuts", sc_enabled_cb, sub="Changes take effect after restarting Buddy.")
+        card_row(content, "Global shortcuts", sc_enabled_cb, sub="Changes take effect after restarting Pronto.")
 
         import shortcuts as _shortcuts
         sc_edits: dict[str, QLineEdit] = {}
@@ -4731,34 +4730,34 @@ class WorkspaceWindow(QWidget):
         card_row(content, "Reply length", reply, glyph="pages")
         remember = Switch(settings.remember_chats)
         remember.toggled.connect(lambda on: settings.set("remember_chats", on))
-        card_row(content, "Remember past chats", remember, sub="Buddy keeps short notes of what you told it and uses them in later chats. They stay on this PC unless you turn on a cloud model.")
+        card_row(content, "Remember past chats", remember, sub="Pronto keeps short notes of what you told it and uses them in later chats. They stay on this PC unless you turn on a cloud model.")
         ambient = Switch(settings.ambient_enabled)
         ambient.toggled.connect(lambda on: settings.set("ambient_enabled", on))
-        card_row(content, "Describe my screen in the background", ambient, sub="While you are not talking to Buddy, a model on this PC describes the window in front, at most every 75 seconds, so Buddy knows what you are doing. The description never goes to a cloud model.")
+        card_row(content, "Describe my screen in the background", ambient, sub="While you are not talking to Pronto, a model on this PC describes the window in front, at most every 75 seconds, so Pronto knows what you are doing. The description never goes to a cloud model.")
         forget_chats = QPushButton("Forget past chats")
         forget_chats.clicked.connect(lambda: self._forget_past_chats(forget_chats))
-        card_row(content, "Notes from past chats", forget_chats, sub="Deletes the notes. The chat on screen and the facts Buddy knows about you stay.")
+        card_row(content, "Notes from past chats", forget_chats, sub="Deletes the notes. The chat on screen and the facts Pronto knows about you stay.")
         from mascot import COLOR_MIXES
-        buddy = self._conv(JARVIS_KEY)
-        creature = Mascot(ident(buddy), buddy["color"], 62)
+        pronto = self._conv(JARVIS_KEY)
+        creature = Mascot(ident(pronto), pronto["color"], 62)
         palette = QComboBox()
         palette.addItem("Current mix", "")
         for name, primary, secondary, outline in COLOR_MIXES:
             spec = f"{primary}|{secondary}|{outline}"
-            palette.addItem(QIcon(mascot_pixmap(ident(buddy), spec, 23)), name, spec)
-            if buddy["color"].lower() in (name.lower(), spec.lower()):
+            palette.addItem(QIcon(mascot_pixmap(ident(pronto), spec, 23)), name, spec)
+            if pronto["color"].lower() in (name.lower(), spec.lower()):
                 palette.setCurrentIndex(palette.count() - 1)
 
         def change_mix(_: int) -> None:
             spec = palette.currentData()
             if spec:
-                buddy["color"] = spec
-                creature.set_identity(ident(buddy), spec)
+                pronto["color"] = spec
+                creature.set_identity(ident(pronto), spec)
                 self._save_all()
                 self._fill_sidebar()
 
         palette.currentIndexChanged.connect(change_mix)
-        card_row(content, "Buddy’s color mix", palette, lead=creature)
+        card_row(content, "Pronto’s color mix", palette, lead=creature)
         body.addWidget(card)
 
     def _browse_voice_clip(self) -> None:
@@ -4775,7 +4774,7 @@ class WorkspaceWindow(QWidget):
             return
         listener = getattr(getattr(self.jarvis, "audio", None), "listener", None)
         if not listener or not listener.ready.is_set():
-            QMessageBox.information(self, "Voice cloning", "Speech recognition is still starting. Try again when Buddy is ready.")
+            QMessageBox.information(self, "Voice cloning", "Speech recognition is still starting. Try again when Pronto is ready.")
             return
         answer = QMessageBox.question(self, "Import voice", "Do you have this speaker’s permission to clone their voice?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
         if answer != QMessageBox.StandardButton.Yes:
@@ -4818,7 +4817,7 @@ class WorkspaceWindow(QWidget):
         card, content = make_card()
         add = QPushButton("Add login")
         add.clicked.connect(lambda: self._login_dialog() and QTimer.singleShot(0, self._fill_settings))
-        card_row(content, "Passwords Buddy remembers", add, glyph="shield",
+        card_row(content, "Passwords Pronto remembers", add, glyph="shield",
                  sub="Encrypted with your Windows account, on this PC only. They are never shown to a model, written in a chat, or exported.")
         for login in vault.logins():
             box = QWidget()
@@ -4850,8 +4849,8 @@ class WorkspaceWindow(QWidget):
                 row.addWidget(auto)
             sub = login["user"] or "No user name"
             if "." in login["site"]:
-                sub += (" \u00b7 the switch lets Buddy's web agents sign in here without asking" if importlib.util.find_spec("playwright")
-                        else " \u00b7 to let Buddy sign in here, install Browser & Desktop Agents under Tools & MCP")
+                sub += (" \u00b7 the switch lets Pronto's web agents sign in here without asking" if importlib.util.find_spec("playwright")
+                        else " \u00b7 to let Pronto sign in here, install Browser & Desktop Agents under Tools & MCP")
             card_row(content, login["site"], box, sub=sub)
         self.settings_body.addWidget(card)
 
@@ -4863,7 +4862,7 @@ class WorkspaceWindow(QWidget):
         add = QPushButton("Add folder")
 
         def do_add() -> None:
-            folder = QFileDialog.getExistingDirectory(self, "Add a folder to Buddy's library", str(Path.home() / "Documents"))
+            folder = QFileDialog.getExistingDirectory(self, "Add a folder to Pronto's library", str(Path.home() / "Documents"))
             if not folder:
                 return
             why = lib.add(folder)
@@ -4873,7 +4872,7 @@ class WorkspaceWindow(QWidget):
 
         add.clicked.connect(do_add)
         have = f"{files:,} files, {passages:,} passages" + ("" if learned >= passages else f", {learned:,} of them searchable by meaning so far") if files else "Empty"
-        card_row(content, "Folders Buddy can search", add, glyph="folder",
+        card_row(content, "Folders Pronto can search", add, glyph="folder",
                  sub=f"{have}. Notes, documents, PDFs and code are indexed on this PC, so you can ask \u201cwhat do my notes say about \u2026\u201d. {lib.state}".strip())
         if lib.reading and not getattr(self, "_library_look", False):         # it is reading: show how far it got
             self._library_look = True
@@ -4942,13 +4941,13 @@ class WorkspaceWindow(QWidget):
             b = QPushButton(text)
             b.clicked.connect(lambda _c=False, a=act: a())
             row.addWidget(b)
-        card_row(content, "Guides that teach Buddy a kind of task", box, glyph="study",
+        card_row(content, "Guides that teach Pronto a kind of task", box, glyph="study",
                  sub="Any folder with a SKILL.md file works. A skill is opened only when a request needs it, or when you name it, for example \u201cuse the humanizer skill\u201d.")
         if found:
             b = QPushButton(f"Add {len(found)}" if len(found) > 1 else "Add")
             b.clicked.connect(lambda _c=False: take(found))
             names = ", ".join(p.name for p in found[:6]) + (f" and {len(found) - 6} more" if len(found) > 6 else "")
-            card_row(content, "Skills already on this PC", b, sub=f"{names}. Buddy copies them, and the originals stay as they are.")
+            card_row(content, "Skills already on this PC", b, sub=f"{names}. Pronto copies them, and the originals stay as they are.")
         for s in have:
             box = QWidget()
             row = QHBoxLayout(box)
@@ -4972,8 +4971,8 @@ class WorkspaceWindow(QWidget):
             card, content = make_card()
             open_settings = QPushButton("Open Settings")
             open_settings.clicked.connect(lambda: self.show_page("settings"))
-            card_row(content, "Off: Buddy takes requests from this PC only", open_settings, glyph="shield",
-                     sub="To use Buddy from your own phone, turn off \u201cRequests from this PC only\u201d in Settings and restart Buddy.")
+            card_row(content, "Off: Pronto takes requests from this PC only", open_settings, glyph="shield",
+                     sub="To use Pronto from your own phone, turn off \u201cRequests from this PC only\u201d in Settings and restart Pronto.")
             self.tools_body.addWidget(card)
             return
         self.tools_body.addWidget(group_label("Connect your phone (works anywhere, even away from home)"))
@@ -4996,7 +4995,7 @@ class WorkspaceWindow(QWidget):
         steps_lbl = label(
             "1. Install Tailscale on your PC and phone (sign into the same account — no router setup needed).\n"
             "2. Click 'Copy Phone Link & Token' below and open it in your phone's browser.\n"
-            "3. Optional: Enable Auto-Start so BuddyAI launches automatically when your PC turns on.",
+            "3. Optional: Enable Auto-Start so OpenPronto launches automatically when your PC turns on.",
             "caption",
         )
         steps_lbl.setWordWrap(True)
@@ -5047,7 +5046,7 @@ class WorkspaceWindow(QWidget):
             ("pages", "Files & folders", "List, find, read (text, PDF, Word), create, edit, move and delete files anywhere on this PC."),
             ("screen", "PowerShell & apps", "Run any PowerShell command, scripts, git, npm, python, and open apps or URLs."),
             ("globe", "Web & deep research", "Search the web, read pages, and run multi-step deep research."),
-            *([("code", "Code sandbox", "Runs code Buddy writes without network and without access to your files, so it needs no approval.")] if sandbox.available() else []),
+            *([("code", "Code sandbox", "Runs code Pronto writes without network and without access to your files, so it needs no approval.")] if sandbox.available() else []),
         ):
             card_row(cv, title, label("Active", "caption"), sub=sub, glyph=glyph)
         self.tools_body.addWidget(card)
@@ -5059,7 +5058,7 @@ class WorkspaceWindow(QWidget):
         card_s, cv_s = make_card()
         pilot_sw = Switch(False)
         pilot_sw.setEnabled(False)
-        pilot_sub = "Not available. Buddy asks before each change."
+        pilot_sub = "Not available. Pronto asks before each change."
         card_row(cv_s, "Autopilot", pilot_sw, glyph="shield", sub=pilot_sub)
         from orchestrator.ledger_bridge import ledger_runtime
         ledger_sw = Switch(ledger_runtime.is_enabled())
@@ -5132,7 +5131,7 @@ class WorkspaceWindow(QWidget):
         check_sw = Switch(rcfg["check_work"])
         check_sw.toggled.connect(lambda on: pc_tools.set_routing_setting("check_work", on))
         card_row(cv_r, "Plan first and check the result", check_sw, glyph="shield",
-                 sub="For file jobs with several steps. Buddy compares the folder with your request and fixes what is missing, twice at most. Takes a few seconds longer.")
+                 sub="For file jobs with several steps. Pronto compares the folder with your request and fixes what is missing, twice at most. Takes a few seconds longer.")
         names = list_chat_models()
         for title, sub, key, glyph in (
             ("Reasoning & research model", "Used for Deep research and complex analysis, strategy, or architecture.",
@@ -5215,7 +5214,7 @@ class WorkspaceWindow(QWidget):
         import auto_runtime
 
         dlg = QDialog(self)
-        dlg.setWindowTitle("Buddy AI Health Check & Auto-Fix")
+        dlg.setWindowTitle("OpenPronto Health Check & Auto-Fix")
         dlg.setMinimumWidth(520)
         lay = QVBoxLayout(dlg)
         lay.setSpacing(8)
@@ -5285,7 +5284,7 @@ class WorkspaceWindow(QWidget):
         sw = Switch(cloud_brain.active())
         sw.toggled.connect(self._toggle_cloud)
         sub = ("Chat text goes to the provider you pick. Screenshots and camera frames stay on this PC, "
-               "and Buddy answers locally when the cloud can't be reached.")
+               "and Pronto answers locally when the cloud can't be reached.")
         if weak_pc:
             sub = "Recommended for this PC: smarter, faster answers than it can run locally. " + sub
         card_row(cv, "Free cloud brain", sw, glyph="globe", sub=sub)
@@ -5354,7 +5353,7 @@ class WorkspaceWindow(QWidget):
     def _add_catalog_server(self, srv: mcp_catalog.CatalogServer) -> None:
         value = ""
         if srv.ask == "guide":
-            QMessageBox.information(self, f"{srv.name} setup", "Buddy can\u2019t connect to this service yet. Its official guide will open in your browser.")
+            QMessageBox.information(self, f"{srv.name} setup", "Pronto can\u2019t connect to this service yet. Its official guide will open in your browser.")
             webbrowser.open(srv.setup_url)
             return
         if srv.ask in ("sign_in", "client_file"):
@@ -5366,7 +5365,7 @@ class WorkspaceWindow(QWidget):
                 return
         elif srv.ask == "token":
             if QMessageBox.question(self, f"Connect {srv.name}",
-                                    "Use a narrowly scoped token. Buddy stores it in its local MCP configuration file and sends it to this service. Continue?",
+                                    "Use a narrowly scoped token. Pronto stores it in its local MCP configuration file and sends it to this service. Continue?",
                                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                                     QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
                 return
@@ -5395,7 +5394,7 @@ class WorkspaceWindow(QWidget):
         threading.Thread(target=go, daemon=True).start()
 
     def _connect_with_sign_in(self, srv: mcp_catalog.CatalogServer) -> None:
-        """Connect a service through its own sign-in page. Gmail first needs a small file from Google that names the user's own copy of Buddy."""
+        """Connect a service through its own sign-in page. Gmail first needs a small file from Google that names the user's own copy of Pronto."""
         client: dict[str, str] = {}
         if self._sign_in_box is not None:
             QMessageBox.information(self, f"Connect {srv.name}", f"Finish signing in to {self._sign_in_box[0]} first, or cancel it.")
@@ -5410,7 +5409,7 @@ class WorkspaceWindow(QWidget):
                 "2. Keep \u201cDesktop app\u201d, accept Google\u2019s terms and press Continue.\n"
                 "3. Download the client file (it ends in .json).\n"
                 "4. Come back here and choose that file. Your browser then opens Google\u2019s sign-in page.\n\n"
-                "Buddy never sees your password. Buddy keeps an encrypted copy of the file, so you can delete the download afterwards. Anything that changes your mail asks you first.")
+                "Pronto never sees your password. Pronto keeps an encrypted copy of the file, so you can delete the download afterwards. Anything that changes your mail asks you first.")
             page = box.addButton("Open Google\u2019s setup page", QMessageBox.ButtonRole.ActionRole)
             page.clicked.disconnect()           # keeps this window open while the user is on the page
             page.clicked.connect(lambda: webbrowser.open(srv.setup_url))
@@ -5418,7 +5417,7 @@ class WorkspaceWindow(QWidget):
             box.setDefaultButton(page)
         else:
             box.setText(f"{srv.name}\u2019s own sign-in page opens in your browser.")
-            box.setInformativeText("Buddy never sees your password. The sign-in is encrypted on this PC. Anything that changes something there asks you first.")
+            box.setInformativeText("Pronto never sees your password. The sign-in is encrypted on this PC. Anything that changes something there asks you first.")
             go_on = box.addButton("Open the sign-in page", QMessageBox.ButtonRole.AcceptRole)
         box.addButton(QMessageBox.StandardButton.Cancel)
         box.exec()
@@ -5447,7 +5446,7 @@ class WorkspaceWindow(QWidget):
             return
         client: dict[str, str] | None = {}
         if srv.ask == "client_file" and not (mcp_oauth.load(entry["id"]) or {}).get("own_client"):
-            client = self._client_file(srv)         # Buddy's copy is gone, for example on a new PC
+            client = self._client_file(srv)         # Pronto's copy is gone, for example on a new PC
         if client is not None:
             self._sign_in(srv, entry, **client)
 
@@ -5492,7 +5491,7 @@ class WorkspaceWindow(QWidget):
         if self.pages.currentWidget() is self.tools_page:
             self._fill_tools()
         if error:
-            QMessageBox.warning(self, f"{name} connection", f"Buddy could not complete the connection. Check the setup and try again.\n\n{error}")
+            QMessageBox.warning(self, f"{name} connection", f"Pronto could not complete the connection. Check the setup and try again.\n\n{error}")
 
     def _add_mcp_dialog(self) -> None:
         dlg = QDialog(self)
@@ -5604,7 +5603,7 @@ class WorkspaceWindow(QWidget):
         return [undo, clear]
 
     def _clear_activity(self) -> None:
-        if QMessageBox.question(self, "Activity", "Delete the activity list and what Buddy learned from past jobs? Undo keeps working. This can't be undone.") != QMessageBox.StandardButton.Yes:
+        if QMessageBox.question(self, "Activity", "Delete the activity list and what Pronto learned from past jobs? Undo keeps working. This can't be undone.") != QMessageBox.StandardButton.Yes:
             return
         activity().clear()
         past_jobs().clear()
@@ -5634,7 +5633,7 @@ class WorkspaceWindow(QWidget):
             card_row(content, " ".join(t["request"].split())[:140] or "(no text)", more, sub=" \u00b7 ".join(f for f in facts if f))
         self.activity_body.addWidget(card)
         if jobs:
-            self.activity_body.addWidget(label(f"Buddy remembers {jobs:,} finished job{'s' if jobs != 1 else ''} and {lessons:,} with a lesson from a step that failed.", "caption", wrap=True))
+            self.activity_body.addWidget(label(f"Pronto remembers {jobs:,} finished job{'s' if jobs != 1 else ''} and {lessons:,} with a lesson from a step that failed.", "caption", wrap=True))
 
     def _show_activity_now(self, now: dict) -> None:
         if self.pages.currentWidget() is not self.activity_page:
@@ -5657,7 +5656,7 @@ class WorkspaceWindow(QWidget):
 
         esc, out = html.escape, []
         pre = "white-space:pre-wrap; font-family:Consolas,monospace; font-size:9pt; margin:2px 0 10px 0"
-        names = {"thought": "Thought", "tool": "Tool", "check": "Buddy's check", "answer": "Answer"}
+        names = {"thought": "Thought", "tool": "Tool", "check": "Pronto's check", "answer": "Answer"}
         cached = f" ({turn['tokens_cached'] / turn['tokens_in']:.0%} from cache)" if turn["tokens_cached"] and turn["tokens_in"] else ""
         out.append(f"<h3>{esc(turn['request'])}</h3><p>{esc(turn['model'])}, {turn['tokens_in']:,} tokens read{cached}, {turn['tokens_out']:,} written"
                    + (f" at {turn['speed']:.0f} per second" if turn["speed"] else "") + f", {turn['ended'] - turn['began']:.1f} s in all.</p>")
@@ -5683,7 +5682,7 @@ class WorkspaceWindow(QWidget):
                     rows.append(f"<span style='color:{color}'>{esc(line)}</span>" if color else esc(line))
                 out.append(f"<div style='{pre}'>" + "<br>".join(rows) + "</div>")
         dlg = QDialog(self)
-        dlg.setWindowTitle("What Buddy did")
+        dlg.setWindowTitle("What Pronto did")
         dlg.resize(820, 680)
         lay = QVBoxLayout(dlg)
         lay.setContentsMargins(16, 16, 16, 14)

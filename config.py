@@ -1,9 +1,9 @@
-"""Central configuration for Buddy.
+"""Central configuration for Pronto.
 
 Everything tunable lives here. Most values can be overridden with environment
-variables prefixed ``BUDDY_`` (e.g. ``BUDDY_LLM_MODEL=gemma3:12b-it-qat``). ``JARVIS_``, the project's
-former name, still works. A few variables are read elsewhere under the old name, so ``BUDDY_X`` also stands
-in for ``JARVIS_X`` when only the first is set.
+variables prefixed ``PRONTO_`` (e.g. ``PRONTO_LLM_MODEL=gemma3:12b-it-qat``). ``BUDDY_`` and ``JARVIS_``, from
+the project's former names, still work. Some code reads a variable under one of the names only, so each one is
+copied to the others that are not set.
 Runtime toggles that the HUD changes (mic, camera, ...) persist separately in
 ``data/settings.json`` via :mod:`core`.
 """
@@ -14,18 +14,19 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-for _name, _value in list(os.environ.items()):
-    if _name.startswith("BUDDY_") and not os.environ.get("JARVIS_" + _name[6:]):
-        os.environ["JARVIS_" + _name[6:]] = _value
+for _old, _new in (("BUDDY_", "PRONTO_"), ("PRONTO_", "JARVIS_")):
+    for _name, _value in list(os.environ.items()):
+        if _name.startswith(_old) and not os.environ.get(_new + _name[len(_old):]):
+            os.environ[_new + _name[len(_old):]] = _value
 
 ROOT = Path(__file__).resolve().parent
 ASSETS_DIR = ROOT / "assets"
-# BUDDY_DATA_DIR keeps tests, benchmarks and extra profiles away from the user's own chats and settings.
+# PRONTO_DATA_DIR keeps tests, benchmarks and extra profiles away from the user's own chats and settings.
 DATA_DIR = Path(os.environ.get("JARVIS_DATA_DIR") or ROOT / "data").expanduser().resolve()
 
 
 def side_project(name: str) -> Path:
-    """The folder of an optional program Buddy works with, such as a ComfyUI set: in Documents, or up to two folders deeper."""
+    """The folder of an optional program Pronto works with, such as a ComfyUI set: in Documents, or up to two folders deeper."""
     documents = Path.home() / "Documents"
     try:
         return next((p for depth in ("", "*/", "*/*/") for p in documents.glob(depth + name) if p.is_dir()), documents / name)
@@ -54,7 +55,7 @@ for _d in (DATA_DIR, LOG_DIR):
 
 
 def _env(name: str, default):
-    raw = os.environ.get(f"BUDDY_{name}") or os.environ.get(f"JARVIS_{name}")      # the second is the older spelling
+    raw = os.environ.get(f"PRONTO_{name}") or os.environ.get(f"JARVIS_{name}")      # the second is the older spelling
     if raw is None:
         return default
     if isinstance(default, bool):
@@ -145,10 +146,10 @@ class AudioConfig:
     frame_samples: int = 512                  # 32 ms, Silero VAD native frame
     input_device: int | None = None if os.environ.get("JARVIS_MIC") is None else int(os.environ["JARVIS_MIC"])
     output_device: int | None = None if os.environ.get("JARVIS_SPEAKER") is None else int(os.environ["JARVIS_SPEAKER"])
-    # Wake word: say this phrase (e.g. "hey buddy") to listen. Default detection is
+    # Wake word: say this phrase (e.g. "hey pronto") to listen. Default detection is
     # STT/phrase matching (wake_model="phrase"). Set wake_model to an openWakeWord
-    # id or .onnx path (e.g. "hey_buddy") only if you have a matching trained model.
-    wake_word: str = _env("WAKE_WORD", "hey buddy")
+    # id or .onnx path (e.g. "hey_pronto") only if you have a matching trained model.
+    wake_word: str = _env("WAKE_WORD", "hey pronto")
     wake_model: str = _env("WAKE_MODEL", "phrase")
     wake_threshold: float = 0.7
     follow_up_window_s: float = 0.0           # require the wake phrase again after a reply
@@ -165,15 +166,15 @@ class AudioConfig:
     max_wake_utterance_s: float = 60.0         # preserve the full request after the wake word
     no_speech_timeout_s: float = 5.0
     reject_cooldown_s: float = 0.3            # after ignoring a clip, don't re-trigger on same noise
-    # Barge-in while Buddy talks (no echo canceller: be stricter than normal VAD)
+    # Barge-in while Pronto talks (no echo canceller: be stricter than normal VAD)
     barge_in_vad: float = 0.9
     barge_in_ms: int = 320
     barge_in_echo_ratio: float = 2.5          # mic RMS must exceed learned echo level * ratio
-    # Off by default: on speakers the mic hears Buddy itself. Turn on (JARVIS_BARGE_IN_VOICE=1) with a headset.
+    # Off by default: on speakers the mic hears Pronto itself. Turn on (JARVIS_BARGE_IN_VOICE=1) with a headset.
     barge_in_by_voice: bool = _env("BARGE_IN_VOICE", False)
     wake_threshold_while_speaking: float = 0.8
     post_speech_deaf_s: float = 0.6           # let room echo die out before listening again
-    self_echo_similarity: float = 0.6         # drop transcripts that match what Buddy just said
+    self_echo_similarity: float = 0.6         # drop transcripts that match what Pronto just said
     # Targeted voice filter (cocktail-party): lock onto the person who says the wake word.
     voice_enroll_samples: int = 3
     voice_match_min: float = 0.75             # cosine vs enrolled speaker embedding
@@ -190,7 +191,7 @@ class AudioConfig:
 class VoiceConfig:
     """Speech synthesis and where voices are found."""
     engine: str = _env("TTS_ENGINE", "f5")    # "f5" | "sapi"
-    voice: str = _env("VOICE", "buddy")      # default for settings.voice; assets/voices/<voice>.wav + .txt
+    voice: str = _env("VOICE", "pronto")      # default for settings.voice; assets/voices/<voice>.wav + .txt
     f5_model: str = "F5TTS_v1_Base"
     piper_voice: str = _env("PIPER_VOICE", "en_GB-alan-medium")   # light CPU voice for PCs without a strong GPU
     nfe_step: int = _env("TTS_NFE", 16)       # 16 = fast, 32 = best quality
@@ -232,7 +233,7 @@ class MemoryConfig:
 class ActionsConfig:
     """Where tools may write and look for files, and the shell time limit."""
     shell_timeout_s: float = 25.0
-    # Files Buddy may write to (reads are allowed anywhere the user can read).
+    # Files Pronto may write to (reads are allowed anywhere the user can read).
     write_roots: tuple[Path, ...] = (
         Path.home() / "Documents", Path.home() / "Desktop", Path.home() / "Downloads",
         Path.home() / "source", Path.home() / "projects", Path.home() / "dev",
@@ -259,7 +260,7 @@ class AgentConfig:
 
 @dataclass(frozen=True)
 class PhoneChatConfig:
-    """Phone ↔ Buddy text channel over Tailscale (see docs/PHONE_CHAT.md)."""
+    """Phone ↔ Pronto text channel over Tailscale (see docs/PHONE_CHAT.md)."""
     enabled: bool = _env("PHONE_CHAT", True)
     # Empty host = auto-bind Tailscale IPv4 only. Set to 127.0.0.1 for local dry-run.
     host: str = _env("PHONE_CHAT_HOST", "")
@@ -281,10 +282,12 @@ MEMORY = MemoryConfig()
 ACTIONS = ActionsConfig()
 PHONE = PhoneChatConfig()
 
-ASSISTANT_NAME = "Buddy"
+ASSISTANT_NAME = "Pronto"
 
 
 def documents_dir() -> Path:
-    """Where Buddy saves reports, drafts and films. A folder made under the old name stays in use, so no file goes missing."""
-    old, new = Path.home() / "Documents" / "JARVIS", Path.home() / "Documents" / "Buddy"
+    """Where Pronto saves reports, drafts and films. A folder made under the old name stays in use, so no file goes missing."""
+    documents = Path.home() / "Documents"
+    new = documents / "OpenPronto"
+    old = next((p for p in (documents / "Buddy", documents / "JARVIS") if p.is_dir()), documents / "Buddy")
     return old if old.is_dir() and not new.is_dir() else new

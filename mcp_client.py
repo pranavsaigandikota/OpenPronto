@@ -1,4 +1,4 @@
-"""Model Context Protocol (MCP) client for Buddy agents: stdio and HTTP servers.
+"""Model Context Protocol (MCP) client for Pronto agents: stdio and HTTP servers.
 
 Servers are saved in data/mcp_servers.json. Any enabled server's tools are exposed to agents alongside
 the built-in PC and web tools, namespaced as mcp__<server_id>__<tool_name>.
@@ -102,7 +102,7 @@ class _StdioConn:
         self._rpc("initialize", {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {},
-            "clientInfo": {"name": "Buddy", "version": "1.0"},
+            "clientInfo": {"name": "Pronto", "version": "1.0"},
         }, timeout=180.0)
         self._notify("notifications/initialized", {})
         return self.proc
@@ -230,7 +230,7 @@ class _HttpConn:
                 self._post({
                     "jsonrpc": "2.0", "id": self._id, "method": "initialize",
                     "params": {"protocolVersion": PROTOCOL_VERSION, "capabilities": {},
-                               "clientInfo": {"name": "Buddy", "version": "1.0"}},
+                               "clientInfo": {"name": "Pronto", "version": "1.0"}},
                 }, timeout=timeout)
                 try:
                     self._post({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}}, timeout=5.0)
@@ -251,7 +251,7 @@ class _HttpConn:
 
 
 def _catalog(cfg: dict):
-    """Buddy's own entry for this server, if it was added from the list and still points at the same address."""
+    """Pronto's own entry for this server, if it was added from the list and still points at the same address."""
     import mcp_catalog
 
     known = next((s for s in mcp_catalog.CATALOG if s.id == cfg.get("catalog")), None)
@@ -291,10 +291,10 @@ def readable(text: str) -> str:
 
 
 def cut(text: str, limit: int) -> str:
-    """The start of a long result, and a note that it was cut. A closing note from Buddy itself stays."""
+    """The start of a long result, and a note that it was cut. A closing note from Pronto itself stays."""
     if len(text) <= limit:
         return text
-    body, mark, note = text.rpartition("\n\n[Buddy: ")
+    body, mark, note = text.rpartition("\n\n[Pronto: ")
     body = (body if mark else text).split("\n[Shortened: ")[0]
     return (f"{body[:limit]}\n[Shortened: this is only the first part. If you need the rest, ask for less at a time, such as fewer results.]"
             + (mark + note if mark else ""))
@@ -463,7 +463,7 @@ class McpManager:
             return -1, ""
 
     def offers(self, full_name: str) -> bool:
-        """False for a tool that Buddy leaves out on purpose. A model may still know its name, such as one that sends mail."""
+        """False for a tool that Pronto leaves out on purpose. A model may still know its name, such as one that sends mail."""
         parts = full_name.split("__", 2)
         cfg = next((s for s in _load_servers() if len(parts) == 3 and s["id"] == parts[1]), None)
         known = _catalog(cfg) if cfg else None
@@ -515,7 +515,7 @@ class McpManager:
                    for cfg in _load_servers())
 
     def looks_only(self, full_name: str) -> bool:
-        """True for a tool that only reads. A server's word for that counts only when it is one Buddy lists itself, at its own address."""
+        """True for a tool that only reads. A server's word for that counts only when it is one Pronto lists itself, at its own address."""
         parts = full_name.split("__", 2)
         cfg = next((s for s in _load_servers() if len(parts) == 3 and s["id"] == parts[1]), None)
         known = _catalog(cfg) if cfg else None
@@ -579,7 +579,7 @@ class McpManager:
         if not cfg:
             return f"MCP server '{sid}' is not enabled."
         if not self.offers(full_name):
-            return f"Buddy does not offer {tname}, so nothing was done."
+            return f"Pronto does not offer {tname}, so nothing was done."
         if not _via_gate:
             cached = gate.check_duplicate(full_name, args or {})
             if cached is not None:

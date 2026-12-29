@@ -63,7 +63,7 @@ print("PASS crash after YouTube accepted it: retry found it on the channel, no 2
 
 publish.LEDGER = tmp / "ledger4.sqlite3"
 JOB = "5555666677778888"
-noise["assets"].append({"id": 999, "label": f"BuddyAI {JOB}"})
+noise["assets"].append({"id": 999, "label": f"OpenPronto {JOB}"})
 n = calls["import"]
 r = publish.import_job(JOB)
 assert r["asset_id"] == 999 and calls["import"] == n, r

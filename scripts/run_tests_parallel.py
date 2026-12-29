@@ -52,7 +52,7 @@ def main() -> int:
     for out in failed:
         print("\n" + out[-4000:])
         if os.environ.get("GITHUB_ACTIONS"):      # shows the reason on the build page without opening the log
-            print("::error title=Test failed::" + "%0A".join(re.findall(r"^(?:E  |FAILED|ERROR|  File \"[^\"]*BuddyAI).*", out, re.M)[:12]).replace("\r", ""))
+            print("::error title=Test failed::" + "%0A".join(re.findall(r"^(?:E  |FAILED|ERROR|  File \"[^\"]*OpenPronto).*", out, re.M)[:12]).replace("\r", ""))
     print(f"\n{passed} passed, {len(failed)} file(s) failed, {time.perf_counter() - t0:.1f}s")
     return 1 if failed else 0
 

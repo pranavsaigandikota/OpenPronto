@@ -1,8 +1,8 @@
-# Phone ↔ Buddy (Tailscale text channel)
+# Phone ↔ Pronto (Tailscale text channel)
 
-Text Buddy from your phone over a private Tailscale mesh. Ollama stays on `127.0.0.1` — never exposed to the public internet.
+Text Pronto from your phone over a private Tailscale mesh. Ollama stays on `127.0.0.1` — never exposed to the public internet.
 
-**Off by default since v0.4.1.** Buddy only takes requests from its own PC. To use your phone, turn off **Settings → Requests from this PC only** and restart Buddy.
+**Off by default since v0.4.1.** Pronto only takes requests from its own PC. To use your phone, turn off **Settings → Requests from this PC only** and restart Pronto.
 
 ## What you get
 
@@ -20,14 +20,14 @@ Text Buddy from your phone over a private Tailscale mesh. Ollama stays on `127.0
 Until Tailscale runs on the PC:
 
 - Phone chat binds to `127.0.0.1` only (local dry-run).
-- Your phone cannot reach Buddy over the mesh.
+- Your phone cannot reach Pronto over the mesh.
 
 **Do this:**
 
 1. Install [Tailscale](https://tailscale.com/download) on the **PC** and on your **phone**.
 2. Sign both into the **same tailnet** (same account / invite).
 3. Confirm: `tailscale ip -4` on the PC prints a `100.x.y.z` address.
-4. Restart Buddy. Tray → **Phone chat URL** (copies URL + token).
+4. Restart Pronto. Tray → **Phone chat URL** (copies URL + token).
 
 Optional hardening (admin console → Access controls):
 
@@ -44,13 +44,13 @@ Prefer MagicDNS names (`http://your-pc-name:8765`) once enabled in the admin con
 
 ### 2. Google Drive sharing (optional)
 
-Without a Google Drive folder on the PC, Buddy shares files as **Tailscale chat media links** only (private to whoever has the token on your tailnet). That is enough for most “look at this screenshot” cases.
+Without a Google Drive folder on the PC, Pronto shares files as **Tailscale chat media links** only (private to whoever has the token on your tailnet). That is enough for most “look at this screenshot” cases.
 
 **To enable Drive copies for yourself:**
 
 - Install [Google Drive for desktop](https://www.google.com/drive/download/) so a sync folder appears.
 
-Drive “Anyone with the link” for **your own** files to **you** is fine. Buddy still will not email others.
+Drive “Anyone with the link” for **your own** files to **you** is fine. Pronto still will not email others.
 
 ### 3. Wake-on-LAN / remote power-on
 
@@ -86,9 +86,9 @@ powershell -ExecutionPolicy Bypass -File scripts\send_wol.ps1
 
 `POST /api/wake` on the phone chat server only works while **this** PC (or another always-on agent on the LAN) is already up — it cannot answer HTTP when the machine is cold.
 
-## How to text Buddy
+## How to text Pronto
 
-1. Start Buddy (`run_buddy_voice.bat`).
+1. Start Pronto (`run_openpronto_voice.bat`).
 2. Tray → **Phone chat URL** → paste into the phone browser (Safari/Chrome).
 3. Enter the token (copied with the URL; also in `data/phone_chat_auth.json`).
 4. Type. Replies stream live. Attach images with the 🖼 button.
@@ -109,7 +109,7 @@ curl -s -H "X-Jarvis-Token: YOUR_TOKEN" -H "Content-Type: application/json" \
   http://127.0.0.1:8765/api/message
 ```
 
-## Config (`BUDDY_` env vars)
+## Config (`PRONTO_` env vars)
 
 | Var | Default | Meaning |
 |-----|---------|---------|
@@ -134,11 +134,11 @@ Emits bus event `phone_share` → phone UI shows the image (and Drive note if av
 .venv\Scripts\python.exe scripts\phone_chat_test.py
 ```
 
-Checks: server starts on localhost, bad token → 401, good token message round-trip (dry-run loopback brain if Buddy not running).
+Checks: server starts on localhost, bad token → 401, good token message round-trip (dry-run loopback brain if Pronto not running).
 
 ## Security notes
 
 - Never open Ollama publicly; keep it on `127.0.0.1:11434`.
 - Phone chat requires the token even on Tailscale.
-- Do not set `BUDDY_PHONE_CHAT_ALLOW_ALL=1` unless you understand the exposure.
-- Binding security for Buddy itself is unchanged: no send-email / no purchase.
+- Do not set `PRONTO_PHONE_CHAT_ALLOW_ALL=1` unless you understand the exposure.
+- Binding security for Pronto itself is unchanged: no send-email / no purchase.

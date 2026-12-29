@@ -1,15 +1,15 @@
 # Scripts
 
-You don't need these to use Buddy. Run them from the project folder with Buddy's own Python, for example `.venv\Scripts\python.exe scripts\verify_offline.py`.
+You don't need these to use Pronto. Run them from the project folder with Pronto's own Python, for example `.venv\Scripts\python.exe scripts\verify_offline.py`.
 
 ## Set up and run
 
 | Script | What it does |
 | --- | --- |
-| `install_buddy.ps1`, `uninstall_buddy.ps1` | Used by `Install-Buddy.bat` and the uninstaller |
+| `install_openpronto.ps1`, `uninstall_openpronto.ps1` | Used by `Install-OpenPronto.bat` and the uninstaller |
 | `setup_ollama.ps1` | Sets Ollama's options and downloads the models for a developer setup |
-| `run_debug.bat` | Starts Buddy with a console window that shows errors |
-| `autostart_windows.ps1` | Starts Buddy when you sign in to Windows, or stops doing so |
+| `run_debug.bat` | Starts Pronto with a console window that shows errors |
+| `autostart_windows.ps1` | Starts Pronto when you sign in to Windows, or stops doing so |
 | `enable_wol.ps1`, `send_wol.ps1` | Wake-on-LAN: prepare this PC, and wake it from another one |
 | `install_wan.py`, `install_animate.py`, `start_openjutsu.ps1` | Files and programs for video. Large downloads, and they need an NVIDIA graphics card. |
 
@@ -31,7 +31,7 @@ The [benchmarks](../benchmarks/README.md) have their own folder.
 
 ## Manual checks for developers
 
-These try one part of Buddy by hand. Many need Ollama, a screen or a device, so the unit tests don't run them. The first lines of each file say what it needs.
+These try one part of Pronto by hand. Many need Ollama, a screen or a device, so the unit tests don't run them. The first lines of each file say what it needs.
 
 - **Chat and actions:** `smoke_test.py`, `action_dryrun.py`, `long_reply_test.py`, `judge_test.py`, `wake_gate_test.py`
 - **Agents:** `agent_test.py`, `swarm_test.py`, `swarm_multi_test.py`, `swarm_stop_test.py`, `team_test.py`, `team_workspace_test.py`, `guard_test.py`, `grounding_probe.py`, `ghost_cursor_demo.py`

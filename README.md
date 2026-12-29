@@ -1,22 +1,20 @@
-# BuddyAI
+# OpenPronto
 
-**A free AI assistant that runs on your own Windows PC.** Talk or type to a local model, ask about your screen, let it work on your files and code, or give it a task on your desktop. No account, no telemetry.
+**An open-source AI assistant that runs on your own Windows PC.** Talk or type to a local model, ask about your screen, let it work on your files and code, or give it a task on your desktop. No account, no telemetry.
 
-[![Build](https://github.com/pranavsaigandikota/BuddyAI/actions/workflows/build-installer.yml/badge.svg?branch=main)](https://github.com/pranavsaigandikota/BuddyAI/actions/workflows/build-installer.yml)
-[![Release](https://img.shields.io/github/v/release/pranavsaigandikota/BuddyAI)](https://github.com/pranavsaigandikota/BuddyAI/releases/latest)
-[![MIT licence](https://img.shields.io/github/license/pranavsaigandikota/BuddyAI)](LICENSE)
+The app is OpenPronto. The assistant you talk to in it is Pronto.
 
-**[Download for Windows](https://github.com/pranavsaigandikota/BuddyAI/releases/latest/download/BuddySetup.exe)** · [Website](https://pranavsaig.dev/BuddyAI/) · [What leaves your PC](#what-leaves-your-pc) · [Measurements](#how-well-small-models-do) · [Troubleshooting](#troubleshooting) · [How it is built](TECHNICAL.md)
+[![Build](https://github.com/pranavsaigandikota/OpenPronto/actions/workflows/build-installer.yml/badge.svg?branch=main)](https://github.com/pranavsaigandikota/OpenPronto/actions/workflows/build-installer.yml)
+[![Release](https://img.shields.io/github/v/release/pranavsaigandikota/OpenPronto)](https://github.com/pranavsaigandikota/OpenPronto/releases/latest)
+[![MIT licence](https://img.shields.io/github/license/pranavsaigandikota/OpenPronto)](LICENSE)
+
+**[Download for Windows](https://github.com/pranavsaigandikota/OpenPronto/releases/latest/download/OpenProntoSetup.exe)** · [Website](https://pranavsaig.dev/OpenPronto/) · [What leaves your PC](#what-leaves-your-pc) · [Measurements](#how-well-small-models-do) · [Troubleshooting](#troubleshooting) · [How it is built](TECHNICAL.md)
 
 ![A test fails, the Coder changes one line, and the test passes](docs/coder-demo.gif)
 
 *A real run on one PC with an RTX 4070 Ti SUPER and Gemma 4 12B. Only the middle part is sped up, to twice the real speed.*
 
-![Buddy planning a movie night in a chat, running on this PC](docs/buddy-chat.png)
-
-[![Illustrated intro: Buddy explains an error, researches with helpers, and quizzes from notes](docs/buddy-intro.gif)](https://pranavsaig.dev/BuddyAI/#film)
-
-*The chat picture shows the real app. The intro is illustrated: [watch it with sound](https://pranavsaig.dev/BuddyAI/#film), 44 seconds.*
+![Pronto planning a movie night in a chat, running on this PC](docs/openpronto-chat.png)
 
 ## What it does
 
@@ -24,26 +22,26 @@
 - **Jobs on your files.** "Tidy my Downloads folder", "what is filling up drive C?" It shows each change and waits for your click. Afterwards it looks at what is really on disk, and says **Not done** when a step failed.
 - **[The Coder](docs/CODER.md).** Choose a project folder and say what to fix or build. It edits, runs your tests and tries to fix what fails. It doesn't ask before each edit. Say **undo** to take back the last job.
 - **Your own documents.** Add folders under **Tools & MCP → Your library** and ask what your notes say.
-- **Desktop and web.** It can use your apps with its own cursor, and send browser agents to research something after you add the browser module: tick **Browser & Desktop Agents** in **Settings → Module preferences** and run BuddySetup.exe again.
+- **Desktop and web.** It can use your apps with its own cursor, and send browser agents to research something after you add the browser module: tick **Browser & Desktop Agents** in **Settings → Module preferences** and run OpenProntoSetup.exe again.
 - **Logins.** "Remember my GitHub login" saves it encrypted on your PC. The model never sees the password.
 - **Mail and other services.** Connect [Gmail](docs/GMAIL.md), Notion, Linear, Vercel or any MCP server. In Gmail it writes drafts, and you press Send.
-- **[Skills](docs/SKILLS.md) and routines.** Add a guide for a kind of task, or let Buddy act on a schedule or when a file arrives.
-- **Code in a sandbox.** Small programs Buddy writes run without internet and without access to your files, except copies of the ones they need.
+- **[Skills](docs/SKILLS.md) and routines.** Add a guide for a kind of task, or let Pronto act on a schedule or when a file arrives.
+- **Code in a sandbox.** Small programs Pronto writes run without internet and without access to your files, except copies of the ones they need.
 - **Activity and undo.** See every step, tool call and changed line. Many file changes can be undone under **History**.
 
-[How Buddy compares with other projects](docs/COMPARISON.md), and when to choose something else.
+[How Pronto compares with other projects](docs/COMPARISON.md), and when to choose something else.
 
 ## Install
 
 **You need** Windows 10 or 11, internet for setup, about 8 GB of memory or more, and about 8 GB of free disk space. Bigger models need more. A graphics card is optional, but it makes a big difference.
 
-1. Download and run **BuddySetup.exe**. The installer is not signed yet, so Windows may warn about an unknown publisher. If you trust this project, choose **More info → Run anyway**.
-2. Leave **Finish setting up Buddy AI** ticked. Setup installs Ollama and Python if they are missing, then the voice and coding modules and two small models. This can take several minutes.
-3. Buddy opens when setup is done and suggests a model for your PC. Install it: the small one that comes with setup is only good for chat. You can change it later under **Tools & MCP → Benchmark PC & recommend**.
+1. Download and run **OpenProntoSetup.exe**. The installer is not signed yet, so Windows may warn about an unknown publisher. If you trust this project, choose **More info → Run anyway**.
+2. Leave **Finish setting up OpenPronto** ticked. Setup installs Ollama and Python if they are missing, then the voice and coding modules and two small models. This can take several minutes.
+3. Pronto opens when setup is done and suggests a model for your PC. Install it: the small one that comes with setup is only good for chat. You can change it later under **Tools & MCP → Benchmark PC & recommend**.
 
-To uninstall, use **Windows Settings → Apps → Buddy AI**. It asks before it deletes your chats or the models it downloaded.
+To uninstall, use **Windows Settings → Apps → OpenPronto**. It asks before it deletes your chats or the models it downloaded.
 
-**From source:** extract the [ZIP](https://github.com/pranavsaigandikota/BuddyAI/archive/refs/heads/main.zip) and run **Install-Buddy.bat**, or follow the [developer setup](TECHNICAL.md#run-from-source). The Mac installer in this repository is in development and not ready to use.
+**From source:** extract the [ZIP](https://github.com/pranavsaigandikota/OpenPronto/archive/refs/heads/main.zip) and run **Install-OpenPronto.bat**, or follow the [developer setup](TECHNICAL.md#run-from-source). The Mac installer in this repository is in development and not ready to use.
 
 ## Your first five minutes
 
@@ -51,16 +49,16 @@ Type one of these, or press **Ctrl+Alt+Space** and say it:
 
 | Try this | What happens |
 | --- | --- |
-| *Make a file called shopping.txt with milk, eggs and bread* | The file appears in **Documents → BuddyAI Workspace**. |
-| *Add butter to shopping.txt* | Buddy shows the change and waits for your click, because the file already exists. |
+| *Make a file called shopping.txt with milk, eggs and bread* | The file appears in **Documents → OpenPronto Workspace**. |
+| *Add butter to shopping.txt* | Pronto shows the change and waits for your click, because the file already exists. |
 | *Read this and explain it simply*, with a file attached | You get a short explanation. |
-| *Diagnose yourself* | Buddy checks its own setup. |
+| *Diagnose yourself* | Pronto checks its own setup. |
 
-**Ctrl+Alt+J** shows or hides Buddy, **Ctrl+Alt+M** mutes the microphone, and **Ctrl+Alt+X** stops everything. If you don't recognise a command Buddy asks about, say no. On an older PC, see the [low-end guide](docs/LOW_END_PC.md).
+**Ctrl+Alt+J** shows or hides Pronto, **Ctrl+Alt+M** mutes the microphone, and **Ctrl+Alt+X** stops everything. If you don't recognise a command Pronto asks about, say no. On an older PC, see the [low-end guide](docs/LOW_END_PC.md).
 
 ## What leaves your PC
 
-With a local model, your chats, files and voice stay on your PC. Buddy connects to other computers only for this:
+With a local model, your chats, files and voice stay on your PC. Pronto connects to other computers only for this:
 
 | What | When |
 | --- | --- |
@@ -70,20 +68,20 @@ With a local model, your chats, files and voice stay on your PC. Buddy connects 
 | Downloads of models, voices and Python packages | At setup, or when you add something |
 | What you ask of a connected service or MCP server | Only for servers you add |
 | Messages through Telegram, or your Tailscale network for the phone page | Only if you switch them on |
-| Signals to Govee lights and to wake a PC, on your home network | Buddy looks for lights unless you turn that off in the tray menu |
+| Signals to Govee lights and to wake a PC, on your home network | Pronto looks for lights unless you turn that off in the tray menu |
 | Whatever a command does | Only after you approve it |
 
-Nothing on your network or the internet can send Buddy a request, unless you turn off **Settings → Requests from this PC only**. The [privacy policy](docs/PRIVACY_POLICY.md) has the full list and says what is stored.
+Nothing on your network or the internet can send Pronto a request, unless you turn off **Settings → Requests from this PC only**. The [privacy policy](docs/PRIVACY_POLICY.md) has the full list and says what is stored.
 
 ## Keep it offline, and check that it is
 
-Turn on **Settings → Offline mode** and Buddy refuses every connection beyond your PC, except to hosts you trust. An administrator can [enforce it](docs/OFFLINE_AND_ADMIN.md). From a source install, check it yourself:
+Turn on **Settings → Offline mode** and Pronto refuses every connection beyond your PC, except to hosts you trust. An administrator can [enforce it](docs/OFFLINE_AND_ADMIN.md). From a source install, check it yourself:
 
 ```powershell
 .venv\Scripts\python.exe scripts\verify_offline.py
 ```
 
-It tries 15 ways out, such as web requests, DNS, PowerShell and a model download, and fails if any gets through. Offline mode covers Buddy and the programs it starts, not Ollama itself. [Limits](docs/OFFLINE_AND_ADMIN.md#what-this-does-not-cover)
+It tries 15 ways out, such as web requests, DNS, PowerShell and a model download, and fails if any gets through. Offline mode covers Pronto and the programs it starts, not Ollama itself. [Limits](docs/OFFLINE_AND_ADMIN.md#what-this-does-not-cover)
 
 ## How well small models do
 
@@ -105,7 +103,7 @@ Small local models get things wrong. We measured how often, on one fast desktop 
 | Gemma 4 12B | Graphics card | 41 of 42 (98%) | 3 s |
 | Qwen3-VL 8B | Graphics card | 98 of 105 (93%) | 1 s |
 
-**Ten jobs from start to finish,** such as tidying a folder or turning receipts into a spreadsheet, three times each with Qwen3-VL 8B: 28 of 30 runs passed in v0.3.1, up from 14 in v0.3.0. We fixed Buddy until most of these passed, so they are not a fair test of new jobs. The receipts job still went wrong in about half of our later tries.
+**Ten jobs from start to finish,** such as tidying a folder or turning receipts into a spreadsheet, three times each with Qwen3-VL 8B: 28 of 30 runs passed in v0.3.1, up from 14 in v0.3.0. We fixed Pronto until most of these passed, so they are not a fair test of new jobs. The receipts job still went wrong in about half of our later tries.
 
 **12 small coding jobs** with [the Coder](docs/CODER.md#what-we-measured), checked by a test the model never saw. Five of them were not used while we built it:
 
@@ -114,7 +112,7 @@ Small local models get things wrong. We measured how often, on one fast desktop 
 | Gemma 4 12B | 36 of 36 | 0 | 31 s |
 | Qwen3-VL 8B | 6 of 24 | 3 | 39 s |
 
-**Longer jobs:** on [LRAB](https://github.com/Mingbird/Mingbird-agent), a public benchmark of 18 long file and coding jobs, Buddy scored 0.943 out of 1 with Qwen3.5 4B on a graphics card. That was one run. The published scores of other tools are 0.968 for Mingbird, whose authors made the benchmark, then 0.893, 0.718, 0.632 and 0.150. We did not rerun them.
+**Longer jobs:** on [LRAB](https://github.com/Mingbird/Mingbird-agent), a public benchmark of 18 long file and coding jobs, Pronto scored 0.943 out of 1 with Qwen3.5 4B on a graphics card. That was one run. The published scores of other tools are 0.968 for Mingbird, whose authors made the benchmark, then 0.893, 0.718, 0.632 and 0.150. We did not rerun them.
 
 Browser agents, voice and desktop control are not measured. [Method, raw results and how to run it on your PC](benchmarks/README.md)
 
@@ -122,8 +120,8 @@ Browser agents, voice and desktop control are not measured. [Method, raw results
 
 | Problem | Try this |
 | --- | --- |
-| Setup fails | The message names the step that failed, and the log says why: `%LOCALAPPDATA%\BuddyAI\logs\setup.log`. Fix that, then open **Buddy AI** again to finish. |
-| Norton blocks Buddy, or it closes after a minute | [What to do](docs/TROUBLESHOOTING.md#norton-blocks-setup-or-buddy-opens-and-closes-after-a-minute) |
+| Setup fails | The message names the step that failed, and the log says why: `%LOCALAPPDATA%\OpenPronto\logs\setup.log`. Fix that, then open **OpenPronto** again to finish. |
+| Norton blocks Pronto, or it closes after a minute | [What to do](docs/TROUBLESHOOTING.md#norton-blocks-setup-or-pronto-opens-and-closes-after-a-minute) |
 | No answer | Check that Ollama is running, then type "Diagnose yourself". |
 | Slow replies | Turn **Think** off, pick a smaller model, and close programs that use the graphics card. |
 | It doesn't hear you | **Settings → Microphone → Find my mic** |
@@ -133,12 +131,12 @@ Browser agents, voice and desktop control are not measured. [Method, raw results
 
 ## Status
 
-Buddy is young and has one maintainer. It has been used day to day on one PC, and every build is installed and opened on a clean Windows machine. It has not been tested on a real low-end PC, and nobody independent has reviewed its security. The [threat model](docs/THREAT_MODEL_AND_CONTROLS.md) says what it guards against and what it doesn't. [What changed](CHANGELOG.md)
+Pronto is young and has one maintainer. It has been used day to day on one PC, and every build is installed and opened on a clean Windows machine. It has not been tested on a real low-end PC, and nobody independent has reviewed its security. The [threat model](docs/THREAT_MODEL_AND_CONTROLS.md) says what it guards against and what it doesn't. [What changed](CHANGELOG.md)
 
 ## Help out
 
-Found a bug or have an idea? [Open an issue](https://github.com/pranavsaigandikota/BuddyAI/issues/new/choose). To change the code, start with [CONTRIBUTING.md](CONTRIBUTING.md). If Buddy is useful to you, please star the repo: it helps other people find it.
+Found a bug or have an idea? [Open an issue](https://github.com/pranavsaigandikota/OpenPronto/issues/new/choose). To change the code, start with [CONTRIBUTING.md](CONTRIBUTING.md). If Pronto is useful to you, please star the repo: it helps other people find it.
 
 ## Licence
 
-Buddy's own source code is under the [MIT License](LICENSE). The installed app also includes parts under the GPL, such as PyQt6 and the Piper voice engine, and some models and voices don't allow commercial use. [Third-party notices](THIRD_PARTY_NOTICES.md) lists them. The demo voice was made with AI. Only import a voice that is yours, or whose owner agreed.
+Pronto's own source code is under the [MIT License](LICENSE). The installed app also includes parts under the GPL, such as PyQt6 and the Piper voice engine, and some models and voices don't allow commercial use. [Third-party notices](THIRD_PARTY_NOTICES.md) lists them. The demo voice was made with AI. Only import a voice that is yours, or whose owner agreed.

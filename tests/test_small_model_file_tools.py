@@ -467,7 +467,7 @@ def test_misplaced_commas_in_a_result_are_put_right():
 
 
 def test_a_path_with_a_space_and_no_quotes_gets_a_hint(tmp_path):
-    folder = tmp_path / "Buddy AI Workspace"
+    folder = tmp_path / "OpenPronto Workspace"
     folder.mkdir()
     script = folder / "sum up.py"
     script.write_text("print(1)", encoding="utf-8")

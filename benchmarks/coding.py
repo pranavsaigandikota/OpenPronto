@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
-_TMP = tempfile.TemporaryDirectory(prefix="buddy-coding-", ignore_cleanup_errors=True)
+_TMP = tempfile.TemporaryDirectory(prefix="pronto-coding-", ignore_cleanup_errors=True)
 WORK = Path(_TMP.name).resolve()
 os.environ["JARVIS_DATA_DIR"] = str(WORK / "data")
 (WORK / "data").mkdir()

@@ -100,7 +100,7 @@ def test_resolve_model_prefers_saved_then_small_never_giant():
             chosen = await client.resolve_model()
         assert chosen == "qwen2.5:3b"
 
-        # If only a huge model is installed, fall back to smallest non-embed so Buddy still starts.
+        # If only a huge model is installed, fall back to smallest non-embed so Pronto still starts.
         only_big = [
             {"name": "nomic-embed-text:latest", "size": 274_000_000},
             {"name": "llama3.1:latest", "size": 4_700_000_000},
@@ -166,12 +166,12 @@ def test_screen_tracker_handles_bitblt_failure_quietly():
 
 @pytest.mark.skipif(not POWERSHELL.exists(), reason="Windows PowerShell 5.1 required")
 def test_uninstaller_is_ascii_and_removes_venv(tmp_path: Path):
-    script = ROOT / "scripts/uninstall_buddy.ps1"
+    script = ROOT / "scripts/uninstall_openpronto.ps1"
     script.read_text(encoding="ascii")
 
-    app_dir = tmp_path / "BuddyAI"
+    app_dir = tmp_path / "OpenPronto"
     (app_dir / "scripts").mkdir(parents=True)
-    shutil.copy(script, app_dir / "scripts/uninstall_buddy.ps1")
+    shutil.copy(script, app_dir / "scripts/uninstall_openpronto.ps1")
     (app_dir / ".venv" / "Scripts").mkdir(parents=True)
     (app_dir / ".venv" / "Scripts" / "python.exe").write_text("stub", encoding="ascii")
     (app_dir / "logs").mkdir()
@@ -181,7 +181,7 @@ def test_uninstaller_is_ascii_and_removes_venv(tmp_path: Path):
     (app_dir / "data" / "settings.json").write_text("{}", encoding="ascii")
 
     res = subprocess.run(
-        [str(POWERSHELL), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(app_dir / "scripts/uninstall_buddy.ps1"), "-Silent", "-KeepAppDir"],
+        [str(POWERSHELL), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(app_dir / "scripts/uninstall_openpronto.ps1"), "-Silent", "-KeepAppDir"],
         capture_output=True, text=True,
     )
     assert res.returncode == 0, res.stdout + res.stderr
@@ -198,7 +198,7 @@ def test_auto_runtime_profiles_scale_across_hardware_tiers(monkeypatch):
     cpu_only = hw_setup.HardwareSpecs("Intel UHD", 1.0, 8.0, "i3", 4, False)
     p_cpu = auto_runtime.build_runtime_profile(cpu_only)
     assert p_cpu.max_loaded_models == 1
-    assert p_cpu.num_ctx == 4096   # Buddy's own instructions and tools take about 1,430 tokens
+    assert p_cpu.num_ctx == 4096   # Pronto's own instructions and tools take about 1,430 tokens
     assert p_cpu.ollama_env()["OLLAMA_KV_CACHE_TYPE"] == "q8_0"
     monkeypatch.delenv("LLAMA_ARG_CACHE_RAM", raising=False)
     assert p_cpu.ollama_env()["LLAMA_ARG_CACHE_RAM"] == "512"        # 1/16 of 8 GB

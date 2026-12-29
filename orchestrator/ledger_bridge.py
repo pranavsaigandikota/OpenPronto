@@ -1,4 +1,4 @@
-"""LEDGER integration for BuddyAI: Ollama judge adapter, staged REVERSIBLE tools, and runtime gate."""
+"""LEDGER integration for OpenPronto: Ollama judge adapter, staged REVERSIBLE tools, and runtime gate."""
 from __future__ import annotations
 
 import hashlib
@@ -164,7 +164,9 @@ def _resolve_path(raw: str, root: Path | None = None) -> Path:
     p = Path(os.path.expandvars(os.path.expanduser((raw or "").strip().strip('"'))))
     if p.is_absolute():
         return p
-    base = root or (Path.home() / "Documents" / "BuddyAI Workspace")
+    from pc_tools import DEFAULT_WORK_DIR
+
+    base = root or DEFAULT_WORK_DIR
     return (base / p).resolve()
 
 
@@ -249,8 +251,8 @@ def _discard_move(handle: dict) -> None:
         shutil.move(str(dst), str(src))
 
 
-def build_buddy_ledger_tools(work_root: Path | None = None) -> list[Tool]:
-    """Wrap Buddy's PC tools into LEDGER READ / REVERSIBLE / IRREVERSIBLE classes."""
+def build_pronto_ledger_tools(work_root: Path | None = None) -> list[Tool]:
+    """Wrap Pronto's PC tools into LEDGER READ / REVERSIBLE / IRREVERSIBLE classes."""
     import pc_tools
 
     def _run_pc(name: str, args: dict) -> str:
@@ -297,8 +299,8 @@ def build_buddy_ledger_tools(work_root: Path | None = None) -> list[Tool]:
     ]
 
 
-class BuddyLedgerRuntime:
-    """Thread-safe manager for Buddy's SQLite-WAL LEDGER queue & feature flag."""
+class ProntoLedgerRuntime:
+    """Thread-safe manager for Pronto's SQLite-WAL LEDGER queue & feature flag."""
 
     def __init__(self, db_path: Path = LEDGER_DB) -> None:
         self.db_path = db_path
@@ -340,7 +342,7 @@ class BuddyLedgerRuntime:
             ref: list[Ledger] = []
             judge = make_ollama_judge(self._models, ref) if (use_judge and has_big) else None
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
-            lg = Ledger(str(self.db_path), build_buddy_ledger_tools(), judge=judge, swap_seconds=12.0)
+            lg = Ledger(str(self.db_path), build_pronto_ledger_tools(), judge=judge, swap_seconds=12.0)
             ref.append(lg)
             self._ledger = lg
             return lg
@@ -372,4 +374,4 @@ class BuddyLedgerRuntime:
         }
 
 
-ledger_runtime = BuddyLedgerRuntime()
+ledger_runtime = ProntoLedgerRuntime()

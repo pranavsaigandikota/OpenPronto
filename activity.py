@@ -1,4 +1,4 @@
-"""What Buddy did for each request: its thoughts, tool calls, checks, speed, and the exact change to each file.
+"""What Pronto did for each request: its thoughts, tool calls, checks, speed, and the exact change to each file.
 
 Kept only on this PC, in ``data/activity.db``, for the Activity page. The newest ``KEEP`` requests stay.
 """
@@ -54,7 +54,7 @@ class Turn:
 
 
 def open_db(path: Path, schema: str) -> sqlite3.Connection:
-    """Open a database that any thread may use. A damaged one is put aside as ``.bad`` and a new one is made, so Buddy still starts."""
+    """Open a database that any thread may use. A damaged one is put aside as ``.bad`` and a new one is made, so Pronto still starts."""
     path = Path(path)
     for attempt in range(2):
         db = sqlite3.connect(path, check_same_thread=False)

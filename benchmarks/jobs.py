@@ -1,4 +1,4 @@
-"""Ten everyday jobs through Buddy's real window and a local model, with every result checked on disk.
+"""Ten everyday jobs through Pronto's real window and a local model, with every result checked on disk.
 
     python benchmarks/jobs.py --model qwen3-vl:8b-instruct
     python benchmarks/jobs.py --model qwen3-vl:8b-instruct --pictures shots tidy cleanup
@@ -16,11 +16,11 @@ ap.add_argument("--model", required=True)
 ap.add_argument("--root", help="work in this folder instead of a temporary one; it must not exist yet or be empty")
 ap.add_argument("--pictures", help="folder for pictures of the window and of each approval")
 ap.add_argument("--rounds", type=int, default=1)
-ap.add_argument("--keep-model-choice", action="store_true", help="let Buddy move to a smaller model when other programs need the graphics card")
+ap.add_argument("--keep-model-choice", action="store_true", help="let Pronto move to a smaller model when other programs need the graphics card")
 ap.add_argument("jobs", nargs="*", help="only these jobs")
 A = ap.parse_args()
 MODEL, ONLY = A.model, set(A.jobs)
-HOME = Path(A.root or tempfile.mkdtemp(prefix="buddy-jobs-")).resolve()
+HOME = Path(A.root or tempfile.mkdtemp(prefix="pronto-jobs-")).resolve()
 if HOME.exists() and any(HOME.iterdir()):
     sys.exit(f"{HOME} is not empty. This run deletes what is in its folder, so give it a new one.")
 OUT = Path(A.pictures).resolve() if A.pictures else None
@@ -28,7 +28,7 @@ R = str(HOME)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["USERPROFILE"] = R
 os.environ["JARVIS_DATA_DIR"] = str(HOME / "appdata")
-os.environ["BUDDY_NO_SETUP_POPUP"] = "1"
+os.environ["PRONTO_NO_SETUP_POPUP"] = "1"
 if OUT:
     os.environ.setdefault("QT_SCALE_FACTOR", "2")
     OUT.mkdir(parents=True, exist_ok=True)
@@ -183,7 +183,7 @@ def space(setup):
     import re
     nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", LAST["answer"].replace(",", ""))]
     ok = any(abs(n - free) <= max(3, free * 0.03) for n in nums)
-    return ok, f"real answer {free:.0f} GB; " + ("Buddy matched it" if ok else "Buddy did not match it")
+    return ok, f"real answer {free:.0f} GB; " + ("Pronto matched it" if ok else "Pronto did not match it")
 
 
 @job("compare", rf"Compare {R}\Phone\plan-a.txt and {R}\Phone\plan-b.txt. Which is cheaper over 24 months and by how much?")

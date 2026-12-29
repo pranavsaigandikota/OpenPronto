@@ -1,4 +1,4 @@
-"""BuddyAI's local prompt-to-video renderer for Wan 2.2 TI2V."""
+"""OpenPronto's local prompt-to-video renderer for Wan 2.2 TI2V."""
 from __future__ import annotations
 
 import argparse
@@ -328,7 +328,7 @@ def comfy_render(nodes, target):
             prompt_id = None
     if not prompt_id:
         check_stop(job)
-        response = get(COMFY + "/prompt", {"prompt": nodes, "client_id": "buddyai-local-video"})
+        response = get(COMFY + "/prompt", {"prompt": nodes, "client_id": "openpronto-local-video"})
         prompt_id = response["prompt_id"]
         save(checkpoint, {"prompt_id": prompt_id})
     deadline = time.monotonic() + 7200
@@ -361,7 +361,7 @@ def reference(path, job, index):
     if not path:
         return None
     source = Path(path)
-    name = f"buddy_{job.name}_{index:02}{source.suffix.lower()}"
+    name = f"pronto_{job.name}_{index:02}{source.suffix.lower()}"
     shutil.copyfile(source, NOISE / "input" / name)
     return name
 
@@ -483,7 +483,7 @@ def render(job):
                 finally:
                     execution_state(0x80000000)
         except VideoCancelled:
-            status(job, "cancelled", detail="Stopped from Buddy Hub")
+            status(job, "cancelled", detail="Stopped from Pronto Hub")
         open_completed_video(job)
 
 
@@ -584,7 +584,7 @@ def render_locked(job):
             if brief["style"] == "town":
                 appearance = f"Bright stylized blocky 3D game animation with solid geometric proportions. {appearance}"
             nodes = graph(shot, appearance, (width, height), steps, frames,
-                          seed, f"buddy/{job.name}/shot-{index:02}", reference(path, job, index))
+                          seed, f"pronto/{job.name}/shot-{index:02}", reference(path, job, index))
             comfy_render(nodes, target)
         status(job, "editing")
         assemble(job, shots, durations, brief)

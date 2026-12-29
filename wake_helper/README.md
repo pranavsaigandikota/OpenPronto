@@ -15,9 +15,9 @@ Run this tiny helper on an always-on device on the same LAN (Raspberry Pi, NAS, 
 ## Run with Docker (host networking required for LAN broadcast)
 
 ```bash
-docker build -t buddy-wol-helper .
+docker build -t pronto-wol-helper .
 docker run -d --restart unless-stopped --network host \
   -e WOL_HELPER_TOKEN="replace-with-strong-secret" \
   -e WOL_TARGET_MAC="AA:BB:CC:DD:EE:FF" \
-  buddy-wol-helper
+  pronto-wol-helper
 ```

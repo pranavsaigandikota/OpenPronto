@@ -1,4 +1,4 @@
-"""What Buddy knows about the screen stays on this PC when a cloud model answers."""
+"""What Pronto knows about the screen stays on this PC when a cloud model answers."""
 import asyncio
 import json
 import time

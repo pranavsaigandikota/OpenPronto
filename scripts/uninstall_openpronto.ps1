@@ -1,5 +1,5 @@
-# Clean Windows uninstaller for Buddy AI.
-# Stops Buddy processes, removes shortcuts, deletes .venv and temp caches.
+# Clean Windows uninstaller for OpenPronto.
+# Stops Pronto processes, removes shortcuts, deletes .venv and temp caches.
 param(
     [switch]$Silent,
     [switch]$RemoveUserData,
@@ -14,11 +14,11 @@ function Info($msg) {
     if (-not $Silent) { Write-Host "==> $msg" -ForegroundColor Cyan }
 }
 
-Info "Stopping any running Buddy AI processes..."
-# The trailing backslash keeps neighbours such as BuddyAI_legacy or BuddyAI-backup out of this.
+Info "Stopping any running OpenPronto processes..."
+# The trailing backslash keeps neighbours such as OpenPronto_legacy or OpenPronto-backup out of this.
 $targets = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
     ($_.ExecutablePath -and $_.ExecutablePath.StartsWith("$ResolvedRoot\", [System.StringComparison]::OrdinalIgnoreCase)) -or
-    ($_.CommandLine -and $_.CommandLine -match [regex]::Escape("$ResolvedRoot\") -and $_.Name -match '^(pythonw?|BuddyAI)\.exe$')
+    ($_.CommandLine -and $_.CommandLine -match [regex]::Escape("$ResolvedRoot\") -and $_.Name -match '^(pythonw?|OpenPronto|BuddyAI)\.exe$')
 }
 foreach ($proc in $targets) {
     if ($proc.ProcessId -ne $PID -and $proc.Name -notmatch '^unins\d+\.exe$') {    # the Windows uninstaller itself runs from here
@@ -29,6 +29,10 @@ Start-Sleep -Milliseconds 400
 
 Info "Removing Desktop and Start Menu shortcuts..."
 $shortcutPaths = @(
+    (Join-Path ([Environment]::GetFolderPath("DesktopDirectory")) "OpenPronto.lnk"),
+    "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\OpenPronto.lnk",
+    "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\OpenPronto",
+    # The names from before 0.5.0
     (Join-Path ([Environment]::GetFolderPath("DesktopDirectory")) "Buddy.lnk"),
     (Join-Path ([Environment]::GetFolderPath("DesktopDirectory")) "Buddy AI.lnk"),
     (Join-Path ([Environment]::GetFolderPath("DesktopDirectory")) "BuddyAI.lnk"),
@@ -36,7 +40,7 @@ $shortcutPaths = @(
     "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Buddy AI.lnk",
     "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Buddy AI"
 )
-# Remove only shortcuts that start this copy of Buddy. Another install keeps its own.
+# Remove only shortcuts that start this copy of Pronto. Another install keeps its own.
 $wsh = New-Object -ComObject WScript.Shell
 foreach ($p in $shortcutPaths) {
     if (-not (Test-Path -LiteralPath $p)) { continue }
@@ -53,14 +57,15 @@ foreach ($p in $shortcutPaths) {
 }
 
 # Put back the Ollama settings setup changed, unless they were changed again since. Runs before data is removed.
-$managedModels = Join-Path $env:LOCALAPPDATA "BuddyAI\models"
+$managedModels = Join-Path $env:LOCALAPPDATA "BuddyAI\models"    # the app's name before 0.5.0
+if (-not (Test-Path -LiteralPath $managedModels)) { $managedModels = Join-Path $env:LOCALAPPDATA "OpenPronto\models" }
 $stateFile = Join-Path $ResolvedRoot "data\install-state.json"
 function Restore-OllamaSettings($modelsKept) {
     if (-not (Test-Path -LiteralPath $stateFile)) { return }
     try { $state = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json } catch { return }
     foreach ($entry in $state.applied.PSObject.Properties) {
         if ($entry.Name -notmatch '^(OLLAMA|LLAMA_ARG)_[A-Z0-9_]+$') { continue }
-        # Kept models would vanish from Ollama if it stopped looking in Buddy's folder.
+        # Kept models would vanish from Ollama if it stopped looking in Pronto's folder.
         if ($entry.Name -eq "OLLAMA_MODELS" -and $modelsKept) { continue }
         if ([Environment]::GetEnvironmentVariable($entry.Name, "User") -ne $entry.Value) { continue }
         [Environment]::SetEnvironmentVariable($entry.Name, $state.previous.($entry.Name), "User")
@@ -87,15 +92,15 @@ $shouldDeleteData = $RemoveUserData.IsPresent
 if (-not $Silent -and -not $shouldDeleteData) {
     $dataDir = Join-Path $ResolvedRoot "data"
     if (Test-Path -LiteralPath $dataDir) {
-        $ans = Read-Host "Also delete your saved Buddy chats, memories, and settings? [y/N]"
+        $ans = Read-Host "Also delete your saved Pronto chats, memories, and settings? [y/N]"
         if ($ans -match '^(y|yes)$') { $shouldDeleteData = $true }
     }
 }
-# Only the folder Buddy created. OLLAMA_MODELS or .ollama can hold models that other programs use.
+# Only the folder Pronto created. OLLAMA_MODELS or .ollama can hold models that other programs use.
 $modelsDir = $managedModels
 $shouldDeleteModels = $RemoveModels.IsPresent
 if (-not $Silent -and -not $shouldDeleteModels -and (Test-Path -LiteralPath $modelsDir)) {
-    $ansM = Read-Host "Also delete downloaded Buddy AI models in $modelsDir? [y/N]"
+    $ansM = Read-Host "Also delete downloaded OpenPronto models in $modelsDir? [y/N]"
     if ($ansM -match '^(y|yes)$') { $shouldDeleteModels = $true }
 }
 if ($shouldDeleteModels -and (Test-Path -LiteralPath $modelsDir)) {
@@ -116,7 +121,7 @@ if ($shouldDeleteData) {
 }
 
 if (-not $KeepAppDir -and -not $Silent) {
-    Write-Host "`nBuddy AI virtual environment, logs, and shortcuts have been removed." -ForegroundColor Green
+    Write-Host "`nOpenPronto virtual environment, logs, and shortcuts have been removed." -ForegroundColor Green
     Write-Host "You can now safely delete the folder: $ResolvedRoot" -ForegroundColor Gray
 }
 exit 0

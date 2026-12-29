@@ -21,7 +21,7 @@ from pathlib import Path
 
 log = logging.getLogger("jarvis.sandbox")
 
-PROFILE = "BuddyAI.CodeSandbox"
+PROFILE = "OpenPronto.CodeSandbox"
 SECONDS = 60
 MEMORY_MB = 1024
 PROCESSES = 16
@@ -99,13 +99,13 @@ class SandboxError(RuntimeError):
 
 
 def _container_sid() -> str:
-    """The security ID of Buddy's container, made on first use."""
+    """The security ID of Pronto's container, made on first use."""
     global _sid_text
     if _sid_text:
         return _sid_text
     userenv = ctypes.WinDLL("userenv")
     sid = ctypes.c_void_p()
-    hr = userenv.CreateAppContainerProfile(w.LPCWSTR(PROFILE), w.LPCWSTR("Buddy code sandbox"), w.LPCWSTR("Runs code Buddy wrote, without network or file access"),
+    hr = userenv.CreateAppContainerProfile(w.LPCWSTR(PROFILE), w.LPCWSTR("Pronto code sandbox"), w.LPCWSTR("Runs code Pronto wrote, without network or file access"),
                                            None, 0, ctypes.byref(sid)) & 0xFFFFFFFF
     if hr == 0x800700B7:         # it exists already
         hr = userenv.DeriveAppContainerSidFromAppContainerName(w.LPCWSTR(PROFILE), ctypes.byref(sid)) & 0xFFFFFFFF
@@ -144,7 +144,7 @@ def _take_back(folder: Path) -> None:
 def _python() -> Path:
     base = getattr(sys, "_base_executable", "") or sys.executable
     exe = Path(base)
-    plain = exe.with_name("python.exe")          # Buddy itself runs on pythonw.exe, which prints nothing
+    plain = exe.with_name("python.exe")          # Pronto itself runs on pythonw.exe, which prints nothing
     return (plain if plain.is_file() else exe).resolve()        # uv's folder is a link, and rights given to a link don't reach its target
 
 
@@ -218,7 +218,7 @@ def _command(lang: str, exe: Path, folder: Path) -> list[str]:
 
 
 def _environment(folder: Path, exe: Path, extra: dict[str, str] | None = None) -> ctypes.Array:
-    """Only what programs need to start. Buddy's own environment can hold keys and tokens."""
+    """Only what programs need to start. Pronto's own environment can hold keys and tokens."""
     keep = {k: os.environ[k] for k in ("SystemRoot", "SystemDrive", "windir", "ComSpec", "PATHEXT", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE") if k in os.environ}
     root = keep.get("SystemRoot", r"C:\Windows")
     here = str(folder)
@@ -275,7 +275,7 @@ def _launch(argv: list[str], folder: Path, exe: Path, out_path: Path, seconds: f
             attrs = None
             raise SandboxError("Windows could not prepare the container")
         caps = _SecurityCapabilities(sid, None, 0, 0)               # no capabilities at all, so no network
-        shared = (w.HANDLE * 2)(out, nul)                           # and no other handle of Buddy's
+        shared = (w.HANDLE * 2)(out, nul)                           # and no other handle of Pronto's
         if not (_k32.UpdateProcThreadAttribute(attrs, 0, 0x00020009, ctypes.byref(caps), ctypes.sizeof(caps), None, None)
                 and _k32.UpdateProcThreadAttribute(attrs, 0, 0x00020002, shared, ctypes.sizeof(shared), None, None)):
             raise SandboxError("Windows could not prepare the container")
@@ -338,7 +338,7 @@ def run(code: str, lang: str = "python", files: list[Path] | None = None, root: 
     programs = runtimes()
     if lang not in programs:
         raise SandboxError(f"This PC can't run {lang} in the sandbox. Use one of: {', '.join(programs)}")
-    root = Path(root or Path(tempfile.gettempdir()) / "buddy-sandbox")
+    root = Path(root or Path(tempfile.gettempdir()) / "pronto-sandbox")
     root.mkdir(parents=True, exist_ok=True)
     with _lock:
         exe = programs[lang]
@@ -394,7 +394,7 @@ def run_copy(project: Path, lang: str, args: list[str], skip: set[str], root: Pa
     programs = runtimes()
     if lang not in programs:
         raise SandboxError(f"This PC can't run {lang} in the sandbox")
-    root = Path(root or Path(tempfile.gettempdir()) / "buddy-sandbox")
+    root = Path(root or Path(tempfile.gettempdir()) / "pronto-sandbox")
     root.mkdir(parents=True, exist_ok=True)
     with _lock:
         exe = programs[lang]

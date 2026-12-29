@@ -260,9 +260,9 @@ def test_phase3_telegram_whitelist():
     assert received == []
 
     # Whitelisted user allowed
-    res_ok = asyncio.run(gw.handle_update({"message": {"from": {"id": 12345}, "text": "hello buddy"}}))
+    res_ok = asyncio.run(gw.handle_update({"message": {"from": {"id": 12345}, "text": "hello pronto"}}))
     assert res_ok == "forwarded"
-    assert received == [("hello buddy", 12345)]
+    assert received == [("hello pronto", 12345)]
 
 
 def test_phase4_wol_helper_packet():
@@ -301,7 +301,7 @@ def test_undo_preserves_later_edits(tmp_path):
     gate = SafetyGate(tmp_path / 'receipts.db', tmp_path / 'undo')
     target = tmp_path / 'note.txt'
     with patch('safety_gate.gate', gate):
-        args = {'path': str(target), 'content': 'Buddy content'}
+        args = {'path': str(target), 'content': 'Pronto content'}
         assert 'withheld' in pc_tools.run('write_file', args)
         assert 'Verified' in pc_tools.run('write_file', args, approve=lambda _: True)
         target.write_text('My later edits', encoding='utf-8')

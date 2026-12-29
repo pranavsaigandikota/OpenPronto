@@ -1,4 +1,4 @@
-"""Run Buddy on LRAB, a public benchmark of long file and coding jobs made by the authors of another agent, Mingbird.
+"""Run Pronto on LRAB, a public benchmark of long file and coding jobs made by the authors of another agent, Mingbird.
 
     git clone https://github.com/Mingbird/Mingbird-agent
     python benchmarks/lrab.py --lrab Mingbird-agent/bench/lrab --set tasks_heldout --model qwen3.5:4b --out result.json
@@ -6,7 +6,7 @@
 Tasks, fixtures and the scorer are theirs and unchanged (https://arxiv.org/abs/2611.21407). Scores use only their
 deterministic checks, not a judge model. As in their study, the context is 32,768 tokens, temperature is 0, thinking is off, and a job that runs out of time scores zero.
 
-Buddy's own agent loop and tools do the work, with one difference that can only cost points: commands are limited to
+Pronto's own agent loop and tools do the work, with one difference that can only cost points: commands are limited to
 Python, and those scripts may not use the network, start other programs or write outside the task folder.
 """
 from __future__ import annotations
@@ -128,10 +128,10 @@ def run_task(ui, pc_tools, profile: dict, model: str, task: dict, lrab: Path, fo
         host.cancel = set()
         timer = threading.Timer(seconds, host.cancel.add, ("lrab",))
         timer.start()
-        bot = {"id": "b", "name": "Buddy", "model": model, "pc_access": True, "tools": bench.FILE_TOOLS | WEB | {"run_powershell"}}
+        bot = {"id": "b", "name": "Pronto", "model": model, "pc_access": True, "tools": bench.FILE_TOOLS | WEB | {"run_powershell"}}
         try:
             with share_gpu.Yield(lambda: host.cancel.add("lrab"), floor_mb) as watch:
-                answer = ui.WorkspaceWindow._stream_once(host, "lrab", bot, "You are Buddy, a helpful assistant.",
+                answer = ui.WorkspaceWindow._stream_once(host, "lrab", bot, "You are Pronto, a helpful assistant.",
                                                          [{"role": "user", "content": task["prompt"]}], [], None, False, None, profile)
             yielded = yielded or watch.fired
         finally:

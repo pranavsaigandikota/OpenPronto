@@ -74,7 +74,7 @@ MODEL_CATALOG: list[tuple[str, str]] = [
     ("qwen3-vl:8b-instruct", "Top tier · 10–16 GB+ VRAM (~6.2 GB, vision + fast chat)"),
 ]
 
-# Approximate VRAM required (weights + small KV cache) so Buddy warns before spilling into RAM.
+# Approximate VRAM required (weights + small KV cache) so Pronto warns before spilling into RAM.
 MODEL_VRAM_EST_GB: dict[str, float] = {
     "qwen2.5:0.5b": 0.7,
     "qwen2.5:1.5b": 1.4,
@@ -126,7 +126,7 @@ def recommended_num_ctx(specs: HardwareSpecs) -> int:
         return 8192
     if vram >= MIN_VRAM_GB:
         return 4096
-    # Buddy's instructions and tool list alone take about 1,430 tokens, so 2048 leaves no room to read a file.
+    # Pronto's instructions and tool list alone take about 1,430 tokens, so 2048 leaves no room to read a file.
     return 4096 if specs.ram_gb >= 7.0 else 2048
 
 
@@ -312,7 +312,7 @@ def recommend_model(specs: HardwareSpecs) -> ModelRecommendation:
             chat_model="qwen2.5:1.5b",
             reasoning_model="qwen2.5:3b",
             coding_model="qwen2.5-coder:1.5b",
-            reason=f"Less than 2 GB VRAM detected, so Buddy recommends lightweight qwen2.5:1.5b for responsive CPU chat (default floor is qwen2.5:0.5b).",
+            reason=f"Less than 2 GB VRAM detected, so Pronto recommends lightweight qwen2.5:1.5b for responsive CPU chat (default floor is qwen2.5:0.5b).",
             note="For faster chat, choose qwen2.5:0.5b. For file tasks, qwen2.5:3b succeeds more often but answers slower.",
             profile_tier="Lite",
             num_ctx=ctx,
@@ -322,7 +322,7 @@ def recommend_model(specs: HardwareSpecs) -> ModelRecommendation:
         chat_model=DEFAULT_UNIVERSAL_MODEL,
         reasoning_model=DEFAULT_UNIVERSAL_MODEL,
         coding_model=DEFAULT_UNIVERSAL_MODEL,
-        reason=f"Detected {vram:.1f} GB VRAM and {ram:.1f} GB RAM. Using the universal {DEFAULT_UNIVERSAL_MODEL} model (~0.4 GB) so every PC can run Buddy smoothly.",
+        reason=f"Detected {vram:.1f} GB VRAM and {ram:.1f} GB RAM. Using the universal {DEFAULT_UNIVERSAL_MODEL} model (~0.4 GB) so every PC can run Pronto smoothly.",
         profile_tier="Lite",
         num_ctx=ctx,
     )

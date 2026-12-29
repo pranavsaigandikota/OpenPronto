@@ -115,7 +115,7 @@ def test_a_file_the_request_asks_for_is_checked_even_if_the_plan_forgot(folder):
 
 
 def test_a_file_without_a_folder_is_not_looked_for_somewhere_else(folder):
-    """With "my Downloads" and no full path, the guessed place for the new file is Buddy's own work folder, which would never be right."""
+    """With "my Downloads" and no full path, the guessed place for the new file is Pronto's own work folder, which would never be right."""
     got = w.make_plan(Model([part("Sort the files"), part("List them")]), "Sort the files in my Downloads and make index.txt there.", [folder], "")
     assert not any(p.checks for p in got)
 
@@ -198,7 +198,7 @@ def test_the_switch_in_settings_decides(folder, monkeypatch, on):
     monkeypatch.setattr(workspace_ui.cloud_brain, "active", lambda: False)
     monkeypatch.setattr(agent_profile, "active", lambda: agent_profile.validate({}))
     monkeypatch.setattr(agent_profile, "run_verified", lambda *_a: used.append(1) or ("checked", "checked", {}))
-    out = workspace_ui.WorkspaceWindow._stream(host, "k", {"id": "b", "name": "Buddy"}, "", [{"role": "user", "content": f"In {folder}, rename a.txt to c.txt and delete b.txt."}], [])
+    out = workspace_ui.WorkspaceWindow._stream(host, "k", {"id": "b", "name": "Pronto"}, "", [{"role": "user", "content": f"In {folder}, rename a.txt to c.txt and delete b.txt."}], [])
     assert out == ("checked" if on else "plain") and len(used) == on
 
 

@@ -10,9 +10,9 @@ labels: bug
 1.
 
 **Your PC**
-- Buddy version:
+- Pronto version:
 - Windows version:
 - Memory, and graphics card if you have one:
 - Model you use:
 
-**Log** (from `logs` in Buddy's install folder, normally `%LOCALAPPDATA%\BuddyAI`). Remove anything private first.
+**Log** (from `logs` in Pronto's install folder, normally `%LOCALAPPDATA%\OpenPronto`). Remove anything private first.

@@ -176,7 +176,7 @@ class _Style(QProxyStyle):
 
 def arguments(argv: list[str]) -> list[str]:
     """Arguments for ``QApplication``. FreeType smooths letters in plain grey; the Windows default (ClearType) gives them
-    red and blue edges, which show on black. An argument, not an environment variable: programs Buddy opens would inherit that.
+    red and blue edges, which show on black. An argument, not an environment variable: programs Pronto opens would inherit that.
     """
     if sys.platform != "win32" or "-platform" in argv or os.environ.get("QT_QPA_PLATFORM"):
         return argv

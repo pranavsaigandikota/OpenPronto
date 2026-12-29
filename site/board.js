@@ -61,11 +61,11 @@ function drawOrbit() {
 
 const mixes = ['olive', 'aegean', 'terracotta', 'white', 'black'];
 let previousMix;
-try { previousMix = sessionStorage.getItem('buddy-last-mix'); } catch (_) { /* storage may be unavailable */ }
+try { previousMix = sessionStorage.getItem('pronto-last-mix'); } catch (_) { /* storage may be unavailable */ }
 const choices = mixes.filter(mix => mix !== previousMix);
 const chosenMix = choices[Math.floor(Math.random() * choices.length)];
 root.dataset.mix = chosenMix;
-try { sessionStorage.setItem('buddy-last-mix', chosenMix); } catch (_) { /* storage may be unavailable */ }
+try { sessionStorage.setItem('pronto-last-mix', chosenMix); } catch (_) { /* storage may be unavailable */ }
 
 drawOrbit();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -98,7 +98,7 @@ function choosePlatform(platform, detected = false) {
   const main = document.querySelector('#hero-install');
   const onWindows = !isMac && !/android|iphone|ipad/i.test(navigator.userAgent);
   main.textContent = onWindows ? 'Download for Windows' : isMac ? 'Mac setup steps' : 'How to install on Windows';
-  main.href = onWindows ? 'https://github.com/pranavsaigandikota/BuddyAI/releases/latest/download/BuddySetup.exe' : '#install';
+  main.href = onWindows ? 'https://github.com/pranavsaigandikota/OpenPronto/releases/latest/download/OpenProntoSetup.exe' : '#install';
 }
 platformButtons.forEach(button => button.addEventListener('click', () => choosePlatform(button.dataset.platform)));
 const platformName = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent;

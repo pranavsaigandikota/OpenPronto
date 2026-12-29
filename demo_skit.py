@@ -12,7 +12,7 @@ def generate_screen_skit(
     topic: str,
     screen_context: str,
     *,
-    voice: str = "buddy",
+    voice: str = "pronto",
     duration_s: int = 20,
     save: bool = True,
 ) -> dict[str, Any]:
@@ -28,8 +28,8 @@ def generate_screen_skit(
         {
             "beat": 2,
             "duration_s": max(5, duration_s // 3),
-            "visual": "BuddyAI safety gate approval + tool execution overlay",
-            "narration": "Buddy checks the CaMeL safety gate, snapshots undo, and runs the task on-device.",
+            "visual": "OpenPronto safety gate approval + tool execution overlay",
+            "narration": "Pronto checks the CaMeL safety gate, snapshots undo, and runs the task on-device.",
         },
         {
             "beat": 3,
@@ -39,7 +39,7 @@ def generate_screen_skit(
         },
     ]
     skit = {
-        "title": f"BuddyAI Demo: {topic}",
+        "title": f"OpenPronto Demo: {topic}",
         "voice": voice,
         "duration_s": duration_s,
         "screen_context": ctx_line,

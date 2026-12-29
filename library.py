@@ -92,7 +92,7 @@ class Library:
                     self.remove(f["path"])
             self.db.execute("INSERT INTO folders(path, added) VALUES(?, ?)", (str(p), time.time()))
             self.db.commit()
-        self.state = "Buddy starts reading the new folder in a moment."
+        self.state = "Pronto starts reading the new folder in a moment."
         self.start()
         self._wake.set()
         return ""
@@ -127,7 +127,7 @@ class Library:
         self._thread.start()
 
     def _loop(self) -> None:
-        self._wake.wait(20)                 # not while Buddy is still starting
+        self._wake.wait(20)                 # not while Pronto is still starting
         while not self.stop.is_set():
             self._wake.clear()
             if _busy():
@@ -137,7 +137,7 @@ class Library:
                     self.refresh()
                 except Exception:
                     log.exception("library refresh failed")
-                    self.state = "The last update failed. Buddy tries again in a few minutes."
+                    self.state = "The last update failed. Pronto tries again in a few minutes."
             self._wake.wait(CHECK_EVERY_S)
 
     def refresh(self) -> int:
@@ -153,7 +153,7 @@ class Library:
         """Bring the index of one folder up to date. Returns how many files were read."""
         root = Path(folder)
         if not root.is_dir():               # an unplugged drive is not a deleted folder
-            self._note(folder, "Not connected right now. Buddy still knows what it read there.")
+            self._note(folder, "Not connected right now. Pronto still knows what it read there.")
             return 0
         on_disk = {}
         for p, st in _walk(root):
@@ -271,7 +271,7 @@ class Library:
         return out
 
 
-PAUSED = "Paused while Buddy is paused or this PC is busy, on battery or in a game."
+PAUSED = "Paused while Pronto is paused or this PC is busy, on battery or in a game."
 
 
 def _why_no_vectors() -> str:
@@ -280,10 +280,10 @@ def _why_no_vectors() -> str:
     try:
         names = [m.get("name", "") for m in httpx.get(f"{LLM.host.rstrip('/')}/api/tags", timeout=3).json().get("models", [])]
     except Exception:
-        return "Ollama isn't answering, so Buddy can only search by word for now."
+        return "Ollama isn't answering, so Pronto can only search by word for now."
     if not any(n.split(":")[0] == LLM.embed_model.split(":")[0] for n in names):
-        return f"The embedding model {LLM.embed_model} is missing, so Buddy can only search by word."
-    return "The embedding model didn't answer. Buddy tries again in a few minutes."
+        return f"The embedding model {LLM.embed_model} is missing, so Pronto can only search by word."
+    return "The embedding model didn't answer. Pronto tries again in a few minutes."
 
 
 def _busy() -> bool:
@@ -402,5 +402,5 @@ _ASKS_LIBRARY = re.compile(
 
 
 def asks_library(text: str) -> bool:
-    """The user asks about what is written in their own files, and Buddy has a library to look in."""
+    """The user asks about what is written in their own files, and Pronto has a library to look in."""
     return bool(_ASKS_LIBRARY.search(text or "")) and library().ready()

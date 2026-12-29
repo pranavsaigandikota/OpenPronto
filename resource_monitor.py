@@ -264,7 +264,7 @@ class ResourceMonitor:
         cool = gpu_temp == 0 or gpu_temp <= COOL_GPU_C
 
         if self._paused:
-            return False, False, True, "Buddy is paused"
+            return False, False, True, "Pronto is paused"
         if self._override:
             return False, False, False, ""
 

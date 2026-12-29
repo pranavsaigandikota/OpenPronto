@@ -1,7 +1,7 @@
 """Browser sign-in for MCP servers that need an account, such as Gmail.
 
 Follows the MCP authorization rules: find out from the server who handles its sign-in, open that page in the user's own
-browser, and receive the answer on a local address. Buddy never sees the password. The resulting tokens are encrypted for
+browser, and receive the answer on a local address. Pronto never sees the password. The resulting tokens are encrypted for
 this Windows account and only ever sent to the server they were issued for.
 """
 from __future__ import annotations
@@ -116,7 +116,7 @@ def _origin(url: str) -> str:
 
 def _https(url: Any, what: str) -> str:
     if not isinstance(url, str) or urlsplit(url).scheme != "https" or not urlsplit(url).netloc:
-        raise SignInError(f"The server gave an unsafe address for its {what}, so Buddy stopped.")
+        raise SignInError(f"The server gave an unsafe address for its {what}, so Pronto stopped.")
     return url
 
 
@@ -149,10 +149,10 @@ def discover(server_url: str, client: httpx.Client | None = None) -> dict[str, A
     places += [f"{root}/.well-known/oauth-protected-resource{path}", f"{root}/.well-known/oauth-protected-resource"]
     resource = next((d for d in (_get_json(client, p) for p in dict.fromkeys(places)) if d and d.get("authorization_servers")), None)
     if not resource:
-        raise SignInError("This server does not say how to sign in, so Buddy can't connect to it this way.")
+        raise SignInError("This server does not say how to sign in, so Pronto can't connect to it this way.")
     named = str(resource.get("resource") or server_url)
     if _origin(named) != root:
-        raise SignInError("The server's sign-in details belong to a different address, so Buddy stopped.")
+        raise SignInError("The server's sign-in details belong to a different address, so Pronto stopped.")
     issuer = _https(resource["authorization_servers"][0], "sign-in page").rstrip("/")
     i_root, i_path = _origin(issuer), urlsplit(issuer).path.rstrip("/")
     for at in (f"{i_root}/.well-known/oauth-authorization-server{i_path}", f"{i_root}/.well-known/openid-configuration{i_path}",
@@ -161,11 +161,11 @@ def discover(server_url: str, client: httpx.Client | None = None) -> dict[str, A
         if meta and meta.get("authorization_endpoint") and meta.get("token_endpoint"):
             break
     else:
-        raise SignInError("Buddy could not find the sign-in page for this server.")
+        raise SignInError("Pronto could not find the sign-in page for this server.")
     if str(meta.get("issuer", "")).rstrip("/") != issuer:
-        raise SignInError("The sign-in page does not match the one the server named, so Buddy stopped.")
+        raise SignInError("The sign-in page does not match the one the server named, so Pronto stopped.")
     if "S256" not in (meta.get("code_challenge_methods_supported") or []):
-        raise SignInError("This sign-in page lacks a protection that Buddy requires (PKCE).")
+        raise SignInError("This sign-in page lacks a protection that Pronto requires (PKCE).")
     return {
         "resource": named, "issuer": issuer,
         "authorize": _https(meta["authorization_endpoint"], "sign-in page"), "token": _https(meta["token_endpoint"], "sign-in service"),
@@ -189,7 +189,7 @@ def read_client_file(path: str | Path) -> dict[str, str]:
 
 
 # ------------------------------------------------------------------ sign in
-_DONE_PAGE = ("<!doctype html><meta charset=utf-8><title>Buddy</title><body style='font:18px system-ui;margin:15vh auto;max-width:28em'>"
+_DONE_PAGE = ("<!doctype html><meta charset=utf-8><title>Pronto</title><body style='font:18px system-ui;margin:15vh auto;max-width:28em'>"
               "<p>{}</p>")
 
 
@@ -207,7 +207,7 @@ def _listen() -> tuple[HTTPServer, dict[str, str]]:
                 return
             if not got:
                 got.update({k: v[0] for k, v in parse_qs(parts.query).items()})
-            text = "You can close this tab and go back to Buddy." if "code" in got else "The sign-in was not completed. Go back to Buddy to try again."
+            text = "You can close this tab and go back to Pronto." if "code" in got else "The sign-in was not completed. Go back to Pronto to try again."
             body = _DONE_PAGE.format(text).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -235,7 +235,7 @@ def _token_request(client: httpx.Client, url: str, form: dict[str, str]) -> dict
         code = str(data.get("error") or r.status_code) if isinstance(data, dict) else str(r.status_code)
         raise SignInError("Your sign-in has expired or was withdrawn. Sign in again." if code == "invalid_grant" else f"The sign-in service refused: {code}.")
     if str(data.get("token_type", "bearer")).lower() != "bearer":
-        raise SignInError("The sign-in service gave a kind of token Buddy can't use.")
+        raise SignInError("The sign-in service gave a kind of token Pronto can't use.")
     return data
 
 
@@ -256,12 +256,12 @@ def sign_in(sid: str, server_url: str, *, client_id: str = "", client_secret: st
                 raise SignInError("This service needs a client file from its own website first. Follow the setup steps, then choose the file.")
             try:
                 r = client.post(where["register"], json={
-                    "client_name": "Buddy", "redirect_uris": [redirect], "grant_types": ["authorization_code", "refresh_token"],
+                    "client_name": "Pronto", "redirect_uris": [redirect], "grant_types": ["authorization_code", "refresh_token"],
                     "response_types": ["code"], "token_endpoint_auth_method": "none"})
                 made = r.json()
                 client_id, client_secret = str(made["client_id"]), str(made.get("client_secret") or "")
             except (httpx.HTTPError, ValueError, KeyError, TypeError):
-                raise SignInError("The service did not accept Buddy as a new app.") from None
+                raise SignInError("The service did not accept Pronto as a new app.") from None
         verifier, state = secrets.token_urlsafe(64), secrets.token_urlsafe(32)
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
         ask = {"response_type": "code", "client_id": client_id, "redirect_uri": redirect, "state": state, "code_challenge": challenge,
@@ -279,12 +279,12 @@ def sign_in(sid: str, server_url: str, *, client_id: str = "", client_secret: st
             if stopped():
                 raise SignInError("Sign-in stopped.")
             if time.monotonic() > end:
-                raise SignInError("Nobody finished the sign-in in the browser, so Buddy stopped waiting.")
+                raise SignInError("Nobody finished the sign-in in the browser, so Pronto stopped waiting.")
             listener.handle_request()
     finally:
         listener.server_close()
     if not secrets.compare_digest(got.get("state", ""), state) or got.get("iss", where["issuer"]).rstrip("/") != where["issuer"]:
-        raise SignInError("The answer did not come from the sign-in that Buddy started, so it was ignored.")
+        raise SignInError("The answer did not come from the sign-in that Pronto started, so it was ignored.")
     if "code" not in got:
         raise SignInError("The sign-in was cancelled." if got.get("error") == "access_denied" else f"The sign-in failed: {got.get('error', 'no answer')[:80]}.")
     form = {"grant_type": "authorization_code", "code": got["code"], "redirect_uri": redirect, "client_id": client_id,

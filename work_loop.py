@@ -301,7 +301,7 @@ def numbered(parts: list[Part]) -> str:
 
 # ------------------------------------------------------------------ after the work
 def failed(parts: list[Part]) -> dict[int, str]:
-    """The parts that are not done, by Buddy's own checks on disk."""
+    """The parts that are not done, by Pronto's own checks on disk."""
     found = {}
     for i, p in enumerate(parts, 1):
         wrong = [in_words(c) for c in p.checks if holds(c) is False]
@@ -351,11 +351,11 @@ def run(request: str, folders: list[Path], ask: Ask, work: Callable[[], str], re
 
 
 def footer(report: dict[str, Any]) -> str:
-    """What the checks found, stated by Buddy whatever the model wrote."""
+    """What the checks found, stated by Pronto whatever the model wrote."""
     if not report.get("parts"):
         return ""
     if report["open"]:
-        return "\n\n**Not sure this is complete.** Looking at the disk, Buddy could not confirm:\n" + "\n".join(f"- {do}" for do in report["open"])
+        return "\n\n**Not sure this is complete.** Looking at the disk, Pronto could not confirm:\n" + "\n".join(f"- {do}" for do in report["open"])
     fixed = f" {report['repairs']} fix{'es' if report['repairs'] != 1 else ''} made after checking." if report["repairs"] else ""
     if report["doubts"]:
         return "\n\n**Worth a look.** A second check was not sure about:\n" + "\n".join(f"- {do}" for do in report["doubts"])

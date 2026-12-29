@@ -26,7 +26,7 @@ class CatalogServer:
     ask_label: str = ""
     setup_url: str = ""
     scopes: tuple[str, ...] = ()          # what to ask for when signing in; empty for what the server suggests
-    keep: dict[str, str] = field(default_factory=dict)      # only these tools, described in Buddy's words; empty for all
+    keep: dict[str, str] = field(default_factory=dict)      # only these tools, described in Pronto's words; empty for all
     hide: tuple[str, ...] = ()            # inputs a small model does better without
     about: str = ""                       # requests this service is for; empty to always offer its tools
     trust_read_only: bool = False         # the provider marks its reading tools, so those need no click
@@ -35,7 +35,7 @@ class CatalogServer:
 CATALOG: tuple[CatalogServer, ...] = (
     CatalogServer("filesystem", "Files", "Read and edit files in one folder you choose.", "folder",
                   "npx", ("-y", "@modelcontextprotocol/server-filesystem", "{input}"),
-                  ask="folder", ask_label="Folder Buddy may use"),
+                  ask="folder", ask_label="Folder Pronto may use"),
     CatalogServer("playwright", "Browser", "Open web pages, click, type and fill forms in a real browser.", "globe",
                   "npx", ("-y", "@playwright/mcp@latest")),
     CatalogServer("memory", "Memory", "Remembers facts about you and your projects across chats.", "memory",
@@ -58,7 +58,7 @@ CATALOG: tuple[CatalogServer, ...] = (
                   url="https://mcp.notion.com/mcp", ask="sign_in", about=r"\bnotion\b"),
     CatalogServer("linear", "Linear", "Issues and projects in Linear. You sign in on Linear's own page.", "code",
                   url="https://mcp.linear.app/mcp", ask="sign_in", about=r"\blinear\b|\b(?:issue|ticket)s?\b"),
-    CatalogServer("gmail", "Gmail", "Search and read your mail, sort it and write drafts. Buddy can't send: you press Send in Gmail.", "globe",
+    CatalogServer("gmail", "Gmail", "Search and read your mail, sort it and write drafts. Pronto can't send: you press Send in Gmail.", "globe",
                   url="https://gmailmcp.googleapis.com/mcp/v1self", ask="client_file",
                   setup_url="https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp&clientType=desktop&isAgent=true",
                   scopes=("https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.compose",
@@ -100,7 +100,7 @@ def installed_ids() -> set[str]:
 
 
 def refresh_path() -> None:
-    """Pick up PATH changes from installers that ran after Buddy started."""
+    """Pick up PATH changes from installers that ran after Pronto started."""
     if sys.platform == "win32":
         import winreg
         parts = []
@@ -145,13 +145,13 @@ def install_runtime(server: CatalogServer) -> str:
         return f"Couldn't install {name}: {e}"
     refresh_path()
     mcp_client._node_has_system_ca.cache_clear()
-    return "" if shutil.which(server.command) else f"{name} didn't finish installing. Restart Buddy and try again."
+    return "" if shutil.which(server.command) else f"{name} didn't finish installing. Restart Pronto and try again."
 
 
 def add(server: CatalogServer, user_input: str = "") -> dict:
     fill = lambda s: s.replace("{input}", user_input)  # noqa: E731
     if server.ask == "guide":
-        raise ValueError("Buddy can't connect to this service yet. Open its setup guide instead.")
+        raise ValueError("Pronto can't connect to this service yet. Open its setup guide instead.")
     if server.ask == "token" and not user_input.strip():
         raise ValueError("An access token is required.")
     if server.ask in ("sign_in", "client_file"):

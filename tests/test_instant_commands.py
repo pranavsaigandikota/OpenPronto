@@ -1,4 +1,4 @@
-"""Commands Buddy runs itself, without the model: it once said "Spotify is closed" and "I'll remember that" with nothing done."""
+"""Commands Pronto runs itself, without the model: it once said "Spotify is closed" and "I'll remember that" with nothing done."""
 import asyncio
 import sys
 from types import SimpleNamespace
@@ -83,7 +83,7 @@ def test_an_unknown_thing_to_close_is_left_to_the_model(desktop, said):
 
 
 @pytest.mark.parametrize("said, fact", [
-    ("remember that i prefer dark mode", "i prefer dark mode"), ("Buddy, please remember my dog's name is Pepper.", "my dog's name is Pepper"),
+    ("remember that i prefer dark mode", "i prefer dark mode"), ("Pronto, please remember my dog's name is Pepper.", "my dog's name is Pepper"),
     ("now remember that i prefer light mode", "i prefer light mode"), ("oh, and also remember I hate mondays", "I hate mondays"),
     ("don't forget that Ana is allergic to nuts", "Ana is allergic to nuts"),
     ("remember to buy milk", ""), ("remember when we went to Lisbon?", ""), ("do you remember my dog", ""), ("remember that I like jazz and play some", ""), ("remember this", ""),
@@ -93,7 +93,7 @@ def test_what_counts_as_something_to_remember(said, fact):
 
 
 @pytest.mark.parametrize("saves", [True, False])
-def test_buddy_says_it_will_remember_only_when_it_was_saved(tmp_path, monkeypatch, saves):
+def test_pronto_says_it_will_remember_only_when_it_was_saved(tmp_path, monkeypatch, saves):
     monkeypatch.setattr(brain_module, "CHAT_STATE", tmp_path / "open_chat.json")
     memory = SimpleNamespace(add_fact=AsyncMock(return_value={"action": "added"}) if saves else AsyncMock(side_effect=ConnectionError("no Ollama")),
                              queue_turn=Mock(), preempt=Mock(), recent_chats=Mock(return_value=[]), retrieve=AsyncMock(return_value=[]))

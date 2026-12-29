@@ -3,7 +3,7 @@
 Needs Ollama with a model, the browser module and the internet.
 
     python scripts/team_test.py roles|routine|teach
-Set BUDDY_BROWSER_PROFILE to test with a throwaway browser profile.
+Set PRONTO_BROWSER_PROFILE to test with a throwaway browser profile.
 """
 import asyncio
 import logging

@@ -1,9 +1,9 @@
-"""Exam prep for Buddy: research an exam, write complete study notes, quiz, tutor, and judge readiness.
+"""Exam prep for Pronto: research an exam, write complete study notes, quiz, tutor, and judge readiness.
 
 Each exam is a deck in data/study_decks.json:
 - outline: the exam's topics and every objective under them, taken from the official guide when found
 - sections: study notes per topic, each with things to remember, tips, traps, the objectives it covers,
-  and "checks" (practice questions found online, or written by Buddy and labelled as such)
+  and "checks" (practice questions found online, or written by Pronto and labelled as such)
 - topics: per-topic mastery counters; questions/missed: quiz history; chat: the tutor conversation
 Background jobs and the tutor update decks through update_deck(), which reloads under a lock, so a long
 notes build and a chat turn never overwrite each other's fields.

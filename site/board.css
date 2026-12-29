@@ -24,8 +24,8 @@ button, .solid { border-radius: 999px; transition: transform .2s ease, backgroun
 .playground-caption span { color:var(--accent); }
 .playground-scene { position:relative; height:190px; overflow:hidden; border-bottom:2px solid var(--line); }
 .playground-scene::after { content:""; position:absolute; bottom:6px; left:0; right:0; border-bottom:1px dashed var(--line); opacity:.45; }
-.play-buddy { position:absolute; bottom:8px; animation: buddy-hop 3.4s ease-in-out infinite; }
-.play-buddy .creature { --size:66px; }
+.play-pronto { position:absolute; bottom:8px; animation: pronto-hop 3.4s ease-in-out infinite; }
+.play-pronto .creature { --size:66px; }
 .play-one { left:8%; animation-delay:-.5s; }
 .play-two { left:29%; animation-delay:-1.6s; }
 .play-three { left:61%; animation-delay:-2.3s; }
@@ -36,12 +36,12 @@ button, .solid { border-radius: 999px; transition: transform .2s ease, backgroun
 .chalk-sun { position:absolute; right:12%; top:15px; color:var(--accent); font-size:25px; opacity:.65; }
 .chalk-arc { position:absolute; left:41%; bottom:24px; width:100px; height:58px; border:1px dashed var(--line); border-bottom:0; border-radius:100px 100px 0 0; opacity:.55; transform:rotate(-10deg); }
 .chalk-ball { position:absolute; bottom:8px; left:47%; width:18px; height:18px; border:1px solid var(--accent); border-radius:50%; animation:ball-roll 5s ease-in-out infinite alternate; }
-@keyframes buddy-hop { 0%,45%,65%,100% { transform:translateY(0) rotate(0deg); } 53% { transform:translateY(-16px) rotate(-7deg); } 59% { transform:translateY(-10px) rotate(5deg); } }
+@keyframes pronto-hop { 0%,45%,65%,100% { transform:translateY(0) rotate(0deg); } 53% { transform:translateY(-16px) rotate(-7deg); } 59% { transform:translateY(-10px) rotate(5deg); } }
 @keyframes ball-roll { from { transform:translateX(-25px) rotate(0); } to { transform:translateX(35px) rotate(180deg); } }
-@media(max-width:650px) { .playground-scene{height:150px}.play-one{left:3%}.play-two{left:25%}.play-three{left:58%}.play-four{left:79%}.play-buddy .creature,.play-two .creature,.play-three .creature,.play-four .creature{--size:52px}.chalk-arc{width:60px} }
-@media(prefers-reduced-motion:reduce) { button,.solid{transition:none}.play-buddy,.chalk-ball{animation:none} }
+@media(max-width:650px) { .playground-scene{height:150px}.play-one{left:3%}.play-two{left:25%}.play-three{left:58%}.play-four{left:79%}.play-pronto .creature,.play-two .creature,.play-three .creature,.play-four .creature{--size:52px}.chalk-arc{width:60px} }
+@media(prefers-reduced-motion:reduce) { button,.solid{transition:none}.play-pronto,.chalk-ball{animation:none} }
 
-/* The same chalk palettes are available in Buddy’s appearance settings. */
+/* The same chalk palettes are available in Pronto’s appearance settings. */
 :root[data-mix=white]{color-scheme:light;--board:#f4f3eb;--shadow:#1d2520;--panel:#e5eae2;--chalk:#15261d;--muted:#33483b;--line:#627d6c;--accent:#345c50;--end:#735b83;--face:#e1c4d3;--wing:#92bda1}
 :root[data-mix=black]{color-scheme:dark;--board:#121615;--shadow:#090b0a;--panel:#242b27;--chalk:#fffef4;--muted:#e0e7dc;--line:#9ba99b;--accent:#efcf90;--end:#a8d5c1;--face:#e8c985;--wing:#a0ccb2}
 :root[data-mix=white] .creature::after{border-color:#1d2520}

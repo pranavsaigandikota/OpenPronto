@@ -1,10 +1,10 @@
 # Third-party notices
 
-Buddy's own source code is under the [MIT License](LICENSE). It uses the software, models and voices below, which keep their own licences.
+Pronto's own source code is under the [MIT License](LICENSE). It uses the software, models and voices below, which keep their own licences.
 
-**The installed app combines Buddy with GPL software.** PyQt6 (the window toolkit) and Piper (the voice on the processor) are under version 3 of the GNU General Public License. You can use Buddy's source files under MIT. If you hand out a package that contains those parts, follow the GPL for that package as a whole. This page is a summary, not legal advice.
+**The installed app combines Pronto with GPL software.** PyQt6 (the window toolkit) and Piper (the voice on the processor) are under version 3 of the GNU General Public License. You can use Pronto's source files under MIT. If you hand out a package that contains those parts, follow the GPL for that package as a whole. This page is a summary, not legal advice.
 
-`BuddySetup.exe` contains Buddy's own files. Its setup downloads the packages and models from their publishers on your PC.
+`OpenProntoSetup.exe` contains Pronto's own files. Its setup downloads the packages and models from their publishers on your PC.
 
 Checked on 2026-12-29 against the metadata of the installed packages, PyPI and the model pages. Several packages bring along libraries of their own, such as Qt, FFmpeg, OpenBLAS or libsndfile. Their notices are in each package's folder under `.venv\Lib\site-packages`.
 
@@ -63,7 +63,7 @@ Checked on 2026-12-29 against the metadata of the installed packages, PyPI and t
 
 ## Models and voices
 
-None of these files are in this repository, except the demo voice. Buddy or Ollama downloads them.
+None of these files are in this repository, except the demo voice. Pronto or Ollama downloads them.
 
 | Model or voice | Used for | Licence on its page |
 | --- | --- | --- |
@@ -73,20 +73,20 @@ None of these files are in this repository, except the demo voice. Buddy or Olla
 | [Gemma](https://ai.google.dev/gemma/terms), Nemotron, Granite and any other model you add | Chat | Read its page on [ollama.com](https://ollama.com/library) before you redistribute or sell anything made with it |
 | [nomic-embed-text](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5) | Search by meaning | Apache-2.0 |
 | [faster-whisper base.en](https://huggingface.co/Systran/faster-whisper-base.en) and [distil-large-v3](https://huggingface.co/Systran/faster-distil-whisper-large-v3) | Speech recognition | MIT |
-| [Piper voice "alan", medium](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_GB/alan/medium/MODEL_CARD) | Buddy's default voice | **"All rights reserved", not licensed for commercial use**, according to its model card. Set `BUDDY_PIPER_VOICE` to use another Piper voice |
+| [Piper voice "alan", medium](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_GB/alan/medium/MODEL_CARD) | Pronto's default voice | **"All rights reserved", not licensed for commercial use**, according to its model card. Set `PRONTO_PIPER_VOICE` to use another Piper voice |
 | [F5-TTS weights](https://huggingface.co/SWivid/F5-TTS) | Cloned voice (optional) | **CC BY-NC 4.0: not for commercial use** |
 | [Vocos](https://huggingface.co/charactr/vocos-mel-24khz) | Cloned voice (optional) | MIT |
-| [openWakeWord models](https://github.com/dscripka/openWakeWord#license) | Only if you set `BUDDY_WAKE_MODEL`; Buddy normally finds the wake phrase in the recognised text | **CC BY-NC-SA 4.0: not for commercial use** |
+| [openWakeWord models](https://github.com/dscripka/openWakeWord#license) | Only if you set `PRONTO_WAKE_MODEL`; Pronto normally finds the wake phrase in the recognised text | **CC BY-NC-SA 4.0: not for commercial use** |
 | [Wan 2.2](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged) | Video (separate setup) | Apache-2.0 |
 | [SDPose](https://huggingface.co/Comfy-Org/SDPose) | Character replacement (separate setup) | MIT |
 | [Wan 2.1 files](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged) and [Kijai's Wan files](https://huggingface.co/Kijai/WanVideo_comfy_fp8_scaled) | Character replacement (separate setup) | Apache-2.0 |
 | [Kijai's Wan add-ons](https://huggingface.co/Kijai/WanVideo_comfy) | Character replacement (separate setup) | None stated. Check before you redistribute |
-| `assets/voices/buddy.wav` | Demo voice, included | Made with AI, not a recording of a real person. Terms of the generator not recorded: check before you redistribute |
+| `assets/voices/pronto.wav` | Demo voice, included | Made with AI, not a recording of a real person. Terms of the generator not recorded: check before you redistribute |
 
-## Programs that Buddy starts
+## Programs that Pronto starts
 
-Ollama (MIT), uv (MIT or Apache-2.0), Python (PSF), Node.js (MIT), FFmpeg (LGPL or GPL, depending on the build), Blender (GPL), ComfyUI (GPL-3.0), Brave or Chromium, Openjutsu (MIT; its MiniMax models have their own terms) and Tailscale are separate programs with their own terms. Buddy does not include them.
+Ollama (MIT), uv (MIT or Apache-2.0), Python (PSF), Node.js (MIT), FFmpeg (LGPL or GPL, depending on the build), Blender (GPL), ComfyUI (GPL-3.0), Brave or Chromium, Openjutsu (MIT; its MiniMax models have their own terms) and Tailscale are separate programs with their own terms. Pronto does not include them.
 
 ## Corrections
 
-If something here is wrong or missing, please [open an issue](https://github.com/pranavsaigandikota/BuddyAI/issues).
+If something here is wrong or missing, please [open an issue](https://github.com/pranavsaigandikota/OpenPronto/issues).

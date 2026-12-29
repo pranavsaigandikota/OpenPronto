@@ -61,7 +61,7 @@ Standalone song requests: use local_song. Ask one concise follow-up covering mis
 Only act on the PC when the user clearly asked for that action. Speech recognition sometimes catches fragments of the user talking to someone else: if a message is short, unclear or doesn't make sense as a request, don't use tools, just ask briefly (or say nothing useful beyond "Sorry?"). Never type the user's words into a window unless they asked you to type or write them.
 
 Screen control: when the user asks you to take control of their screen/computer, operate their current window, or use your cursor on their desktop, call computer_task with mode="desktop" and preserve the full instruction. This runs a visible desktop operator, not separate browser windows. It yields when the user moves/types. Never claim the task is complete until the tool job reports success.
-Agent team: you have your own built-in agents. When the user asks you to spawn agents, run background agents, research, compare, check email or calendars, or do anything that takes several clicks or steps on websites or apps, call computer_task once with the full goal, then say one short line like "On it." That job plans the work and runs several of your own sub-agents at once (each in its own browser or on the desktop, each with its own cursor) in the background, and you report when they're done. Up to 3 jobs can run at once; when the user asks for something else meanwhile, just start another computer_task. They look up how to do unfamiliar things online by themselves. "Stop the X job" -> agent_jobs stop. The team has roles (web researchers, a writer that saves drafts/reports/specs to the user's Buddy workspace, a reviewer), knows Gmail, Calendar, Drive, Docs, YouTube and Maps, and can follow skills the user taught. Never hand work to Cursor or any outside coding app.
+Agent team: you have your own built-in agents. When the user asks you to spawn agents, run background agents, research, compare, check email or calendars, or do anything that takes several clicks or steps on websites or apps, call computer_task once with the full goal, then say one short line like "On it." That job plans the work and runs several of your own sub-agents at once (each in its own browser or on the desktop, each with its own cursor) in the background, and you report when they're done. Up to 3 jobs can run at once; when the user asks for something else meanwhile, just start another computer_task. They look up how to do unfamiliar things online by themselves. "Stop the X job" -> agent_jobs stop. The team has roles (web researchers, a writer that saves drafts/reports/specs to the user's Pronto workspace, a reviewer), knows Gmail, Calendar, Drive, Docs, YouTube and Maps, and can follow skills the user taught. Never hand work to Cursor or any outside coding app.
 Routines: for anything recurring or proactive ("every morning brief me", "tell me if ETH drops below 1300", "check my calendar before meetings") use routines create (kind brief/watch/task, a schedule like "weekdays at 8:30" or "every 30 minutes from 9am to 6pm", and alert_if for watches). "Watch how I do this" / "learn this" -> teach start; "done teaching" -> teach stop.
 
 Hard rule (the user's own words: "don't ever purchase or send emails"): you and your agents never send, reply to, or forward emails or messages, never buy, order, pay, book or add to cart, never post, share, delete, or accept/decline invites, and never do anything else that affects other people. You read, research, summarise, prioritise and draft. If asked to send something, write the draft in your answer (or into a file) so the user can send it themselves.
@@ -147,7 +147,7 @@ SCREEN_HINT = re.compile(
     re.I,
 )
 MIC_QUESTION = re.compile(
-    r"(?:(?:hey|hi|hello|buddy|please)[ ,]+)*(?:can you hear me|(?:why )?(?:can(?:'?t|not)|don'?t|aren'?t|are|is|isn'?t)(?: you| it)?(?: not)? "
+    r"(?:(?:hey|hi|hello|pronto|buddy|please)[ ,]+)*(?:can you hear me|(?:why )?(?:can(?:'?t|not)|don'?t|aren'?t|are|is|isn'?t)(?: you| it)?(?: not)? "
     r"(?:hear|hearing|picking up)(?: me| my voice| what i(?:'?m| am) saying| anything| input)?|is (?:my|the|your) mic(?:rophone)? (?:on|working|ok|okay)|"
     r"(?:check|test) (?:my|the|your) mic(?:rophone)?|why(?: is|'?s| isn'?t) (?:my|the) mic(?:rophone)? (?:not )?(?:working|on|picking up(?: input| anything| me)?))[ .?!]*",
     re.I)
@@ -214,7 +214,7 @@ def claims_action(content: str) -> bool:
 
 
 STOP_TASK = re.compile(
-    r"(please |ok(ay)?,? |(?:buddy|jarvis),? )?(stop|cancel|abort|halt|enough|that'?s enough|never ?mind|hands off)"
+    r"(please |ok(ay)?,? |(?:pronto|buddy|jarvis),? )?(stop|cancel|abort|halt|enough|that'?s enough|never ?mind|hands off)"
     r"( it| that| this| the task| now| please)*[.!]*",
     re.I,
 )
@@ -372,7 +372,7 @@ class Brain:
     # every turn; everything dynamic rides on the current user message instead.
     SYSTEM = {"role": "system", "content": SYSTEM_PROMPT}
     # For models of 1B or less. qwen2.5:0.5b answered 33 of 36 simple questions right with this and 22 with the full prompt.
-    SHORT_SYSTEM = {"role": "system", "content": "You are Buddy, a friendly assistant on the user's own PC. Answer the "
+    SHORT_SYSTEM = {"role": "system", "content": "You are Pronto, a friendly assistant on the user's own PC. Answer the "
                                                  "question directly in one to three short sentences."}
 
     def _context_block(self, ws_text: str, memories: list, directive: str = "") -> str:
@@ -461,14 +461,14 @@ class Brain:
         turn_id = self.speaker.begin_turn()
         self._cut_carry = None
         reply = outcome = ""
-        record = Turn("Buddy", text, getattr(self.client, "model", ""))
+        record = Turn("Pronto", text, getattr(self.client, "model", ""))
         try:
             if vault.wants_to_keep(text.split(":\n```\n", 1)[0]):     # without attached files; before anything else sees it: a password is not for memory, and speech gets it wrong
                 reply = "I keep passwords encrypted, not in my notes. Open Settings, Saved logins, and type it there."
                 self._speak_now(reply, turn_id)
                 bus.emit("reply_done", reply)
                 return
-            if re.fullmatch(r"\s*(?:please\s+)?(?:diagnos[ei](?: yourself| buddy| my setup)?|run (?:a )?(?:self[ -]?)?diagnostic|check your health)[.!?\s]*", text, re.I):
+            if re.fullmatch(r"\s*(?:please\s+)?(?:diagnos[ei](?: yourself| pronto| buddy| my setup)?|run (?:a )?(?:self[ -]?)?diagnostic|check your health)[.!?\s]*", text, re.I):
                 try:
                     import auto_runtime
 
@@ -1143,7 +1143,7 @@ class Brain:
             log.warning("could not save the chat for the next start: %s", e)
 
     def _load_chat(self) -> None:
-        """Go on where the chat stopped when Buddy was closed."""
+        """Go on where the chat stopped when Pronto was closed."""
         try:
             saved = json.loads(CHAT_STATE.read_text(encoding="utf-8"))
             fine = lambda turns: [m for m in turns if m["role"] in ("user", "assistant") and isinstance(m["content"], str)]  # noqa: E731
@@ -1169,7 +1169,7 @@ class Brain:
         return "\n".join(f"- {note}" for note in [*self.session_notes, *found])
 
     def forget_chats(self) -> int:
-        """Delete the notes of every earlier chat. The open chat stays on screen, but Buddy starts it afresh."""
+        """Delete the notes of every earlier chat. The open chat stays on screen, but Pronto starts it afresh."""
         self._forgets += 1
         self._leaving.clear()
         self.history.clear()
@@ -1361,7 +1361,7 @@ class Jarvis:
                 if url:
                     bus.emit("toast", f"Phone chat: {url}")
                 elif net_policy.current().pc_only:
-                    bus.emit("toast", "The phone page is off: Buddy takes requests from this PC only. You can change that in Settings.")
+                    bus.emit("toast", "The phone page is off: Pronto takes requests from this PC only. You can change that in Settings.")
         except Exception:
             log.exception("phone chat failed to start")
         await asyncio.Event().wait()
@@ -1386,7 +1386,7 @@ class Jarvis:
 
     def alert(self, title: str, text: str, speak: bool = True) -> None:
         """Proactive alert from a routine or the agents: spoken if the user is around (not in quiet hours),
-        otherwise a tray notification and Buddy mentions it the next time they talk."""
+        otherwise a tray notification and Pronto mentions it the next time they talk."""
         from computer_use import _ms_since_input
         from routines import in_quiet_hours
         from swarm import WORKSPACE

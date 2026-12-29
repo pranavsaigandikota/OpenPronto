@@ -1,21 +1,21 @@
 ---
 name: wan-video
-description: Create or resume original local vertical films, short stories, and blocky game-style skits using BuddyAI, Ollama, and Wan 2.2 in ComfyUI. Use when asked to generate, render, preview, or check a video.
+description: Create or resume original local vertical films, short stories, and blocky game-style skits using OpenPronto, Ollama, and Wan 2.2 in ComfyUI. Use when asked to generate, render, preview, or check a video.
 ---
 
-# Local video in BuddyAI
+# Local video in OpenPronto
 
 For a reference, search Google, open YouTube for a video, or Google Images for a picture. Do not open other result links. For a desktop Google Images lookup, use the visible desktop agent and save the chosen image with the browser's Save image as command. Use the resulting local path as the render reference. For a YouTube source, call `fetch_youtube` with the watch URL (or a title when you have no URL). It runs yt-dlp and FFmpeg on this PC and saves an MP4, best video up to 1080p plus best M4A audio, or an MP3 when only the audio is needed, under `data/media_imports`. Do not open a browser download, a converter site, or YouTube Studio. If the job never started because there is no local clip, save that video on this PC and start the Animate shot from the saved MP4. Pass it as `motion_clip`. A missing official export is not a reason to stop. `convert_media` is only for a file that is already on disk. Use MP4s as visual references for original scenes and choose Mix only when the user wants to replace a subject in the source footage.
 
 For replacing a person in existing footage, use the `openjutsu` tool, not Wan Animate. Openjutsu runs MiniMax H3 with tracking and lighting. This Wan skill is for original AI videos from a story.
 
-When the user asks for an original video, use BuddyAI's `local_video` tool with `action: start` and the user's story.
+When the user asks for an original video, use OpenPronto's `local_video` tool with `action: start` and the user's story.
 
 When the user asks to make a video, the pipeline opens Google Images in a separate browser window to look for up to three shot references. It saves visible image previews as opening frames and records their sources in the job's `web-references.json`. If Google asks for human verification, complete it in the search window while it is open. If the search times out, the job continues from the written shot direction. Set `web_references: false` or pass `--no-web-references` for an offline job.
 
-Use BuddyAI's `local_video` tool with `action: start` and the user's story. Keep their concept intact and pass any useful visual or trend observations with it. Use `town` for blocky comedy or mysteries with narration, an original mystery bed, and top captions. Use `cinematic` for films with optional narration and captions disabled by default. Pass `profile: draft` for a shorter initial quality check. The tool returns a job ID immediately. Use `status` to look up progress. Use `resume` to continue a known job after resolving an error. Return the local MP4 path after the worker reports completion.
+Use OpenPronto's `local_video` tool with `action: start` and the user's story. Keep their concept intact and pass any useful visual or trend observations with it. Use `town` for blocky comedy or mysteries with narration, an original mystery bed, and top captions. Use `cinematic` for films with optional narration and captions disabled by default. Pass `profile: draft` for a shorter initial quality check. The tool returns a job ID immediately. Use `status` to look up progress. Use `resume` to continue a known job after resolving an error. Return the local MP4 path after the worker reports completion.
 
-From the BuddyAI folder, the same controls work from PowerShell.
+From the OpenPronto folder, the same controls work from PowerShell.
 
 ```powershell
 & ./.venv/Scripts/python.exe local_video.py doctor

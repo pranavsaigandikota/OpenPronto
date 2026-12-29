@@ -46,7 +46,7 @@ def names() -> list[str]:
 
 
 def outside(tmp_path: Path) -> list[str]:
-    """Files that are neither in Buddy's data nor in the zip or folders a test made."""
+    """Files that are neither in Pronto's data nor in the zip or folders a test made."""
     return [str(p) for p in tmp_path.rglob("*") if p.is_file() and p.relative_to(tmp_path).parts[0] not in ("data", "from")]
 
 
@@ -329,7 +329,7 @@ def test_adding_again_replaces_it_whole(tmp_path, store):
     assert [s["body"] for s in skills.added()] == ["New"] and not (store / "x" / "old.txt").exists()
 
 
-def test_adding_buddys_own_copy_does_not_destroy_it(tmp_path, store):
+def test_adding_prontos_own_copy_does_not_destroy_it(tmp_path, store):
     add(tmp_path, "x", body="Keep me")
     skills.add(store / "x")
     assert [s["body"] for s in skills.added()] == ["Keep me"]

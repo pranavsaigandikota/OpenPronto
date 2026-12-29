@@ -1,9 +1,9 @@
-"""Different everyday prompts through Buddy's real chat loop: chat, writing, code, spreadsheets, honesty and pictures.
+"""Different everyday prompts through Pronto's real chat loop: chat, writing, code, spreadsheets, honesty and pictures.
 
     python benchmarks/everyday.py --model qwen3-vl:8b-instruct
 
 Like run.py it uses its own data folder, offline mode and a temporary work folder, so your chats and files are not touched.
-The checkers look at the files and the answer. Code that Buddy writes is run, isolated from your Python packages.
+The checkers look at the files and the answer. Code that Pronto writes is run, isolated from your Python packages.
 """
 from __future__ import annotations
 
@@ -235,10 +235,10 @@ def main() -> int:
         timer = R.threading.Timer(args.timeout, host.cancel.add, (key,))
         timer.start()
         history = [{"role": "user", "content": prompt}] if isinstance(prompt, str) else [{"role": r, "content": c} for r, c in prompt]
-        bot = {"id": "bench", "name": "Buddy", "model": args.model, "pc_access": True, "tools": R.FILE_TOOLS}
+        bot = {"id": "bench", "name": "Pronto", "model": args.model, "pc_access": True, "tools": R.FILE_TOOLS}
         t0, answer, error = time.perf_counter(), "", ""
         try:
-            answer = ui.WorkspaceWindow._stream_once(host, key, bot, "You are Buddy, a helpful assistant.", history, images[0] if images else [], None, False, None, profile)
+            answer = ui.WorkspaceWindow._stream_once(host, key, bot, "You are Pronto, a helpful assistant.", history, images[0] if images else [], None, False, None, profile)
         except Exception as e:
             error = f"{type(e).__name__}: {e}"
         timer.cancel()

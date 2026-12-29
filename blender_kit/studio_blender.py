@@ -1,4 +1,4 @@
-"""Buddy studio: everything that runs *inside* Blender (5.x), driven by a JSON job.
+"""Pronto studio: everything that runs *inside* Blender (5.x), driven by a JSON job.
 
     blender -b [set.blend] --factory-startup -P blender_kit/studio_blender.py -- job.json
 

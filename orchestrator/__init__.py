@@ -14,7 +14,7 @@ from orchestrator.circuit_breaker import (
     CircuitBreakerRegistry,
     SlidingWindowCircuitBreaker,
 )
-from orchestrator.engine import OrchestratorEngine, create_buddy_orchestrator
+from orchestrator.engine import OrchestratorEngine, create_pronto_orchestrator
 from orchestrator.loader import SingleFlightLoader
 from orchestrator.memory import TieredMemoryController
 from orchestrator.models import (
@@ -79,5 +79,5 @@ __all__ = [
     "TelemetryEvent",
     "TieredMemoryController",
     "VLLMAdapter",
-    "create_buddy_orchestrator",
+    "create_pronto_orchestrator",
 ]

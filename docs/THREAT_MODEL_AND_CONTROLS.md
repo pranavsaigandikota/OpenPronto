@@ -1,6 +1,6 @@
 # Threat model
 
-What Buddy protects against, how, and what it doesn't cover. Buddy has not been reviewed by an independent security auditor. It is not certified for any standard, such as those for health or government data.
+What Pronto protects against, how, and what it doesn't cover. Pronto has not been reviewed by an independent security auditor. It is not certified for any standard, such as those for health or government data.
 
 To report a problem, see [SECURITY.md](../SECURITY.md).
 
@@ -18,12 +18,12 @@ To report a problem, see [SECURITY.md](../SECURITY.md).
 | A page or file tells the model to act | Text from outside is marked as untrusted and doesn't count as your approval | `safety_gate.py` | The model can still be misled in its answer, or propose a bad step. Read each approval. |
 | Code written by the model does harm | It runs in a Windows AppContainer: no network, no access to your files, limits on time and memory. No isolation, no run. | `sandbox.py` | A command you approve in the Coder runs outside the sandbox, with your rights and internet access. See [the Coder guide](CODER.md#what-runs-in-the-sandbox-and-what-asks-first). |
 | Data leaves the PC | Offline mode refuses connections beyond the PC and the hosts you trust | `net_policy.py` | It doesn't control Ollama or other programs. [Details](OFFLINE_AND_ADMIN.md#what-this-does-not-cover) |
-| Someone on the network sends Buddy requests | Buddy opens no port to other devices unless you switch that off. The phone page then needs a token for each device. | `net_policy.py`, `phone_chat.py` | |
+| Someone on the network sends Pronto requests | Pronto opens no port to other devices unless you switch that off. The phone page then needs a token for each device. | `net_policy.py`, `phone_chat.py` | |
 | Saved passwords leak | Encrypted with your Windows account, never given to a model, filled in only on the site they were saved for | `vault.py` | Programs running under your account could decrypt them |
 | A sign-in token leaks | Encrypted with your Windows account and sent only to the server it was issued for | `mcp_oauth.py` | Same as above |
 | A skill contains bad instructions | Scanned when added and before use. It gets no tools of its own. | `skills.py` | The scan finds known patterns. Only add skills you trust. |
-| An MCP server is malicious | Tools that change something ask first. Only reading tools of services from Buddy's own list run without asking. | `pc_tools.py`, `mcp_client.py` | A local MCP server is a program with your user rights. Only add servers you trust. |
-| A tampered download of Buddy | Each release lists SHA-256 checksums | `.github/workflows` | The installer is not signed yet |
+| An MCP server is malicious | Tools that change something ask first. Only reading tools of services from Pronto's own list run without asking. | `pc_tools.py`, `mcp_client.py` | A local MCP server is a program with your user rights. Only add servers you trust. |
+| A tampered download of Pronto | Each release lists SHA-256 checksums | `.github/workflows` | The installer is not signed yet |
 
 ## Locked down mode
 
@@ -35,4 +35,4 @@ A mode doesn't make an organisation compliant with a law or standard. That also 
 
 ## Advice from a model
 
-Answers can be wrong or incomplete. They are not medical, legal or financial advice. A person who is qualified to decide should check anything that matters. Buddy comes without warranty: see the [licence](../LICENSE).
+Answers can be wrong or incomplete. They are not medical, legal or financial advice. A person who is qualified to decide should check anything that matters. Pronto comes without warranty: see the [licence](../LICENSE).

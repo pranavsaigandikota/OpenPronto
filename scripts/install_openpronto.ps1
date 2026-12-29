@@ -1,4 +1,4 @@
-# One-click Windows installer for Buddy AI.
+# One-click Windows installer for OpenPronto.
 # Prompts which optional features to install so unused heavy dependencies are skipped.
 param(
     [string]$Features = "",
@@ -24,8 +24,8 @@ trap {
     Write-Host "`nSetup failed: $_" -ForegroundColor Red
     try { Stop-Transcript | Out-Null } catch {}
     if ($NonInteractive -and -not $NoLaunch) {
-        $text = "Buddy setup did not finish.`n`n$_`n`nCheck your internet connection and free disk space, then open Buddy AI to try again. Details: $SetupLog"
-        try { (New-Object -ComObject WScript.Shell).Popup($text, 120, "Buddy AI Setup", 48) | Out-Null } catch {}
+        $text = "Pronto setup did not finish.`n`n$_`n`nCheck your internet connection and free disk space, then open OpenPronto to try again. Details: $SetupLog"
+        try { (New-Object -ComObject WScript.Shell).Popup($text, 120, "OpenPronto Setup", 48) | Out-Null } catch {}
     }
     break      # passes the error on, so the exit code is not 0
 }
@@ -89,7 +89,7 @@ if ($ollamaVerText -match '(\d+)\.(\d+)(?:\.(\d+))?') {
             }
             Refresh-Path
         } catch {
-            Write-Host "Could not auto-upgrade Ollama (Buddy will still run using compatibility mode)." -ForegroundColor Yellow
+            Write-Host "Could not auto-upgrade Ollama (Pronto will still run using compatibility mode)." -ForegroundColor Yellow
         }
     }
 }
@@ -117,7 +117,7 @@ try {
 } catch {}
 $ramGB = 0
 try { $ramGB = (Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).TotalPhysicalMemory / 1GB } catch {}
-# Buddy's instructions and tools need about 1,430 tokens, so 2048 is only for PCs with very little memory.
+# Pronto's instructions and tools need about 1,430 tokens, so 2048 is only for PCs with very little memory.
 if ($ctxLen -eq "2048" -and $ramGB -ge 7) { $ctxLen = "4096" }
 $flags = @{
     OLLAMA_FLASH_ATTENTION = "1"
@@ -129,13 +129,14 @@ $flags = @{
 if (-not $env:LLAMA_ARG_CACHE_RAM -and $ramGB -gt 0) {
     $flags["LLAMA_ARG_CACHE_RAM"] = [string][int][Math]::Min(8192, [Math]::Max(256, $ramGB * 64))
 }
-# Faster file edits: guess ahead from text already in the request. Only for Ollama versions it was tested with; Buddy checks it after an update.
+# Faster file edits: guess ahead from text already in the request. Only for Ollama versions it was tested with; Pronto checks it after an update.
 $brokenWith = try { (Get-Content -LiteralPath (Join-Path $Root "data\speculation.json") -Raw -ErrorAction Stop | ConvertFrom-Json).broken_with } catch { "" }
-if ($env:BUDDY_SPECULATION -ne "0" -and $ollamaVerText -match '(\d+)\.(\d+)\.(\d+)' -and [version]$Matches[0] -ge [version]"0.40.0" -and $Matches[0] -ne $brokenWith) { $flags["LLAMA_ARG_SPEC_TYPE"] = "ngram-mod" }
+if ($env:PRONTO_SPECULATION -ne "0" -and $ollamaVerText -match '(\d+)\.(\d+)\.(\d+)' -and [version]$Matches[0] -ge [version]"0.40.0" -and $Matches[0] -ne $brokenWith) { $flags["LLAMA_ARG_SPEC_TYPE"] = "ngram-mod" }
 $defaultOllamaModels = Join-Path $env:USERPROFILE ".ollama\models"
 $hasExistingOllamaModels = (Test-Path $defaultOllamaModels) -and ((Get-ChildItem $defaultOllamaModels -ErrorAction SilentlyContinue | Measure-Object).Count -gt 0)
 if (-not $env:OLLAMA_MODELS -and -not $hasExistingOllamaModels) {
-    $managedModels = Join-Path $env:LOCALAPPDATA "BuddyAI\models"
+    $managedModels = Join-Path $env:LOCALAPPDATA "BuddyAI\models"     # the app's name before 0.5.0
+    if (-not (Test-Path -LiteralPath $managedModels)) { $managedModels = Join-Path $env:LOCALAPPDATA "OpenPronto\models" }
     New-Item -ItemType Directory -Path $managedModels -Force | Out-Null
     $flags["OLLAMA_MODELS"] = $managedModels
 }
@@ -205,7 +206,7 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { throw "uv was not found after installation. Restart setup and try again." }
 
 # 4. Ask which optional features to install (keeps install small & fast)
-Step "Choose BuddyAI features..."
+Step "Choose OpenPronto features..."
 $allKeys = @("voice", "coding", "study", "browser", "phone", "media")
 $selected = @{}
 foreach ($k in $allKeys) { $selected[$k] = $false }
@@ -220,7 +221,7 @@ if ($Features -eq "all") {
 } elseif ($NonInteractive) {
     $selected["voice"] = $true
     $selected["coding"] = $true
-    # What was ticked in Settings > Module preferences. Without this, no one with BuddySetup.exe could add a module.
+    # What was ticked in Settings > Module preferences. Without this, no one with OpenProntoSetup.exe could add a module.
     try {
         $ticked = Get-Content -LiteralPath "$Root\data\features.json" -Raw -ErrorAction Stop | ConvertFrom-Json
         foreach ($k in $allKeys) { if ($ticked.$k -eq $true) { $selected[$k] = $true } }
@@ -249,10 +250,10 @@ if ($Features -eq "all") {
     }
 }
 
-# An open Buddy would keep running the old version after an update, and lock files that need replacing.
+# An open Pronto would keep running the old version after an update, and lock files that need replacing.
 Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -and $_.CommandLine.IndexOf("$Root\main.py", [System.StringComparison]::OrdinalIgnoreCase) -ge 0 } |
-    ForEach-Object { Write-Host "Closing Buddy so it can be updated..."; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    ForEach-Object { Write-Host "Closing Pronto so it can be updated..."; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 # 5. Create Python 3.11 venv and install only selected dependencies
 Step "Setting up Python 3.11 and selected dependencies..."
@@ -264,7 +265,7 @@ if (-not (Test-Path "$Root\.venv\Scripts\python.exe")) {
 }
 & "$Root\.venv\Scripts\python.exe" -c "import sys; sys.exit(0 if sys.version_info[:2] == (3, 11) else 1)"
 Assert-NativeSuccess "Python 3.11 verification"
-$req = Join-Path $env:TEMP ("buddy-requirements-" + [guid]::NewGuid().ToString("N") + ".txt")
+$req = Join-Path $env:TEMP ("pronto-requirements-" + [guid]::NewGuid().ToString("N") + ".txt")
 $pkgs = New-Object System.Collections.Generic.List[string]
 foreach ($line in (Get-Content "$Root\requirements-core.txt")) {
     if ($line -and -not $line.StartsWith("#")) { $pkgs.Add($line) }
@@ -293,7 +294,7 @@ if ($selected["voice"]) {
     Assert-NativeSuccess "Voice dependency check"
 }
 & "$Root\.venv\Scripts\python.exe" -c "import cv2, httpx, imagehash, mss, numpy, psutil, sounddevice, win32gui, PyQt6; import main, brain, workspace_ui"
-Assert-NativeSuccess "Buddy startup import check"
+Assert-NativeSuccess "Pronto startup import check"
 New-Item -ItemType Directory -Path "$Root\data" -Force | Out-Null
 ($selected | ConvertTo-Json) | Set-Content "$Root\data\features.json" -Encoding UTF8
 Write-Host ("Enabled modules: " + (($selected.GetEnumerator() | Where-Object { $_.Value } | ForEach-Object { $_.Key }) -join ", ")) -ForegroundColor Green
@@ -307,26 +308,26 @@ if (-not $SkipModelDownload) {
     Assert-NativeSuccess "Default chat model download"
 }
 
-# 6. Create Desktop and Start Menu shortcuts (prefers branded BuddyAI.exe if present)
+# 6. Create Desktop and Start Menu shortcuts (prefers branded OpenPronto.exe if present)
 Step "Creating Desktop and Start Menu shortcuts..."
 if (-not $NoShortcuts) {
 $wsh = New-Object -ComObject WScript.Shell
-$icon = "$Root\assets\buddy.ico"
-$launcherExe = Join-Path $Root "BuddyAI.exe"
+$icon = "$Root\assets\openpronto.ico"
+$launcherExe = Join-Path $Root "OpenPronto.exe"
 $useExe = Test-Path $launcherExe
 if ($ShortcutDirectory) {
     New-Item -ItemType Directory -Path $ShortcutDirectory -Force | Out-Null
-    $targets = @((Join-Path $ShortcutDirectory "Buddy AI.lnk"))
+    $targets = @((Join-Path $ShortcutDirectory "OpenPronto.lnk"))
 } else {
     $targets = @(
-        (Join-Path ([Environment]::GetFolderPath("DesktopDirectory")) "Buddy AI.lnk"),
-        "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Buddy AI.lnk"
+        (Join-Path ([Environment]::GetFolderPath("DesktopDirectory")) "OpenPronto.lnk"),
+        "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\OpenPronto.lnk"
     )
 }
-# BuddySetup.exe already adds a Start menu folder, so a second entry would only be a duplicate.
+# OpenProntoSetup.exe already adds a Start menu folder, so a second entry would only be a duplicate.
 $inStartMenu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs"
-if (-not $ShortcutDirectory -and (Test-Path -LiteralPath "$inStartMenu\Buddy AI\Buddy AI.lnk")) {
-    $targets = @($targets | Where-Object { $_ -ne "$inStartMenu\Buddy AI.lnk" })
+if (-not $ShortcutDirectory -and (Test-Path -LiteralPath "$inStartMenu\OpenPronto\OpenPronto.lnk")) {
+    $targets = @($targets | Where-Object { $_ -ne "$inStartMenu\OpenPronto.lnk" })
 }
 foreach ($lnkPath in $targets) {
     try {
@@ -340,10 +341,10 @@ foreach ($lnkPath in $targets) {
     }
     $sc.WorkingDirectory = $Root
     if (Test-Path $icon) { $sc.IconLocation = $icon }
-    $sc.Description = "Buddy AI - Local Desktop Copilot"
+    $sc.Description = "OpenPronto - Local Desktop Copilot"
     $sc.Save()
     } catch {
-        # Windows can't save a shortcut to a folder with letters outside this PC's code page. Buddy works without it.
+        # Windows can't save a shortcut to a folder with letters outside this PC's code page. Pronto works without it.
         Write-Host "Could not create the shortcut ${lnkPath}: $_" -ForegroundColor Yellow
     }
 }
@@ -352,16 +353,16 @@ foreach ($lnkPath in $targets) {
 # The launcher offers to run setup again until this file exists.
 Set-Content -LiteralPath $SetupDone -Value "ok" -Encoding ASCII
 
-# 7. Launch Buddy (first-run popup benchmarks PC and recommends the best fast model)
-Step "Launching Buddy..."
+# 7. Launch Pronto (first-run popup benchmarks PC and recommends the best fast model)
+Step "Launching Pronto..."
 if (-not $NoLaunch) {
-    $launcherExe = Join-Path $Root "BuddyAI.exe"
+    $launcherExe = Join-Path $Root "OpenPronto.exe"
     if (Test-Path $launcherExe) {
         Start-Process -FilePath $launcherExe -WorkingDirectory $Root
     } else {
         Start-Process -FilePath "$Root\.venv\Scripts\pythonw.exe" -ArgumentList "`"$Root\main.py`"", "--workspace" -WorkingDirectory $Root
     }
-    Write-Host "`nDone! Buddy is starting. Review your hardware benchmark and recommended model in the popup." -ForegroundColor Green
+    Write-Host "`nDone! Pronto is starting. Review your hardware benchmark and recommended model in the popup." -ForegroundColor Green
 } else {
     Write-Host "`nSetup checks completed. Launch was skipped." -ForegroundColor Green
 }

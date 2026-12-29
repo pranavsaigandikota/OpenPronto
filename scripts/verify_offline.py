@@ -25,7 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import net_policy  # noqa: E402
 
-IP, NAME = "192.0.2.1", "buddy-offline-check.example.com"
+IP, NAME = "192.0.2.1", "pronto-offline-check.example.com"
 
 
 def _blocked(fn) -> tuple[bool, str]:
@@ -135,7 +135,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
-    tmp = Path(tempfile.mkdtemp(prefix="buddy-offline-"))
+    tmp = Path(tempfile.mkdtemp(prefix="pronto-offline-"))
     net_policy.AUDIT_FILE = tmp / "network_audit.jsonl"
     configured = net_policy.install()
     net_policy._current = net_policy.NetworkPolicy(True, "Offline self-check.")

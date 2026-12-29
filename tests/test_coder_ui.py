@@ -27,7 +27,7 @@ from safety_gate import gate  # noqa: E402
 
 KEY = f"bot:{ui.CODER_ID}"
 OLD_BOTS = [
-    {"id": ui.JARVIS_ID, "kind": "jarvis", "name": "Buddy", "color": "#123456", "messages": [{"role": "user", "content": "hello", "ts": 1}]},
+    {"id": ui.JARVIS_ID, "kind": "jarvis", "name": "Pronto", "color": "#123456", "messages": [{"role": "user", "content": "hello", "ts": 1}]},
     {"id": "bot-7", "kind": "persona", "name": "Chef", "color": "#654321", "model": "cook:1b", "model_picked": True,
      "messages": [{"role": "user", "content": "soup?", "ts": 2}], "instructions": "You cook."},
 ]
@@ -419,7 +419,7 @@ def test_sending_does_not_wait_for_the_embedding_model(window, tmp_path, monkeyp
     monkeypatch.setattr(library, "embed", lambda _t: where.append(threading.current_thread() is threading.main_thread()))
     window.select(ui.JARVIS_KEY)
     window.composer.setPlainText("tell me something about old bridges")
-    window._send()                                          # Buddy itself is not running here, so it stops at a hint
+    window._send()                                          # Pronto itself is not running here, so it stops at a hint
     assert True not in where
 
 

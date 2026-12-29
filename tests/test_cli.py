@@ -533,6 +533,14 @@ def test_settings(ollama, place, monkeypatch, capsys):
         net_policy.set_user_offline(False)
 
 
+def test_window_opens_the_app_and_gives_the_terminal_back(monkeypatch, capsys):
+    started = []
+    monkeypatch.setattr(subprocess, "Popen", lambda cmd, **kw: started.append((cmd, kw)))
+    assert run("window") == 0 and "opening" in capsys.readouterr().out
+    cmd, kw = started[0]
+    assert cmd[1:] == cli.START_WINDOW and cmd[-1] == "--workspace" and Path(kw["cwd"]) == cli.HERE
+
+
 def test_the_window_is_found_by_the_name_it_uses():
     assert f'INSTANCE_NAME = "{cli.INSTANCE_NAME}"' in (ROOT / "main.py").read_text(encoding="utf-8")
 

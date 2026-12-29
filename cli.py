@@ -1200,6 +1200,8 @@ START_WINDOW = [str(HERE / "main.py"), "--workspace"]
 
 def cmd_window(_args: argparse.Namespace) -> int:
     """Open the window and give the terminal back."""
+    import subprocess
+
     python = Path(sys.executable).with_name("pythonw.exe")
     subprocess.Popen([str(python if python.is_file() else sys.executable), *START_WINDOW], cwd=str(HERE), stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=0x8 | 0x200 if sys.platform == "win32" else 0)

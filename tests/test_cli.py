@@ -536,7 +536,8 @@ def test_settings(ollama, place, monkeypatch, capsys):
 def test_window_opens_the_app_and_gives_the_terminal_back(monkeypatch, capsys):
     started = []
     monkeypatch.setattr(subprocess, "Popen", lambda cmd, **kw: started.append((cmd, kw)))
-    assert run("window") == 0 and "opening" in capsys.readouterr().out
+    code, said, _err = run(monkeypatch, capsys, "window")
+    assert code == 0 and "opening" in said
     cmd, kw = started[0]
     assert cmd[1:] == cli.START_WINDOW and cmd[-1] == "--workspace" and Path(kw["cwd"]) == cli.HERE
 

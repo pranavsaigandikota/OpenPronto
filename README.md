@@ -174,6 +174,22 @@ The installer isn't signed yet. If you downloaded it from [this project's releas
 </details>
 
 <details>
+<summary><b>Norton blocks setup, or Buddy opens and closes after a minute</b></summary>
+
+Norton can run new, unsigned programs in a sandbox, a separate copy of your PC, before it trusts them. We saw this with Norton 360 on one PC:
+
+- **Setup seems to run, but nothing is installed,** or Windows says "Access is denied". Running `BuddySetup.exe` again later worked for us.
+- **Buddy opens, closes after about a minute, then opens again.** The first window is Norton's temporary copy, so chats you type there are lost. Use the second one.
+
+If you downloaded Buddy from [this project's releases](https://github.com/pranavsaigandikota/BuddyAI/releases/latest) and trust it, add an exception in Norton's settings for this one file, with your own Windows user name:
+
+`C:\Users\YOUR-NAME\AppData\Local\BuddyAI\BuddyAI.exe`
+
+Norton then checks that file less strictly. Leave Norton itself on.
+
+</details>
+
+<details>
 <summary><b>Setup fails or stops halfway</b></summary>
 
 It says why. Fix that, for example a lost connection, then open **Buddy AI** again and setup carries on. The details are in `%LOCALAPPDATA%\BuddyAI\logs\setup.log`.

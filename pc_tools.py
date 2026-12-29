@@ -2090,10 +2090,51 @@ UNSEEN_DRAFT = (" I have not seen the text you just wrote, so write a complete a
                 "answer or a mistake in it.")
 
 
+NO_ANSWER = "the service did not answer in time, so it may or may not have happened. Look there before you try again"
+
+
+def service_change(name: str) -> bool:
+    """A step in a connected service that is meant to change something there."""
+    return name.startswith("mcp__") and not mcp_client.manager.only_reads(name)
+
+
+def change_in_words(name: str, args: dict) -> str:
+    """One change, short enough for a list and clear enough to tell two of a kind apart."""
+    if not name.startswith("mcp__") or name.count("__") < 2:
+        return describe(name, args)
+    _mcp, server, tool = name.split("__", 2)
+    values = []
+    for value in (args or {}).values():
+        shown = ", ".join(str(v) for v in value) if isinstance(value, list) else str(value)
+        shown = mcp_client.manager.name_of(server, value) or " ".join(shown.split())
+        if shown and not isinstance(value, dict) and value is not None:
+            values.append(shown if len(shown) <= 60 else shown[:57] + "...")
+    return f"{server.replace('_', ' ').capitalize()}, {tool.replace('_', ' ')}" + (f" ({'; '.join(values[:3])})" if values else "")
+
+
+def same_step(first: dict, second: dict) -> bool:
+    """Two calls of one tool are about the same thing when nothing that names it differs and they share a value, such as the subject."""
+    names = [k for k in (first or {}) if k in (second or {}) and re.search(r"(?:^to$|recipient|email|name|title|path|id$)", k, re.I)]
+    if any(first[k] != second[k] for k in names):
+        return False
+    def values(args: dict) -> set[str]:
+        return {json.dumps(v, sort_keys=True, default=str).lower() for v in (args or {}).values() if isinstance(v, (str, int, list)) and not isinstance(v, bool) and v not in ("", [])}
+    return not values(first) or bool(values(first) & values(second))
+
+
 def did_not_work(name: str, args: dict, result: str) -> str:
     """Why a step that should have changed something did not, or "" when it worked or only read."""
     from safety_gate import verify_tool_result
 
+    if service_change(name):
+        if str(result).startswith("Repeated action withheld"):
+            return ""                       # the first try is in the list with what became of it
+        if re.match(r"Action withheld|Action denied", str(result)):
+            return NOT_APPROVED
+        if str(result).startswith("CaMeL block"):
+            return str(result)[:160]
+        why = mcp_client.failure(result)
+        return NO_ANSWER if re.search(r"timed? ?out", why, re.I) else why
     if name in _READ_ONLY or name in ("run_powershell", "open_app_or_url", "build_comment") or name.startswith("mcp__"):
         return ""
     if name not in _RUN or str(result).startswith(("Bad arguments", "Unknown tool")):
@@ -2335,6 +2376,8 @@ def run(
         tainted = gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_WEB, str(args.get("url") or args.get("query") or ""))
 
     verified, _vmsg = verify_tool_result(name, args, out)
+    if name.startswith("mcp__") and mcp_client.failure(out):
+        verified = False                    # no receipt, or trying again would be answered from memory
     if verified:
         gate.record_receipt(name, args, out, idempotency_key=idempotency_key)
     gate.store.log_run(

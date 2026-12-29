@@ -8,7 +8,6 @@ from __future__ import annotations
 import collections
 import functools
 import json
-import os
 import re
 import shlex
 import shutil
@@ -271,6 +270,35 @@ def _one_line(text: str) -> str:
     return "".join(c for c in re.sub(r"\s+", " ", text) if c.isprintable() and c not in "\u201c\u201d\"").strip()[:90]
 
 
+ERROR_FROM_SERVICE = "The service reported an error:"
+_FAILED = re.compile(r"MCP tool \S+ failed: |MCP server '[^']*' is not enabled|Unknown MCP tool |Pronto does not offer |(?:an? )?(?:internal |server |fatal )?error\b(?: ?\(?\d{3}\)?)?(?::| occurred)"
+                     r"|(?:not found|invalid \w+|bad request)\b|(?:failed|unable) to |could ?n[o']t |access denied|permission denied|unauthori[sz]ed\b|forbidden\b|(?:http |status )?[45]\d\d (?:bad|unauth|forbid|not found|conflict|too many|internal|service)", re.I)
+
+
+def failure(out: str) -> str:
+    """Why a tool of a connected service did not do its work, from the server's own error flag or a typical error answer. "" when it did."""
+    text = str(out or "").removeprefix("[Cached receipt: already completed] ").strip()
+    flagged = text.startswith(ERROR_FROM_SERVICE)
+    text = text.removeprefix(ERROR_FROM_SERVICE).strip()
+    said = ""
+    try:
+        data = json.loads(text)
+    except (ValueError, RecursionError):
+        said = text if _FAILED.match(text) else ""
+    else:
+        if isinstance(data, dict):
+            error = data.get("error") or data.get("errors")
+            bad = any(data.get(k) is False for k in ("success", "ok")) or str(data.get("status")).lower() in ("error", "failed", "failure") or data.get("isError") is True
+            if error or bad:
+                error = error if error not in (True, None, [], "") else data.get("message") or data.get("reason") or data.get("detail") or ""
+                error = error[0] if isinstance(error, list) else error
+                said = str(error.get("message") or json.dumps(error, ensure_ascii=False)) if isinstance(error, dict) else str(error) or "the service said no"
+    if not (said or flagged):
+        return ""
+    said = re.sub(r"^MCP tool \S+ failed: ", "", said or text or "no reason given")
+    return " ".join(said.split())[:160]
+
+
 RESULT_LIMIT = 14000
 _INVISIBLE = "\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\u3164\ufeff\uffa0"
 _FILLER = re.compile(rf"[\s{_INVISIBLE}]*(?:[{_INVISIBLE}][\s{_INVISIBLE}]|[\s][{_INVISIBLE}])[\s{_INVISIBLE}]*")
@@ -525,6 +553,16 @@ class McpManager:
             tool = next((t for t in self._tools.get(parts[1]) or [] if t.get("name") == parts[2]), {})
         return (tool.get("annotations") or {}).get("readOnlyHint") is True
 
+    def only_reads(self, full_name: str) -> bool:
+        """For reports: does a failed step leave something undone? The server's word is enough here, since nothing is allowed because of it."""
+        if self.looks_only(full_name):
+            return True
+        parts = full_name.split("__", 2)
+        with self._lock:
+            tool = next((t for t in self._tools.get(parts[1] if len(parts) > 1 else "") or [] if t.get("name") == parts[-1]), {})
+        hint = (tool.get("annotations") or {}).get("readOnlyHint")
+        return hint is True or (hint is None and re.match(r"(?:get|list|search|read|find|fetch|query|show|view|describe|count|check|look)(?:[_A-Z-]|$)", parts[-1]) is not None)
+
     def ollama_tools(self, request: str | None = None) -> list[dict]:
         """Tools from enabled MCP servers, formatted for Ollama's tools parameter.
 
@@ -605,12 +643,16 @@ class McpManager:
             out = readable(out)
             self.remember_names(sid, out)       # before the cut, which leaves JSON that can't be read
             out = cut(out, RESULT_LIMIT)
+            if res.get("isError"):
+                out = f"{ERROR_FROM_SERVICE} {out}"
             gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_TOOL, full_name)
             if not _via_gate:
-                gate.record_receipt(full_name, args or {}, out)
+                worked = not failure(out)
+                if worked:                      # a failed step may be tried again, so it leaves no receipt
+                    gate.record_receipt(full_name, args or {}, out)
                 gate.store.log_run(
                     turn_id="", tool=full_name, args=args or {}, risk_tier=classify_risk(full_name, args),
-                    decision="allowed", approved_by="mcp_gate", status="ok", verified=True,
+                    decision="allowed", approved_by="mcp_gate", status="ok" if worked else "failed", verified=worked,
                     duration_ms=0.0, result_preview=out,
                 )
             return out

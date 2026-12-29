@@ -3487,10 +3487,14 @@ class WorkspaceWindow(QWidget):
         noted = len(msgs)
         used: list[str] = []            # the tools of this turn, in order
 
+        given: dict[int, dict] = {}     # what each change in a connected service was called with
+
         def unfinished() -> list[tuple[str, str, str]]:
             """Failed changes that no later working step of the same kind made up for."""
             last_ok = {tool: i for i, (tool, _what, why) in enumerate(changes) if not why}
-            return [c for i, c in enumerate(changes) if c[2] and i > last_ok.get(c[0], -1)]
+            # One saved draft doesn't make up for a failed one to somebody else, so in a service the two must be about the same thing.
+            return [c for i, c in enumerate(changes) if c[2] and i > last_ok.get(c[0], -1)
+                    or c[2] and i in given and not any(not later[2] and later[0] == c[0] and pc_tools.same_step(given[i], given.get(j, {})) for j, later in enumerate(changes) if j > i)]
         try:
             extra_rounds = 0
             for round_no in range(budget + 2 + 12):
@@ -3643,7 +3647,7 @@ class WorkspaceWindow(QWidget):
                         "content and no placeholders, then answer.")})
                     self.stream_chunk.emit(key, shown(""))
                     continue
-                retry = [c for c in unfinished() if c[2] != pc_tools.NOT_APPROVED]
+                retry = [c for c in unfinished() if c[2] not in (pc_tools.NOT_APPROVED, pc_tools.NO_ANSWER)]
                 if not calls and retry and not checked_claims and key not in self.cancel and round_no < budget - 1:
                     # A small model often reports success after a step failed. Its answer is not shown until it has faced the failures.
                     checked_claims = True
@@ -3778,6 +3782,9 @@ class WorkspaceWindow(QWidget):
                             used_calculate = used_calculate or name in ("calculate", "run_code")
                             if name == "read_file" and isinstance(args.get("path"), str):
                                 opened.add(pc_tools._path(args["path"]))
+                            if pc_tools.service_change(name):
+                                given[len(changes)] = args
+                                changes.append((name, pc_tools.change_in_words(name, args), pc_tools.did_not_work(name, args, str(result))))
                             source = args.get("path" if name == "delete_path" else "source") if name in ("move_path", "delete_path") else None
                             was = {pc_tools._path(one) for one in pc_tools._several(source)} if isinstance(source, str) and source.strip() else set()
                             if name in pc_tools.CHECKED_CHANGES and not (was and was <= gone and "Not found" in str(result)):
@@ -3789,7 +3796,9 @@ class WorkspaceWindow(QWidget):
                             ran_command = ran_command or name in ("run_powershell", "run_code")
                             if name == "run_powershell" and "exited successfully" in str(result):
                                 # A command may have done what a failed step could not, and it can't be checked: stop calling those failed.
-                                changes[:] = [c for c in changes if not c[2] or c[2] == pc_tools.NOT_APPROVED]
+                                kept = [i for i, c in enumerate(changes) if not c[2] or c[2] == pc_tools.NOT_APPROVED or i in given]
+                                given = {new: given[old] for new, old in enumerate(kept) if old in given}
+                                changes[:] = [changes[i] for i in kept]
                     record.step("tool", steps[-1], f"{name} {json.dumps(args, ensure_ascii=False, default=str)[:1500]}\n\n{result}", (time.perf_counter() - began) * 1000,
                                 not pc_tools.did_not_work(name, args, str(result)))
                     seen_text.append(str(result))
@@ -3820,7 +3829,7 @@ class WorkspaceWindow(QWidget):
                 pc_tools.unload(model)
         if trust.private:
             _private.add(key)
-        made = sum(1 for c in changes if not c[2])
+        made = sum(1 for c in changes if not c[2] and not c[0].startswith("mcp__"))        # what a service did can't be checked on disk
         if stage is not None:
             made = stage["made"] = stage.get("made", 0) + made
             stage["steps"] = stage.get("steps", 0) + len(steps)
@@ -3844,7 +3853,7 @@ class WorkspaceWindow(QWidget):
             answer += f"\n\n*Checked on disk: {made} change{'s' if made != 1 else ''} made.*"
         elif wants_change and use_tools and not changes and not ran_command and key not in self.cancel:
             answer += "\n\n*Checked: nothing was changed on disk.*"
-        outcome = "stopped" if key in self.cancel else "not finished" if left or unsaved or ran_out else "changed files" if made else "answered"
+        outcome = "stopped" if key in self.cancel else "not finished" if left or unsaved or ran_out else "changed files" if made else "done" if changes else "answered"
         record.model = model
         record.step("answer", answer)
         activity().save(record, outcome)

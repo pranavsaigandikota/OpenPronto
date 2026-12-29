@@ -76,6 +76,7 @@ The planner makes up to 12 tasks. Independent ones run at the same time, in up t
 - `memory/library.py` indexes the folders you add. It searches by words (SQLite FTS5) and by meaning (embeddings), then merges the two rankings.
 - `tools/skills.py` reads `SKILL.md` guides. It scans them for known bad patterns and offers one when its description is close to the request. [Guide](SKILLS.md)
 - `tools/skill_library.py` checks and downloads the skills in `library/`, holds a skill to its stated needs, and has the film tool. `ui/skill_library_ui.py` is the page. `scripts/build_library.py` writes the list and the website page.
+- `tools/skills_online.py` searches ClawHub, checks one skill in memory and adds its text with the needs the user ticked. `skill_library.py` holds it to them.
 - `memory/past_jobs.py` keeps which step failed and what worked instead, written by code, not by the model.
 
 ### Safety

@@ -17,6 +17,7 @@ These are the connections Pronto makes. **Offline mode** refuses them all, excep
 | A site or search you asked for | That site, in your own browser | "Open YouTube", "search Google for..." |
 | Search words for picture references | Google Images | At most three per video job, if the video plan uses web references |
 | Requests for the list of skills, and for the skills you open | GitHub (raw.githubusercontent.com) | When you open **Skills**, look at a skill, or use `openpronto skills search`, `show` or `add`. Nothing about you or your skills is sent. |
+| The words you search for, and the name of a skill you open | ClawHub (clawhub.ai) | When you search under **Skills → Online** or open a skill there, or use `openpronto skills` with `--online` or `author/skill` |
 | Story ideas for a film | FilmasticAI on this PC. Nothing leaves the PC. | When you use the skill `make-a-film` |
 | Setup and downloads: Python packages, Ollama and its models, voice and speech models, the agent browser, Node.js or uv | PyPI, GitHub, astral.sh, ollama.com, Hugging Face, Microsoft (winget, Playwright) | At setup, or when you add a model or a feature |
 | What you ask of a connected service or MCP server | That service, such as Gmail or Notion. Servers can also be programs on your PC, which make connections of their own. | Only for servers you add |

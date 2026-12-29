@@ -41,6 +41,7 @@ MAX_LINE = 4000                                           # longer lines are dat
 MAX_INDEX, MAX_SKILLS = 1_000_000, 2000
 ENDINGS = (".md", ".txt", ".csv", ".json")
 HIDES = "private details"
+SOURCES = {"library": "the library", "clawhub": "ClawHub"}          # where a skill with agreed limits can come from
 CATEGORIES = ("Everyday", "Work", "Study", "Developers", "Creative")
 
 # What a skill may ask for, what that means, and the tools it opens. A tool that is in no list, such as PowerShell, the cursor or
@@ -337,25 +338,30 @@ def _client():
 
 def _download(client: Any, path: str, most: int) -> bytes:
     """One file below the fixed address, never more than ``most`` bytes of it."""
+    return get(client, BASE + quote(path), most, path)
+
+
+def get(client: Any, url: str, most: int, what: str, who: str = "The library", says: dict[int, str] | None = None) -> bytes:
+    """One answer to one request, never more than ``most`` bytes of it. ``says``: what an HTTP status means here, for the user."""
     import httpx
 
     began, got = time.monotonic(), bytearray()
     try:
-        with client.stream("GET", BASE + quote(path)) as r:
+        with client.stream("GET", url) as r:
             if 300 <= r.status_code < 400:
-                raise LibraryError("The library's address sends to another one, so Pronto stopped.")
+                raise LibraryError(f"{who}'s address sends to another one, so Pronto stopped.")
             if r.status_code != 200:
-                raise LibraryError(f"The library answered with HTTP {r.status_code}. Try again later.")
+                raise LibraryError((says or {}).get(r.status_code) or f"{who} answered with HTTP {r.status_code}. Try again later.")
             if r.headers.get("content-encoding", "identity").lower() != "identity":
-                raise LibraryError("The library's answer is packed in a way Pronto doesn't accept.")
+                raise LibraryError(f"{who}'s answer is packed in a way Pronto doesn't accept.")
             for part in r.iter_raw(16_384):
                 got += part
                 if len(got) > most:
-                    raise LibraryError(f"{path} is bigger than it may be, so nothing was added.")
+                    raise LibraryError(f"{what} is bigger than it may be, so nothing was added.")
                 if time.monotonic() - began > 60:
-                    raise LibraryError("The library answers too slowly. Try again later.")
+                    raise LibraryError(f"{who} answers too slowly. Try again later.")
     except httpx.HTTPError as e:
-        raise LibraryError("The library can't be reached. Check the internet connection.") from e
+        raise LibraryError(f"{who} can't be reached. Check the internet connection.") from e
     except OSError as e:                        # offline mode refuses the connection itself, too
         raise LibraryError(str(e)) from e
     return bytes(got)
@@ -427,15 +433,10 @@ class Library:
             raise LibraryError(f"{title(name)} did not pass the check, so it was not added:\n" + "\n".join(f"- {w}" for w in wrong[:5]))
         if any(about[k] != entry[k] for k in about):
             raise LibraryError(f"The list and the text of {title(name)} disagree, so nothing was added.")
-        now = record(name)
+        now = record(name, "library")
         if not now:
             return Package(entry, files)
-        lines: list[str] = []
-        for path in sorted(p for p in {*files, *now["files"]} if not bad_path(p)):
-            old, new = _text(skills.SKILLS_DIR / name / path), files.get(path, b"").decode("utf-8")
-            diff = list(difflib.unified_diff(old.splitlines(), new.splitlines(), n=1, lineterm=""))
-            lines += [f"{path}:", *("..." if line.startswith("@@") else line for line in diff[2:])] if diff else []
-        return Package(entry, files, now, "\n".join(lines), [n for n in entry["needs"] if n not in now["needs"]])
+        return Package(entry, files, now, changes(name, files, now), [n for n in entry["needs"] if n not in now["needs"]])
 
     def add(self, package: Package) -> str:
         """Write a package the user has seen and said yes to. A first install and an update are the same step."""
@@ -449,7 +450,7 @@ class Library:
 
     def state(self, entry: dict) -> str:
         """What the page shows for a skill of the list: "", "added" or "update"."""
-        now = record(entry["name"])
+        now = record(entry["name"], "library")
         return "" if not now else "added" if now["files"] == {f["path"]: f["sha256"] for f in entry["files"]} else "update"
 
 
@@ -464,24 +465,37 @@ def _text(p: Path) -> str:
         return ""
 
 
-def taken(name: str) -> str:
-    """Why a library skill can't have this name here, or "". It never replaces one of Pronto's own or one the user made."""
+def changes(name: str, files: dict[str, bytes], now: dict) -> str:
+    """What is new in the text of an installed skill, line by line."""
+    lines: list[str] = []
+    for path in sorted(p for p in {*files, *now["files"]} if not bad_path(p)):
+        old, new = _text(skills.SKILLS_DIR / name / path), files.get(path, b"").decode("utf-8")
+        diff = list(difflib.unified_diff(old.splitlines(), new.splitlines(), n=1, lineterm=""))
+        lines += [f"{path}:", *("..." if line.startswith("@@") else line for line in diff[2:])] if diff else []
+    return "\n".join(lines)
+
+
+def taken(name: str, source: str = "library") -> str:
+    """Why a skill of ``source`` can't have this name here, or "". It never replaces one of Pronto's own, one the user made or one from elsewhere."""
     folder = skills.SKILLS_DIR / name
     if (skills.BUILTIN_SKILLS_DIR / name / "SKILL.md").exists():
-        return f"Pronto has a built-in skill called {name}, and the library can't replace it."
+        return f"Pronto has a built-in skill called {name}, and {'the library' if source == 'library' else SOURCES[source]} can't replace it."
+    if (other := record(name)) and other["from"] != source:
+        return f"You already have a skill called {name} from {SOURCES[other['from']]}. Remove it first."
     if ((folder / "SKILL.md").exists() and not record(name)) or folder.with_name(f"{name}.json").exists():
         return f"You already have your own skill called {name}. Remove or rename it first."
     return ""
 
 
-def record(name: str) -> dict | None:
-    """What was agreed to when a library skill was added: version, needs and files. None for every other skill."""
+def record(name: str, source: str = "") -> dict | None:
+    """What was agreed to when a skill of the library or ClawHub was added: version, needs and files. None for every other skill, and for
+    one that is not from ``source`` when that is given."""
     folder = skills.SKILLS_DIR / skills.slug(name)
     if not (folder / "SKILL.md").is_file():
         return None
     try:
         said = json.loads((folder / skills.ADDED).read_text(encoding="utf-8"))
-        return said if said["from"] == "library" and isinstance(said["needs"], list) and isinstance(said["files"], dict) and isinstance(said["version"], str) else None
+        return said if said["from"] in ((source,) if source else SOURCES) and isinstance(said["needs"], list) and isinstance(said["files"], dict) and isinstance(said["version"], str) else None
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -515,7 +529,7 @@ def _write(name: str, files: dict[str, bytes], said: dict) -> None:
             raise LibraryError(f"{title(name)} could not be written, so nothing was changed: {e}") from e
         finally:
             shutil.rmtree(new, ignore_errors=True)
-    log.info("library skill written: %s %s", name, said["version"])
+    log.info("%s skill written: %s %s", said["from"], name, said["version"])
 
 
 def _put_back() -> None:
@@ -541,8 +555,9 @@ def mine() -> list[dict]:
         said, folder = record(s["slug"]), Path(s["path"]).parent
         changed = said is not None and any(_hash(folder / p) != h for p, h in said["files"].items())
         out.append({"name": s["name"], "slug": s["slug"], "title": title(s["name"]) if said else s["name"], "description": " ".join(s["description"].split()),
-                    "on": s["slug"] not in off, "needs": needs_of(s), "tokens": tokens(s["body"]), "version": said["version"] if said else "", "library": said is not None,
-                    "changed": changed, "gone": bool(said and known and s["slug"] not in known), "only_by_name": s["only_by_name"], "path": s["path"]})
+                    "on": s["slug"] not in off, "needs": needs_of(s), "tokens": tokens(s["body"]), "version": said["version"] if said else "", "library": bool(said) and said["from"] == "library",
+                    "clawhub": {"owner": str(said.get("owner") or ""), "slug": str(said.get("slug") or "")} if said and said["from"] == "clawhub" else None,
+                    "changed": changed, "gone": bool(said and said["from"] == "library" and known and s["slug"] not in known), "only_by_name": s["only_by_name"], "path": s["path"]})
     return out
 
 
@@ -668,8 +683,11 @@ def _stopped() -> bool:
 def needs_of(skill: dict) -> list[str] | None:
     """What an added skill may use: what its text says, and never more than the user agreed to. None: it doesn't say."""
     said = needs_in(skills._parse_frontmatter(_text(Path(skill["path"])))[0])
-    agreed = record(skill["slug"])
-    return said if agreed is None else [n for n in said or [] if n in agreed["needs"]]
+    agreed = record(Path(skill["path"]).parent.name)
+    if agreed is None:
+        # A record that is there but can't be read must not turn a skill with limits into one without.
+        return [] if _text(Path(skill["path"]).with_name(skills.ADDED)).startswith("{") else said
+    return [n for n in said or [] if n in agreed["needs"]]
 
 
 def refusal(name: str, args: dict | None = None) -> str:

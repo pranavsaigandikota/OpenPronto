@@ -1367,6 +1367,12 @@ def _one_skill(args: argparse.Namespace) -> int:
     from openpronto.tools import skill_library as lib
     from openpronto.tools import skills
 
+    if args.action == "search" and args.online:
+        return _search_online(args)
+    if args.action in ("show", "add") and "/" in args.name:
+        return _online_skill(args)
+    if getattr(args, "allow", ""):
+        raise Problem("--allow is for skills from ClawHub, which are named as author/skill. A skill of the library says itself what it needs.", USAGE)
     if args.action == "search":
         lib.library.load()
         found = lib.library.search(" ".join(args.words))
@@ -1410,6 +1416,58 @@ def _one_skill(args: argparse.Namespace) -> int:
         return NOT_APPROVED
     lib.library.add(package)
     out(f"{package.name} is updated." if package.before else f"{package.name} is added. Try: {one_line(package.entry['examples'][0])}")
+    return OK
+
+
+def _search_online(args: argparse.Namespace) -> int:
+    from openpronto.tools import skills_online as hub
+
+    found = hub.search(" ".join(args.words))
+    if args.json:
+        print_json([e | {"state": hub.state(e["owner"], e["slug"])} for e in found])
+        return OK
+    for e in found:
+        state = " (added)" if hub.state(e["owner"], e["slug"]) else " (ClawHub marks it as suspicious)" if e["flagged"] else ""
+        about = e["about"] if len(e["about"]) <= 200 else e["about"][:197] + "..."
+        out(clean(f"{e['owner']}/{e['slug']}{state}\n  {about}\n  {e['downloads']:,} downloads"))
+    note("These are from ClawHub, where anyone can publish. To read one: openpronto skills show author/skill" if found else "ClawHub found nothing. Try other words.")
+    return OK
+
+
+def _online_skill(args: argparse.Namespace) -> int:
+    """Show or add a skill of ClawHub. Everything a person should know comes before the question, and Enter means no."""
+    from openpronto.tools import skill_library as lib
+    from openpronto.tools import skills_online as hub
+
+    needs = [" ".join(n.lower().split()) for n in (getattr(args, "allow", "") or "").split(",") if n.strip()]
+    if unknown := [n for n in needs if n not in hub.MAY]:
+        raise Problem(f"--allow doesn't know {one_line(', '.join(unknown))}. It can be: {', '.join(hub.MAY)}. Separate several with commas.", USAGE)
+    found = hub.look(*hub.split(args.name))
+    out(clean(found.text))
+    note(clean(f"\n{found.title} {found.version} by {found.owner} on ClawHub. {found.downloads:,} downloads. Licence: {found.licence or 'not stated'}. {hub.page(found.owner, found.slug)}"), "0")
+    if found.left_out:
+        note(clean(f"Left out, because Pronto keeps only the text of the guide: {', '.join(found.left_out)}."), "0")
+    note("A stranger wrote this. ClawHub's checks found nothing bad, which doesn't prove that it is harmless.", "33")
+    for one in found.warnings:
+        note(clean(one), "33")
+    if args.action == "show":
+        return OK
+    if why := hub.taken(found):
+        raise Problem(why, FAILED)
+    needs = needs if args.allow is not None else found.may
+    if found.state == "added" and set(needs) == set(found.may):
+        note("You have this version already.")
+        return OK
+    if found.state == "update":
+        note(clean(f"\nWhat changes from {found.before['version']}:\n{found.changes}"), "0")
+    note(f"While it is in use it may only {'; '.join([*(lib.NEEDS[n][0] for n in needs), 'write in the chat'])}." + ("" if needs else f" To allow more, use --allow with any of: {', '.join(hub.MAY)}."), "0")
+    if "web" in needs and len({"read files", "change files"} & set(needs)):
+        note("With both the web and your files, a bad skill could send away what it reads.", "33")
+    if not confirm({"": "Add this skill?", "added": "Save this?", "update": "Update it?"}[found.state]):
+        note("Nothing was changed.")
+        return NOT_APPROVED
+    name = hub.add(found, needs)
+    out(f"{name} is {'updated' if found.before else 'added'}. Try: Use the {name} skill to ...")
     return OK
 
 
@@ -1536,8 +1594,12 @@ def build_parser() -> argparse.ArgumentParser:
     actions.add_parser("list", help="your skills").add_argument("--json", action="store_true", default=argparse.SUPPRESS)
     p = actions.add_parser("search", help="search the skill library on the internet. Without words it shows all")
     p.add_argument("words", nargs="*")
+    p.add_argument("--online", action="store_true", help="search ClawHub instead, a public website where anyone can publish skills. The words are sent to clawhub.ai")
     p.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
-    for name, about in (("show", "show the text of a library skill and what it may do"), ("add", "add a skill from the library, or update it. Shows it and asks first"),
+    p = actions.add_parser("add", help="add a skill from the library, or author/skill from ClawHub, or update it. Shows it and asks first")
+    p.add_argument("name")
+    p.add_argument("--allow", metavar="WHAT", help="what a skill from ClawHub may do besides writing in the chat: read files, change files, web, run code in the sandbox. Separate several with commas")
+    for name, about in (("show", "show the text of a library skill, or of author/skill on ClawHub, and what it may do"),
                         ("remove", "delete an added skill"), ("on", "let Pronto use it"), ("off", "keep it, but don't use it")):
         actions.add_parser(name, help=about).add_argument("name")
     p = add("undo", cmd_undo, "take back the file changes of the last job, or of the job with this id", as_json=False)

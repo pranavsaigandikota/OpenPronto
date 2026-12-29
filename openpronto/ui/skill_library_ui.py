@@ -1,4 +1,4 @@
-"""The Skill library page: what there is, what a skill may do and says before it is added, and the skills this PC has."""
+"""The Skills page: the library, the search on ClawHub, what a skill may do and says before it is added, and the skills this PC has."""
 from __future__ import annotations
 
 import logging
@@ -6,10 +6,10 @@ import threading
 from pathlib import Path
 from typing import Any, Callable
 
-from PyQt6.QtCore import QRectF, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtCore import QRectF, Qt, QUrl, pyqtSignal
+from PyQt6.QtGui import QColor, QDesktopServices, QPainter, QPen
 from PyQt6.QtWidgets import (
-    QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
+    QCheckBox, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
     QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget,
 )
 
@@ -18,6 +18,7 @@ from openpronto.ui import motion
 from openpronto.tools import pc_tools
 from openpronto.tools import skill_library as lib
 from openpronto.tools import skills
+from openpronto.tools import skills_online as hub
 from openpronto.ui.workspace_ui import Switch, clear_layout, group_label, label, make_card
 
 log = logging.getLogger("jarvis.workspace")
@@ -103,7 +104,7 @@ class SkillsPage(QWidget):
         tabs = QHBoxLayout()
         tabs.setSpacing(4)
         self.tabs: dict[str, QPushButton] = {}
-        for key, text in (("library", "Library"), ("mine", "Your skills")):
+        for key, text in (("library", "Library"), ("online", "Online"), ("mine", "Your skills")):
             b = button(text, lambda k=key: self.show_tab(k), "nav")
             b.setCheckable(True)
             self.tabs[key] = b
@@ -126,6 +127,7 @@ class SkillsPage(QWidget):
         self.category.currentIndexChanged.connect(lambda _i: self._fill_cards())
         row.addWidget(self.category)
         body.addWidget(self.filters)
+        body.addWidget(self._online_box())
         body.addSpacing(4)
         self.holder = QWidget()
         self.box = QVBoxLayout(self.holder)
@@ -187,6 +189,7 @@ class SkillsPage(QWidget):
         for key, b in self.tabs.items():
             b.setChecked(key == name)
         self.filters.setVisible(name == "library")
+        self.online.setVisible(name == "online")
         self.tabs["mine"].setText(f"Your skills ({n})" if (n := len(skills.added())) else "Your skills")
         if name == "library" and (fetch or lib.library.entries is None):
             self.trouble = ""
@@ -203,7 +206,7 @@ class SkillsPage(QWidget):
         self._fill()
 
     def _fill(self) -> None:
-        self._fill_cards() if self.tab == "library" else self._fill_mine()
+        {"library": self._fill_cards, "online": self._fill_online, "mine": self._fill_mine}[self.tab]()
 
     def _fill_cards(self) -> None:
         if self.tab != "library" or lib.library.entries is None and not self.trouble:
@@ -234,7 +237,7 @@ class SkillsPage(QWidget):
     def resizeEvent(self, e) -> None:
         super().resizeEvent(e)
         if self.columns and self.columns != (2 if self._wide() else 1) and self.stack.currentWidget() is self.list_view:
-            self._fill_cards()
+            self._fill()
 
     def _card(self, entry: dict) -> QFrame:
         state, name = lib.library.state(entry), lib.title(entry["name"])
@@ -261,6 +264,151 @@ class SkillsPage(QWidget):
             row.addWidget(button("Update" if state else "Add", lambda: self.open_skill(entry), "primary", f"{'Update' if state else 'Add'} {name}"))
         v.addLayout(row)
         return card
+
+    # ------------------------------------------------------------------ skills from ClawHub
+    def _online_box(self) -> QWidget:
+        self.found: list[dict] | None = None    # None: nothing searched yet
+        self.online_trouble = ""
+        self.online = QWidget()
+        v = QVBoxLayout(self.online)
+        v.setContentsMargins(0, 4, 0, 0)
+        v.setSpacing(6)
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        self.words = QLineEdit()
+        self.words.setPlaceholderText("Search ClawHub, for example meeting notes")
+        self.words.setAccessibleName("Search ClawHub")
+        self.words.setClearButtonEnabled(True)
+        self.words.setMaxLength(200)
+        self.words.returnPressed.connect(self._search_online)
+        row.addWidget(self.words, 1)
+        row.addWidget(button("Search", self._search_online, "primary", "Search on ClawHub"))
+        v.addLayout(row)
+        v.addWidget(label(hub.SENDS, "caption", wrap=True))
+        return self.online
+
+    def _search_online(self) -> None:
+        words = self.words.text()
+        if not words.strip():
+            return
+        clear_layout(self.box)
+        self.box.addWidget(label("Searching\u2026", "caption"))
+
+        def done(result: Any) -> None:
+            self.online_trouble = str(result) if isinstance(result, lib.LibraryError) else ""
+            self.found = None if self.online_trouble else result
+            self._fill()
+
+        self._work(lambda: hub.search(words), done)
+
+    def _fill_online(self) -> None:
+        clear_layout(self.box)
+        self.columns = 0
+        if self.online_trouble:
+            card, v = make_card()
+            v.setContentsMargins(18, 16, 18, 16)
+            v.setSpacing(12)
+            v.addWidget(plain(self.online_trouble, "muted"))
+            v.addWidget(button("Try again", self._search_online), 0, Qt.AlignmentFlag.AlignLeft)
+            self.box.addWidget(card)
+        elif self.found is None and not pc_tools._network_allowed():
+            self.box.addWidget(label("Pronto is offline, so ClawHub can't be searched. The skills you added keep working.", "caption", wrap=True))
+        elif self.found is None:
+            self.box.addWidget(label("ClawHub is a public website where anyone can publish skills. Many are written for OpenClaw, and not all of them work here. You see the full text before you add one, and you choose what it may do.", "caption", wrap=True))
+        elif not self.found:
+            self.box.addWidget(label("ClawHub found nothing. Try other words.", "caption", wrap=True))
+        else:
+            card, v = make_card()
+            for e in self.found:
+                self._online_row(v, e)
+            self.box.addWidget(card)
+
+    def _online_row(self, v: QVBoxLayout, e: dict) -> None:
+        if v.count():
+            line = QFrame()
+            line.setObjectName("sep")
+            line.setFixedHeight(1)
+            v.addWidget(line)
+        row = QHBoxLayout()
+        row.setContentsMargins(18, 14, 14, 14)
+        row.setSpacing(8)
+        texts = QVBoxLayout()
+        texts.setSpacing(4)
+        texts.addWidget(plain(e["title"], "title"))
+        about = lib.one_sentence(e["about"])
+        texts.addWidget(plain(about[:150] + ("\u2026" if len(about) > 150 else ""), "muted"))
+        texts.addWidget(plain(f"by {e['owner']}  \u00b7  {e['downloads']:,} downloads"))
+        if e["flagged"]:
+            texts.addWidget(plain("ClawHub marks it as suspicious, so it can't be added.", "warning"))
+        row.addLayout(texts, 1)
+        if hub.state(e["owner"], e["slug"]):
+            row.addWidget(label("Added", "caption"))
+        row.addWidget(button("Details", lambda: self.open_online(e["owner"], e["slug"], e["title"], e["about"]), "", f"Details of {e['title']} by {e['owner']}"))
+        v.addLayout(row)
+
+    def open_online(self, owner: str, slug: str, name: str, about: str = "") -> None:
+        """A skill of ClawHub. Its text is downloaded and checked now, and what is shown here is exactly what is added."""
+        facts = {"description": about, "author": owner}
+        self._details(name, facts)
+        self.detail.addWidget(label("Getting its text and what ClawHub's checks say\u2026", "caption"))
+        self.detail.addStretch(1)
+        self._show_details()
+
+        def done(got: Any) -> None:
+            if isinstance(got, hub.Found):
+                self._show_online(got)
+                return
+            self._details(name, facts)
+            self.detail.addWidget(plain(str(got), "warning"))
+            self.detail.addWidget(self._page_button(owner, slug), 0, Qt.AlignmentFlag.AlignLeft)
+            self.detail.addStretch(1)
+
+        self._work(lambda: hub.look(owner, slug), done)
+
+    def _page_button(self, owner: str, slug: str) -> QPushButton:
+        return button("Open its page on clawhub.ai", lambda: QDesktopServices.openUrl(QUrl(hub.page(owner, slug))))
+
+    def _show_online(self, got: hub.Found) -> None:
+        why, ticks = hub.taken(got), {}
+        act = None if why else ({"": "Add skill", "added": "Save", "update": "Update"}[got.state], lambda: self._add_online(got, [n for n, b in ticks.items() if b.isChecked()]))
+        self._details(got.title, {"description": got.about, "version": got.version, "author": f"{got.owner} on ClawHub", "licence": got.licence, "category": f"{got.downloads:,} downloads"},
+                      act, remove=got.name if got.before else "")
+        if why:
+            self.detail.addWidget(plain(why, "warning"))
+        self.detail.addWidget(plain("A stranger wrote this. ClawHub's checks found nothing bad, which doesn't prove that it is harmless. Read it before you add it.", "warning"))
+        for one in got.warnings:
+            self.detail.addWidget(plain(one, "warning"))
+        self.detail.addWidget(self._page_button(got.owner, got.slug), 0, Qt.AlignmentFlag.AlignLeft)
+        self.detail.addWidget(group_label("What it may do"))
+        card, v = make_card()
+        v.setContentsMargins(18, 14, 18, 14)
+        v.setSpacing(8)
+        v.addWidget(plain("Write in the chat. Tick more only if you want it to:", "rowName"))
+        both = plain("With both the web and your files, a bad skill could send away what it reads. Tick both only if you trust the author.", "warning")
+        for n in hub.MAY:
+            what = lib.NEEDS[n][0]
+            ticks[n] = QCheckBox(what[:1].upper() + what[1:] + ("  (its text seems to want this)" if n in got.hints else ""))
+            ticks[n].setAccessibleName(what)
+            ticks[n].setChecked(n in got.may)
+            ticks[n].toggled.connect(lambda _on: both.setVisible(ticks["web"].isChecked() and (ticks["read files"].isChecked() or ticks["change files"].isChecked())))
+            v.addWidget(ticks[n])
+        v.addWidget(both)
+        both.setVisible("web" in got.may and bool({"read files", "change files"} & set(got.may)))
+        v.addWidget(plain("Everything else is refused while it is in use, also your mail and your other services."))
+        self.detail.addWidget(card)
+        if got.state == "update":
+            self.detail.addWidget(group_label(f"What changes from {got.before['version']} to {got.version}. Old lines start with -, new ones with +"))
+            self.detail.addWidget(self._reader(got.changes or "Only its details, not its text.", 150))
+        self.detail.addWidget(group_label("The full text"))
+        self.detail.addWidget(self._reader(got.text))
+        if got.left_out:
+            self.detail.addWidget(group_label("Left out, because Pronto keeps only the text of the guide"))
+            self.detail.addWidget(plain(", ".join(got.left_out[:20]) + (f" and {len(got.left_out) - 20} more" if len(got.left_out) > 20 else "") + "."))
+        self.detail.addStretch(1)
+
+    def _add_online(self, got: hub.Found, needs: list[str]) -> None:
+        self.act.setEnabled(False)
+        self._work(lambda: hub.add(got, needs), self._added)
 
     # ------------------------------------------------------------------ your skills
     def _fill_mine(self) -> None:
@@ -314,7 +462,7 @@ class SkillsPage(QWidget):
         texts.addWidget(plain(r["title"], "title"))
         about = lib.one_sentence(r["description"])
         texts.addWidget(plain(about[:150] + ("\u2026" if len(about) > 150 else ""), "muted"))
-        facts = [lib.needs_words(r["needs"]), f"about {r['tokens']:,} tokens", *(["used only when you name it"] if r["only_by_name"] else [])]
+        facts = [*([f"by {r['clawhub']['owner']} on ClawHub"] if r["clawhub"] else []), lib.needs_words(r["needs"]), f"about {r['tokens']:,} tokens", *(["used only when you name it"] if r["only_by_name"] else [])]
         texts.addWidget(plain(". ".join(f[:1].upper() + f[1:] for f in facts) + "."))
         for true, text in ((r["changed"], "Its files were changed on this PC since you added it."), (r["gone"], "It is no longer in the library. Remove it if you don't know why.")):
             if true:
@@ -383,6 +531,8 @@ class SkillsPage(QWidget):
         self.job += 1
         self._details(r["title"], {"description": r["description"], "version": r["version"]}, remove=r["slug"])
         self._needs(r["needs"])
+        if r["clawhub"]:
+            self.detail.addWidget(button("Look for a new version, or change what it may do", lambda: self.open_online(**r["clawhub"], name=r["title"], about=r["description"])), 0, Qt.AlignmentFlag.AlignLeft)
         self.detail.addWidget(group_label("The full text"))
         self.detail.addWidget(self._reader(lib._text(Path(r["path"]))))
         self.detail.addStretch(1)
@@ -473,16 +623,15 @@ class SkillsPage(QWidget):
     # ------------------------------------------------------------------ adding
     def _add(self, package: lib.Package) -> None:
         self.act.setEnabled(False)
+        self._work(lambda: lib.library.add(package), self._added)
 
-        def done(result: Any) -> None:
-            if isinstance(result, lib.LibraryError):
-                self.act.setEnabled(True)
-                QMessageBox.information(self, "Skills", look.plain(result))
-                return
-            self.tab = "mine"
-            self._back()
-
-        self._work(lambda: lib.library.add(package), done)
+    def _added(self, result: Any) -> None:
+        if isinstance(result, lib.LibraryError):
+            self.act.setEnabled(True)
+            QMessageBox.information(self, "Skills", look.plain(result))
+            return
+        self.tab = "mine"
+        self._back()
 
     def _take(self, sources: list) -> None:
         done, left = [], []

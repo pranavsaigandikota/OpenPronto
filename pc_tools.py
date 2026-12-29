@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import contextvars
 import fnmatch
 import html
 import inspect
@@ -1552,13 +1553,78 @@ def web_search(query: str) -> str:
     return asyncio.run(go())
 
 
+MAX_REDIRECTS = 5
+
+
+class Visit:
+    """One page being read: who decides about an address in the user's own network, and which page it turned out to be."""
+
+    def __init__(self, may_open=lambda _url, _via: False) -> None:
+        self.may_open, self.url, self.title = may_open, "", ""
+
+
+_visit: contextvars.ContextVar[Visit | None] = contextvars.ContextVar("visit", default=None)
+
+
+class _CheckedAddress(httpx.AsyncHTTPTransport):
+    """Connects to the addresses that were checked. Looking the name up again could lead somewhere else."""
+
+    def __init__(self, addresses: list[str], **more) -> None:
+        super().__init__(**more)
+        self.addresses = addresses[:4]
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        for left, address in zip(range(len(self.addresses) - 1, -1, -1), self.addresses):
+            there = httpx.Request(request.method, request.url.copy_with(host=address), headers=request.headers,
+                                  extensions={**request.extensions, "sni_hostname": request.url.raw_host.decode("ascii").strip("[]")})
+            try:
+                return await super().handle_async_request(there)
+            except (httpx.ConnectError, httpx.ConnectTimeout):
+                if not left:
+                    raise
+        raise httpx.ConnectError("no address")
+
+
+def _behind_proxy(url: httpx.URL) -> bool:
+    proxies = urllib.request.getproxies()
+    return bool(proxies.get(url.scheme) or proxies.get("all")) and not urllib.request.proxy_bypass(url.host)
+
+
+async def _get_page(address: str, visit: Visit) -> httpx.Response | str:
+    """The page, or why it was not opened. Every address on the way is checked before anything is sent to it."""
+    url, via, trust, cookies = httpx.URL(address.strip()), "", ssl.create_default_context(), httpx.Cookies()
+    for _hop in range(MAX_REDIRECTS + 1):
+        if url.scheme not in ("http", "https") or not url.host:
+            return f"The page was not opened: {str(url)[:200]} is not a web address."
+        found, local = await asyncio.to_thread(net_policy.where_it_leads, url.raw_host.decode("ascii"))
+        if local and not visit.may_open(str(url), via):
+            return f"Action withheld. {str(url)[:200]} leads to this PC or the user's own network, and the user didn't approve that. Don't try it again."
+        proxied = not local and _behind_proxy(url)          # the proxy looks the name up itself, so the address can't be fixed here
+        if not found and not proxied:
+            return f"The page was not opened: there is no address for {url.host}."
+        way = {} if proxied else {"transport": _CheckedAddress(found, verify=trust, limits=httpx.Limits(max_keepalive_connections=0))}
+        async with httpx.AsyncClient(verify=trust, headers={"User-Agent": howto.UA, "Accept-Language": "en-US,en;q=0.8"}, cookies=cookies,
+                                     follow_redirects=False, timeout=httpx.Timeout(12.0, connect=6.0), **way) as c:
+            r = await c.get(url)
+            cookies = c.cookies
+        if not r.has_redirect_location:
+            visit.url = str(url)
+            return r
+        via, url = str(url), url.join(r.headers["location"])
+    return f"The page was not opened: it sends visitors on more than {MAX_REDIRECTS} times."
+
+
 def read_webpage(url: str) -> str:
     if not _network_allowed():
         return net_policy.refuse("reading a web page", url, always=True)
+    visit = _visit.get() or Visit()
+
     async def go() -> str:
-        async with _client() as c:
-            r = await c.get(url)
+        r = await _get_page(url, visit)
+        if isinstance(r, str):
+            return r
         if r.status_code != 200:
+            visit.url = ""
             return f"The page answered with HTTP {r.status_code}."
         kind = r.headers.get("content-type", "").lower()
         if "pdf" in kind or url.lower().split("?")[0].endswith(".pdf"):
@@ -1573,7 +1639,8 @@ def read_webpage(url: str) -> str:
                 return r.text[:TEXT_LIMIT]
             return f"The page is a {kind or 'binary'} file, not readable text."
         title = re.search(r"(?is)<title[^>]*>(.*?)</title>", r.text)
-        head = html.unescape(title.group(1)).strip() + "\n" if title else ""
+        visit.title = html.unescape(title.group(1)).strip() if title else ""
+        head = visit.title + "\n" if title else ""
         return (head + howto._text(r.text[:1_500_000]))[:TEXT_LIMIT] or "The page has no readable text."
 
     return asyncio.run(go())
@@ -1632,7 +1699,10 @@ def _user_named(target: str, user_text: str) -> bool:
         return True
     if net_policy.is_web_target(t):
         # The address must not carry anything extra, or a page could smuggle data out in a link the user half asked for.
-        parts = urlsplit(t if "://" in t else f"//{t}")
+        try:
+            parts = urlsplit(t if "://" in t else f"//{t}")
+        except ValueError:
+            return False
         if parts.path.strip("/") or parts.query or parts.fragment or parts.username:
             return False
         labels = (parts.hostname or "").removeprefix("www.").split(".")
@@ -1641,24 +1711,57 @@ def _user_named(target: str, user_text: str) -> bool:
     return re.fullmatch(r"[\w .+-]+", t) is not None and re.search(rf"\b{re.escape(t.removesuffix('.exe'))}\b", said) is not None
 
 
-_offered_links: dict[str, None] = {}      # addresses from search results and pages read since the start, oldest first
+_offered_links: dict[str, None] = {}      # addresses from search results since the start, oldest first
+_page_links: dict[str, None] = {}         # addresses in the text of pages: whoever wrote the page chose them
 
 
-def _remember_links(text: str) -> None:
+def _remember_links(text: str, kept: dict[str, None] | None = None) -> None:
+    kept = _offered_links if kept is None else kept
     for link in re.findall(r"https?://[^\s<>\"'\])}]+", text or ""):
-        _offered_links[link.rstrip(".,;:!?").rstrip("/")] = None
-    while len(_offered_links) > 5000:
-        _offered_links.pop(next(iter(_offered_links)))
+        kept[link.rstrip(".,;:!?").rstrip("/")] = None
+    while len(kept) > 5000:
+        kept.pop(next(iter(kept)))
+
+
+def _remember_results(out: str) -> None:
+    """The list of links that ``web_search`` adds itself counts as search results. The snippets above it are text from pages."""
+    snippets, found, links = out.rpartition("\n\nLinks:\n")
+    _remember_links(snippets if found else out, _page_links)
+    _remember_links(links if found else "")
+
+
+def _bare(address: str) -> str:
+    return re.sub(r"^https?://", "", address.strip("<>()[]\"'`,;!?.: \r\n").lower()).strip("/.")
+
+
+def _typed_address(url: str, user_text: str) -> bool:
+    """The user wrote exactly this address, not a longer one or only the start of it."""
+    return _bare(url) in {_bare(word) for word in (user_text or "").split()}
 
 
 def _known_address(url: str, user_text: str) -> bool:
-    """True for an address that somebody else wrote down before. One the model made up could carry private text to a stranger."""
-    return url.strip().rstrip("/") in _offered_links or _user_named(url, user_text)
+    """True for an address from a search or the user. One the model made up could carry private text to a stranger."""
+    return url.strip().rstrip("/") in _offered_links or _typed_address(url, user_text) or _user_named(url, user_text)
+
+
+LOCAL_ASK = "Open this address on this PC or in your own network. Opening one can change a device or program there:"
+
+
+def _asks_for_local(url: str, user_text: str, look_up: bool = False) -> str:
+    """The question for an address on this PC or in the home network, or "" when it is public or the user typed it."""
+    if _typed_address(url, user_text):
+        return ""
+    local = net_policy.local_url(url)
+    if not local and look_up and not net_policy.offline():
+        local = net_policy.where_it_leads(urlsplit(url if "://" in url else f"//{url}").hostname or "")[1]
+    return f"{LOCAL_ASK}\n{url}" if local else ""
 
 
 def known_site(url: str, user_text: str) -> bool:
     """Looser than ``_known_address``, for opening something in the browser: any page of a site the user mentioned."""
     url = url if "://" in url else f"https://{url}"
+    if _asks_for_local(url, user_text, look_up=True):
+        return False
     host = (urlsplit(url).hostname or "").removeprefix("www.")
     names = [x for x in host.split(".")[-3:-1] if len(x) > 2]
     said = (user_text or "").lower()
@@ -2018,9 +2121,17 @@ def needs_approval(name: str, args: dict, user_text: str = "") -> str:
     if name == "open_app_or_url":
         # Opening runs a program or sends a request, so a web page or file must not be able to trigger it.
         target = str((args or {}).get("target") or "")
+        if net_policy.is_web_target(target) or "://" in target:
+            named = _user_named(target, user_text)
+            local = _asks_for_local(target, user_text, look_up=named)
+            if local or named or _typed_address(target, user_text):
+                return local
         return "" if _user_named(target, user_text) else f"Open this on your PC:\n{target}"
     if name == "read_webpage":
         url = str((args or {}).get("url") or "")
+        local = _asks_for_local(url, user_text)
+        if local or url.strip().rstrip("/") in _page_links:
+            return local
         return "" if _known_address(url, user_text) else f"Open this web address, which neither you nor a search named:\n{url}"
     if name in _READ_ONLY or (name.startswith("mcp__") and mcp_client.manager.looks_only(name)):
         return ""
@@ -2055,7 +2166,7 @@ def run(
     turn_id: str = "",
 ) -> str:
     """``typed`` is what the user wrote themselves, without attached files. Only that can stand in for an approval."""
-    from safety_gate import Provenance, classify_risk, gate, verify_tool_result, with_reminder
+    from safety_gate import Provenance, RiskTier, classify_risk, gate, verify_tool_result, with_reminder
 
     if not isinstance(args, dict):
         return f"Bad arguments for {name}: expected an object."
@@ -2087,8 +2198,10 @@ def run(
         )
         return cached
 
-    # Use unified SafetyGate for every tool call (including MCP and file mutations)
-    allowed, reason, approved_by = gate.authorize_sync(
+    # Use unified SafetyGate for every tool call (including MCP and file mutations). It lets every reading tool through, so what
+    # needs a yes in spite of only reading, such as an address nobody named, is asked here.
+    allowed, reason, approved_by = (False, "Action withheld. User approval is required. Don't try it again.", "denied") if (
+        action and tier == RiskTier.READ and not approve(action)) else gate.authorize_sync(
         name,
         args,
         user_text=user_text or ("approved" if approve is not None else ""),
@@ -2120,6 +2233,17 @@ def run(
         fn = _RUN.get(name)
         if fn is None:
             return f"Unknown tool {name}."
+        said = user_text if typed is None else typed
+        allowed_places = {urlsplit(str(args.get("url") or "")).netloc} if name == "read_webpage" and action.startswith(LOCAL_ASK) else set()
+
+        def may_open(url: str, via: str) -> bool:
+            if urlsplit(url).netloc not in allowed_places and not _typed_address(url, said):
+                if approve is None or not approve(f"{LOCAL_ASK}\n{url}" + (f"\n\nThis page leads there:\n{via}" if via else "")):
+                    return False
+            allowed_places.add(urlsplit(url).netloc)
+            return True
+
+        visit = _visit.set(Visit(may_open))
         try:
             # Models send "" for options they don't use, but an empty value for a required one is meant.
             optional = {k for k, v in inspect.signature(fn).parameters.items() if v.default is not inspect.Parameter.empty}
@@ -2128,12 +2252,17 @@ def run(
             out = f"Bad arguments for {name}: {e}"
         except Exception as e:
             out = f"{name} failed: {e}"
+        finally:
+            _visit.reset(visit)
 
     # CaMeL taint tagging for untrusted file/web outputs
     if name in ("read_file", "search_library", "git_changes", "run_code"):
         tainted = gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_FILE, str(args.get("path") or args.get("folder") or name))
     elif name in ("web_search", "read_webpage"):
-        _remember_links(out)
+        if name == "web_search":
+            _remember_results(out)
+        else:
+            _remember_links(out, _page_links)
         tainted = gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_WEB, str(args.get("url") or args.get("query") or ""))
 
     verified, _vmsg = verify_tool_result(name, args, out)

@@ -3728,10 +3728,10 @@ class WorkspaceWindow(QWidget):
                                 return False
                             from safety_gate import requests_deletion, requests_installation
                             deletes = name != "delete_path" and requests_deletion(name, args)        # a single deleted file can be undone
-                            if approve_all and not deletes and not requests_installation(name, args) and not pc_tools.deletes_folder(name, args):
+                            if approve_all and not deletes and not action.startswith(pc_tools.LOCAL_ASK) and not requests_installation(name, args) and not pc_tools.deletes_folder(name, args):
                                 return True
                             decision = self._approved(bot.get("name", "Pronto"), action, key)
-                            approve_all = decision == "all"
+                            approve_all = decision == "all" or (approve_all and decision == "once")
                             return decision in {"once", "all"} and key not in self.cancel
 
                         # The refusal does not repeat the numbers, or the model would take them from there.
@@ -3854,7 +3854,7 @@ class WorkspaceWindow(QWidget):
         shown = approval_preview(req["text"])
         box.setText(f"{req['bot']} wants to do this:\n\n{shown}")
         more = " Open Details to see all of it." if shown != req["text"] else ""
-        box.setInformativeText("Approve all applies only to this task, including commands and connected tools. Deleting a whole folder always asks." + more)
+        box.setInformativeText("Approve all applies only to this task, including commands and connected tools. Deleting a whole folder and opening an address in your own network always ask." + more)
         box.setDetailedText(req["text"])
         once = box.addButton("Approve once", QMessageBox.ButtonRole.AcceptRole)
         all_actions = box.addButton("Approve all for this task", QMessageBox.ButtonRole.YesRole)

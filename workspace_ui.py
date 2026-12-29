@@ -449,7 +449,7 @@ def _md_blocks(lines: list[str]) -> str:
         if not s:
             flush()
             i += 1
-        elif s.startswith("*Sources: ") and s.endswith("*"):
+        elif s.startswith(("*Sources: ", "*Answered on this PC: ")) and s.endswith("*"):
             flush()
             out.append(f"<p style='margin-top:0; margin-bottom:10px; font-size:9pt; color:#8E8E93'>{_inline(s[1:-1])}</p>")
             i += 1
@@ -3332,6 +3332,9 @@ class WorkspaceWindow(QWidget):
 
         gate.new_turn()
         use_cloud = cloud_brain.active() and not images
+        stays = use_cloud and cloud_brain.keeps_private()       # then private text goes to the model on this PC
+        if stays and trust.private:
+            use_cloud = False
         if use_cloud:
             model, task_label, should_offload = default_model, "", False
         else:
@@ -3515,6 +3518,19 @@ class WorkspaceWindow(QWidget):
                     pc_tools.enforce_vram_budget(model)
                 if prompt_tokens > 0.6 * eff_ctx and pc_tools.trim_old_results(msgs):
                     prompt_tokens = 0
+                if stays and use_cloud and (trust.private or learned):
+                    use_cloud = False
+                    model, task_label, should_offload = pc_tools.pick_model(last_user, default_model, deep=deep)
+                    if should_offload:
+                        pc_tools.make_room_for_research(model)
+                    elif not deep:
+                        model, eff_ctx, res_note = resource_monitor.monitor.effective_model(model)
+                    try:
+                        capabilities = pc_tools._ollama("/api/show", {"model": model}).get("capabilities")
+                    except Exception:
+                        capabilities = None
+                    use_tools = use_tools and (not isinstance(capabilities, list) or "tools" in capabilities)
+                    pc_tools.enforce_vram_budget(model)
                 body = {"model": model, "messages": msgs, "stream": True,
                         "options": {"num_ctx": eff_ctx}}
                 if profile["think"] == "off" and not use_cloud and not deep and "thinking" in (capabilities or []):
@@ -3540,7 +3556,9 @@ class WorkspaceWindow(QWidget):
                         body["tools"] = list(body["tools"]) + [pc_tools._fn(
                             "computer_task", "Start a visible desktop task using Pronto's shared computer operator. The task runs in the background.",
                             {"goal": {"type": "string"}}, ["goal"])]
-                if not use_cloud:
+                if use_cloud:
+                    body["_held"] = [kind for kind, there in (("text from files, mail or services", trust.private), ("notes", learned)) if there]
+                else:
                     pc_tools.keep_request_in_room(msgs, asked, eff_ctx, body.get("tools") or [])
                 text, thinking, calls, last, done_reason = "", "", [], 0.0, ""
                 try:
@@ -3862,6 +3880,8 @@ class WorkspaceWindow(QWidget):
         if key not in self.cancel and not made and not wants_change and not any(not c[2] for c in changes):
             opened_here = pc_tools.sources_line(trust.opened, answer)
             answer += f"\n\n{opened_here}" if opened_here else ""
+        if stays and not use_cloud and (trust.private or learned):
+            answer += f"\n\n{cloud_brain.STAYED_LINE}"
         outcome = "stopped" if key in self.cancel else "not finished" if left or unsaved or ran_out else "changed files" if made else "done" if changes else "answered"
         record.model = model
         record.step("answer", answer)
@@ -3920,8 +3940,9 @@ class WorkspaceWindow(QWidget):
     def _sync_trust(self, key: str) -> None:
         """What the code knows about Pronto's own chat follows the messages that are still in it."""
         if key == JARVIS_KEY:
-            now = trust_of(self._history(self._conv(key), group=False))
-            pc_tools.main_chat.said, pc_tools.main_chat.private = now.said, now.private
+            conv = self._conv(key)
+            now = trust_of(self._history(conv, group=False, limit=len(conv["messages"]) or 1))       # the voice chat keeps more than the last messages
+            pc_tools.main_chat.said, pc_tools.main_chat.private, pc_tools.main_chat.follows_window = now.said, now.private, True
 
     def _sync_brain(self, key: str, only_if_new: bool = False) -> None:
         """Pronto's chat brain keeps its own copy of the chat. Tell it when the chat on screen was edited, rewound or restored."""
@@ -4142,7 +4163,8 @@ class WorkspaceWindow(QWidget):
             if text.strip():
                 if JARVIS_KEY not in self.live:
                     self._on_stream_started(JARVIS_KEY, JARVIS_ID, jarvis["name"])
-                self._on_stream_finished(JARVIS_KEY, JARVIS_ID, jarvis["name"], text.strip())
+                kept = f"\n\n{cloud_brain.STAYED_LINE}" if cloud_brain.stayed and cloud_brain.active() else ""
+                self._on_stream_finished(JARVIS_KEY, JARVIS_ID, jarvis["name"], text.strip() + kept)
             elif JARVIS_KEY in self.live:
                 self.live.pop(JARVIS_KEY, None)
                 if self.current_key == JARVIS_KEY:
@@ -5383,6 +5405,10 @@ class WorkspaceWindow(QWidget):
         if weak_pc:
             sub = "Recommended for this PC: smarter, faster answers than it can run locally. " + sub
         card_row(cv, "Free cloud brain", sw, glyph="globe", sub=sub)
+        private = Switch(cfg["keep_private"])
+        private.toggled.connect(lambda on: cloud_brain.save(keep_private=bool(on)))
+        card_row(cv, "Keep private things on this PC", private, glyph="shield",
+                 sub="A chat with text from your files, mail, library, notes or services is answered by the model on this PC. Activity lists every request that goes to the cloud.")
 
         picker = QComboBox()
         for p in cloud_brain.PROVIDERS:
@@ -5715,6 +5741,15 @@ class WorkspaceWindow(QWidget):
 
         turns = activity().recent(40)
         jobs, lessons = past_jobs().count()
+        sent = activity().sent_recently(12)
+        if sent or cloud_brain.active():
+            self.activity_body.addWidget(group_label("Sent to a cloud model"))
+            card, content = make_card()
+            if not sent:
+                card_row(content, "Nothing yet", sub="Each request to the cloud model shows up here with its size and what kind of content it held, never the text.")
+            for one in sent:
+                card_row(content, f"{one['characters']:,} characters to {one['provider']}", sub=f"{time.strftime('%b %d, %H:%M', time.localtime(one['at']))} \u00b7 {one['model']} \u00b7 {one['kinds']}")
+            self.activity_body.addWidget(card)
         self.activity_body.addWidget(group_label("Latest requests"))
         card, content = make_card()
         if not turns:

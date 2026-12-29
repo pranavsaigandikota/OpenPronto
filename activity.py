@@ -19,6 +19,7 @@ log = logging.getLogger("jarvis.activity")
 
 DB = DATA_DIR / "activity.db"
 KEEP = 300
+KEEP_SENT = 2000
 MAX_STEPS = 400
 MAX_DIFF_FILE = 1_000_000            # bytes; bigger files only get a line saying so
 MAX_DIFF = 200_000
@@ -93,7 +94,8 @@ class ActivityLog:
         self.lock = threading.Lock()
         self.path = Path(path or DB)
         self.db = open_db(self.path, "CREATE TABLE IF NOT EXISTS turns(id TEXT PRIMARY KEY, began REAL, ended REAL, chat TEXT, request TEXT, model TEXT, outcome TEXT, "
-                                     "tokens_in INTEGER, tokens_out INTEGER, speed REAL, steps TEXT, tokens_cached INTEGER DEFAULT 0)")
+                                     "tokens_in INTEGER, tokens_out INTEGER, speed REAL, steps TEXT, tokens_cached INTEGER DEFAULT 0);"
+                                     "CREATE TABLE IF NOT EXISTS cloud(at REAL, provider TEXT, model TEXT, characters INTEGER, kinds TEXT)")
 
     def save(self, turn: Turn, outcome: str) -> None:
         if turn.saved:
@@ -109,6 +111,21 @@ class ActivityLog:
         except sqlite3.Error as e:            # a log must never break the answer
             log.warning("activity not saved: %s", e)
 
+    def sent(self, provider: str, model: str, characters: int, kinds: list[str]) -> None:
+        """One request to a cloud model: when, to whom, how much and what kind of content. Never the text."""
+        try:
+            with self.lock:
+                self.db.execute("INSERT INTO cloud VALUES(?,?,?,?,?)", (time.time(), provider, model, characters, ", ".join(kinds)))
+                self.db.execute("DELETE FROM cloud WHERE rowid NOT IN (SELECT rowid FROM cloud ORDER BY rowid DESC LIMIT ?)", (KEEP_SENT,))
+                self.db.commit()
+        except sqlite3.Error as e:
+            log.warning("cloud request not logged: %s", e)
+
+    def sent_recently(self, limit: int = 30) -> list[dict]:
+        with self.lock:
+            rows = self.db.execute("SELECT at, provider, model, characters, kinds FROM cloud ORDER BY rowid DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(zip(("at", "provider", "model", "characters", "kinds"), r)) for r in rows]
+
     def recent(self, limit: int = 40) -> list[dict]:
         with self.lock:
             cur = self.db.execute("SELECT * FROM turns ORDER BY began DESC LIMIT ?", (limit,))
@@ -121,6 +138,7 @@ class ActivityLog:
     def clear(self) -> None:
         with self.lock:
             self.db.execute("DELETE FROM turns")
+            self.db.execute("DELETE FROM cloud")
             self.db.commit()
             self.db.execute("VACUUM")
         forget_damaged(self.path)

@@ -378,7 +378,7 @@ class OllamaClient:
         """Yield raw stream chunks: ``{"message": {"content": ..., "tool_calls": [...]}, "done": bool}``."""
         from trace_logger import sample_gpu_watts, traces
 
-        if cloud_brain.active() and not any(m.get("images") for m in messages):
+        if cloud_brain.active() and not any(m.get("images") for m in messages) and not cloud_brain.main_chat_stays(messages):
             started = False
             try:
                 async for chunk in cloud_brain.astream(messages, tools, options):

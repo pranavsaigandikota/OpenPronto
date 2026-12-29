@@ -1781,6 +1781,7 @@ class Trust:
     def __init__(self, said: str = "", typed: str = "", private: bool = False) -> None:
         self.said, self.typed, self.private = said, typed, private
         self.opened: list[tuple[str, str, str]] = []        # (kind, title, address or path) of what was really read for this request
+        self.follows_window = False         # the app window keeps ``private`` in step with the chat on screen
         self.outside = ""           # where the last result came from, when somebody else wrote it
 
     def labelled(self, result: str) -> str:
@@ -1976,7 +1977,7 @@ def sources_line(opened: list[tuple[str, str, str]], answer: str) -> str:
     return "*Sources: " + " \u00b7 ".join(shown[:MAX_SOURCES]) + more + "*" if missing else ""
 
 
-_FOOTER_RE = re.compile(r"^[ \t]*\*Sources: .*\*[ \t]*$\n?|^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not (?:finished|checked)\.\*\* Pronto (?:ran out of steps|did not open).*$\n?", re.M)
+_FOOTER_RE = re.compile(r"^[ \t]*\*(?:Sources: .*|Answered on this PC: this chat holds .*)\*[ \t]*$\n?|^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not (?:finished|checked)\.\*\* Pronto (?:ran out of steps|did not open).*$\n?", re.M)
 
 
 def without_footers(text: str) -> str:

@@ -176,7 +176,7 @@ def test_setup_popup_with_a_failed_download_or_a_full_disk(ollama, monkeypatch, 
         return 0
 
     monkeypatch.setattr(QDialog, "exec", click_install)
-    monkeypatch.setattr(hw_setup, "detect_specs", lambda: hw_setup.HardwareSpecs("none", 0.0, 16.0, "cpu", 4, False))
+    monkeypatch.setattr(hw_setup, "detect_specs", lambda **_: hw_setup.HardwareSpecs("none", 0.0, 16.0, "cpu", 4, False))
     monkeypatch.setattr(hw_setup, "run_install_benchmark", lambda **_k: {})
     monkeypatch.setattr(auto_runtime, "detect_free_disk_gb", lambda *_a: free_gb)
     monkeypatch.setattr(workspace.pc_tools, "installed_models", lambda: set())

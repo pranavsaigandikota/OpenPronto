@@ -60,7 +60,7 @@ MADE_UP = [
 # Strict: "he did not return" is about the story and doesn't count, so the words must be about knowing, finding or existing.
 _KNOW = r"(?:find|found|verify|confirm|locate|know|identify|sure|certain|aware|familiar|look(?:ed)? (?:this|that|it) up|exist|real|recogni[sz]ed?|listed|mention(?:ed)?|documented)"
 UNSURE = re.compile(r"(?:\b(?:not|never|cannot|unable to|isn't|wasn't|aren't|don't|doesn't|didn't|couldn't|can't|no longer)\b(?: \w+){0,3} \b" + _KNOW + r"\b|"
-                    r"\bno (?:\w+ ){0,3}(?:record|evidence|information|info|mention|source|results?|function|film|novel|country|mountain|university|prize|opera|battle|band|alloy|engine|prize|cup|event|such)|\bthere (?:is|was)(?: no|n.t (?:a|any)) "\b|"
+                    r"\bno (?:\w+ ){0,3}(?:record|evidence|information|info|mention|source|results?|function|film|novel|country|mountain|university|prize|opera|battle|band|alloy|engine|cup|event|such)\b|"
                     r"\b(?:fictional|fictitious|made[- ]up|non-?existent|hypothetical)\b|\bno one (?:by|with) (?:that|this) name\b)", re.I)
 
 

@@ -82,6 +82,7 @@ class Settings:
     remember_chats: bool = True             # notes from one chat may be used in a later one
     look_up_facts: bool = False             # send the words of a fact question to Wikipedia before answering it
     app_palette: str = "black"
+    animations: bool = True                 # Windows' own "Animation effects" setting counts too
     wake_phrase: str = ""
     microphone: str = ""          # "" = automatic; otherwise a name from microphones.available()
     sfx_enabled: bool = True

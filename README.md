@@ -129,6 +129,8 @@ Small local models get things wrong. We measured how often, on one fast desktop 
 
 **Longer jobs:** on [LRAB](https://github.com/Mingbird/Mingbird-agent), a public benchmark of 18 long file and coding jobs, Pronto scored 0.943 out of 1 with Qwen3.5 4B on a graphics card. That was one run. The published scores of other tools are 0.968 for Mingbird, whose authors made the benchmark, then 0.893, 0.718, 0.632 and 0.150. We did not rerun them, and they used a different model and PC, so this is not a ranking.
 
+**Facts:** asked 20 questions from memory, Qwen3-VL 8B got 7 right. With **Look facts up on Wikipedia** on, it got 17. Asked about 15 things we had made up, it admitted not knowing 7 of them from memory, and 14 with look-ups. That was one run.
+
 Browser agents, voice and desktop control are not measured. [Method, raw results and how to run it on your PC](benchmarks/README.md)
 
 ## Troubleshooting

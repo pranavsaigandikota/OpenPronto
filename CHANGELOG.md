@@ -2,7 +2,9 @@
 
 The main changes in each version. The [release pages](https://github.com/pranavsaigandikota/BuddyAI/releases) have the details, the known problems and the downloads.
 
-## 0.4.0
+## 0.4.1
+
+0.4.0 was never released.
 
 **Added**
 - The Coder: works on a project folder, runs its tests and tries to fix what fails.

@@ -1,6 +1,6 @@
 # The Coder: Buddy works on your code
 
-The **Coder** is an agent in Buddy's sidebar, new in v0.4.0. You choose one project folder and say what you want. It reads the code, makes the change, runs the project's tests and tries to fix what fails. It uses a model on your PC through Ollama.
+The **Coder** is an agent in Buddy's sidebar, new in v0.4.1. You choose one project folder and say what you want. It reads the code, makes the change, runs the project's tests and tries to fix what fails. It uses a model on your PC through Ollama.
 
 Choosing the folder is your permission to change files in it. The Coder doesn't ask before each edit, so choose the folder with care.
 

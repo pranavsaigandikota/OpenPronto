@@ -1,4 +1,4 @@
-"""Mistakes found in a review of v0.4.0: file routines, the library, damaged databases, the activity page and Ollama's guessing setting."""
+"""Mistakes found in a review of v0.4.1: file routines, the library, damaged databases, the activity page and Ollama's guessing setting."""
 from __future__ import annotations
 
 import asyncio

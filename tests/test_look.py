@@ -58,23 +58,24 @@ def test_a_button_fades_in_and_out(app):
         button = QPushButton("Save")
         button.ensurePolished()
         app.sendEvent(button, QEnterEvent(QPointF(), QPointF(), QPointF()))
-        glow = button.graphicsEffect()
+        glow = button.findChild(look._Film)
         assert glow.strength < look.HOVER
         wait(app, lambda: glow.strength == look.HOVER)
         app.sendEvent(button, QEvent(QEvent.Type.Leave))
-        wait(app, lambda: not glow.isEnabled())
+        wait(app, lambda: glow.isHidden())
 
 
 def test_a_button_that_is_off_does_not_light_up(app):
     from PyQt6.QtCore import QPointF
     from PyQt6.QtGui import QEnterEvent
     from PyQt6.QtWidgets import QPushButton
+    import look
 
     button = QPushButton("Save")
     button.setEnabled(False)
     button.ensurePolished()
     app.sendEvent(button, QEnterEvent(QPointF(), QPointF(), QPointF()))
-    assert button.graphicsEffect() is None
+    assert button.findChild(look._Film) is None
 
 
 def test_the_mouse_wheel_glides_and_stops_at_the_end(app):
@@ -111,3 +112,18 @@ def test_only_buddy_itself_gets_the_text_setting(monkeypatch):
     assert "QT_QPA_PLATFORM" not in os.environ
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     assert look.arguments(["buddy"]) == ["buddy"]
+
+
+def test_the_light_layer_is_drawn_over_the_button(app):
+    from PyQt6.QtWidgets import QPushButton
+    import look
+
+    button = QPushButton()
+    button.setStyleSheet("background: #202020; border: none;")
+    button.resize(60, 30)
+    before = button.grab().toImage().pixelColor(30, 15).lightness()
+    film = look._Film(button)
+    film.strength = look.PRESSED
+    film.setGeometry(button.rect())
+    film.show()
+    assert button.grab().toImage().pixelColor(30, 15).lightness() > before

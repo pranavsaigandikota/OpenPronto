@@ -1,6 +1,6 @@
 Buddy is a free assistant that runs on your own Windows PC. This version lets it run code safely, search your documents, remember logins, react to new files, and show you every step it took.
 
-**New in v0.4.0**
+**New in v0.4.1**
 - **The Coder:** choose a project folder and say what to build or fix. It plans, edits, runs your tests and tries to fix what fails. Say **undo** to take back the last job. [Guide](https://github.com/pranavsaigandikota/BuddyAI/blob/main/docs/CODER.md)
 - **Skills:** add `SKILL.md` guides from a folder, a zip or the ones already on your PC under **Tools & MCP → Skills**. Only add skills you trust. [Guide](https://github.com/pranavsaigandikota/BuddyAI/blob/main/docs/SKILLS.md)
 - **Runs code in a sandbox:** Buddy can write a small Python, JavaScript or PowerShell program and run it without internet and without access to your files, apart from copies of the ones it needs. Time and memory are limited. If the sandbox can't start, nothing runs.

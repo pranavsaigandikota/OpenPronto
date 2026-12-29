@@ -1,6 +1,6 @@
 # Skills: teach Buddy a kind of task
 
-A skill is a short guide that tells Buddy how to do one kind of task, such as writing meeting notes your way or reviewing a contract with your checklist. You can add skills since v0.4.0.
+A skill is a short guide that tells Buddy how to do one kind of task, such as writing meeting notes your way or reviewing a contract with your checklist. You can add skills since v0.4.1.
 
 A skill is a folder with a file called `SKILL.md`. This is an open format, so a skill written for another assistant often works in Buddy too. The folder can hold other files, such as templates or examples, that the guide points to.
 

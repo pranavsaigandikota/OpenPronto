@@ -12,7 +12,7 @@ import sys
 
 from PyQt6.QtCore import QAbstractAnimation, QEasingCurve, QEvent, QObject, Qt, QVariantAnimation
 from PyQt6.QtGui import QColor, QFont, QFontDatabase, QPainter, QPalette
-from PyQt6.QtWidgets import QApplication, QComboBox, QFrame, QGraphicsEffect, QMenu, QProxyStyle, QPushButton, QScrollArea, QStyle, QStyledItemDelegate, QTextBrowser, QWidget
+from PyQt6.QtWidgets import QApplication, QComboBox, QFrame, QMenu, QProxyStyle, QPushButton, QScrollArea, QStyle, QStyledItemDelegate, QTextBrowser, QWidget
 
 from config import ASSETS_DIR
 
@@ -45,11 +45,12 @@ def asset(name: str) -> str:
     return (ASSETS_DIR / "ui" / name).as_posix()
 
 
-class _Glow(QGraphicsEffect):
-    """Draws a widget and a light film over it."""
+class _Film(QWidget):
+    """A light layer on top of a button. A child widget, because a QGraphicsEffect written in Python can crash Qt."""
 
-    def __init__(self, widget: QWidget) -> None:
-        super().__init__(widget)
+    def __init__(self, button: QWidget) -> None:
+        super().__init__(button)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.strength, self.radius, self.ink = 0.0, 0.0, QColor("#FFFFFF")
         self._fade = QVariantAnimation(self)
         self._fade.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -60,24 +61,26 @@ class _Glow(QGraphicsEffect):
         self._fade.setDuration(0 if _still() else ms)
         self._fade.setStartValue(float(self.strength))
         self._fade.setEndValue(float(strength))
-        self.setEnabled(True)
+        self.setGeometry(self.parentWidget().rect())
+        self.raise_()
+        self.show()
         self._fade.start()
 
     def _step(self, value: float) -> None:
         self.strength = value
         self.update()
         if value <= 0.001 and self._fade.endValue() == 0.0:
-            self.setEnabled(False)          # the widget draws itself again, at no cost
+            self.hide()
 
-    def draw(self, painter: QPainter | None) -> None:
-        self.drawSource(painter)
-        if self.strength > 0:
-            ink = QColor(self.ink)
-            ink.setAlphaF(min(1.0, self.strength))
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(ink)
-            painter.drawRoundedRect(self.sourceBoundingRect(), self.radius, self.radius)
+    def paintEvent(self, _e) -> None:
+        ink = QColor(self.ink)
+        ink.setAlphaF(max(0.0, min(1.0, self.strength)))
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(ink)
+        p.drawRoundedRect(self.rect(), self.radius, self.radius)
+        p.end()
 
 
 def _radius(w: QWidget) -> float:
@@ -100,21 +103,18 @@ class _Hover(QObject):
         kind = e.type()
         if kind not in (QEvent.Type.Enter, QEvent.Type.Leave, QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease, QEvent.Type.EnabledChange, QEvent.Type.Hide):
             return False
-        glow = w.graphicsEffect()
+        film = w.findChild(_Film, options=Qt.FindChildOption.FindDirectChildrenOnly)
         if kind == QEvent.Type.Enter and w.isEnabled():
-            if glow is None:
-                glow = _Glow(w)
-                w.setGraphicsEffect(glow)
-            if isinstance(glow, _Glow):
-                glow.radius, glow.ink = _radius(w), QColor("#000000" if _is_light(w) else "#FFFFFF")
-                glow.to(HOVER)
-        elif isinstance(glow, _Glow):
+            film = film or _Film(w)
+            film.radius, film.ink = _radius(w), QColor("#000000" if _is_light(w) else "#FFFFFF")
+            film.to(HOVER)
+        elif film is not None:
             if kind == QEvent.Type.MouseButtonPress and w.isEnabled():
-                glow.to(PRESSED, 60)
+                film.to(PRESSED, 60)
             elif kind == QEvent.Type.MouseButtonRelease and w.isEnabled():
-                glow.to(HOVER if w.underMouse() else 0.0)
-            elif glow.strength > 0 or kind == QEvent.Type.Leave:
-                glow.to(0.0)
+                film.to(HOVER if w.underMouse() else 0.0)
+            elif film.strength > 0 or kind == QEvent.Type.Leave:
+                film.to(0.0)
         return False
 
 

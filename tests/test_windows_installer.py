@@ -59,7 +59,8 @@ def test_setup_recovers_from_a_half_made_folder_and_survives_a_shortcut_that_can
     (app / "scripts").mkdir(parents=True)
     (app / ".venv/Scripts").mkdir(parents=True)
     (app / ".venv/Scripts/partial").touch()
-    (app / "requirements-core.txt").write_text("httpx\n", encoding="ascii")
+    (app / "requirements").mkdir()
+    (app / "requirements/core.txt").write_text("httpx\n", encoding="ascii")
     # The checks that start the new Python are left out: there is none here.
     script = (ROOT / "scripts/install_openpronto.ps1").read_text(encoding="ascii").replace('& "$Root\\.venv\\Scripts\\python.exe" -c', "newpython -c")
     (app / "scripts/install_openpronto.ps1").write_text(script, encoding="ascii")

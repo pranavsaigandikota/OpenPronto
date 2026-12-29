@@ -42,7 +42,7 @@ echo "==> Setting up Python 3.11 and Pronto dependencies..."
 if [ ! -x "$ROOT/.venv/bin/python" ]; then
     uv venv "$ROOT/.venv" --python 3.11
 fi
-uv pip install -r "$ROOT/requirements-mac.txt" --python "$ROOT/.venv/bin/python"
+uv pip install -r "$ROOT/requirements/mac.txt" --python "$ROOT/.venv/bin/python"
 
 echo "==> Installing local memory embeddings (nomic-embed-text)..."
 ollama pull nomic-embed-text || true
@@ -76,7 +76,7 @@ if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
     sleep 2
 fi
 cd "$ROOT"
-exec "$ROOT/.venv/bin/python" "$ROOT/workspace_ui.py"
+exec "$ROOT/.venv/bin/python" "$ROOT/main.py" --workspace
 LAUNCHER
 chmod +x "$APP/Contents/MacOS/Pronto"
 

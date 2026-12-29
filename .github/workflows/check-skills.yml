@@ -4,7 +4,7 @@ name: Check skills
 # The second step uses the check of the main version, so a pull request can't quietly loosen the rules for itself.
 on:
   pull_request:
-    paths: ["library/**", "site/skills/**", "scripts/build_library.py", "skill_library.py", "skills.py", ".github/workflows/check-skills.yml"]
+    paths: ["library/**", "site/skills/**", "scripts/build_library.py", "openpronto/tools/skill*.py", ".github/workflows/check-skills.yml"]
 
 permissions:
   contents: read

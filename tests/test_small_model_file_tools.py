@@ -5,8 +5,8 @@ import pytest
 import sys
 import os
 
-import pc_tools
-from safety_gate import verify_tool_result
+from openpronto.tools import pc_tools
+from openpronto.safety.safety_gate import verify_tool_result
 
 YES = {"approve": lambda _a: True, "user_text": "do it"}
 
@@ -142,7 +142,7 @@ def test_tool_calls_written_as_text():
 
 
 def test_adding_a_line_keeps_the_rest_and_can_be_undone(tmp_path):
-    from safety_gate import gate
+    from openpronto.safety.safety_gate import gate
     f = tmp_path / "todo.txt"
     for before, after in ((b"a\nb\n", b"a\nb\nc\n"), (b"a\r\nb\r\n", b"a\r\nb\r\nc\r\n"), (b"a\nb", b"a\nb\nc"), (b"", b"c\n"), ("é\n".encode(), "é\nc\n".encode())):
         f.write_bytes(before)
@@ -176,7 +176,7 @@ def test_ordinary_rewrites_are_not_held_up(tmp_path):
 
 
 def test_copying_keeps_the_original_and_never_overwrites(tmp_path):
-    from safety_gate import gate
+    from openpronto.safety.safety_gate import gate
     _files(tmp_path, "report.txt", "a.log", "b.log")
     args = {"source": str(tmp_path / "report.txt"), "destination": str(tmp_path / "report-backup.txt")}
     out = pc_tools.run("copy_path", args, **YES)
@@ -409,7 +409,7 @@ def test_no_benchmark_figure_is_in_what_the_model_is_told():
     """A small model copies the numbers of an example, so one taken from a benchmark spoils the benchmark and invents sums."""
     from pathlib import Path
     told = json.dumps(pc_tools.TOOLS) + pc_tools.TOOLS_PROMPT
-    bench = (Path(pc_tools.__file__).parent / "benchmarks" / "jobs.py").read_text(encoding="utf-8")
+    bench = (Path(pc_tools.__file__).parents[2] / "benchmarks" / "jobs.py").read_text(encoding="utf-8")
     figures = set(re.findall(r"\b\d+\.\d{2}\b", bench)) | {"1725", "1150", "1,150", "32*24"}
     assert len(figures) > 5 and not [f for f in figures if f in told]
 

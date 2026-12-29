@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 
 
 def test_desktop_requests_route_with_full_user_instruction():
-    from brain import wants_desktop_control, dispatch_desktop_control, desktop_request_question
+    from openpronto.chat.brain import wants_desktop_control, dispatch_desktop_control, desktop_request_question
     goal = "Use your cursor to open the Windows menu, click Settings, and change the aspect ratio to 16:9."
     assert wants_desktop_control(goal)
     assert not desktop_request_question(goal)
@@ -19,14 +19,14 @@ def test_desktop_requests_route_with_full_user_instruction():
 
 
 def test_voice_interrupts_only_in_conversation_or_when_enabled():
-    from audio_io import voice_barge_enabled
+    from openpronto.voice.audio_io import voice_barge_enabled
     assert voice_barge_enabled(False, False)
     assert not voice_barge_enabled(True, False)
     assert voice_barge_enabled(True, True)
 
 
 def test_desktop_failure_reports_real_cause():
-    from computer_use import ComputerAgent
+    from openpronto.agents.computer_use import ComputerAgent
     result = ComputerAgent._stuck(None, "The last action did not work.", [])
     assert result.status == "failed"
     assert result.summary == "The last action did not work."
@@ -35,8 +35,8 @@ def test_desktop_failure_reports_real_cause():
 def test_split_control_request_waits_for_goal_and_preserves_followup():
     from types import SimpleNamespace
     from unittest.mock import Mock, patch
-    from brain import Brain
-    from core import Status
+    from openpronto.chat.brain import Brain
+    from openpronto.core import Status
 
     actions = SimpleNamespace(call=AsyncMock(return_value="Job 9 started in the background"), pending_video=None)
     speaker = SimpleNamespace(begin_turn=Mock(return_value=1), end_turn=Mock(), say=Mock(), busy=False)
@@ -44,7 +44,7 @@ def test_split_control_request_waits_for_goal_and_preserves_followup():
     brain = Brain(SimpleNamespace(), SimpleNamespace(), memory, actions, speaker)
     fake_state = SimpleNamespace(last_interaction=0, status=Status.IDLE, set_status=Mock())
     async def scenario():
-        with patch("brain.state", fake_state), patch("brain.bus.emit"):
+        with patch("openpronto.chat.brain.state", fake_state), patch("openpronto.chat.brain.bus.emit"):
             await brain._turn("Take control of my screen", "voice")
             actions.call.assert_not_awaited()
             assert brain._desktop_pending

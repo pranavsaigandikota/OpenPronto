@@ -4,7 +4,7 @@ import numpy as np
 
 
 def test_speaker_segments_filter_other_speakers_after_enrollment():
-    from audio_io import filter_speaker_segments
+    from openpronto.voice.audio_io import filter_speaker_segments
     segments = [SimpleNamespace(start=0.0, end=1.5, text="mine"), SimpleNamespace(start=1.5, end=3.0, text="other")]
     class Gate:
         ready = True
@@ -15,7 +15,7 @@ def test_speaker_segments_filter_other_speakers_after_enrollment():
 
 
 def test_installation_requires_a_specific_approval(tmp_path):
-    from safety_gate import SafetyGate
+    from openpronto.safety.safety_gate import SafetyGate
     gate = SafetyGate(tmp_path / "receipts.db", tmp_path / "undo")
     action = {"command": "pip install example"}
     allowed, _, _ = gate.authorize_sync("run_powershell", action, user_text="install example")

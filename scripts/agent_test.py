@@ -12,10 +12,10 @@ import truststore
 
 truststore.inject_into_ssl()
 
-from actions_mcp import ActionEngine  # noqa: E402
-from computer_use import ComputerAgent  # noqa: E402
-from ollama_client import OllamaClient  # noqa: E402
-from perception import Perception  # noqa: E402
+from openpronto.tools.actions_mcp import ActionEngine  # noqa: E402
+from openpronto.agents.computer_use import ComputerAgent  # noqa: E402
+from openpronto.models.ollama_client import OllamaClient  # noqa: E402
+from openpronto.agents.perception import Perception  # noqa: E402
 
 
 class NoMemory:

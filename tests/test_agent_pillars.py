@@ -12,15 +12,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import activity
-import git_info
-import library
-import net_policy
-import past_jobs
-import pc_tools
-import routines
-import sandbox
-import vault
+from openpronto.chat import activity
+from openpronto.coder import git_info
+from openpronto.memory import library
+from openpronto.safety import net_policy
+from openpronto.memory import past_jobs
+from openpronto.tools import pc_tools
+from openpronto.agents import routines
+from openpronto.coder import sandbox
+from openpronto.safety import vault
 
 windows = pytest.mark.skipif(os.name != "nt", reason="Windows only")
 
@@ -261,7 +261,7 @@ def test_a_new_file_starts_the_routine_once_it_is_complete(tmp_path, monkeypatch
 
 # ------------------------------------------------------------------ activity
 def test_activity_shows_steps_speed_and_the_exact_change(tmp_path):
-    from safety_gate import SafetyGate
+    from openpronto.safety.safety_gate import SafetyGate
 
     log = activity.ActivityLog(tmp_path / "a.db")
     turn = activity.Turn("Pronto", "change the port", "m")
@@ -292,7 +292,7 @@ def _bytes(p: Path) -> Path:
 def test_an_older_undo_log_gets_the_new_column(tmp_path):
     import sqlite3
 
-    from safety_gate import ReceiptStore
+    from openpronto.safety.safety_gate import ReceiptStore
 
     con = sqlite3.connect(tmp_path / "s.db")
     con.execute("CREATE TABLE undo_log(op_id TEXT PRIMARY KEY, action TEXT NOT NULL, path TEXT NOT NULL, dest_path TEXT NOT NULL DEFAULT '', "
@@ -365,7 +365,7 @@ def test_only_this_pc_can_send_requests(tmp_path, monkeypatch):
 
 
 def test_the_phone_page_does_not_start_by_default(monkeypatch):
-    import phone_chat
+    from openpronto.phone import phone_chat
 
     monkeypatch.setattr(net_policy, "current", lambda: net_policy.NetworkPolicy())
     monkeypatch.setattr(phone_chat, "_load_or_create_token", lambda: pytest.fail("must not get this far"))
@@ -376,7 +376,7 @@ def test_the_phone_page_does_not_start_by_default(monkeypatch):
 def test_the_speculation_setting_is_taken_back_when_ollama_rejects_it(tmp_path, monkeypatch):
     import urllib.error
 
-    import auto_runtime
+    from openpronto.models import auto_runtime
 
     monkeypatch.delenv("LLAMA_ARG_SPEC_TYPE", raising=False)
     assert auto_runtime.speculation_env("0.40.26") == {"LLAMA_ARG_SPEC_TYPE": "ngram-mod"}

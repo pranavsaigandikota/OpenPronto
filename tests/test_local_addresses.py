@@ -4,9 +4,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-import net_policy
-import pc_tools
-from safety_gate import needs_window_approval
+from openpronto.safety import net_policy
+from openpronto.tools import pc_tools
+from openpronto.safety.safety_gate import needs_window_approval
 
 LOCAL = ["http://192.168.1.1/reboot", "127.0.0.1:11434", "http://localhost:3000/", "http://10.0.0.5", "http://172.16.3.4/x", "http://169.254.169.254/latest/meta-data", "http://0.0.0.0:8000",
          "http://100.64.1.1/", "http://224.0.0.1/", "http://240.0.0.1/", "http://255.255.255.255/", "http://[::1]:8080/", "http://[fe80::1%25eth0]/", "http://[fd00::1]/", "http://[ff02::1]/",

@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-import auto_runtime
-import model_store
+from openpronto.models import auto_runtime
+from openpronto.models import model_store
 
 
 @pytest.fixture

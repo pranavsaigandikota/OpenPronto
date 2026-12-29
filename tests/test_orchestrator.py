@@ -5,7 +5,7 @@ import asyncio
 import time
 import pytest
 
-from orchestrator import (
+from openpronto.orchestrator import (
     AdapterError,
     AgingPriorityQueue,
     BreakerConfig,

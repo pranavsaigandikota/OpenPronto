@@ -12,8 +12,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s", datefmt="%H:%M:%S")
 
-from core import Status, bus, state  # noqa: E402
-from light import LightSync  # noqa: E402
+from openpronto.core import Status, bus, state  # noqa: E402
+from openpronto.system.light import LightSync  # noqa: E402
 
 
 class Fake:

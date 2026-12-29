@@ -8,10 +8,10 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
-import data_portability
-import dev_api
-import modes
-import regulated_pipeline as rp
+from openpronto.memory import data_portability
+from openpronto.phone import dev_api
+from openpronto.safety import modes
+from openpronto.safety import regulated_pipeline as rp
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -155,7 +155,7 @@ def test_dev_api_auth_secret_redaction_and_claims_docs(tmp_path: Path):
         client = TestClient(app)
         assert client.get("/health").status_code == 200
         assert client.get("/v1/models").status_code == 401
-        with patch("pc_tools.installed_models", return_value={"qwen2.5:3b"}):
+        with patch("openpronto.tools.pc_tools.installed_models", return_value={"qwen2.5:3b"}):
             r = client.get("/v1/models", headers={"Authorization": "Bearer tok-123"})
             assert r.status_code == 200
             assert r.json()["data"][0]["id"] == "qwen2.5:3b"
@@ -166,12 +166,12 @@ def test_dev_api_auth_secret_redaction_and_claims_docs(tmp_path: Path):
 
 
 def test_regulated_mode_blocks_cloud_and_web_tools(tmp_path: Path):
-    import cloud_brain
-    import pc_tools
+    from openpronto.models import cloud_brain
+    from openpronto.tools import pc_tools
 
     mgr = modes.ModeManager(config_path=tmp_path / "mode.json", data_root=tmp_path)
     mgr.set_mode(modes.SetupMode.REGULATED)
-    with patch("modes.mode_manager", mgr):
+    with patch("openpronto.safety.modes.mode_manager", mgr):
         assert cloud_brain.active() is False
         assert "Blocked" in pc_tools.web_search("test query")
         assert "Blocked" in pc_tools.read_webpage("https://example.com")

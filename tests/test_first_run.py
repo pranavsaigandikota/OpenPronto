@@ -28,10 +28,10 @@ def test_no_code_uses_a_name_that_does_not_exist():
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows Workspace UI")
 def test_welcome_benchmark_and_health_popups_open(monkeypatch):
     from PyQt6.QtWidgets import QApplication, QDialog, QPushButton
-    import auto_runtime
-    import hw_setup
-    import modes
-    import workspace_ui as workspace
+    from openpronto.models import auto_runtime
+    from openpronto.models import hw_setup
+    from openpronto.safety import modes
+    from openpronto.ui import workspace_ui as workspace
 
     app = QApplication.instance() or QApplication([])
     opened = []
@@ -80,7 +80,7 @@ def test_welcome_benchmark_and_health_popups_open(monkeypatch):
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows app")
 def test_an_unhandled_error_is_logged_and_does_not_close_pronto(monkeypatch, caplog):
-    import main
+    from openpronto.ui import main
 
     monkeypatch.setattr(sys, "excepthook", sys.excepthook)
     monkeypatch.setattr(threading, "excepthook", threading.excepthook)
@@ -94,11 +94,11 @@ def test_an_unhandled_error_is_logged_and_does_not_close_pronto(monkeypatch, cap
 
 
 def test_a_two_token_reply_does_not_become_a_speed_record(tmp_path):
-    from auto_runtime import spoken_report
-    from ollama_client import _speed
+    from openpronto.models.auto_runtime import spoken_report
+    from openpronto.models.ollama_client import _speed
 
     assert _speed(2, 0.000003) == 0.0 and _speed(100, 2.0) == 50.0
-    with patch("auto_runtime.ledger.get_stats", return_value=[{"avg_tok_s": 650070.0}]):
+    with patch("openpronto.models.auto_runtime.ledger.get_stats", return_value=[{"avg_tok_s": 650070.0}]):
         assert "tokens a second" not in spoken_report({"ollama_ok": True, "ok": True}, "m")
 
 
@@ -129,7 +129,7 @@ class _Ollama(BaseHTTPRequestHandler):
 def ollama(monkeypatch):
     import dataclasses
 
-    import hw_setup
+    from openpronto.models import hw_setup
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), _Ollama)
     server.models, server.pulls = [], []
@@ -141,7 +141,7 @@ def ollama(monkeypatch):
 
 
 def test_a_download_that_breaks_off_is_not_called_finished(ollama):
-    import hw_setup
+    from openpronto.models import hw_setup
 
     ollama.pulls = ["cut", "ok"]
     with pytest.raises(RuntimeError, match="stopped before it was finished"):
@@ -159,9 +159,9 @@ def test_setup_popup_with_a_failed_download_or_a_full_disk(ollama, monkeypatch, 
     import time
 
     from PyQt6.QtWidgets import QApplication, QDialog, QLabel, QPushButton
-    import auto_runtime
-    import hw_setup
-    import workspace_ui as workspace
+    from openpronto.models import auto_runtime
+    from openpronto.models import hw_setup
+    from openpronto.ui import workspace_ui as workspace
 
     app = QApplication.instance() or QApplication([])
     ollama.pulls = pulls
@@ -198,7 +198,7 @@ def test_setup_popup_with_a_failed_download_or_a_full_disk(ollama, monkeypatch, 
 
 
 def test_an_8_gb_pc_gets_the_model_meant_for_8_gb():
-    from hw_setup import HardwareSpecs, recommend_model
+    from openpronto.models.hw_setup import HardwareSpecs, recommend_model
 
     for ram in (7.7, 7.9, 8.0):         # Windows leaves out what the hardware keeps for itself
         assert recommend_model(HardwareSpecs("none", 0.0, ram, "cpu", 4, False)).chat_model == "qwen2.5:1.5b"
@@ -206,7 +206,7 @@ def test_an_8_gb_pc_gets_the_model_meant_for_8_gb():
 
 
 def test_no_built_in_routine_runs_until_the_user_switches_it_on(tmp_path, monkeypatch):
-    import routines
+    from openpronto.agents import routines
 
     monkeypatch.setattr(routines, "STORE", tmp_path / "routines.json")
     s = routines.Scheduler(SimpleNamespace(jobs={}), None, lambda *_a: None)
@@ -219,7 +219,7 @@ def test_no_built_in_routine_runs_until_the_user_switches_it_on(tmp_path, monkey
 def test_web_agents_without_the_browser_module_say_how_to_get_it(monkeypatch):
     import asyncio
 
-    import swarm
+    from openpronto.agents import swarm
 
     monkeypatch.setitem(sys.modules, "playwright", None)        # as after a normal install
     monkeypatch.setitem(sys.modules, "playwright.async_api", None)
@@ -235,7 +235,7 @@ def test_web_agents_without_the_browser_module_say_how_to_get_it(monkeypatch):
 def test_web_agents_use_edge_on_a_pc_without_brave(monkeypatch, tmp_path):
     import asyncio
 
-    import swarm
+    from openpronto.agents import swarm
 
     pytest.importorskip("playwright")
     asked = {}
@@ -262,9 +262,9 @@ def test_without_ollama_pronto_says_what_to_do(monkeypatch):
     import asyncio
     import dataclasses
 
-    import auto_runtime
-    import cloud_brain
-    from ollama_client import OllamaClient, OllamaError
+    from openpronto.models import auto_runtime
+    from openpronto.models import cloud_brain
+    from openpronto.models.ollama_client import OllamaClient, OllamaError
 
     nobody = "http://127.0.0.1:9"
     monkeypatch.setattr(auto_runtime, "ensure_ollama_healthy", lambda *_a, **_k: (False, []))
@@ -280,7 +280,7 @@ def test_without_ollama_pronto_says_what_to_do(monkeypatch):
 def test_files_go_to_the_documents_folder_that_windows_shows(monkeypatch, tmp_path):
     import winreg
 
-    import config
+    from openpronto import config
 
     (tmp_path / "OneDrive" / "Documents").mkdir(parents=True)
     monkeypatch.setenv("PRONTO_TEST_HOME", str(tmp_path))
@@ -295,8 +295,8 @@ def test_a_shortcut_that_is_taken_is_said_out_loud(monkeypatch):
     import ctypes
     import time
 
-    import main
-    import shortcuts
+    from openpronto.ui import main
+    from openpronto.ui import shortcuts
 
     said = []
     main.bus.on("toast", said.append)
@@ -311,5 +311,5 @@ def test_a_shortcut_that_is_taken_is_said_out_loud(monkeypatch):
 
 
 def test_the_core_packages_are_enough_to_start_from_source():
-    core = (ROOT / "requirements-core.txt").read_text(encoding="utf-8")
+    core = (ROOT / "requirements/core.txt").read_text(encoding="utf-8")
     assert "\npywin32" in core and "\ncomtypes" in core       # brain.py can't be imported without them

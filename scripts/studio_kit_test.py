@@ -1,4 +1,4 @@
-"""Exercise blender_kit/studio_blender.py directly (no LLM): set -> shot previews -> one shot video -> title -> edit.
+"""Exercise openpronto/media/blender_kit/studio_blender.py directly (no LLM): set -> shot previews -> one shot video -> title -> edit.
 
 Needs Blender and FFmpeg."""
 import json
@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from studio import BLENDER, run_blender  # noqa: E402
+from openpronto.media.studio import BLENDER, run_blender  # noqa: E402
 
 OUT = ROOT / "logs" / "studio_kit"
 OUT.mkdir(parents=True, exist_ok=True)

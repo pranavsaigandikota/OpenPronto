@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import pytest
 
 pytest.importorskip("PyQt6")
-import mcp_client  # noqa: E402
-import pc_tools  # noqa: E402
-import workspace_ui  # noqa: E402
+from openpronto.tools import mcp_client  # noqa: E402
+from openpronto.tools import pc_tools  # noqa: E402
+from openpronto.ui import workspace_ui  # noqa: E402
 import test_agent_failures  # noqa: E402
 from test_agent_failures import _call, _Host, _say  # noqa: E402
 import test_mcp_tools  # noqa: E402
@@ -100,8 +100,8 @@ def test_approve_all_does_not_cover_the_next_deletion(play, wiki, monkeypatch):
 @pytest.mark.parametrize("earlier", ["none", "all"])
 def test_a_forgotten_rule_does_not_let_200_mails_go(monkeypatch, wiki, earlier):
     """A long mail job pushes "don't delete anything, ask me first" out of what the model sees. The rule in the code stays."""
-    import agent_profile
-    import cloud_brain
+    from openpronto.chat import agent_profile
+    from openpronto.models import cloud_brain
     rule = "Don't delete anything, ask me first."
     talk = [{"role": "user", "content": rule}, {"role": "assistant", "content": "I will ask."}]
     for i in range(20):
@@ -135,12 +135,12 @@ def test_the_choice_is_on_the_tools_page(servers, monkeypatch):
     from unittest.mock import patch
 
     from PyQt6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QPushButton
-    import phone_chat
+    from openpronto.phone import phone_chat
     entry = servers.manager.add_server({"name": "Wiki", "transport": "http", "url": "https://wiki.example/mcp"})
     servers.manager._tools[entry["id"]] = list(TOOLS)
     app = QApplication.instance() or QApplication([])
     ui = workspace_ui
-    with (patch.object(ui, "list_chat_models", return_value=[]), patch("auto_runtime.list_models_detailed", return_value=[]), patch.object(ui.WorkspaceWindow, "_check_ollama"),
+    with (patch.object(ui, "list_chat_models", return_value=[]), patch("openpronto.models.auto_runtime.list_models_detailed", return_value=[]), patch.object(ui.WorkspaceWindow, "_check_ollama"),
           patch.object(ui.resource_monitor.monitor, "subscribe"), patch.object(ui.resource_monitor.monitor, "start"), patch.object(ui.instant, "warm"),
           patch.object(phone_chat, "detect_tailscale_ip", return_value=None), patch.object(phone_chat, "phone_chat_token", return_value="")):
         window = ui.WorkspaceWindow()

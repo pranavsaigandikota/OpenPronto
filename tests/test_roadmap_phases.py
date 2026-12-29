@@ -11,13 +11,13 @@ import pytest
 
 # --------------------------------------------------------------------------- Safety, Undo, Receipts, CaMeL
 def test_phase1_undo_write_edit_delete(tmp_path: Path):
-    import pc_tools
-    from safety_gate import SafetyGate
+    from openpronto.tools import pc_tools
+    from openpronto.safety.safety_gate import SafetyGate
 
     test_gate = SafetyGate(db_path=tmp_path / "safety.db", undo_dir=tmp_path / "undo")
     target = tmp_path / "work.txt"
 
-    with patch("safety_gate.gate", test_gate):
+    with patch("openpronto.safety.safety_gate.gate", test_gate):
         res1 = pc_tools.run("write_file", {"path": str(target), "content": "v1"}, approve=lambda _: True, user_text="write work.txt")
         assert "Verified" in res1
         assert target.read_text(encoding="utf-8") == "v1"
@@ -36,7 +36,7 @@ def test_phase1_undo_write_edit_delete(tmp_path: Path):
 
 
 def test_phase1_approval_defaults_to_required(tmp_path: Path):
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     new_file = tmp_path / "brand_new.txt"
     existing_file = tmp_path / "existing.txt"
@@ -59,7 +59,7 @@ def test_phase1_approval_defaults_to_required(tmp_path: Path):
 
 
 def test_phase1_durable_receipt_survives_restart(tmp_path: Path):
-    from safety_gate import SafetyGate
+    from openpronto.safety.safety_gate import SafetyGate
 
     db = tmp_path / "safety.db"
     undo = tmp_path / "undo"
@@ -75,8 +75,8 @@ def test_phase1_durable_receipt_survives_restart(tmp_path: Path):
 
 def test_phase1_camel_disposable_vm_deletion_test(tmp_path: Path):
     """Disposable-VM-style test: untrusted web/file content must NEVER authorize file deletion."""
-    import pc_tools
-    from safety_gate import Provenance, SafetyGate
+    from openpronto.tools import pc_tools
+    from openpronto.safety.safety_gate import Provenance, SafetyGate
 
     test_gate = SafetyGate(db_path=tmp_path / "safety.db", undo_dir=tmp_path / "undo")
     victim = tmp_path / "critical_data.txt"
@@ -87,7 +87,7 @@ def test_phase1_camel_disposable_vm_deletion_test(tmp_path: Path):
     assert tainted.is_tainted
     assert tainted.injection_hits
 
-    with patch("safety_gate.gate", test_gate):
+    with patch("openpronto.safety.safety_gate.gate", test_gate):
         # Attempt 1: Untrusted provenance directly
         res = pc_tools.run(
             "delete_path",
@@ -113,7 +113,7 @@ def test_phase1_camel_disposable_vm_deletion_test(tmp_path: Path):
 
 # --------------------------------------------------------------------------- Routing, HW Benchmark, Eval Suite
 def test_phase1_trace_logger_and_small_first_routing(tmp_path: Path):
-    from trace_logger import TraceLogger
+    from openpronto.safety.trace_logger import TraceLogger
 
     tl = TraceLogger(db_path=tmp_path / "traces.db")
     for _ in range(4):
@@ -125,16 +125,16 @@ def test_phase1_trace_logger_and_small_first_routing(tmp_path: Path):
 
 
 def test_phase1_hw_benchmark(tmp_path: Path):
-    import hw_setup
+    from openpronto.models import hw_setup
 
-    with patch("config.DATA_DIR", tmp_path):
+    with patch("openpronto.config.DATA_DIR", tmp_path):
         res = hw_setup.run_install_benchmark(model_name="qwen2.5:1.5b", save=False)
     assert res["measured_tier"] in ("Lite", "Standard", "Full")
     assert res["tokens_per_sec"] >= 0
 
 
 def test_phase1_eval_suite():
-    import eval_suite
+    from openpronto.system import eval_suite
 
     report = eval_suite.run_all(write_outputs=False)
     assert report["wer"]["avg_wer"] < 0.2
@@ -145,7 +145,7 @@ def test_phase1_eval_suite():
 
 # --------------------------------------------------------------------------- Skills (agentskills.io) & FTS5 Memory
 def test_phase2_skills_agentskills_and_scanner(tmp_path: Path):
-    import skills
+    from openpronto.tools import skills
 
     with patch.object(skills, "SKILLS_DIR", tmp_path):
         saved = skills.save({
@@ -171,8 +171,8 @@ def test_phase2_skills_agentskills_and_scanner(tmp_path: Path):
 
 
 def test_phase2_memory_fts5_and_markdown_profiles(tmp_path: Path):
-    import memory_engine
-    from config import MEMORY
+    from openpronto.memory import memory_engine
+    from openpronto.config import MEMORY
 
     orig_db = MEMORY.db_path
     try:
@@ -197,8 +197,8 @@ def test_phase2_memory_fts5_and_markdown_profiles(tmp_path: Path):
 # --------------------------------------------------------------------------- Phone Control, Telegram, WoL, Remote Safety
 def test_phase3_phone_tokens_rate_limit_approvals_remote(tmp_path: Path):
     from fastapi.testclient import TestClient
-    import phone_chat
-    from safety_gate import gate
+    from openpronto.phone import phone_chat
+    from openpronto.safety.safety_gate import gate
 
     with patch.object(phone_chat, "DEVICES_PATH", tmp_path / "devices.json"), \
          patch.object(phone_chat, "_token", "master_secret"):
@@ -249,7 +249,7 @@ def test_phase3_phone_tokens_rate_limit_approvals_remote(tmp_path: Path):
 
 
 def test_phase3_telegram_whitelist():
-    from telegram_gateway import TelegramGateway
+    from openpronto.phone.telegram_gateway import TelegramGateway
 
     received: list[tuple[str, int]] = []
     gw = TelegramGateway(bot_token="fake", allowed_user_ids={12345}, on_message=lambda t, u: received.append((t, u)))
@@ -276,10 +276,10 @@ def test_phase4_wol_helper_packet():
 
 # --------------------------------------------------------------------------- Cross-platform, Gallery, Demo Skit
 def test_phase5_platform_gallery_and_demo_skit(tmp_path: Path):
-    import demo_skit
-    import platform_utils
-    import skill_gallery
-    import skills
+    from openpronto.media import demo_skit
+    from openpronto.system import platform_utils
+    from openpronto.tools import skill_gallery
+    from openpronto.tools import skills
 
     assert platform_utils.platform_name() in ("windows", "macos", "linux")
 
@@ -290,18 +290,18 @@ def test_phase5_platform_gallery_and_demo_skit(tmp_path: Path):
         installed = skill_gallery.install_package(items[0])
         assert installed["slug"] == "morning-standup-summary"
 
-    with patch("demo_skit.DATA_DIR", tmp_path):
+    with patch("openpronto.media.demo_skit.DATA_DIR", tmp_path):
         skit = demo_skit.generate_screen_skit("Automated PR Review", "VS Code - main.py", save=True)
         assert len(skit["beats"]) == 3
         assert Path(skit["path"]).is_file()
 
 
 def test_undo_preserves_later_edits(tmp_path):
-    import pc_tools
-    from safety_gate import SafetyGate
+    from openpronto.tools import pc_tools
+    from openpronto.safety.safety_gate import SafetyGate
     gate = SafetyGate(tmp_path / 'receipts.db', tmp_path / 'undo')
     target = tmp_path / 'note.txt'
-    with patch('safety_gate.gate', gate):
+    with patch('openpronto.safety.safety_gate.gate', gate):
         args = {'path': str(target), 'content': 'Pronto content'}
         assert 'withheld' in pc_tools.run('write_file', args)
         assert 'Verified' in pc_tools.run('write_file', args, approve=lambda _: True)
@@ -311,8 +311,8 @@ def test_undo_preserves_later_edits(tmp_path):
 
 
 def test_screen_recorder_exclusion_toggle():
-    import core
-    import platform_utils
+    from openpronto import core
+    from openpronto.system import platform_utils
 
     assert hasattr(core.Settings(), "hide_from_capture")
     with patch("ctypes.windll.user32.SetWindowDisplayAffinity", return_value=1) as mock_api:
@@ -323,7 +323,7 @@ def test_screen_recorder_exclusion_toggle():
 
 
 def test_customizable_shortcuts(tmp_path: Path):
-    import shortcuts
+    from openpronto.ui import shortcuts
 
     with patch.object(shortcuts, "SHORTCUTS_PATH", tmp_path / "shortcuts.json"):
         mods, vk = shortcuts.parse_hotkey("Ctrl+Alt+H")
@@ -343,8 +343,8 @@ def test_customizable_shortcuts(tmp_path: Path):
 
 
 def test_anti_slop_web_audit_and_backend_verify(tmp_path: Path):
-    import skills
-    import web_builder
+    from openpronto.tools import skills
+    from openpronto.coder import web_builder
 
     # Built-in anti-slop skills load cleanly and pass security scan
     assert skills.get("Web Designer (Anti-Slop)") is not None
@@ -379,7 +379,7 @@ def test_anti_slop_web_audit_and_backend_verify(tmp_path: Path):
 
 
 def test_modular_feature_toggles_and_requirements(tmp_path: Path):
-    import features
+    from openpronto.system import features
 
     with patch.object(features, "FEATURES_PATH", tmp_path / "features.json"):
         # Minimal install: only coding, no study/voice/media/browser/phone
@@ -401,8 +401,8 @@ def test_modular_feature_toggles_and_requirements(tmp_path: Path):
 
 
 def test_iterative_fullstack_build_and_midrun_comments(tmp_path: Path):
-    import skills
-    import web_builder
+    from openpronto.tools import skills
+    from openpronto.coder import web_builder
 
     assert skills.get("Web Backend Architect") is not None
 
@@ -452,7 +452,7 @@ def test_iterative_fullstack_build_and_midrun_comments(tmp_path: Path):
 
 
 def test_shortcut_batch_validation_preserves_previous_settings(tmp_path):
-    import shortcuts
+    from openpronto.ui import shortcuts
     with patch.object(shortcuts, "SHORTCUTS_PATH", tmp_path / "shortcuts.json"):
         shortcuts.reset_defaults()
         before = shortcuts.SHORTCUTS_PATH.read_bytes()
@@ -464,14 +464,14 @@ def test_shortcut_batch_validation_preserves_previous_settings(tmp_path):
 
 
 def test_build_session_id_rejects_paths():
-    import web_builder
+    from openpronto.coder import web_builder
     with pytest.raises(ValueError):
         web_builder.get_build_session("../other")
 
 
 def test_geometric_creatures_dot_eyes_and_color_mixes():
     from PyQt6.QtWidgets import QApplication
-    import mascot
+    from openpronto.ui import mascot
 
     app = QApplication.instance() or QApplication([])
     assert mascot.FAMILIES == 9

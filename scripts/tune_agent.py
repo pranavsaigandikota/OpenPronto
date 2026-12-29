@@ -40,7 +40,7 @@ def main() -> int:
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
     if args.status or args.rollback:
-        import agent_profile
+        from openpronto.chat import agent_profile
 
         if args.rollback:
             print(f"Active profile is now {agent_profile.rollback(PROFILES)}.")

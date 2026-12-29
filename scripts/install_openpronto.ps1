@@ -267,14 +267,14 @@ if (-not (Test-Path "$Root\.venv\Scripts\python.exe")) {
 Assert-NativeSuccess "Python 3.11 verification"
 $req = Join-Path $env:TEMP ("pronto-requirements-" + [guid]::NewGuid().ToString("N") + ".txt")
 $pkgs = New-Object System.Collections.Generic.List[string]
-foreach ($line in (Get-Content "$Root\requirements-core.txt")) {
+foreach ($line in (Get-Content "$Root\requirements\core.txt")) {
     if ($line -and -not $line.StartsWith("#")) { $pkgs.Add($line) }
 }
 $pkgs.Add("pywin32>=308")
 $pkgs.Add("comtypes>=1.4")
 if ($selected["voice"]) {
     foreach ($p in @("faster-whisper>=1.1.1","silero-vad>=5.1.2","openwakeword>=0.6.0","webrtcvad-wheels>=2.0.14", "librosa>=0.9.1","setuptools>=69,<71","onnxruntime>=1.20","sounddevice>=0.5","soundfile>=0.12","piper-tts>=1.9")) { $pkgs.Add($p) }
-    # The cloned voice (F5-TTS) needs a CUDA build of PyTorch, several GB. It is optional: see TECHNICAL.md.
+    # The cloned voice (F5-TTS) needs a CUDA build of PyTorch, several GB. It is optional: see docs\TECHNICAL.md.
 }
 if ($selected["study"])   { $pkgs.Add("pypdf>=5.0"); $pkgs.Add("python-docx>=1.1") }
 if ($selected["browser"]) { $pkgs.Add("playwright>=1.50"); $pkgs.Add("pyautogui>=0.9.54"); $pkgs.Add("uiautomation>=2.0.29") }
@@ -293,7 +293,7 @@ if ($selected["voice"]) {
     & "$Root\.venv\Scripts\python.exe" -c "import resemblyzer, webrtcvad, silero_vad, faster_whisper, piper_tts"
     Assert-NativeSuccess "Voice dependency check"
 }
-& "$Root\.venv\Scripts\python.exe" -c "import cv2, httpx, imagehash, mss, numpy, psutil, sounddevice, win32gui, PyQt6; import main, brain, workspace_ui"
+& "$Root\.venv\Scripts\python.exe" -c "import cv2, httpx, imagehash, mss, numpy, psutil, sounddevice, win32gui, PyQt6; import main, openpronto.chat.brain, openpronto.ui.workspace_ui"
 Assert-NativeSuccess "Pronto startup import check"
 New-Item -ItemType Directory -Path "$Root\data" -Force | Out-Null
 ($selected | ConvertTo-Json) | Set-Content "$Root\data\features.json" -Encoding UTF8

@@ -6,9 +6,9 @@ import zipfile
 
 import pytest
 
-import data_portability
-import pc_tools
-from safety_gate import SafetyGate, needs_window_approval
+from openpronto.memory import data_portability
+from openpronto.tools import pc_tools
+from openpronto.safety.safety_gate import SafetyGate, needs_window_approval
 
 
 def shell(command, **more):
@@ -165,7 +165,7 @@ def test_a_damaged_backup_is_a_message_and_not_a_crash(tmp_path):
 # ------------------------------------------------------------------ phone
 def test_a_stranger_cannot_use_up_a_phones_allowance(monkeypatch):
     testclient = pytest.importorskip("fastapi.testclient")
-    import phone_chat
+    from openpronto.phone import phone_chat
 
     monkeypatch.setattr(phone_chat, "_token", "right")
     monkeypatch.setattr(phone_chat, "_rate_limiter", phone_chat.RateLimiter(max_calls=5, window_s=60))
@@ -177,7 +177,7 @@ def test_a_stranger_cannot_use_up_a_phones_allowance(monkeypatch):
 
 def test_a_removed_phone_loses_its_open_connection(monkeypatch):
     testclient = pytest.importorskip("fastapi.testclient")
-    import phone_chat
+    from openpronto.phone import phone_chat
 
     got = []
     monkeypatch.setattr(phone_chat, "_token", "right")

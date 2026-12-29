@@ -34,7 +34,7 @@ class FakeBrain:
 
     def submit(self, text: str, source: str = "voice") -> None:
         self.seen.append((text, source))
-        from core import bus
+        from openpronto.core import bus
         bus.emit("user_text", text)
         bus.emit("reply_delta", "pong:")
         bus.emit("reply_done", f"pong: {text}")
@@ -54,9 +54,9 @@ class FakeJarvis:
 
 def main() -> int:
     import httpx
-    from phone_chat import AUTH_PATH, phone_chat_token, start_phone_chat, stop_phone_chat
-    from wake_lan import wol_report
-    from phone_share import drive_status
+    from openpronto.phone.phone_chat import AUTH_PATH, phone_chat_token, start_phone_chat, stop_phone_chat
+    from openpronto.phone.wake_lan import wol_report
+    from openpronto.phone.phone_share import drive_status
 
     print("=== WoL report ===")
     print(json.dumps(wol_report(), indent=2)[:800])

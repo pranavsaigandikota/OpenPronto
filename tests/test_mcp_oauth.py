@@ -12,7 +12,7 @@ import httpx
 import pytest
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
-import mcp_oauth  # noqa: E402
+from openpronto.tools import mcp_oauth  # noqa: E402
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="tokens are protected by Windows")
 SERVER = "https://mail.example/mcp/v1"

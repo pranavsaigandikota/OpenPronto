@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from orchestrator import (
+from openpronto.orchestrator import (
     Capability,
     LagrangeMultipliers,
     MemoryConfig,

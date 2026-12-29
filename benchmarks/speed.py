@@ -35,11 +35,11 @@ if A.ctx:
     os.environ["JARVIS_NUM_CTX"] = str(A.ctx)
 sys.path.insert(0, os.environ.get("APP_UNDER_TEST") or str(Path(__file__).resolve().parent.parent))
 
-import brain  # noqa: E402
-from actions_mcp import ActionEngine  # noqa: E402
-from memory_engine import MemoryEngine  # noqa: E402
-from ollama_client import OllamaClient  # noqa: E402
-from perception import Perception  # noqa: E402
+from openpronto.chat import brain  # noqa: E402
+from openpronto.tools.actions_mcp import ActionEngine  # noqa: E402
+from openpronto.memory.memory_engine import MemoryEngine  # noqa: E402
+from openpronto.models.ollama_client import OllamaClient  # noqa: E402
+from openpronto.agents.perception import Perception  # noqa: E402
 
 CHAT = [
     "Hey, how is your day going?",

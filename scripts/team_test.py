@@ -17,12 +17,12 @@ import truststore
 
 truststore.inject_into_ssl()
 
-from actions_mcp import ActionEngine  # noqa: E402
-from computer_use import ComputerAgent  # noqa: E402
-from core import bus  # noqa: E402
-from ollama_client import OllamaClient  # noqa: E402
-from perception import Perception  # noqa: E402
-from swarm import Swarm  # noqa: E402
+from openpronto.tools.actions_mcp import ActionEngine  # noqa: E402
+from openpronto.agents.computer_use import ComputerAgent  # noqa: E402
+from openpronto.core import bus  # noqa: E402
+from openpronto.models.ollama_client import OllamaClient  # noqa: E402
+from openpronto.agents.perception import Perception  # noqa: E402
+from openpronto.agents.swarm import Swarm  # noqa: E402
 
 
 class NoMemory:
@@ -64,7 +64,7 @@ async def use_skill() -> None:
 
 
 async def routine() -> None:
-    import routines
+    from openpronto.agents import routines
 
     client, swarm, actions = await setup()
     alerts = []
@@ -88,7 +88,7 @@ async def routine() -> None:
 
 
 async def teach() -> None:
-    from teach import Teacher
+    from openpronto.agents.teach import Teacher
 
     client, swarm, actions = await setup()
     teacher = Teacher(swarm, swarm.client, lambda t, x, s: print(f"ALERT [{t}] {x}"))
@@ -110,7 +110,7 @@ async def teach() -> None:
     for line in teacher._compact():
         print("   ", line)
     print(await teacher.finish())
-    import skills
+    from openpronto.tools import skills
 
     s = skills.get("Hacker News top Python story")
     print("skill:", s and {k: s[k] for k in ("name", "description", "inputs", "start_url", "steps")})

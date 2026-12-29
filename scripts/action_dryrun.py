@@ -13,16 +13,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["PYTHONNOUSERSITE"] = "1"
 
-import config  # noqa: E402
+from openpronto import config  # noqa: E402
 
 config.MEMORY.__dict__["db_path"] = Path(tempfile.gettempdir()) / "jarvis_dryrun_memory.db"
 
-from actions_mcp import ActionEngine, explicit_action_request, is_side_effect  # noqa: E402
-from brain import Brain  # noqa: E402
-from core import setup_logging  # noqa: E402
-from memory_engine import MemoryEngine  # noqa: E402
-from ollama_client import OllamaClient  # noqa: E402
-from perception import Perception  # noqa: E402
+from openpronto.tools.actions_mcp import ActionEngine, explicit_action_request, is_side_effect  # noqa: E402
+from openpronto.chat.brain import Brain  # noqa: E402
+from openpronto.core import setup_logging  # noqa: E402
+from openpronto.memory.memory_engine import MemoryEngine  # noqa: E402
+from openpronto.models.ollama_client import OllamaClient  # noqa: E402
+from openpronto.agents.perception import Perception  # noqa: E402
 from smoke_test_support import FakeSpeaker  # noqa: E402
 
 REQUESTS = sys.argv[1:] or [

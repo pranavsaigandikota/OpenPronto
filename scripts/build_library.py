@@ -21,8 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 os.environ.setdefault("JARVIS_DATA_DIR", str(Path(tempfile.gettempdir()) / "pronto-build-library"))      # importing the app makes a data folder
 sys.path.insert(0, str(ROOT))
 
-import skill_library as lib  # noqa: E402
-import skills  # noqa: E402
+from openpronto.tools import skill_library as lib  # noqa: E402
+from openpronto.tools import skills  # noqa: E402
 
 REPO = "https://github.com/pranavsaigandikota/OpenPronto"
 SITE = "https://pranavsaig.dev/OpenPronto/skills/"

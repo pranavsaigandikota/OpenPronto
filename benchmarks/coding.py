@@ -25,9 +25,9 @@ WORK = Path(_TMP.name).resolve()
 os.environ["JARVIS_DATA_DIR"] = str(WORK / "data")
 (WORK / "data").mkdir()
 
-import activity  # noqa: E402
-import coder  # noqa: E402
-import sandbox  # noqa: E402
+from openpronto.chat import activity  # noqa: E402
+from openpronto.coder import coder  # noqa: E402
+from openpronto.coder import sandbox  # noqa: E402
 from coding_tasks import TASKS, Task  # noqa: E402
 
 

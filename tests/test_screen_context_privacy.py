@@ -7,12 +7,12 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-import brain
-import cloud_brain
-import config
-import core
-import ollama_client
-from perception import Breadcrumb, WindowInfo, WorkspaceState
+from openpronto.chat import brain
+from openpronto.models import cloud_brain
+from openpronto import config
+from openpronto import core
+from openpronto.models import ollama_client
+from openpronto.agents.perception import Breadcrumb, WindowInfo, WorkspaceState
 
 SECRETS = ("Salary review", "Divorce lawyer", "tax form with an error")
 

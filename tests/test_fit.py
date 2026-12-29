@@ -8,10 +8,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-import auto_runtime
-import cloud_brain
-import fit
-import ollama_client
+from openpronto.models import auto_runtime
+from openpronto.models import cloud_brain
+from openpronto import config
+from openpronto.models import fit
+from openpronto.models import ollama_client
 
 RESET = "read tcp 127.0.0.1:1->127.0.0.1:2: wsarecv: An existing connection was forcibly closed by the remote host."
 
@@ -134,7 +135,7 @@ def test_a_placement_the_caller_chose_is_kept():
 
 
 def test_the_setup_that_won_the_check_is_the_one_that_runs(monkeypatch):
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     monkeypatch.setattr(pc_tools, "_routing_cfg", lambda: {"fit_test": {"model": "big:20b", "placement": "cpu", "think": "low"}})
     f = fit.Fitter()
@@ -244,7 +245,7 @@ def test_a_result_is_only_trusted_on_the_setup_it_was_measured_on(monkeypatch):
 def test_setups_that_cannot_work_are_left_out_with_the_reason():
     import sys
 
-    sys.path.insert(0, str(fit.__file__).rsplit("fit.py", 1)[0] + "scripts")
+    sys.path.insert(0, str(config.ROOT / "scripts"))
     import fit_check
 
     keep, skipped = fit_check._setups(["big"], ["auto", "cpu"], lambda _m: {"need": 14, "gpu": 4, "ram": 11})

@@ -99,7 +99,7 @@ def run_task(ui, pc_tools, profile: dict, model: str, task: dict, lrab: Path, fo
         return result
 
     pc_tools.run = tool
-    import cloud_brain
+    from openpronto.models import cloud_brain
 
     def listening(body, use_cloud):
         said = ""
@@ -167,11 +167,11 @@ def main() -> int:
     a = ap.parse_args()
     lrab = a.lrab.resolve()
     os.environ["JARVIS_NUM_CTX"] = "32768"
-    import agent_profile
-    import cloud_brain
-    import net_policy
-    import pc_tools
-    import workspace_ui
+    from openpronto.chat import agent_profile
+    from openpronto.models import cloud_brain
+    from openpronto.safety import net_policy
+    from openpronto.tools import pc_tools
+    from openpronto.ui import workspace_ui
 
     pc_tools._save_routing_cfg({"auto_route": False})
     pc_tools.enforce_vram_budget = lambda *_a, **_k: None

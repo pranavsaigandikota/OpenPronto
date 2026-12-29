@@ -11,11 +11,11 @@ from types import SimpleNamespace
 
 import pytest
 
-import git_info
-import net_policy
-import sandbox
-import vault
-from safety_gate import ReceiptStore, UndoManager, requests_deletion, requests_installation
+from openpronto.coder import git_info
+from openpronto.safety import net_policy
+from openpronto.coder import sandbox
+from openpronto.safety import vault
+from openpronto.safety.safety_gate import ReceiptStore, UndoManager, requests_deletion, requests_installation
 
 windows = pytest.mark.skipif(os.name != "nt", reason="Windows only")
 needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="Git is not installed")
@@ -223,8 +223,8 @@ class Page:
 
 
 def sign_in(monkeypatch, page, quiet=False, answer=True):
-    import safety_gate
-    import swarm
+    from openpronto.safety import safety_gate
+    from openpronto.agents import swarm
 
     agent = object.__new__(next(c for c in vars(swarm).values() if isinstance(c, type) and hasattr(c, "_sign_in")))
     agent.page, agent.job, agent.name, agent._signed_in = page, SimpleNamespace(quiet=quiet), "test", set()
@@ -307,8 +307,8 @@ def test_only_the_password_is_masked():
 
 
 def test_a_spoken_password_reaches_neither_the_chat_nor_the_model(monkeypatch):
-    import brain
-    from core import bus
+    from openpronto.chat import brain
+    from openpronto.core import bus
 
     b = object.__new__(brain.Brain)
     said, sent = [], []
@@ -329,14 +329,14 @@ def test_a_spoken_password_reaches_neither_the_chat_nor_the_model(monkeypatch):
 def test_the_transcript_log_line_is_masked():
     from pathlib import Path
 
-    source = (Path(net_policy.__file__).parent / "audio_io.py").read_text(encoding="utf-8")
+    source = (Path(net_policy.__file__).parents[1] / "voice" / "audio_io.py").read_text(encoding="utf-8")
     lines = [ln for ln in source.splitlines() if re.search(r"\(time\.perf_counter\(\) - t0\) \* 1000, audio\.size|log\.info\(\"ignored (?:weak|junk)", ln)]
     assert len(lines) == 4 and all("vault.masked(text)" in ln for ln in lines)
 
 
 # ------------------------------------------------------------------ requests from this PC only
 def test_switching_it_on_closes_the_phone_page(tmp_path, monkeypatch):
-    import phone_chat
+    from openpronto.phone import phone_chat
 
     monkeypatch.setattr(net_policy, "USER_POLICY_FILE", tmp_path / "policy.json")
     monkeypatch.setattr(net_policy, "ADMIN_POLICY_FILE", tmp_path / "none.json")
@@ -353,7 +353,7 @@ def test_switching_it_on_closes_the_phone_page(tmp_path, monkeypatch):
 
 LISTEN = """
 import socket, sys, asyncio
-import net_policy
+from openpronto.safety import net_policy
 net_policy.install()
 def tries(address):
     with socket.socket() as s:
@@ -375,7 +375,7 @@ print(asyncio.run(serve("127.0.0.1")))
 def test_a_port_the_system_picks_is_guarded_too(tmp_path):
     from pathlib import Path
 
-    root = Path(net_policy.__file__).parent
+    root = Path(net_policy.__file__).parents[2]
     r = subprocess.run([sys.executable, "-c", LISTEN], cwd=root, env={**os.environ, "JARVIS_DATA_DIR": str(tmp_path)}, capture_output=True, text=True, timeout=60)
     assert r.stdout.split() == ["refused", "refused", "open", "open"], r.stdout + r.stderr
 
@@ -401,7 +401,7 @@ for mode in ("r", "w"):
 # ------------------------------------------------------------------ a password on the clipboard
 @windows
 def test_a_password_on_the_clipboard_is_not_read_out(monkeypatch):
-    import actions_mcp
+    from openpronto.tools import actions_mcp
 
     board: dict[int, object] = {}
     fake = SimpleNamespace(OpenClipboard=lambda: None, CloseClipboard=lambda: None, EmptyClipboard=board.clear, RegisterClipboardFormat=lambda _n: 49999,

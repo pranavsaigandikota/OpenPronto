@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-import brain as brain_module
-import instant
+from openpronto.chat import brain as brain_module
+from openpronto.chat import instant
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows commands")
 
@@ -44,7 +44,7 @@ def test_a_search_is_refused_offline(opened, monkeypatch):
 @pytest.fixture
 def desktop(monkeypatch):
     """Windows as {handle: [title, program, closes when asked]}."""
-    import actions_mcp
+    from openpronto.tools import actions_mcp
     import psutil
     import win32gui
 

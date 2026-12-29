@@ -14,7 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import cli  # noqa: E402
+from openpronto import cli  # noqa: E402
 
 WINDOWS = os.name == "nt"
 
@@ -84,9 +84,9 @@ def call(name, **args):
 
 @pytest.fixture
 def ollama(monkeypatch):
-    import pc_tools
-    import resource_monitor
-    from config import LLM
+    from openpronto.tools import pc_tools
+    from openpronto.system import resource_monitor
+    from openpronto.config import LLM
 
     fake = Ollama()
     monkeypatch.setitem(LLM.__dict__, "host", fake.url)
@@ -161,7 +161,7 @@ def test_json_is_one_object(ollama, place, monkeypatch, capsys):
 
 
 def test_the_model_flag_wins_over_the_apps_own_choice(ollama, place, monkeypatch, capsys):
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     before = pc_tools.pick_model
     assert run(monkeypatch, capsys, "ask", "write python code", "--model", "big:8b")[0] == 0
@@ -259,7 +259,7 @@ def test_allowed_folder_needs_no_answer_and_its_neighbour_does(ollama, place, mo
 
 
 def test_what_the_allowed_folder_covers(place, monkeypatch):
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     monkeypatch.setattr(pc_tools, "DEFAULT_WORK_DIR", place)
     outside = place.parent / "other"
@@ -282,7 +282,7 @@ def test_what_the_allowed_folder_covers(place, monkeypatch):
 
 
 def test_links_out_of_the_allowed_folder_are_not_covered(place, monkeypatch):
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     monkeypatch.setattr(pc_tools, "DEFAULT_WORK_DIR", place)
     outside = place.parent / "other"
@@ -300,7 +300,7 @@ def test_links_out_of_the_allowed_folder_are_not_covered(place, monkeypatch):
 
 
 def test_folders_that_can_not_be_allowed(tmp_path):
-    from config import DATA_DIR
+    from openpronto.config import DATA_DIR
 
     for bad in (Path(tmp_path.anchor), Path.home(), ROOT, DATA_DIR, tmp_path / "gone", "\\\\server\\share", *([os.environ["SystemRoot"]] if WINDOWS else [])):
         with pytest.raises(cli.Problem):
@@ -354,7 +354,7 @@ def test_ctrl_c_at_a_question_means_no(ollama, place, monkeypatch, capsys):
 
 # ------------------------------------------------------------------ exit codes and friendly messages
 def test_without_ollama_or_a_model(ollama, place, monkeypatch, capsys):
-    from config import LLM
+    from openpronto.config import LLM
 
     ollama.models = []
     code, out, err = run(monkeypatch, capsys, "ask", "hello")
@@ -393,7 +393,7 @@ def chat(monkeypatch, capsys, lines, *argv):
 
 
 def test_a_conversation_remembers_and_leaves_the_windows_chats_alone(ollama, place, monkeypatch, capsys):
-    from config import DATA_DIR
+    from openpronto.config import DATA_DIR
 
     bots = DATA_DIR / "workspace_bots.json"
     bots.write_text('[{"id": "jarvis-main", "messages": [{"role": "user", "content": "from the window"}]}]', encoding="utf-8")
@@ -437,8 +437,8 @@ def test_undo_asks_and_takes_back_a_whole_job(ollama, place, monkeypatch, capsys
 
 # ------------------------------------------------------------------ the Coder
 def fake_coder(monkeypatch, passed, command=""):
-    import coder
-    from safety_gate import gate
+    from openpronto.coder import coder
+    from openpronto.safety.safety_gate import gate
 
     def work(request, root, model, ctx, ask, stopped, say, turn, *_a, **_kw):
         say("Planning")
@@ -472,7 +472,7 @@ def test_the_coder_needs_a_project_and_a_yes_for_other_commands(ollama, place, m
 
 # ------------------------------------------------------------------ the smaller commands
 def test_models(ollama, place, monkeypatch, capsys):
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     code, out, _err = run(monkeypatch, capsys, "models")
     assert code == 0 and "* tiny:1b  1.3 GB" in out and "  big:8b" in out and "embed" not in out
@@ -484,7 +484,7 @@ def test_models(ollama, place, monkeypatch, capsys):
 
 
 def test_a_download_shows_its_size_and_asks(ollama, place, monkeypatch, capsys):
-    import net_policy
+    from openpronto.safety import net_policy
 
     monkeypatch.setattr(cli, "_registry_size", lambda _n: 2_500_000_000)
     code, _out, err = run(monkeypatch, capsys, "models", "pull", "new:3b")
@@ -503,7 +503,7 @@ def test_status(ollama, place, monkeypatch, capsys):
 
 
 def test_routines(ollama, place, monkeypatch, capsys):
-    import routines
+    from openpronto.agents import routines
 
     if routines.STORE.exists():
         routines.STORE.unlink()
@@ -519,7 +519,7 @@ def test_routines(ollama, place, monkeypatch, capsys):
 
 
 def test_settings(ollama, place, monkeypatch, capsys):
-    import net_policy
+    from openpronto.safety import net_policy
 
     try:
         assert run(monkeypatch, capsys, "settings", "reply-style", "detailed")[0] == 0 and run(monkeypatch, capsys, "settings", "reply-style")[1] == "detailed\n"
@@ -567,11 +567,11 @@ def test_window_opens_the_app_and_gives_the_terminal_back(monkeypatch, capsys):
 
 
 def test_the_window_is_found_by_the_name_it_uses():
-    assert f'INSTANCE_NAME = "{cli.INSTANCE_NAME}"' in (ROOT / "main.py").read_text(encoding="utf-8")
+    assert f'INSTANCE_NAME = "{cli.INSTANCE_NAME}"' in (ROOT / "openpronto/ui/main.py").read_text(encoding="utf-8")
 
 
 # ------------------------------------------------------------------ as a program
-def program(ollama, folder, *argv, start="cli.py", stdin=b"", **env):
+def program(ollama, folder, *argv, start="main.py", stdin=b"", **env):
     data = folder.parent / "data"
     data.mkdir(exist_ok=True)
     (data / "research.json").write_text('{"chat_model": "tiny:1b", "auto_route": false}')
@@ -580,8 +580,8 @@ def program(ollama, folder, *argv, start="cli.py", stdin=b"", **env):
 
 
 def test_version_and_help_are_quick_and_load_no_window():
-    code = ("import sys, cli; assert cli.main(['--version']) == 0 and cli.main(['--help']) == 0 and cli.main(['ask', '--help']) == 0;"
-            "print([m for m in ('PyQt6', 'numpy', 'httpx', 'pc_tools', 'config') if m in sys.modules])")
+    code = ("import sys; from openpronto import cli; assert cli.main(['--version']) == 0 and cli.main(['--help']) == 0 and cli.main(['ask', '--help']) == 0;"
+            "print([m for m in ('PyQt6', 'numpy', 'httpx', 'openpronto.tools.pc_tools', 'openpronto.config') if m in sys.modules])")
     got = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert got.stdout.splitlines()[0].startswith("OpenPronto ") and got.stdout.splitlines()[-1] == "[]", got.stderr
 
@@ -601,7 +601,7 @@ def test_a_pipe_can_not_approve(ollama, place):
 
 def test_no_input_does_not_wait_for_an_open_pipe(ollama, place):
     env = {**os.environ, "JARVIS_OLLAMA_HOST": ollama.url, "PRONTO_OLLAMA_HOST": ollama.url, "JARVIS_DATA_DIR": str(place), "PRONTO_DATA_DIR": str(place)}
-    with subprocess.Popen([sys.executable, str(ROOT / "cli.py"), "ask", "what time is it", "--no-input"], cwd=place, stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env) as p:
+    with subprocess.Popen([sys.executable, str(ROOT / "main.py"), "ask", "what time is it", "--no-input"], cwd=place, stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env) as p:
         assert p.wait(30) == 0 and p.stdout.read().strip()
 
 
@@ -613,7 +613,7 @@ kernel = ctypes.WinDLL("kernel32")
 kernel.CreateFileW.restype = wintypes.HANDLE
 sys.stdin, sys.stdout = open("CONIN$", encoding="utf-8"), open("CONOUT$", "w", encoding="utf-8")
 sys.stderr = open("CONOUT$", "w", encoding="utf-8")
-import cli
+from openpronto import cli
 
 class Key(ctypes.Structure):
     _fields_ = [("kind", wintypes.WORD), ("down", wintypes.BOOL), ("repeat", wintypes.WORD), ("vk", wintypes.WORD), ("scan", wintypes.WORD), ("char", wintypes.WCHAR), ("state", wintypes.DWORD)]

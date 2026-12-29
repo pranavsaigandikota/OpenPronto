@@ -8,10 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import coder
-import mcp_client
-import net_policy
-import pc_tools
+from openpronto.coder import coder
+from openpronto.tools import mcp_client
+from openpronto.safety import net_policy
+from openpronto.tools import pc_tools
 
 FAKE = {
     "OPENAI_API_KEY": "fake-1", "NVIDIA_API_KEY": "fake-2", "GOVEE_API_KEY": "fake-3", "TELEGRAM_BOT_TOKEN": "fake-4", "GH_TOKEN": "fake-5", "HF_TOKEN": "fake-6",
@@ -69,7 +69,7 @@ def test_an_approved_coder_command_has_no_keys(fake_keys, tmp_path):
 def test_the_voice_chats_command_has_no_keys(fake_keys, tmp_path):
     import asyncio
 
-    import actions_mcp
+    from openpronto.tools import actions_mcp
 
     engine = actions_mcp.ActionEngine.__new__(actions_mcp.ActionEngine)
     # It keeps only the end of a long output, so ask for what matters.

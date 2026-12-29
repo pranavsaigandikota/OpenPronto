@@ -17,14 +17,14 @@ if sys.platform != "win32":
 
 from PyQt6.QtWidgets import QApplication, QFileDialog, QLabel, QMessageBox, QPushButton, QTextBrowser  # noqa: E402
 
-import coder  # noqa: E402
-import file_guard  # noqa: E402
-import library  # noqa: E402
-import phone_chat  # noqa: E402
-import skills  # noqa: E402
-import workspace_ui as ui  # noqa: E402
-from activity import ActivityLog  # noqa: E402
-from safety_gate import gate  # noqa: E402
+from openpronto.coder import coder  # noqa: E402
+from openpronto.safety import file_guard  # noqa: E402
+from openpronto.memory import library  # noqa: E402
+from openpronto.phone import phone_chat  # noqa: E402
+from openpronto.tools import skills  # noqa: E402
+from openpronto.ui import workspace_ui as ui  # noqa: E402
+from openpronto.chat.activity import ActivityLog  # noqa: E402
+from openpronto.safety.safety_gate import gate  # noqa: E402
 
 KEY = f"bot:{ui.CODER_ID}"
 OLD_BOTS = [
@@ -425,7 +425,7 @@ def test_sending_does_not_wait_for_the_embedding_model(window, tmp_path, monkeyp
 
 
 def test_the_skills_card_opens_the_library(window, tmp_path, monkeypatch):
-    import skill_library
+    from openpronto.tools import skill_library
 
     monkeypatch.setattr(skill_library.Library, "load", lambda _s: [])       # no test looks at the library on the internet
     add_skill(tmp_path, "alpha")
@@ -440,7 +440,7 @@ def test_the_skills_card_opens_the_library(window, tmp_path, monkeypatch):
 
 
 def test_your_skills_can_be_switched_removed_and_taken_over(window, boxes, tmp_path):
-    from skill_library_ui import SkillsPage
+    from openpronto.ui.skill_library_ui import SkillsPage
 
     add_skill(tmp_path, "alpha", "word " * 100)
     add_skill(tmp_path, "beta", "Short", "disable-model-invocation: true\n")
@@ -471,7 +471,7 @@ def test_your_skills_can_be_switched_removed_and_taken_over(window, boxes, tmp_p
 
 
 def test_a_chosen_folder_without_a_skill_says_so(window, boxes, tmp_path):
-    from skill_library_ui import SkillsPage
+    from openpronto.ui.skill_library_ui import SkillsPage
 
     page = SkillsPage()
     page._choose_folder()                                   # nothing chosen

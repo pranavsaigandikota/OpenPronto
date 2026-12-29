@@ -25,7 +25,7 @@ def _never_the_real_recycle_bin(monkeypatch, request):
     """A test that deletes something may not fill the Recycle Bin of whoever runs it."""
     if not request.node.get_closest_marker("real_recycle_bin"):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-        import file_guard
+        from openpronto.safety import file_guard
 
         def refuse(p):
             raise AssertionError(f"this test would have put {p} in the real Recycle Bin")
@@ -37,6 +37,6 @@ import pytest  # noqa: E402
 @pytest.fixture(autouse=True)
 def every_name_is_on_the_internet(monkeypatch):
     """No test asks a real name server. A test about names that lead home sets its own answer."""
-    import net_policy
+    from openpronto.safety import net_policy
 
     monkeypatch.setattr(net_policy, "_lookup", lambda _host: ["93.184.216.34"])

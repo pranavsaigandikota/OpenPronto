@@ -19,9 +19,9 @@ WRONG = "<form action='/login' method=get><input type=email name=user><input typ
 def test_sign_in(tmp_path, monkeypatch):
     from playwright.async_api import async_playwright
 
-    import safety_gate
-    import swarm
-    import vault
+    from openpronto.safety import safety_gate
+    from openpronto.agents import swarm
+    from openpronto.safety import vault
 
     monkeypatch.setattr(vault, "FILE", tmp_path / "logins.json")
     agent_class = next(c for c in vars(swarm).values() if isinstance(c, type) and hasattr(c, "_sign_in"))

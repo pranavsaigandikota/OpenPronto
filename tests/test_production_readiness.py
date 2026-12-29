@@ -15,7 +15,7 @@ POWERSHELL = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/Windo
 
 
 def test_ollama_version_disables_schema_format_for_old_ollama():
-    import ollama_client
+    from openpronto.models import ollama_client
 
     client = ollama_client.OllamaClient(host="http://127.0.0.1:19999")
     try:
@@ -45,7 +45,7 @@ def test_ollama_version_disables_schema_format_for_old_ollama():
 
 
 def test_ollama_chat_retries_with_json_string_on_format_400():
-    import ollama_client
+    from openpronto.models import ollama_client
 
     host = "http://127.0.0.1:19998"
     ollama_client._JSON_SCHEMA_SUPPORT_CACHE.pop(host, None)
@@ -83,7 +83,7 @@ def test_ollama_chat_retries_with_json_string_on_format_400():
 
 
 def test_resolve_model_prefers_saved_then_small_never_giant():
-    import ollama_client
+    from openpronto.models import ollama_client
 
     client = ollama_client.OllamaClient(host="http://127.0.0.1:19997")
     installed = [
@@ -95,7 +95,7 @@ def test_resolve_model_prefers_saved_then_small_never_giant():
     async def _run():
         with (
             patch.object(client, "list_models", AsyncMock(return_value=installed)),
-            patch("pc_tools.chat_model", return_value="qwen2.5:0.5b"),
+            patch("openpronto.tools.pc_tools.chat_model", return_value="qwen2.5:0.5b"),
         ):
             chosen = await client.resolve_model()
         assert chosen == "qwen2.5:3b"
@@ -107,7 +107,7 @@ def test_resolve_model_prefers_saved_then_small_never_giant():
         ]
         with (
             patch.object(client, "list_models", AsyncMock(return_value=only_big)),
-            patch("pc_tools.chat_model", return_value="qwen2.5:0.5b"),
+            patch("openpronto.tools.pc_tools.chat_model", return_value="qwen2.5:0.5b"),
         ):
             chosen2 = await client.resolve_model()
         assert chosen2 == "llama3.1:latest"
@@ -119,7 +119,7 @@ def test_resolve_model_prefers_saved_then_small_never_giant():
 
 
 def test_hardware_recommendations_and_vram_fit():
-    import hw_setup
+    from openpronto.models import hw_setup
 
     assert hw_setup.DEFAULT_UNIVERSAL_MODEL == "qwen2.5:0.5b"
 
@@ -143,7 +143,7 @@ def test_hardware_recommendations_and_vram_fit():
 
 
 def test_heuristic_router_zero_latency_and_escalates_thinking():
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     assert pc_tools.classify_task("Hey, what time is it?") == "chat"
     assert pc_tools.classify_task("Open Spotify for me") == "chat"
@@ -152,7 +152,7 @@ def test_heuristic_router_zero_latency_and_escalates_thinking():
 
 
 def test_screen_tracker_handles_bitblt_failure_quietly():
-    import perception
+    from openpronto.agents import perception
 
     tracker = perception.ScreenTracker()
     with (
@@ -192,8 +192,8 @@ def test_uninstaller_is_ascii_and_removes_venv(tmp_path: Path):
 
 
 def test_auto_runtime_profiles_scale_across_hardware_tiers(monkeypatch):
-    import auto_runtime
-    import hw_setup
+    from openpronto.models import auto_runtime
+    from openpronto.models import hw_setup
 
     cpu_only = hw_setup.HardwareSpecs("Intel UHD", 1.0, 8.0, "i3", 4, False)
     p_cpu = auto_runtime.build_runtime_profile(cpu_only)
@@ -220,8 +220,8 @@ def test_auto_runtime_profiles_scale_across_hardware_tiers(monkeypatch):
 
 
 def test_auto_runtime_learns_usage_and_plans_load_offload(tmp_path: Path):
-    import auto_runtime
-    import hw_setup
+    from openpronto.models import auto_runtime
+    from openpronto.models import hw_setup
 
     specs = hw_setup.HardwareSpecs("NVIDIA GeForce GTX 1650", 4.0, 8.0, "i5-9300H", 8, True)
     profile = auto_runtime.build_runtime_profile(specs)
@@ -273,8 +273,8 @@ def test_auto_runtime_learns_usage_and_plans_load_offload(tmp_path: Path):
 
 
 def test_auto_runtime_verify_and_evictor(tmp_path: Path):
-    import auto_runtime
-    import hw_setup
+    from openpronto.models import auto_runtime
+    from openpronto.models import hw_setup
 
     specs = hw_setup.HardwareSpecs("NVIDIA GeForce GTX 1650", 4.0, 8.0, "i5-9300H", 8, True)
     prof = auto_runtime.build_runtime_profile(specs)

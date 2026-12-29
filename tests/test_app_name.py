@@ -5,11 +5,11 @@ import os
 import subprocess
 import sys
 
-import config
-import core
-import memory_engine
+from openpronto import config
+from openpronto import core
+from openpronto.memory import memory_engine
 import pytest
-from audio_io import wake_pattern
+from openpronto.voice.audio_io import wake_pattern
 
 
 def test_name_and_wake_phrase():
@@ -40,7 +40,7 @@ def test_settings_accept_both_spellings(monkeypatch):
 
 
 def test_settings_from_the_old_name_reach_every_reader():
-    code = "import os, config; print(os.environ['PRONTO_X_TEST'], os.environ['JARVIS_X_TEST'], os.environ['PRONTO_Y_TEST'])"
+    code = "import os; from openpronto import config; print(os.environ['PRONTO_X_TEST'], os.environ['JARVIS_X_TEST'], os.environ['PRONTO_Y_TEST'])"
     env = {**os.environ, "BUDDY_X_TEST": "1", "BUDDY_Y_TEST": "old", "PRONTO_Y_TEST": "new"}
     out = subprocess.run([sys.executable, "-c", code], cwd=config.ROOT, env=env, capture_output=True, text=True)
     assert out.stdout.split() == ["1", "1", "new"], out.stderr
@@ -58,7 +58,7 @@ def test_old_and_new_transcripts_are_both_recognised():
 
 @pytest.mark.parametrize("old", ["JARVIS", "Buddy"])
 def test_a_saved_chat_list_is_renamed(monkeypatch, old):
-    import workspace_ui as ui
+    from openpronto.ui import workspace_ui as ui
 
     saved = [{"id": ui.JARVIS_ID, "name": old, "messages": [{"role": "user", "content": "hi"}]},
              {"id": "decision-helper", "name": "Decision Helper", "instructions": f"the user can ask {old} to research them."},

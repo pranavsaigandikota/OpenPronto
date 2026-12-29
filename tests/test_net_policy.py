@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-import net_policy
-import pc_tools
+from openpronto.safety import net_policy
+from openpronto.tools import pc_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -100,9 +100,9 @@ def test_tools_refuse_offline_and_say_why(offline):
 
 
 def test_programs_and_remote_models_refused_offline(offline):
-    import hw_setup
-    import mcp_client
-    import ollama_client
+    from openpronto.models import hw_setup
+    from openpronto.tools import mcp_client
+    from openpronto.models import ollama_client
 
     with pytest.raises(RuntimeError, match="Blocked"):
         mcp_client._StdioConn({"command": "npx", "args": ["-y", "x"]})._ensure()
@@ -118,7 +118,7 @@ def test_refusal_survives_unwritable_audit_file(monkeypatch, offline, tmp_path):
 
 
 def test_corrupt_mode_file_keeps_network_off(tmp_path):
-    import modes
+    from openpronto.safety import modes
 
     f = tmp_path / "mode.json"
     f.write_text('{"mode": "regul', encoding="utf-8")
@@ -128,7 +128,7 @@ def test_corrupt_mode_file_keeps_network_off(tmp_path):
 
 
 def test_environment_cannot_lift_regulated_lock(tmp_path, monkeypatch):
-    import modes
+    from openpronto.safety import modes
 
     mgr = modes.ModeManager(config_path=tmp_path / "mode.json", data_root=tmp_path)
     mgr.set_mode(modes.SetupMode.REGULATED)

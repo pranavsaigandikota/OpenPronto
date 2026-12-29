@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 
 def test_speech_requires_active_voice_chat():
-    import audio_io
+    from openpronto.voice import audio_io
     with (patch.object(audio_io.settings, 'tts_enabled', True),
           patch.object(audio_io.settings, 'mic_enabled', True),
           patch.object(audio_io.settings, 'wake_word_required', True)):

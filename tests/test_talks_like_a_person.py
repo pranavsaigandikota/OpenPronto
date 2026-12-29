@@ -1,7 +1,7 @@
 """Jokes get a joke back, a bad day doesn't, and a small model's form letter is asked for again."""
 from __future__ import annotations
 
-import chat_context as c
+from openpronto.chat import chat_context as c
 import pytest
 
 
@@ -38,7 +38,7 @@ def test_jokes_and_small_talk_are_not(text):
 
 
 def test_an_agent_without_a_chosen_model_uses_the_main_one(monkeypatch):
-    import workspace_ui as ui
+    from openpronto.ui import workspace_ui as ui
 
     monkeypatch.setattr(ui.pc_tools, "chat_model", lambda: "big:8b")
     monkeypatch.setattr(ui, "list_chat_models", lambda: ["tiny:0.5b", "big:8b"])

@@ -6,11 +6,11 @@ import sys
 import pytest
 
 pytest.importorskip("PyQt6")
-import agent_profile  # noqa: E402
-import cloud_brain  # noqa: E402
-import file_guard  # noqa: E402
-import pc_tools  # noqa: E402
-import workspace_ui  # noqa: E402
+from openpronto.chat import agent_profile  # noqa: E402
+from openpronto.models import cloud_brain  # noqa: E402
+from openpronto.safety import file_guard  # noqa: E402
+from openpronto.tools import pc_tools  # noqa: E402
+from openpronto.ui import workspace_ui  # noqa: E402
 
 
 class _Signal:
@@ -331,7 +331,7 @@ def test_figures_from_an_old_answer_are_read_again(play, tmp_path):
 
 
 def test_a_model_that_says_it_cannot_reach_a_connected_service_is_corrected_once(play, monkeypatch):
-    import mcp_client
+    from openpronto.tools import mcp_client
 
     tool = pc_tools._fn("mcp__gmail__search_threads", "Find mail.", {"query": {"type": "string"}}, ["query"])
     monkeypatch.setattr(mcp_client.manager, "ollama_tools", lambda request=None: [tool])

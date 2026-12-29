@@ -19,10 +19,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 if os.name != "nt":
     pytest.skip("the paths are Windows paths", allow_module_level=True)
 
-import file_guard as fg  # noqa: E402
-import pc_tools  # noqa: E402
-import safety_gate  # noqa: E402
-from safety_gate import gate  # noqa: E402
+from openpronto.safety import file_guard as fg  # noqa: E402
+from openpronto.tools import pc_tools  # noqa: E402
+from openpronto.safety import safety_gate  # noqa: E402
+from openpronto.safety.safety_gate import gate  # noqa: E402
 
 YES = (lambda _a: True)
 
@@ -133,7 +133,7 @@ def test_a_full_disk_does_not_cost_a_file_the_old_text(pc, monkeypatch):
 
 
 def test_a_full_disk_in_the_coder(pc, monkeypatch):
-    import coder
+    from openpronto.coder import coder
     root = pc.home / "code"
     root.mkdir()
     (root / "app.py").write_text("a = 1\n" * 40, encoding="utf-8")
@@ -203,7 +203,7 @@ def test_a_copy_for_undo_that_fails_is_taken_away_again(pc, monkeypatch):
 
 # ------------------------------------------------------------------ questions that don't say what happens
 def seen(action) -> str:
-    import workspace_ui
+    from openpronto.ui import workspace_ui
     return workspace_ui.approval_preview(action)
 
 
@@ -221,7 +221,7 @@ def test_the_name_at_the_end_of_a_long_path_is_shown(pc):
 
 
 def test_characters_nobody_can_see_are_shown(pc, monkeypatch):
-    import cli
+    from openpronto import cli
     q = fg.Ask("Create C:\\a\\invoice\u202etxt.exe\u200b with this text:\nx", "change")
     assert "\u202e" not in seen(q) and "[U+202E]" in seen(q) and "[U+200B]" in seen(q)
     out = []
@@ -300,7 +300,7 @@ def test_what_the_user_named_still_opens(pc, target, said):
 
 
 def project(pc, scripts: dict):
-    import coder
+    from openpronto.coder import coder
     root = pc.home / "web"
     root.mkdir()
     (root / "package.json").write_text(json.dumps({"scripts": scripts}), encoding="utf-8")
@@ -336,7 +336,7 @@ def test_a_yes_to_a_package_script_ends_when_a_command_changes_the_script(pc, mo
 
 def test_a_git_project_cannot_show_files_from_somewhere_else(pc, monkeypatch):
     monkeypatch.undo()
-    import git_info
+    from openpronto.coder import git_info
     monkeypatch.setattr(pc_tools, "DEFAULT_WORK_DIR", pc.ws)
     repo = pc.ws / "repo"
     repo.mkdir()
@@ -357,7 +357,7 @@ def test_a_git_project_cannot_show_files_from_somewhere_else(pc, monkeypatch):
 def voice(args: dict, said: str, name: str = "pc_automation") -> str:
     import asyncio
 
-    import actions_mcp
+    from openpronto.tools import actions_mcp
     gate.new_turn()
     engine = actions_mcp.ActionEngine.__new__(actions_mcp.ActionEngine)
     ran = []
@@ -457,7 +457,7 @@ def test_a_folder_that_comes_back_on_a_full_disk_can_be_tried_again(pc, monkeypa
 
 
 def test_the_model_cannot_delete_a_skill_by_a_name_that_is_only_like_it(pc, monkeypatch):
-    import skills
+    from openpronto.tools import skills
     monkeypatch.setattr(skills, "SKILLS_DIR", pc.tmp / "data" / "skills")
     skills.save({"name": "Weekly report for Anna", "description": "x", "steps": ["open it"]})
     assert not skills.delete("report") and skills.get("Weekly report for Anna")
@@ -471,7 +471,7 @@ def phone(pc, monkeypatch):
     pytest.importorskip("fastapi")
     from fastapi.testclient import TestClient
 
-    import phone_chat
+    from openpronto.phone import phone_chat
     monkeypatch.setattr(phone_chat, "authenticate_token", lambda h, q=None: "my-phone" if "good" in f"{h}{q}" else None)
     monkeypatch.setattr(phone_chat, "share_with_phone", lambda path, **k: {"path": path, **k})
     app = phone_chat.build_app(lambda _t: pytest.fail("a message got in"), lambda: True)
@@ -523,14 +523,14 @@ def picture(pc):
 
 
 def test_a_label_draws_no_picture_from_a_text(picture):
-    import look
-    import workspace_ui
+    from openpronto.ui import look
+    from openpronto.ui import workspace_ui
     assert pictures(workspace_ui.label(picture)) < 3000
     assert look.plain("a < b, 5 files") == "a < b, 5 files" and "<img" not in look.plain(picture)
 
 
 def test_the_small_panel_draws_no_picture_from_an_answer(picture, monkeypatch):
-    import main
+    from openpronto.ui import main
     from PyQt6.QtWidgets import QApplication
     monkeypatch.setattr(main.bus, "on", lambda *_a: None)
     hud = main.Hud(QApplication.instance())
@@ -560,6 +560,6 @@ def test_the_settings_page_says_what_a_command_can_still_do():
 
 
 def test_the_address_of_a_study_source_draws_no_picture(picture):
-    import study_ui
+    from openpronto.study import study_ui
     q = {"question": "x", "kind": "online", "source": f"https://a.example/'>{picture}<a href='", "options": ["a", "b"], "answer": 0}
     assert pictures(study_ui.QuestionCard("d", q, compact=True)) < 3000

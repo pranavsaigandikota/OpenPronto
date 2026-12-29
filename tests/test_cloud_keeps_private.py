@@ -8,15 +8,15 @@ import httpx
 import pytest
 
 pytest.importorskip("PyQt6")
-import activity  # noqa: E402
-import agent_profile  # noqa: E402
-import auto_runtime  # noqa: E402
-import brain  # noqa: E402
-import cloud_brain  # noqa: E402
-import mcp_client  # noqa: E402
-import ollama_client  # noqa: E402
-import pc_tools  # noqa: E402
-import workspace_ui  # noqa: E402
+from openpronto.chat import activity  # noqa: E402
+from openpronto.chat import agent_profile  # noqa: E402
+from openpronto.models import auto_runtime  # noqa: E402
+from openpronto.chat import brain  # noqa: E402
+from openpronto.models import cloud_brain  # noqa: E402
+from openpronto.tools import mcp_client  # noqa: E402
+from openpronto.models import ollama_client  # noqa: E402
+from openpronto.tools import pc_tools  # noqa: E402
+from openpronto.ui import workspace_ui  # noqa: E402
 from test_agent_failures import _call, _Host, _say  # noqa: E402
 import test_mcp_tools  # noqa: E402
 from test_mcp_tools import GMAIL  # noqa: E402

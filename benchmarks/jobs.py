@@ -35,8 +35,9 @@ if OUT:
 from unittest.mock import patch
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication, QMessageBox
-import phone_chat, pc_tools
-import workspace_ui as ui
+from openpronto.phone import phone_chat
+from openpronto.tools import pc_tools
+from openpronto.ui import workspace_ui as ui
 
 app = QApplication.instance() or QApplication([])
 
@@ -255,7 +256,7 @@ with (patch.object(ui.WorkspaceWindow, "_check_ollama"), patch.object(ui.instant
       patch.object(phone_chat, "detect_tailscale_ip", return_value=None), patch.object(phone_chat, "phone_chat_token", return_value="")):
     pc_tools.set_chat_model(MODEL)
     if not A.keep_model_choice:
-        import resource_monitor
+        from openpronto.system import resource_monitor
         resource_monitor.monitor.set_override(True)
     win = ui.WorkspaceWindow()
     win.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)

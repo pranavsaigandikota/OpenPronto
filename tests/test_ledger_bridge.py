@@ -4,8 +4,8 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import patch
 
-from orchestrator.ledger_bridge import ProntoLedgerRuntime, build_pronto_ledger_tools
-from orchestrator.ledger_core import IRREVERSIBLE, READ, REVERSIBLE, Ledger
+from openpronto.orchestrator.ledger_bridge import ProntoLedgerRuntime, build_pronto_ledger_tools
+from openpronto.orchestrator.ledger_core import IRREVERSIBLE, READ, REVERSIBLE, Ledger
 
 
 def test_pronto_ledger_tools_stage_commit_and_discard(tmp_path: Path):
@@ -23,7 +23,7 @@ def test_pronto_ledger_tools_stage_commit_and_discard(tmp_path: Path):
     assert by_name["run_powershell"].kind == IRREVERSIBLE
 
     # Stage a write: the real target file must not exist before the judge passes it
-    with patch("orchestrator.ledger_bridge.LEDGER_STAGE_DIR", tmp_path / "staging"):
+    with patch("openpronto.orchestrator.ledger_bridge.LEDGER_STAGE_DIR", tmp_path / "staging"):
         lg = Ledger(str(tmp_path / "ledger.db"), tools, judge=None)
         status, aid = lg.submit("worker", "create note", "write_file", {"path": "hello.txt", "content": "hi pronto"})
         assert status == "queued"

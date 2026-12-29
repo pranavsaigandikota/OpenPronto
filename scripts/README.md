@@ -39,5 +39,5 @@ These try one part of Pronto by hand. Many need Ollama, a screen or a device, so
 
 - **Chat and actions:** `smoke_test.py`, `action_dryrun.py`, `long_reply_test.py`, `judge_test.py`, `wake_gate_test.py`
 - **Agents:** `agent_test.py`, `swarm_test.py`, `swarm_multi_test.py`, `swarm_stop_test.py`, `team_test.py`, `team_workspace_test.py`, `guard_test.py`, `grounding_probe.py`, `ghost_cursor_demo.py`
-- **Devices and media:** `phone_chat_test.py`, `govee_probe.py`, `light_demo.py`, `blender_probe.py`, `studio_kit_test.py`, `video_voice.ps1`, `publish_dedupe_test.py`
+- **Devices and media:** `phone_chat_test.py`, `govee_probe.py`, `light_demo.py`, `blender_probe.py`, `studio_kit_test.py`, `publish_dedupe_test.py`
 - `smoke_test_support.py` holds code that several of them share.

@@ -15,9 +15,9 @@ from types import SimpleNamespace
 
 import pytest
 
-import coder
-import safety_gate
-import sandbox
+from openpronto.coder import coder
+from openpronto.safety import safety_gate
+from openpronto.coder import sandbox
 
 REAL_REPLY = coder.Model.reply
 

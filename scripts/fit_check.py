@@ -26,7 +26,7 @@ PLACEMENTS = {"auto": {}, "cpu": {"num_gpu": 0}}
 
 def _routing(update: dict | None = None) -> dict:
     """Pronto's own model settings. Read before the benchmark moves this process to a temporary data folder."""
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     if update:
         pc_tools._save_routing_cfg(update)
@@ -71,14 +71,14 @@ def main() -> int:
         print(f"Chat model is {_routing({'chat_model': old, 'chat_model_before_fit': None, 'fit_test': None})['chat_model']} again." if old else "Nothing to undo.")
         return 0
 
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     real_file = pc_tools.RESEARCH_FILE
     import run as bench
 
     mods = bench.setup(args.num_ctx)            # temporary data folder, offline, and paths confined to it
-    import auto_runtime
-    import fit
+    from openpronto.models import auto_runtime
+    from openpronto.models import fit
 
     if args.models:
         models = args.models.split(",")

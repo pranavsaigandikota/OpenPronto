@@ -5,12 +5,12 @@ import asyncio
 import time
 from types import SimpleNamespace
 
-import audio_io
-import auto_runtime
-import brain
-import chat_context
-import hw_setup
-import net_policy
+from openpronto.voice import audio_io
+from openpronto.models import auto_runtime
+from openpronto.chat import brain
+from openpronto.chat import chat_context
+from openpronto.models import hw_setup
+from openpronto.safety import net_policy
 import numpy as np
 import pytest
 from test_small_context_chat import talk  # noqa: F401
@@ -99,7 +99,7 @@ def test_plain_talk_stays_fast(text):
 
 
 def test_deleting_and_cancelling_count_as_actions():
-    from actions_mcp import explicit_action_request
+    from openpronto.tools.actions_mcp import explicit_action_request
     for text in ("delete the screenshots", "cancel my 5 o'clock reminder", "empty the recycle bin", "restart my computer"):
         assert explicit_action_request(text), text
     assert not explicit_action_request("How do I delete a file in Windows?")
@@ -114,7 +114,7 @@ def test_the_old_wake_phrase_works_where_the_app_was_set_up_under_its_old_name(m
 
 
 def test_old_footers_are_still_left_out():
-    import pc_tools
+    from openpronto.tools import pc_tools
     assert pc_tools.without_footers("Hello.\n\n**Not finished.** Buddy ran out of steps before the end.\n") == "Hello."
 
 

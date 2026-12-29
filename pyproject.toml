@@ -1,0 +1,122 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openpronto"
+dynamic = ["version"]
+description = "A private AI assistant for Windows that runs on your own PC, with local models through Ollama."
+readme = "docs/PYPI.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "docs/THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "Pranavsai Gandikota" }]
+keywords = ["assistant", "ollama", "local-llm", "offline", "windows"]
+classifiers = [
+    "Environment :: Win32 (MS Windows)",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+]
+# The same list as requirements/core.txt. A test checks that.
+dependencies = [
+    "httpx>=0.27",
+    "truststore>=0.10",
+    "numpy>=1.26,<2.3",
+    "PyQt6>=6.7",
+    "psutil>=6.0",
+    "pillow>=10.4",
+    "mss>=9.0",
+    "imagehash>=4.3",
+    "opencv-contrib-python>=4.10,<5",
+    "sounddevice>=0.5",
+    "pyautogui>=0.9.54; sys_platform == 'win32'",
+    "pywin32>=308; sys_platform == 'win32'",
+    "comtypes>=1.4; sys_platform == 'win32'",
+    "pypdf>=5.0",
+    "python-docx>=1.1",
+]
+
+[project.optional-dependencies]
+voice = [
+    "faster-whisper>=1.1.1",
+    "silero-vad>=5.1.2",
+    "openwakeword>=0.6.0",
+    "webrtcvad-wheels>=2.0.14",
+    "librosa>=0.9.1",
+    "setuptools>=69,<71",
+    "onnxruntime>=1.20",
+    "soundfile>=0.12",
+    "piper-tts>=1.9",
+]
+browser = ["playwright>=1.50", "uiautomation>=2.0.29; sys_platform == 'win32'"]
+phone = ["fastapi>=0.115", "uvicorn[standard]>=0.30", "python-multipart>=0.0.9"]
+media = ["yt-dlp>=2025.1.15"]
+
+[project.scripts]
+openpronto = "openpronto.cli:main"
+
+[project.urls]
+Homepage = "https://pranavsaig.dev/OpenPronto/"
+Repository = "https://github.com/pranavsaigandikota/OpenPronto"
+Issues = "https://github.com/pranavsaigandikota/OpenPronto/issues"
+
+[tool.setuptools]
+include-package-data = false
+packages = [
+    "openpronto",
+    "openpronto.ui",
+    "openpronto.chat",
+    "openpronto.models",
+    "openpronto.tools",
+    "openpronto.agents",
+    "openpronto.coder",
+    "openpronto.memory",
+    "openpronto.safety",
+    "openpronto.voice",
+    "openpronto.study",
+    "openpronto.phone",
+    "openpronto.media",
+    "openpronto.system",
+    "openpronto.orchestrator",
+    "openpronto.media.blender_kit",
+    "openpronto.assets",
+    "openpronto.skills",
+    "openpronto.docs",
+]
+
+[tool.setuptools.dynamic]
+version = { attr = "openpronto.__version__" }
+
+# assets/, skills/ and docs/ stay in the top folder and are copied into the package for pip.
+[tool.setuptools.package-dir]
+"openpronto.assets" = "assets"
+"openpronto.skills" = "skills"
+"openpronto.docs" = "docs"
+
+# Every file by name, never "*": voice clips and downloaded skills on a developer's PC must not be published.
+[tool.setuptools.package-data]
+"openpronto.assets" = [
+    "openpronto.ico",
+    "phone_chat.html",
+    "ui/check.svg",
+    "ui/chevron.svg",
+    "voices/pronto.txt",
+    "voices/pronto.wav",
+]
+"openpronto.skills" = [
+    "openjutsu-swap/SKILL.md",
+    "studio/critic.md",
+    "studio/director.md",
+    "studio/shots.md",
+    "wan-video/SKILL.md",
+    "wan-video/direction.md",
+    "web-animator/SKILL.md",
+    "web-backend-architect/SKILL.md",
+    "web-designer-anti-slop/SKILL.md",
+    "web-unslop-reviewer/SKILL.md",
+]
+"openpronto.docs" = ["PRIVACY_POLICY.md", "THIRD_PARTY_NOTICES.md"]
+"openpronto.media" = ["video_voice.ps1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

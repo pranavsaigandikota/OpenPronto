@@ -10,9 +10,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import library
-import pc_tools
-import skills
+from openpronto.memory import library
+from openpronto.tools import pc_tools
+from openpronto.tools import skills
 
 
 @pytest.fixture(autouse=True)

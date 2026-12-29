@@ -5,9 +5,9 @@ import httpx
 import pytest
 
 pytest.importorskip("PyQt6")
-import library  # noqa: E402
-import pc_tools  # noqa: E402
-import workspace_ui  # noqa: E402
+from openpronto.memory import library  # noqa: E402
+from openpronto.tools import pc_tools  # noqa: E402
+from openpronto.ui import workspace_ui  # noqa: E402
 import test_agent_failures  # noqa: E402
 from test_agent_failures import _call, _say  # noqa: E402
 

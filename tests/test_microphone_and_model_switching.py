@@ -9,11 +9,11 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
-import audio_io
-import brain
-import microphones
-import voiceprint
-from core import settings
+from openpronto.voice import audio_io
+from openpronto.chat import brain
+from openpronto.voice import microphones
+from openpronto.voice import voiceprint
+from openpronto.core import settings
 
 
 # ------------------------------------------------------------------ the voice filter
@@ -142,7 +142,7 @@ MODELS = {"tiny:0.5b": (0.4, ["completion", "tools"]), "see-think:8b": (6.2, ["c
 
 @pytest.mark.parametrize("vram, fast, expected", [(16, False, "see:8b"), (6, False, "see:3b"), (0, False, "see:8b"), (0, True, None)])
 def test_the_best_model_that_can_see_is_found(vram, fast, expected):
-    from ollama_client import OllamaClient
+    from openpronto.models.ollama_client import OllamaClient
 
     async def go():
         c = OllamaClient("http://127.0.0.1:9")
@@ -154,7 +154,7 @@ def test_the_best_model_that_can_see_is_found(vram, fast, expected):
             return MODELS[name][1]
 
         c.list_models, c.model_capabilities = models, caps
-        with patch("hw_setup.detect_specs", return_value=SimpleNamespace(vram_gb=vram)):
+        with patch("openpronto.models.hw_setup.detect_specs", return_value=SimpleNamespace(vram_gb=vram)):
             return await c.find_model("vision", must_be_fast=fast)
 
     found = asyncio.run(go())
@@ -185,15 +185,15 @@ def test_other_questions_go_to_the_model(text):
 
 
 def test_the_first_model_is_the_best_installed_one_until_the_user_picks(monkeypatch):
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     cfg = {}
     monkeypatch.delenv("JARVIS_MODEL", raising=False)
     monkeypatch.delenv("PRONTO_MODEL", raising=False)
     monkeypatch.setattr(pc_tools, "_routing_cfg", lambda: cfg)
     monkeypatch.setattr(pc_tools, "set_chat_model", lambda m: cfg.update(chat_model=m))
-    monkeypatch.setattr("hw_setup.recommend_model", lambda _s: SimpleNamespace(chat_model="good:8b"))
-    monkeypatch.setattr("hw_setup.detect_specs", lambda: None)
+    monkeypatch.setattr("openpronto.models.hw_setup.recommend_model", lambda _s: SimpleNamespace(chat_model="good:8b"))
+    monkeypatch.setattr("openpronto.models.hw_setup.detect_specs", lambda: None)
     monkeypatch.setattr(pc_tools, "installed_models", lambda: {"tiny:0.5b"})
     assert pc_tools.choose_first_model() == ""          # nothing is downloaded without asking
     monkeypatch.setattr(pc_tools, "installed_models", lambda: {"tiny:0.5b", "good:8b"})
@@ -203,13 +203,13 @@ def test_the_first_model_is_the_best_installed_one_until_the_user_picks(monkeypa
 
 
 def test_a_finished_reply_does_not_undo_a_model_change():
-    from ollama_client import OllamaClient
+    from openpronto.models.ollama_client import OllamaClient
 
     async def go():
         c = OllamaClient("http://127.0.0.1:9")
         c.model = "borrowed"
         reply = c.chat_stream([{"role": "user", "content": "hi"}])
-        with patch("auto_runtime.ensure_ollama_healthy", return_value=(False, "")), patch("auto_runtime.prepare_for_model"):
+        with patch("openpronto.models.auto_runtime.ensure_ollama_healthy", return_value=(False, "")), patch("openpronto.models.auto_runtime.prepare_for_model"):
             task = asyncio.ensure_future(reply.__anext__())
             await asyncio.sleep(0)
             c.model = "own"                             # the turn ended and the user's model was put back
@@ -223,7 +223,7 @@ def test_a_finished_reply_does_not_undo_a_model_change():
 @pytest.mark.parametrize("name, tiny", [("qwen2.5:0.5b", True), ("gemma3:270m", True), ("llama3.2:1b", True), ("qwen2.5:1.5b", False),
                                         ("qwen3-vl:8b-instruct", False), ("gpt-oss:20b", False), ("qwen3-coder:30b", False), ("mistral", False)])
 def test_only_the_smallest_models_get_the_short_instructions(name, tiny):
-    import hw_setup
+    from openpronto.models import hw_setup
 
     assert hw_setup.is_tiny_model(name) is tiny
 
@@ -263,8 +263,8 @@ def test_a_bare_file_name_goes_to_the_workspace_not_to_prontos_own_folder(monkey
     import asyncio
     from types import SimpleNamespace
 
-    import actions_mcp
-    import pc_tools
+    from openpronto.tools import actions_mcp
+    from openpronto.tools import pc_tools
 
     monkeypatch.setattr(pc_tools, "DEFAULT_WORK_DIR", tmp_path)
     monkeypatch.chdir(tmp_path.parent)
@@ -277,7 +277,7 @@ def test_a_bare_file_name_goes_to_the_workspace_not_to_prontos_own_folder(monkey
 def test_agents_use_prontos_model_until_the_user_picks_one_for_them():
     from types import SimpleNamespace
 
-    import workspace_ui as ui
+    from openpronto.ui import workspace_ui as ui
 
     bots = [{"model": ui.LLM.model}, {"model": ui.LLM.model, "model_picked": True}, {"model": "other:3b"}]
     window = SimpleNamespace(_personas=lambda: bots, _save_all=lambda: None, _update_header=lambda: None)
@@ -287,7 +287,7 @@ def test_agents_use_prontos_model_until_the_user_picks_one_for_them():
 
 @pytest.mark.parametrize("raw", ["workspace/a.txt", "/workspace/a.txt", "~/workspace/a.txt", "my workspace\\a.txt", "a.txt", '"./workspace/a.txt"'])
 def test_guessed_workspace_paths_go_to_the_real_workspace(raw):
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     assert pc_tools._path(raw) == pc_tools.DEFAULT_WORK_DIR / "a.txt"
     assert pc_tools._path("workspace_notes/a.txt") == pc_tools.DEFAULT_WORK_DIR / "workspace_notes" / "a.txt"
@@ -307,13 +307,13 @@ def test_failed_actions_are_recognised(result, failed):
     ("a list\neegs", "write a list", "a list\neegs"),                      # the user never said eggs
     ("eggs\neels", "eggs, bread", "eggs\neels"), ("x\noozes", "a poem about dozes", "x\noozes"), ("typo:\neegs", "write eegs, not eggs", "typo:\neegs")])
 def test_a_miscopied_word_gets_the_users_spelling(content, said, want):
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     assert pc_tools.fix_copied_words(content, said) == want
 
 
 def test_adding_to_a_file_keeps_its_words(tmp_path):
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     f = tmp_path / "g.txt"
     f.write_text("milk\neggs\nbread", encoding="utf-8")

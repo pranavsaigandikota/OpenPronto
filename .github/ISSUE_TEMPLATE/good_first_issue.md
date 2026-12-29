@@ -9,7 +9,7 @@ labels: good first issue
 Describe the small, self-contained improvement.
 
 ## Files Likely Involved
-- `platform_utils.py` / `tests/`
+- `openpronto/system/platform_utils.py` / `tests/`
 
 ## Acceptance Criteria
 - [ ] Implementation added

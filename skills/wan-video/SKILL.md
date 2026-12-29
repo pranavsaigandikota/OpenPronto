@@ -18,10 +18,10 @@ Use OpenPronto's `local_video` tool with `action: start` and the user's story. K
 From the OpenPronto folder, the same controls work from PowerShell.
 
 ```powershell
-& ./.venv/Scripts/python.exe local_video.py doctor
-& ./.venv/Scripts/python.exe local_video.py start "In this town, dropped coins grow legs. A kid drops the rent money and has to chase it." --style town --seconds 18
-& ./.venv/Scripts/python.exe local_video.py status JOB_ID
-& ./.venv/Scripts/python.exe local_video.py resume JOB_ID
+& ./.venv/Scripts/python.exe -m openpronto.media.local_video doctor
+& ./.venv/Scripts/python.exe -m openpronto.media.local_video start "In this town, dropped coins grow legs. A kid drops the rent money and has to chase it." --style town --seconds 18
+& ./.venv/Scripts/python.exe -m openpronto.media.local_video status JOB_ID
+& ./.venv/Scripts/python.exe -m openpronto.media.local_video resume JOB_ID
 ```
 
 Use `--reference C:/path/to/image.png` to guide the opening shot. Repeat `--keyframe "3=C:/path/to/shot-3.png"` for any shot requiring its own reference. To use an approved storyboard, pass `--plan C:/path/to/plan.json`. A plan has `title`, `character`, and `shots`. Each shot has `visual`, `camera`, `action`, and `narration` strings. Set optional `continue_previous` to true when a shot extends the preceding shot, using its final visible frame. Use `--no-captions` for a clean frame. Read `data/video_jobs/JOB_ID/plan.json` for the storyboard and `worker.log` for details if a job needs attention. The renderer is local and exports to `final.mp4`. Publishing is a separate task.

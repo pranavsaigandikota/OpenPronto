@@ -8,13 +8,13 @@ import pytest
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows Workspace UI")
 def test_tools_and_mcp_page_opens_and_refreshes():
     from PyQt6.QtWidgets import QApplication, QCheckBox, QComboBox, QPushButton
-    import phone_chat
-    import workspace_ui as workspace
+    from openpronto.phone import phone_chat
+    from openpronto.ui import workspace_ui as workspace
 
     app = QApplication.instance() or QApplication([])
     with (
         patch.object(workspace, "list_chat_models", return_value=[]),
-        patch("auto_runtime.list_models_detailed", return_value=[]),
+        patch("openpronto.models.auto_runtime.list_models_detailed", return_value=[]),
         patch.object(workspace.WorkspaceWindow, "_check_ollama"),
         patch.object(workspace.resource_monitor.monitor, "subscribe"),
         patch.object(workspace.resource_monitor.monitor, "start"),
@@ -49,7 +49,7 @@ def test_tools_and_mcp_page_opens_and_refreshes():
 
 
 def test_balanced_replies_scale_with_request():
-    from brain import wants_detail
+    from openpronto.chat.brain import wants_detail
 
     assert not wants_detail("What's the time?")
     assert wants_detail("Write a Python function with unit tests")

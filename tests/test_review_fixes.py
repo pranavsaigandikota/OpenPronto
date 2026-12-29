@@ -12,11 +12,11 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-import activity
-import auto_runtime
-import library
-import past_jobs
-import routines
+from openpronto.chat import activity
+from openpronto.models import auto_runtime
+from openpronto.memory import library
+from openpronto.memory import past_jobs
+from openpronto.agents import routines
 
 
 # ------------------------------------------------------------------ schedules and file triggers
@@ -264,7 +264,7 @@ def test_a_large_file_changed_all_over_is_not_compared(tmp_path):
 def test_quick_commands_are_listed_with_their_answer(monkeypatch, answer, outcome):
     from unittest.mock import MagicMock
 
-    import brain
+    from openpronto.chat import brain
 
     def quick(_text):
         if isinstance(answer, Exception):

@@ -10,8 +10,8 @@ pytest.importorskip("PyQt6")
 from PyQt6.QtCore import QEvent, QEventLoop, QTimer  # noqa: E402
 from PyQt6.QtWidgets import QApplication, QLabel, QScrollArea, QVBoxLayout, QWidget  # noqa: E402
 
-import look  # noqa: E402
-import motion  # noqa: E402
+from openpronto.ui import look  # noqa: E402
+from openpronto.ui import motion  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -54,7 +54,7 @@ def left_over(w: QWidget) -> list:
 
 
 def test_the_setting_of_the_app_turns_everything_off(monkeypatch):
-    from core import settings
+    from openpronto.core import settings
 
     monkeypatch.setattr(settings.data if hasattr(settings, "data") else settings, "animations", False)
     assert motion.still()

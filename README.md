@@ -8,7 +8,7 @@
 [![Release](https://img.shields.io/github/v/release/pranavsaigandikota/OpenPronto)](https://github.com/pranavsaigandikota/OpenPronto/releases/latest)
 [![MIT licence](https://img.shields.io/github/license/pranavsaigandikota/OpenPronto)](LICENSE)
 
-**[Download for Windows](https://github.com/pranavsaigandikota/OpenPronto/releases/latest/download/OpenProntoSetup.exe)** · [Website](https://pranavsaig.dev/OpenPronto/) · [What leaves your PC](#what-leaves-your-pc) · [Measurements](#how-well-small-models-do) · [Troubleshooting](#troubleshooting) · [How it is built](TECHNICAL.md)
+**[Download for Windows](https://github.com/pranavsaigandikota/OpenPronto/releases/latest/download/OpenProntoSetup.exe)** · [Website](https://pranavsaig.dev/OpenPronto/) · [What leaves your PC](#what-leaves-your-pc) · [Measurements](#how-well-small-models-do) · [Troubleshooting](#troubleshooting) · [How it is built](docs/TECHNICAL.md)
 
 ![A test fails, the Coder changes one line, and the test passes](docs/coder-demo.gif)
 
@@ -41,7 +41,7 @@
 
 To uninstall, use **Windows Settings → Apps → OpenPronto**. It asks before it deletes your chats or the models it downloaded.
 
-**From source:** extract the [ZIP](https://github.com/pranavsaigandikota/OpenPronto/archive/refs/heads/main.zip) and run **Install-OpenPronto.bat**, or follow the [developer setup](TECHNICAL.md#run-from-source). The Mac installer in this repository is in development and not ready to use.
+**From source:** extract the [ZIP](https://github.com/pranavsaigandikota/OpenPronto/archive/refs/heads/main.zip) and run **Install-OpenPronto.bat**, or follow the [developer setup](docs/TECHNICAL.md#run-from-source). The Mac installer in this repository is in development and not ready to use.
 
 ## Your first five minutes
 
@@ -156,4 +156,4 @@ Found a bug or have an idea? [Open an issue](https://github.com/pranavsaigandiko
 
 ## Licence
 
-Pronto's own source code is under the [MIT License](LICENSE). The installed app also includes parts under the GPL, such as PyQt6 and the Piper voice engine, and some models and voices don't allow commercial use. [Third-party notices](THIRD_PARTY_NOTICES.md) lists them. The demo voice was made with AI. Only import a voice that is yours, or whose owner agreed.
+Pronto's own source code is under the [MIT License](LICENSE). The installed app also includes parts under the GPL, such as PyQt6 and the Piper voice engine, and some models and voices don't allow commercial use. [Third-party notices](docs/THIRD_PARTY_NOTICES.md) lists them. The demo voice was made with AI. Only import a voice that is yours, or whose owner agreed.

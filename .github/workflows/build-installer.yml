@@ -27,8 +27,8 @@ jobs:
       - name: Install test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-core.txt pytest pyflakes pywin32 comtypes
-          # The tests also cover the optional phone module (same packages as in features.py)
+          pip install -r requirements/core.txt pytest pyflakes pywin32 comtypes
+          # The tests also cover the optional phone module (same packages as in openpronto/system/features.py)
           pip install "fastapi>=0.115" "uvicorn[standard]>=0.30" "python-multipart>=0.0.9" "playwright>=1.50"
 
       - name: Run unit tests
@@ -36,6 +36,14 @@ jobs:
 
       - name: Prove offline mode blocks every channel
         run: python scripts/verify_offline.py
+
+      - name: Build the Python package and load it from a folder of its own
+        run: |
+          pip wheel . --no-deps -w wheel
+          pip install --no-deps --target wheel/app (Get-Item wheel/openpronto-*.whl)
+          Set-Location wheel
+          $env:PYTHONPATH = "app"
+          python -c "import openpronto.ui.workspace_ui, openpronto.chat.brain; from openpronto import config; assert config.FROM_PIP and (config.ASSETS_DIR / 'phone_chat.html').is_file()"
 
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress

@@ -2,9 +2,9 @@
 import pytest
 
 pytest.importorskip("PyQt6")
-import mcp_client  # noqa: E402
-import pc_tools  # noqa: E402
-import safety_gate  # noqa: E402
+from openpronto.tools import mcp_client  # noqa: E402
+from openpronto.tools import pc_tools  # noqa: E402
+from openpronto.safety import safety_gate  # noqa: E402
 import test_agent_failures  # noqa: E402
 from test_agent_failures import _call, _say  # noqa: E402
 import test_mcp_tools  # noqa: E402

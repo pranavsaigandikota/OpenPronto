@@ -6,12 +6,12 @@ import threading
 import time
 from types import SimpleNamespace
 
-import audio_io
-import auto_runtime
+from openpronto.voice import audio_io
+from openpronto.models import auto_runtime
 import httpx
-import hw_setup
+from openpronto.models import hw_setup
 import numpy as np
-import ollama_client
+from openpronto.models import ollama_client
 import pytest
 
 
@@ -48,7 +48,7 @@ def _listener(monkeypatch, heard: list, words: list):
     monkeypatch.setattr(lis, "_ensure_stt", lambda: None)
     monkeypatch.setattr(lis, "_is_self_echo", lambda _t: False)
     monkeypatch.setattr(audio_io, "filter_speaker_segments", lambda segs, *_: segs)
-    import voiceprint
+    from openpronto.voice import voiceprint
 
     monkeypatch.setattr(voiceprint.gate, "evaluate", lambda *_a, **_k: (True, ""), raising=False)
     threading.Thread(target=lis._stt_loop, daemon=True).start()
@@ -76,7 +76,7 @@ def test_words_prepared_during_the_pause_are_used_once_and_only_if_nothing_follo
 
 def test_streamed_replies_leave_their_speed_behind(monkeypatch):
     """The chat stopped reading at the last chunk, so the speed of a reply was never written down."""
-    import brain
+    from openpronto.chat import brain
 
     lines = '{"message":{"content":"Hi there."},"done":false}\n{"message":{"content":""},"done":true,"eval_count":3,"eval_duration":1000000,"prompt_eval_count":50}\n'
     client = ollama_client.OllamaClient()
@@ -90,7 +90,7 @@ def test_streamed_replies_leave_their_speed_behind(monkeypatch):
 
 
 def test_the_tool_list_stays_the_same_when_only_the_reply_mentions_a_video():
-    from brain import tools_for
+    from openpronto.chat.brain import tools_for
 
     schemas = [{"function": {"name": n}} for n in ("pc_automation", "local_video", "routine")]
     names = lambda said: [s["function"]["name"] for s in tools_for(said, schemas)]

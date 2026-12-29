@@ -7,11 +7,11 @@ import httpx
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import mcp_catalog  # noqa: E402
-import mcp_client  # noqa: E402
-import mcp_oauth  # noqa: E402
-import pc_tools  # noqa: E402
-import safety_gate  # noqa: E402
+from openpronto.tools import mcp_catalog  # noqa: E402
+from openpronto.tools import mcp_client  # noqa: E402
+from openpronto.tools import mcp_oauth  # noqa: E402
+from openpronto.tools import pc_tools  # noqa: E402
+from openpronto.safety import safety_gate  # noqa: E402
 
 LONG = "Finds things. " + "Very long advice for large models. " * 200
 

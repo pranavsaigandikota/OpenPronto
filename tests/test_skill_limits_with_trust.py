@@ -5,11 +5,11 @@ import json
 import pytest
 
 pytest.importorskip("PyQt6")
-import library  # noqa: E402
-import mcp_client  # noqa: E402
-import pc_tools  # noqa: E402
-import skill_library as lib  # noqa: E402
-import skills  # noqa: E402
+from openpronto.memory import library  # noqa: E402
+from openpronto.tools import mcp_client  # noqa: E402
+from openpronto.tools import pc_tools  # noqa: E402
+from openpronto.tools import skill_library as lib  # noqa: E402
+from openpronto.tools import skills  # noqa: E402
 import test_hidden_orders as hidden  # noqa: E402
 from test_agent_failures import _call, _say  # noqa: E402
 

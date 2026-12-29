@@ -6,8 +6,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from ollama_client import OllamaClient  # noqa: E402
-from routines import Routine, Scheduler  # noqa: E402
+from openpronto.models.ollama_client import OllamaClient  # noqa: E402
+from openpronto.agents.routines import Routine, Scheduler  # noqa: E402
 
 CASES = [  # (condition, previous, new, expected alert)
     ("the price is below $5000", "", "Ethereum costs $1,404.37 USD.", True),

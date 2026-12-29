@@ -6,10 +6,10 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-import brain as brain_module
-import chat_context
-from actions_mcp import asks_how, explicit_action_request
-from core import settings
+from openpronto.chat import brain as brain_module
+from openpronto.chat import chat_context
+from openpronto.tools.actions_mcp import asks_how, explicit_action_request
+from openpronto.core import settings
 
 
 @pytest.fixture
@@ -200,7 +200,7 @@ def test_forget_wins_over_notes_being_written(make_brain):
 
 
 def test_a_small_context_window_gets_what_fits():
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     short = brain_module.short_instructions()
     assert "Hard rule" in short and "Only act on the PC" in short and "OpenJutsu" not in short
@@ -220,7 +220,7 @@ def test_a_changed_mind_is_not_taken_for_the_same_fact(tmp_path, monkeypatch, ne
     import sqlite3
 
     import numpy as np
-    import memory_engine
+    from openpronto.memory import memory_engine
 
     connect = sqlite3.connect
     monkeypatch.setattr(memory_engine.sqlite3, "connect", lambda _path, **kw: connect(tmp_path / "memory.db", **kw))

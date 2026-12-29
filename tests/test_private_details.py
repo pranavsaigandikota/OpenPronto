@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-import skill_library as lib
+from openpronto.tools import skill_library as lib
 
 SKILL = {"name": "bug-report", "slug": "bug-report", "body": "", "path": str(Path(__file__).resolve().parents[1] / "library" / "bug-report" / "SKILL.md")}
 
@@ -47,7 +47,7 @@ def test_only_while_such_a_skill_is_in_use():
 
 
 def test_a_named_skill_brings_the_tool_it_names(monkeypatch):
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     names = lambda text: {t["function"]["name"] for t in pc_tools.extra_tools(text)}  # noqa: E731
     monkeypatch.setattr(pc_tools.skill_library, "asked_for", lambda text: {"body": "Look with git_changes."} if "pull-request-text" in text else None)
@@ -66,6 +66,6 @@ def test_a_named_skill_brings_the_tool_it_names(monkeypatch):
     ("Python was created by Guido van Rossum.", "tell me about python", False),
 ])
 def test_a_reported_change_is_noticed(answer, typed, claims):
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     assert pc_tools.says_it_changed_files(answer, typed) is claims

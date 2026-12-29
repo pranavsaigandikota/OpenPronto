@@ -14,17 +14,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["PYTHONNOUSERSITE"] = "1"
 
-import config  # noqa: E402
+from openpronto import config  # noqa: E402
 
 config.MEMORY.__dict__["db_path"] = Path(tempfile.gettempdir()) / "jarvis_smoke_memory.db"
 config.MEMORY.db_path.unlink(missing_ok=True)
 
-from actions_mcp import ActionEngine  # noqa: E402
-from brain import Brain  # noqa: E402
-from core import bus, setup_logging  # noqa: E402
-from memory_engine import MemoryEngine  # noqa: E402
-from ollama_client import OllamaClient  # noqa: E402
-from perception import Perception  # noqa: E402
+from openpronto.tools.actions_mcp import ActionEngine  # noqa: E402
+from openpronto.chat.brain import Brain  # noqa: E402
+from openpronto.core import bus, setup_logging  # noqa: E402
+from openpronto.memory.memory_engine import MemoryEngine  # noqa: E402
+from openpronto.models.ollama_client import OllamaClient  # noqa: E402
+from openpronto.agents.perception import Perception  # noqa: E402
 
 
 class FakeSpeaker:

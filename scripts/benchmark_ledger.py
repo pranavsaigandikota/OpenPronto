@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from orchestrator.ledger_core import IRREVERSIBLE, READ, REVERSIBLE, Ledger, Tool
+from openpronto.orchestrator.ledger_core import IRREVERSIBLE, READ, REVERSIBLE, Ledger, Tool
 
 
 def percentile(vals: list[float], p: float) -> float:

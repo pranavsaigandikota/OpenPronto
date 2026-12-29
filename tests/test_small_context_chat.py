@@ -4,8 +4,8 @@ from __future__ import annotations
 import asyncio
 from types import SimpleNamespace
 
-import brain
-import chat_context
+from openpronto.chat import brain
+from openpronto.chat import chat_context
 import pytest
 
 

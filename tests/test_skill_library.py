@@ -18,12 +18,12 @@ from pathlib import Path
 import httpx
 import pytest
 
-import coder
-import library
-import net_policy
-import pc_tools
-import skill_library as lib
-import skills
+from openpronto.coder import coder
+from openpronto.memory import library
+from openpronto.safety import net_policy
+from openpronto.tools import pc_tools
+from openpronto.tools import skill_library as lib
+from openpronto.tools import skills
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -652,7 +652,7 @@ def test_the_coder_keeps_the_limits(web, tmp_path):
 def test_an_agent_team_does_not_take_an_added_skill(web, monkeypatch):
     import inspect
 
-    import swarm
+    from openpronto.agents import swarm
 
     source = inspect.getsource(swarm)
     assert 'self.skill.get("added")' in source
@@ -662,9 +662,9 @@ def test_an_agent_team_does_not_take_an_added_skill(web, monkeypatch):
 @pytest.fixture
 def chat(monkeypatch):
     pytest.importorskip("PyQt6")
-    import agent_profile
-    import cloud_brain
-    import workspace_ui
+    from openpronto.chat import agent_profile
+    from openpronto.models import cloud_brain
+    from openpronto.ui import workspace_ui
 
     monkeypatch.setattr(pc_tools, "_ollama", lambda *_a, **_k: {"capabilities": ["completion", "tools"], "models": []})
     monkeypatch.setattr(pc_tools, "enforce_vram_budget", lambda *_a: None)
@@ -896,7 +896,7 @@ def test_the_page_shows_a_hostile_text_as_text():
 # ------------------------------------------------------------------ the terminal
 @pytest.fixture
 def terminal(monkeypatch, capsys):
-    import cli
+    from openpronto import cli
 
     def go(*args, answer="", person=True):
         monkeypatch.setattr(cli, "someone_is_there", lambda: person)
@@ -937,7 +937,7 @@ def page(web):
     from PyQt6.QtWidgets import QApplication
 
     app = QApplication.instance() or QApplication([])
-    from skill_library_ui import SkillsPage
+    from openpronto.ui.skill_library_ui import SkillsPage
 
     p = SkillsPage()
     p._work = lambda fn, then: then(_try(fn))

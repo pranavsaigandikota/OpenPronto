@@ -12,7 +12,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows Workspa
 @pytest.fixture(scope="module")
 def app():
     from PyQt6.QtWidgets import QApplication
-    import look
+    from openpronto.ui import look
 
     app = QApplication.instance() or QApplication([])
     look.install(app)
@@ -29,7 +29,7 @@ def wait(app, until, seconds=2.0):
 
 @pytest.mark.parametrize("saved, shown", [("olive", "black"), ("green", "green"), ("white", "white")])
 def test_the_old_default_becomes_black(tmp_path, saved, shown):
-    from core import SettingsStore
+    from openpronto.core import SettingsStore
 
     path = tmp_path / "settings.json"
     path.write_text(json.dumps({"app_palette": saved}))
@@ -38,7 +38,7 @@ def test_the_old_default_becomes_black(tmp_path, saved, shown):
 
 
 def test_every_look_fills_in_the_whole_style_sheet(app):
-    import workspace_ui as w
+    from openpronto.ui import workspace_ui as w
 
     window = w.QWidget()
     for name in w.LOOKS:
@@ -52,7 +52,7 @@ def test_a_button_fades_in_and_out(app):
     from PyQt6.QtCore import QEvent, QPointF
     from PyQt6.QtGui import QEnterEvent
     from PyQt6.QtWidgets import QPushButton
-    import look
+    from openpronto.ui import look
 
     with patch.object(look, "_still", return_value=False):
         button = QPushButton("Save")
@@ -69,7 +69,7 @@ def test_a_button_that_is_off_does_not_light_up(app):
     from PyQt6.QtCore import QPointF
     from PyQt6.QtGui import QEnterEvent
     from PyQt6.QtWidgets import QPushButton
-    import look
+    from openpronto.ui import look
 
     button = QPushButton("Save")
     button.setEnabled(False)
@@ -82,7 +82,7 @@ def test_the_mouse_wheel_glides_and_stops_at_the_end(app):
     from PyQt6.QtCore import QPoint, QPointF, Qt
     from PyQt6.QtGui import QWheelEvent
     from PyQt6.QtWidgets import QScrollArea, QWidget
-    import look
+    from openpronto.ui import look
 
     def turn(area):
         app.sendEvent(area.viewport(), QWheelEvent(QPointF(5, 5), QPointF(5, 5), QPoint(), QPoint(0, -120), Qt.MouseButton.NoButton,
@@ -105,7 +105,7 @@ def test_the_mouse_wheel_glides_and_stops_at_the_end(app):
 
 def test_only_pronto_itself_gets_the_text_setting(monkeypatch):
     import os
-    import look
+    from openpronto.ui import look
 
     monkeypatch.delenv("QT_QPA_PLATFORM", raising=False)
     assert look.arguments(["pronto"])[1:] == ["-platform", "windows:fontengine=freetype"]
@@ -116,7 +116,7 @@ def test_only_pronto_itself_gets_the_text_setting(monkeypatch):
 
 def test_the_light_layer_is_drawn_over_the_button(app):
     from PyQt6.QtWidgets import QPushButton
-    import look
+    from openpronto.ui import look
 
     button = QPushButton()
     button.setStyleSheet("background: #202020; border: none;")

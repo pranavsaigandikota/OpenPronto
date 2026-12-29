@@ -7,8 +7,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import swarm
-from config import AGENT
+from openpronto.agents import swarm
+from openpronto.config import AGENT
 
 async def main():
     tasks = [dict(id=f't{i}', kind='web', goal=f'Research item {i}') for i in range(6)]
@@ -29,7 +29,7 @@ async def main():
     ]:
         routed = await team._plan(request, mode)
         assert len(routed) == 1 and routed[0].kind == "desktop" and routed[0].goal == request
-    from actions_mcp import ActionEngine
+    from openpronto.tools.actions_mcp import ActionEngine
     calls=[]
     engine=ActionEngine.__new__(ActionEngine)
     engine.agent=SimpleNamespace(start=lambda goal, **kw: calls.append((goal,kw)) or "started")

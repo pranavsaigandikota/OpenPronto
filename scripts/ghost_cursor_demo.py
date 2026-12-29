@@ -7,8 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from PyQt6.QtCore import QTimer  # noqa: E402
 from PyQt6.QtWidgets import QApplication  # noqa: E402
 
-import main  # noqa: E402
-from main import GhostCursor  # noqa: E402
+from openpronto.ui import main  # noqa: E402
+from openpronto.ui.main import GhostCursor  # noqa: E402
 
 if "--snap" in sys.argv:  # make the overlay capturable and save a frame to logs/ghost_cursor.png
     main.exclude_from_capture = lambda _w: None

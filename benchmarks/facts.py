@@ -77,8 +77,8 @@ def main() -> int:
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
     profiles, ui = R.setup(args.ctx)
-    import net_policy
-    from core import settings
+    from openpronto.safety import net_policy
+    from openpronto.core import settings
 
     profile, rows = profiles.validate({"strategy": "single"}), []
     cases = [(q, a) for q, a in FACTS.items()] + [(q, None) for q in MADE_UP]

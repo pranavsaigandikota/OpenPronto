@@ -1,7 +1,7 @@
 """Asked to add a line, a small model replaced the whole file with it. Found while trying the terminal commands with a real model."""
 from __future__ import annotations
 
-import pc_tools
+from openpronto.tools import pc_tools
 import pytest
 
 

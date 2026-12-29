@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-import agent_profile as ap
-import pc_tools
-import safety_gate
+from openpronto.chat import agent_profile as ap
+from openpronto.tools import pc_tools
+from openpronto.safety import safety_gate
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
 import tasks as T  # noqa: E402

@@ -8,7 +8,7 @@ import pytest
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows Workspace UI")
 def test_chat_edit_rewind_and_restore_backups(tmp_path, monkeypatch):
     from PyQt6.QtWidgets import QApplication, QInputDialog, QMessageBox
-    import workspace_ui as workspace
+    from openpronto.ui import workspace_ui as workspace
 
     app = QApplication.instance() or QApplication([])
     monkeypatch.setattr(workspace, "CHAT_BACKUPS_FILE", tmp_path / "backups.json")

@@ -43,10 +43,10 @@ _jobs = itertools.count(1)
 def setup(num_ctx: int):
     """Point the app at a temporary data folder, go offline, and confine every file tool to the current job's folder."""
     os.environ["JARVIS_NUM_CTX"] = str(num_ctx)
-    import agent_profile
-    import net_policy
-    import pc_tools
-    import workspace_ui
+    from openpronto.chat import agent_profile
+    from openpronto.safety import net_policy
+    from openpronto.tools import pc_tools
+    from openpronto.ui import workspace_ui
 
     net_policy.install()
     net_policy._current = net_policy.NetworkPolicy(True, "Benchmark run.")
@@ -123,7 +123,7 @@ def run_one(mods, model: str, task: str, seed: int, values: dict, timeout_s: flo
 
     report = None
     try:
-        import work_loop
+        from openpronto.chat import work_loop
 
         stopped = lambda: key in host.cancel  # noqa: E731
         if profile["strategy"] == "verified" and (folders := work_loop.fits(case.prompt)):
@@ -198,8 +198,8 @@ def summarise(rows: list[dict]) -> dict:
 
 def measure(mods, model: str, arms: dict[str, dict], names: list[str], seeds: list[int], workers: int, timeout_s: float) -> dict[str, list[dict]]:
     """Run every strategy on the same tasks and seeds. Returns the rows by strategy name."""
-    import pc_tools
-    from config import LLM
+    from openpronto.tools import pc_tools
+    from openpronto.config import LLM
 
     port = int(LLM.host.rsplit(":", 1)[-1])
     pc_tools._ollama("/api/generate", {"model": model, "keep_alive": "10m"})       # load once, outside the timing
@@ -227,8 +227,8 @@ def measure(mods, model: str, arms: dict[str, dict], names: list[str], seeds: li
 
 
 def environment(model: str, num_ctx: int) -> dict:
-    import hw_setup
-    import pc_tools
+    from openpronto.models import hw_setup
+    from openpronto.tools import pc_tools
 
     s = hw_setup.detect_specs()
     commit = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
@@ -257,7 +257,7 @@ def load_now() -> dict:
 
 def cpu_model(model: str, threads: int) -> str:
     """A copy of ``model`` that stays off the GPU. It shares the weights, so it needs no extra disk space."""
-    import pc_tools
+    from openpronto.tools import pc_tools
 
     name = f"pronto-cpu{threads}-{model.replace(':', '-')}"
     pc_tools._ollama("/api/create", {"model": name, "from": model, "parameters": {"num_gpu": 0, "num_thread": threads}, "stream": False})

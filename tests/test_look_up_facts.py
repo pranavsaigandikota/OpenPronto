@@ -4,10 +4,10 @@ from __future__ import annotations
 import asyncio
 import time
 
-import howto
+from openpronto.agents import howto
 import httpx
 import pytest
-from core import settings
+from openpronto.core import settings
 from test_small_context_chat import talk  # noqa: F401  (the stand-in for a whole chat)
 
 ARTICLE = """<table><tr><th>Year of the prize</th><th>Winning author and novel</th></tr>
@@ -112,6 +112,6 @@ def test_the_chat_looks_it_up_only_when_switched_on_and_online(talk, monkeypatch
 
 
 def test_it_is_off_until_the_user_wants_it():
-    from core import Settings
+    from openpronto.core import Settings
 
     assert Settings().look_up_facts is False

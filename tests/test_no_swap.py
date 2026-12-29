@@ -1,8 +1,8 @@
 """Keeping one model loaded, and one context size for typed and spoken chat."""
-import auto_runtime
-import hw_setup
-import pc_tools
-import resource_monitor
+from openpronto.models import auto_runtime
+from openpronto.models import hw_setup
+from openpronto.tools import pc_tools
+from openpronto.system import resource_monitor
 
 
 def _pick(tmp_path, deep=False):

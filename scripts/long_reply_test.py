@@ -10,11 +10,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import brain as brain_mod  # noqa: E402
-from actions_mcp import ActionEngine  # noqa: E402
-from brain import Brain  # noqa: E402
-from ollama_client import OllamaClient  # noqa: E402
-from perception import Perception  # noqa: E402
+from openpronto.chat import brain as brain_mod  # noqa: E402
+from openpronto.tools.actions_mcp import ActionEngine  # noqa: E402
+from openpronto.chat.brain import Brain  # noqa: E402
+from openpronto.models.ollama_client import OllamaClient  # noqa: E402
+from openpronto.agents.perception import Perception  # noqa: E402
 from smoke_test_support import FakeSpeaker  # noqa: E402
 
 

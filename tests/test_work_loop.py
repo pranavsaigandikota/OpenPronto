@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import work_loop as w  # noqa: E402
+from openpronto.chat import work_loop as w  # noqa: E402
 
 
 class Model:
@@ -161,7 +161,7 @@ def test_only_requests_with_several_parts_and_a_known_folder(folder):
 
 
 def test_the_app_shows_one_answer_for_all_passes(folder):
-    import agent_profile
+    from openpronto.chat import agent_profile
 
     seen = []
 
@@ -186,9 +186,9 @@ def test_the_app_shows_one_answer_for_all_passes(folder):
 def test_the_switch_in_settings_decides(folder, monkeypatch, on):
     import types
 
-    import agent_profile
-    import pc_tools
-    import workspace_ui
+    from openpronto.chat import agent_profile
+    from openpronto.tools import pc_tools
+    from openpronto.ui import workspace_ui
 
     used = []
     signal = types.SimpleNamespace(emit=lambda *_a: None)
@@ -212,7 +212,7 @@ def test_a_file_only_has_to_go_when_the_request_says_so(folder, request_, goes):
 
 
 def test_after_a_no_nothing_is_tried_again_or_said_twice(folder):
-    import agent_profile
+    from openpronto.chat import agent_profile
 
     calls = []
 

@@ -9,9 +9,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from playwright.async_api import async_playwright  # noqa: E402
 
-from actions_mcp import BUY_INTENT, SEND_INTENT  # noqa: E402
-from computer_use import CHECKOUT_URL, SEND_BUY_LABEL  # noqa: E402
-from swarm import GUARD_JS  # noqa: E402
+from openpronto.tools.actions_mcp import BUY_INTENT, SEND_INTENT  # noqa: E402
+from openpronto.agents.computer_use import CHECKOUT_URL, SEND_BUY_LABEL  # noqa: E402
+from openpronto.agents.swarm import GUARD_JS  # noqa: E402
 
 PAGE = """<html><body>
 <div role=button id=send data-tooltip="Send (Ctrl-Enter)" style="position:absolute;left:20px;top:20px;width:80px;height:30px">

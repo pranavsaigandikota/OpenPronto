@@ -20,15 +20,15 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 if os.name != "nt":
     pytest.skip("the paths are Windows paths", allow_module_level=True)
 
-import actions_mcp  # noqa: E402
-import agent_profile  # noqa: E402
-import cloud_brain  # noqa: E402
-import coder  # noqa: E402
-import file_guard as fg  # noqa: E402
-import mcp_client  # noqa: E402
-import pc_tools  # noqa: E402
-import workspace_ui  # noqa: E402
-from safety_gate import gate  # noqa: E402
+from openpronto.tools import actions_mcp  # noqa: E402
+from openpronto.chat import agent_profile  # noqa: E402
+from openpronto.models import cloud_brain  # noqa: E402
+from openpronto.coder import coder  # noqa: E402
+from openpronto.safety import file_guard as fg  # noqa: E402
+from openpronto.tools import mcp_client  # noqa: E402
+from openpronto.tools import pc_tools  # noqa: E402
+from openpronto.ui import workspace_ui  # noqa: E402
+from openpronto.safety.safety_gate import gate  # noqa: E402
 
 YES, NO = (lambda _a: True), (lambda _a: False)
 
@@ -512,7 +512,7 @@ def test_a_file_the_coder_deletes_can_come_back(pc):
 
 
 def test_a_step_that_only_a_judge_model_passed(pc, monkeypatch):
-    from orchestrator import ledger_bridge as lb
+    from openpronto.orchestrator import ledger_bridge as lb
 
     monkeypatch.setattr(lb, "LEDGER_STAGE_DIR", pc.tmp / "staging")
     a = str(pc.outside / "a.txt")
@@ -523,7 +523,7 @@ def test_a_step_that_only_a_judge_model_passed(pc, monkeypatch):
 
 
 def test_checking_a_backend_leaves_nothing_behind(pc):
-    import web_builder
+    from openpronto.coder import web_builder
 
     root = pc.home / "api"
     root.mkdir()
@@ -605,7 +605,7 @@ def test_a_yes_to_one_kind_is_no_yes_to_another(pc):
 
 @pytest.fixture
 def terminal(pc, monkeypatch):
-    import cli
+    from openpronto import cli
 
     def start(folder: Path, **options):
         monkeypatch.chdir(folder)

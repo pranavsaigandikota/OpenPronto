@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 
 def test_bot_routine_runs_once_with_assigned_bot(tmp_path, monkeypatch):
-    import routines
+    from openpronto.agents import routines
 
     monkeypatch.setattr(routines, "STORE", tmp_path / "routines.json")
     (tmp_path / "routines.json").write_text("[]", encoding="utf-8")
@@ -36,7 +36,7 @@ def test_bot_routine_runs_once_with_assigned_bot(tmp_path, monkeypatch):
 
 
 def test_bot_routine_waits_for_workspace(tmp_path, monkeypatch):
-    import routines
+    from openpronto.agents import routines
 
     monkeypatch.setattr(routines, "STORE", tmp_path / "routines.json")
     routines.STORE.write_text("[]", encoding="utf-8")

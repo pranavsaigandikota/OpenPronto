@@ -5,11 +5,11 @@ from types import SimpleNamespace
 import pytest
 
 pytest.importorskip("PyQt6")
-import mcp_client  # noqa: E402
-import pc_tools  # noqa: E402
-import study  # noqa: E402
-import workspace_ui  # noqa: E402
-from safety_gate import gate  # noqa: E402
+from openpronto.tools import mcp_client  # noqa: E402
+from openpronto.tools import pc_tools  # noqa: E402
+from openpronto.study import study  # noqa: E402
+from openpronto.ui import workspace_ui  # noqa: E402
+from openpronto.safety.safety_gate import gate  # noqa: E402
 import test_agent_failures  # noqa: E402
 from test_agent_failures import _call, _Host, _say  # noqa: E402
 
@@ -140,8 +140,8 @@ def test_marks_are_not_sent_to_the_model(monkeypatch, web, asked):
 
 
 def _a_turn(monkeypatch, history, replies, trust=None):
-    import agent_profile
-    import cloud_brain
+    from openpronto.chat import agent_profile
+    from openpronto.models import cloud_brain
     bodies = []
 
     def stream(body, _cloud):
@@ -171,7 +171,7 @@ def test_approve_all_for_file_steps_does_not_cover_sending(play, web, asked, sec
 
 # ------------------------------------------------------------------ Pronto's own chat and the study page
 def test_the_main_chat_asks_before_private_words_go_to_a_site_or_an_agent(monkeypatch, web, tmp_path):
-    import actions_mcp
+    from openpronto.tools import actions_mcp
     ran, asked = [], []
     monkeypatch.setattr(gate, "_install_approver", lambda q: asked.append(q) or False)
     engine = actions_mcp.ActionEngine(None, None, None)

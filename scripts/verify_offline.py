@@ -23,7 +23,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import net_policy  # noqa: E402
+from openpronto.safety import net_policy  # noqa: E402
 
 IP, NAME = "192.0.2.1", "pronto-offline-check.example.com"
 
@@ -74,26 +74,26 @@ def _httpx_sync() -> None:
 
 
 def _mcp() -> None:
-    import mcp_client
+    from openpronto.tools import mcp_client
 
     mcp_client._StdioConn({"command": "npx", "args": ["-y", "x"]})._ensure()
 
 
 def _pull() -> None:
-    import hw_setup
+    from openpronto.models import hw_setup
 
     hw_setup.pull_model("qwen2.5:0.5b")
 
 
 def _cloud_model() -> None:
-    import ollama_client
+    from openpronto.models import ollama_client
 
     ollama_client.post_chat_sync("http://127.0.0.1:9", {"model": "gpt-oss:120b-cloud", "messages": []}, timeout=2)
 
 
 def _tool(name: str, **args):
     def go() -> str:
-        import pc_tools
+        from openpronto.tools import pc_tools
 
         return pc_tools._RUN[name](**args)
     return go

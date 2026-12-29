@@ -5,8 +5,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-import audio_io as a
-from config import AUDIO
+from openpronto.voice import audio_io as a
+from openpronto.config import AUDIO
 
 class Finished(Exception): pass
 class Frames:
@@ -47,7 +47,7 @@ assert a.WAKE_PREFIX.match('Hey, Pronto, check the weather')
 assert a.WAKE_PREFIX.match('Hey Pronto, check the weather')
 
 # Check that rejected candidates have no wake/light events and accepted text stays intact.
-import voiceprint
+from openpronto.voice import voiceprint
 class WorkQueue:
     """Hands out one clip, then ends the loop."""
 

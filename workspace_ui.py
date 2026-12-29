@@ -2848,6 +2848,7 @@ class WorkspaceWindow(QWidget):
         t.setAlignment(Qt.AlignmentFlag.AlignCenter)
         s = label(sub, "heroSub")
         s.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        s.setWordWrap(True)
         v.addWidget(t)
         v.addWidget(s)
         if conv.get("kind") == "jarvis":

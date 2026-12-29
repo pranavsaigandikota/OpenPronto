@@ -449,6 +449,10 @@ def _md_blocks(lines: list[str]) -> str:
         if not s:
             flush()
             i += 1
+        elif s.startswith("*Sources: ") and s.endswith("*"):
+            flush()
+            out.append(f"<p style='margin-top:0; margin-bottom:10px; font-size:9pt; color:#8E8E93'>{_inline(s[1:-1])}</p>")
+            i += 1
         elif s.startswith(">"):
             flush()
             quoted = []
@@ -3854,6 +3858,9 @@ class WorkspaceWindow(QWidget):
             answer += f"\n\n*Checked on disk: {made} change{'s' if made != 1 else ''} made.*"
         elif wants_change and use_tools and not changes and not ran_command and key not in self.cancel:
             answer += "\n\n*Checked: nothing was changed on disk.*"
+        if key not in self.cancel and not made and not wants_change and not any(not c[2] for c in changes):
+            opened_here = pc_tools.sources_line(trust.opened, answer)
+            answer += f"\n\n{opened_here}" if opened_here else ""
         outcome = "stopped" if key in self.cancel else "not finished" if left or unsaved or ran_out else "changed files" if made else "done" if changes else "answered"
         record.model = model
         record.step("answer", answer)
@@ -3920,7 +3927,8 @@ class WorkspaceWindow(QWidget):
         self._sync_trust(key)
         brain, loop = getattr(self.jarvis, "brain", None), getattr(self.jarvis, "loop", None)
         if key == JARVIS_KEY and brain is not None and loop is not None:
-            loop.call_soon_threadsafe(brain.take_over, [dict(m) for m in self._conv(key)["messages"]], only_if_new)
+            shown = [{**m, "content": pc_tools.without_footers(m["content"])} if m.get("role") == "assistant" and isinstance(m.get("content"), str) else dict(m) for m in self._conv(key)["messages"]]
+            loop.call_soon_threadsafe(brain.take_over, shown, only_if_new)
 
     # ------------------------------------------------------------------ the Coder
     def _choose_project(self) -> bool:

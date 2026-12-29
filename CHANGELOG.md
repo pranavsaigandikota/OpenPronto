@@ -10,6 +10,9 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - Answers start sooner. In our test, the first words came after 2.9 s instead of 20.3 s without a graphics card, and after 0.45 s instead of 0.60 s with one ([details](benchmarks/README.md#speed)).
 - An update keeps the old install folder, so chats, settings, sign-ins and models stay where they are. `BUDDY.md` files and `BUDDY_...` settings still work.
 
+**Added**
+- Answers from web pages, your files or your library end with a short list of what Pronto really opened. It comes from the steps, not from the model.
+
 **Fixed**
 - With a small context, Pronto forgot everything but the last message of the chat.
 - When Pronto had started Ollama on a PC without a graphics card, each message loaded the chat model again.

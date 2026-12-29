@@ -24,7 +24,7 @@ import unicodedata
 import urllib.request
 from fractions import Fraction
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 import httpx
 
@@ -1509,6 +1509,8 @@ def search_library(query: str) -> str:
     if not library.library().ready():
         return "The library is empty. The user can add folders under Tools & MCP."
     found = library.library().search(query)
+    if _visit.get():
+        _visit.get().files = [str(r["path"]) for r in found]
     return "\n\n".join(f"{r['path']} (from line {r['line']})\n{r['text']}" for r in found) or "Nothing in the library fits that. Try other words."
 
 
@@ -1562,6 +1564,7 @@ class Visit:
 
     def __init__(self, may_open=lambda _url, _via: False) -> None:
         self.may_open, self.url, self.title = may_open, "", ""
+        self.files: list[str] = []          # the files a library search took passages from
 
 
 _visit: contextvars.ContextVar[Visit | None] = contextvars.ContextVar("visit", default=None)
@@ -1777,6 +1780,7 @@ class Trust:
 
     def __init__(self, said: str = "", typed: str = "", private: bool = False) -> None:
         self.said, self.typed, self.private = said, typed, private
+        self.opened: list[tuple[str, str, str]] = []        # (kind, title, address or path) of what was really read for this request
         self.outside = ""           # where the last result came from, when somebody else wrote it
 
     def labelled(self, result: str) -> str:
@@ -1946,7 +1950,33 @@ def clean_start(history: list[dict], made: list[str]) -> list[dict]:
 
 
 _THOSE_FILES = re.compile(r"\b(?:rename|move|delete|copy) (?:it|them|those|both|all of them)\b|\bput (?:it|them|those|everything) back\b", re.I)
-_FOOTER_RE = re.compile(r"^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not (?:finished|checked)\.\*\* Pronto (?:ran out of steps|did not open).*$\n?", re.M)
+MAX_SOURCES = 6
+
+
+def sources_line(opened: list[tuple[str, str, str]], answer: str) -> str:
+    """A small line with the pages and files that were really opened, from the tool calls. "" when the answer names every one already."""
+    shown, seen, said = [], set(), answer.casefold()
+    missing = False
+    for kind, title, where in opened:
+        key = _bare(where) if kind == "page" else where.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        title = " ".join(re.sub(r"[\[\]()*_`<>|~\\\x00-\x1f]", " ", title).split())       # a page chooses its title, so it can't bring its own links
+        if kind == "page":
+            host = (urlsplit(where).hostname or where).removeprefix("www.")
+            missing = missing or not (key in said or (len(title) > 5 and title.casefold() in said))
+            link = quote(where, safe="%/:?&=#@!$,;+~'-._")
+            shown.append(f"[{title[:60].strip()}]({link}) ({host})" if title else f"[{host}]({link})")
+        else:
+            path = Path(where)
+            missing = missing or path.name.casefold() not in said
+            shown.append(f"{path.name} in `{path.parent}`".replace("*", ""))
+    more = f" and {len(shown) - MAX_SOURCES} more" if len(shown) > MAX_SOURCES else ""
+    return "*Sources: " + " \u00b7 ".join(shown[:MAX_SOURCES]) + more + "*" if missing else ""
+
+
+_FOOTER_RE = re.compile(r"^[ \t]*\*Sources: .*\*[ \t]*$\n?|^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not (?:finished|checked)\.\*\* Pronto (?:ran out of steps|did not open).*$\n?", re.M)
 
 
 def without_footers(text: str) -> str:
@@ -2405,4 +2435,10 @@ def run(
     )
     if trust is not None:
         trust.outside = outside
+        if name == "read_webpage" and page.url:
+            trust.opened.append(("page", page.title, page.url))
+        elif name == "read_file" and out.startswith(f"{_path(str(args.get('path') or '.'))}\n") and outside:
+            trust.opened.append(("file", "", str(_path(str(args["path"])))))
+        elif name == "search_library":
+            trust.opened += [("file", "", path) for path in page.files]
     return with_reminder(out, tainted) if tainted else out

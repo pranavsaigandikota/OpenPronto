@@ -210,3 +210,26 @@ def test_a_small_context_window_gets_what_fits():
     names = [t["function"]["name"] for t in brain_module.tools_that_fit(tools, "turn the light off")]
     assert "pc_automation" in names and "smart_light" in names and len(names) < len(tools)
     assert pc_tools.rough_tokens(short) < 1900
+
+
+@pytest.mark.parametrize("new, replaces, facts", [
+    ("User prefers light mode", None, 2), ("User prefers light mode", 1, 1), ('User said "I prefer dark mode"', None, 1),
+])
+def test_a_changed_mind_is_not_taken_for_the_same_fact(tmp_path, monkeypatch, new, replaces, facts):
+    """ "I prefer light mode" was filed as a repeat of "I prefer dark mode", so a preference could never be corrected."""
+    import sqlite3
+
+    import numpy as np
+    import memory_engine
+
+    connect = sqlite3.connect
+    monkeypatch.setattr(memory_engine.sqlite3, "connect", lambda _path, **kw: connect(tmp_path / "memory.db", **kw))
+    engine = memory_engine.MemoryEngine(SimpleNamespace())
+    engine._embed = AsyncMock(return_value=np.array([1.0, 0.0], dtype=np.float32))      # all of them look the same
+
+    async def both():
+        await engine.add_fact("User prefers dark mode", source="explicit")
+        await engine.add_fact(new, source="explicit" if replaces is None else "extractor", replaces_id=replaces)
+    asyncio.run(both())
+    known = [fact for _id, _category, fact in engine.known_facts(10)]
+    assert len(known) == facts and (facts == 1 and replaces is None or any("light" in f for f in known))

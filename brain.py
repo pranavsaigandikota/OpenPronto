@@ -542,6 +542,20 @@ class Brain:
                 bus.emit("reply_done", quick)
                 log.info("instant command in %.2fs: %r", time.perf_counter() - t0, quick)
                 return
+            fact = "" if source == "camera" else instant.to_remember(text)
+            if fact:                    # saved here and not left to the model: it said "noted" without saving anything
+                try:
+                    kept = await self.memory.add_fact(f'User said "{fact}"', "preference" if re.search(r"\b(?:prefer|like|love|hate|favou?rite)", fact, re.I) else "other",
+                                                      0.95, source="explicit")
+                    reply = "I had that already, and I'll keep it." if kept["action"] == "reinforced" else "Got it, I'll remember that."
+                except Exception as e:
+                    log.warning("could not save a fact: %s", e)
+                    reply = "I couldn't save that, so I won't remember it later. Is Ollama running?"
+                self._speak_now(reply, turn_id)
+                self._remember_exchange(text, reply)
+                bus.emit("reply_done", reply)
+                self.memory.queue_turn(text, reply, "")     # the learner replaces older facts this one contradicts
+                return
             ws = self.perception.snapshot()
             try:
                 memories = await asyncio.wait_for(self._recall(text), timeout=2.0)
@@ -728,6 +742,7 @@ class Brain:
             msgs_tail: list[dict] = []
 
             forced = False
+            last_result = ""
             while video_reply is None:
                 nudge = (
                     "\n\n(System: you have NOT called a tool, so nothing happened. Respond with a tool call now, e.g. "
@@ -830,7 +845,11 @@ class Brain:
                     })
                 state.set_status(Status.THINKING)
 
-            reply = "\n".join(l for l in reply.splitlines() if not MEMORY_NOTE.match(l.strip())).strip() or "Done."
+            reply = "\n".join(l for l in reply.splitlines() if not MEMORY_NOTE.match(l.strip())).strip()
+            if not reply:       # the model said nothing: "Done." is true only when something was done
+                reply = "Done." if tool_calls_used and not TOOL_FAILED.match(last_result) else "Sorry, that didn't work. Could you say it again?"
+                if not tool_calls_used:
+                    self._speak_now(reply, turn_id)
             self._remember_reply(reply)
             hist_user = text + (f" [{img_note} was shown]" if img_note else "")
             self._remember_exchange(hist_user, reply)

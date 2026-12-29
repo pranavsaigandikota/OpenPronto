@@ -13,8 +13,10 @@ import re
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from pathlib import Path
+from urllib.parse import quote_plus
 
 import net_policy
 
@@ -42,6 +44,26 @@ BUILTIN_APPS = {
     "command prompt": "cmd.exe", "cmd": "cmd.exe", "terminal": "wt.exe", "powershell": "powershell.exe",
     "snipping tool": "ms-screenclip:", "camera": "microsoft.windows.camera:", "clock": "ms-clock:",
 }
+
+# Windows' own names: these also work when the user moved the folder, for example to another drive or OneDrive.
+FOLDERS = {
+    "downloads": "shell:Downloads", "download": "shell:Downloads", "documents": "shell:Personal", "desktop": "shell:Desktop",
+    "pictures": "shell:My Pictures", "photos": "shell:My Pictures", "music": "shell:My Music", "videos": "shell:My Video",
+    "home": "shell:Profile", "recycle bin": "shell:RecycleBinFolder",
+}
+_ALSO_APPS = {"photos", "music", "videos", "home", "desktop"}      # "open photos" means the app, "open my photos folder" the folder
+
+# The program behind a name, where the two differ.
+PROGRAMS = {
+    "google chrome": "chrome", "edge": "msedge", "microsoft edge": "msedge", "word": "winword", "microsoft word": "winword",
+    "microsoft excel": "excel", "powerpoint": "powerpnt", "microsoft powerpoint": "powerpnt", "vs code": "code", "vscode": "code",
+    "visual studio code": "code", "file explorer": "explorer", "files": "explorer", "terminal": "windowsterminal",
+    "windows terminal": "windowsterminal", "teams": "ms-teams", "microsoft teams": "ms-teams", "paint": "mspaint", "obs": "obs64",
+    "obs studio": "obs64", "new outlook": "olk", "command prompt": "cmd", "task manager": "taskmgr", "steam": "steamwebhelper",
+}
+
+# Known even when they aren't installed, so that "close Discord" gets a straight answer.
+COMMON_APPS = {"spotify", "discord", "steam", "slack", "zoom", "whatsapp", "telegram", "signal", "firefox", "brave", "opera", "vlc", "skype", "netflix", "itunes"}
 
 VK = {"vol_up": 0xAF, "vol_down": 0xAE, "mute": 0xAD, "next": 0xB0, "prev": 0xB1, "play_pause": 0xB3}
 
@@ -114,6 +136,10 @@ def _find_app(name: str) -> str:
 
 def _open(target: str) -> str:
     t = target.strip().lower()
+    folder = folder_named(t)
+    if folder:
+        os.startfile(folder)
+        return f"Opening {re.sub(r'^(?:up |the |my )+', '', t)}."
     t = re.sub(r"^(?:the|my)\s+", "", t)
     t = re.sub(r"\s+(?:app|application|program|website|site)$", "", t)
     if not t or len(t.split()) > 4 or re.search(r"[\\/:]|\b(?:and|then|with|file|folder|document)\b", t):
@@ -137,6 +163,123 @@ def _open(target: str) -> str:
     return f"Opening {Path(found).stem if not found.startswith('shell:') else target.strip()}."
 
 
+def folder_named(name: str) -> str:
+    """The Windows folder behind "my downloads folder", or "" when it isn't one of the standard ones."""
+    t = re.sub(r"\s+in (?:the )?(?:windows |file )?explorer$", "", (name or "").strip().lower())
+    m = re.fullmatch(r"(?:(?:up|the|my) )*(.+?)( folder| directory)?", t)
+    if not m or (m.group(1) in _ALSO_APPS and not m.group(2)):
+        return ""
+    return FOLDERS.get(m.group(1), "")
+
+
+def close_app(name: str) -> str:
+    """Ask an app's windows to close, as its X button does, and say what came of it. "" when no app by that name is known."""
+    import psutil
+    import win32con
+    import win32gui
+
+    import actions_mcp
+
+    shown = re.sub(r"^(?:the|my)\s+|\s+(?:app|application|program|windows?)$", "", (name or "").strip(), flags=re.I)
+    t = shown.lower()
+    if not t or t in {"it", "this", "that", "them", "everything", "all", "window", "tab", "app", "pc", "computer", "laptop", "system", "windows"}:
+        return ""
+    program = PROGRAMS.get(t, t.replace(" ", ""))
+
+    def is_program(process: str) -> bool:
+        return process.lower().removesuffix(".exe").replace(" ", "") == program
+
+    def belongs(hwnd: int, title: str, process: str) -> bool:
+        if program == "explorer":       # the desktop and the taskbar are Explorer too
+            return is_program(process) and win32gui.GetClassName(hwnd) in {"CabinetWClass", "ExploreWClass"}
+        # Not "somewhere in the title": a browser tab about Spotify is not Spotify.
+        return is_program(process) or re.split(r"\s[-\u2013\u2014|]\s", title)[-1].strip().lower() == t
+
+    def running() -> bool:
+        return program != "explorer" and any(is_program(p.info["name"] or "") for p in psutil.process_iter(["name"]))
+
+    shown = shown if shown != t else shown.title() if len(shown) > 3 else shown.upper()
+    windows = [w[0] for w in actions_mcp._visible_windows() if belongs(*w)]
+    if not windows:
+        if running():
+            return f"{shown} has no open window, so there was nothing to close. It is still running in the background."
+        return f"{shown} isn't open." if t in PROGRAMS or t in PROGRAMS.values() or t in BUILTIN_APPS or t in COMMON_APPS or t in _index else ""      # "the file" is not File Explorer
+    for hwnd in windows:
+        try:
+            win32gui.PostMessage(hwnd, win32con.WM_CLOSE, 0, 0)
+        except win32gui.error:
+            pass                        # gone already, or it runs as administrator: the check below tells
+    left = windows
+    for _ in range(30):
+        left = [h for h in left if win32gui.IsWindow(h) and win32gui.IsWindowVisible(h)]
+        if not left:
+            break
+        time.sleep(0.1)
+    if left:
+        return f"Couldn't close {shown}: it is still open. It may be asking you something, for example whether to save."
+    for _ in range(15):
+        if not running():
+            return f"Closed {shown}." if len(windows) == 1 else f"Closed {shown} ({len(windows)} windows)."
+        time.sleep(0.1)
+    return f"Closed the {shown} window. {shown} is still running in the background."
+
+
+_SEARCHES = {"google": "https://www.google.com/search?q=", "youtube": "https://www.youtube.com/results?search_query=",
+             "amazon": "https://www.amazon.com/s?k=", "github": "https://github.com/search?q=", "reddit": "https://www.reddit.com/search/?q="}
+_MORE_TO_DO = re.compile(r"\b(?:and|then)\s+(?:then\s+)?(?:tell|give|open|click|find|show|summari[sz]e|compare|pick|play|read|send|write|save|list|buy|book|"
+                         r"order|download|copy|make|create|put|let|set|turn|close|start|run|remind|check|search|google|email)\b", re.I)
+
+
+def _web_search(text: str) -> str:
+    """Open the results for "google ramen near me" or "search youtube for lofi". "" when it's something else."""
+    site = "google"
+    plays = re.fullmatch(r"(?:play|put on) (.+) on (youtube)", text)
+    m = re.fullmatch(r"search (?:on |in |the |up )*(google|youtube|amazon|github|reddit|web|internet|online) for (.+)", text)
+    if m:
+        site, query = m.groups()
+    else:
+        m = plays or re.fullmatch(r"search (?:for |up )?(.+) (?:on|in) (?:the )?(google|youtube|amazon|github|reddit|web|internet)", text)
+        if m:
+            query, site = m.groups()
+        else:
+            m = re.fullmatch(r"google (?!(?:chrome|maps|drive|docs|sheets|calendar|photos|it|this|that|is|was|has|are|isn't|just|keeps|won't|"
+                             r"doesn't|can't|does|did|and|or)\b)(.+)", text)
+            if not m:
+                return ""
+            query = m.group(1)
+    query = query.strip(" '\"\u201c\u201d")
+    if not query or _MORE_TO_DO.search(query):
+        return ""
+    if plays:
+        query = re.sub(r"^(?:some|the|a|me)\s+", "", query)
+    site = site if site in _SEARCHES else "google"
+    url = _SEARCHES[site] + quote_plus(query)
+    if net_policy.offline():
+        return net_policy.refuse("a web search", url)
+    if not webbrowser.open(url):
+        return "Couldn't open a browser, so nothing was searched."
+    return f"Here's {'YouTube' if site == 'youtube' else 'GitHub' if site == 'github' else site.title()} for \u201c{query}\u201d." + (" Pick one to play." if plays else "")
+
+
+_REMEMBER = re.compile(r"(?:(?:now|also|and|oh|so|actually|btw|by the way|well|no|wait|but|then|please|just|always)[\s,]+)*(?:remember|don'?t forget|keep in mind|make a note|note(?: down)?|save(?: it)? (?:to|in) (?:your )?memory)\b[\s,:]*(that\b|this\b)?[\s,:]*(.+)", re.I | re.S)
+_A_FACT = re.compile(r"(?:i|i'm|im|i've|ive|i'll|i'd|my|we|we're|our|he|she|they|it's|[\w' ]{2,40}? (?:is|are|was|likes?|loves?|hates?|prefers?|has|lives?|works?))\b", re.I)
+
+
+def to_remember(text: str) -> str:
+    """What the user wants kept: "remember that I prefer dark mode" gives "I prefer dark mode".
+
+    "" for questions ("remember when...?"), reminders ("remember to...") and requests with another job in them.
+    """
+    t = re.sub(r"\s*(?:,?\s*(?:please|okay|ok|thanks|thank you))?[\s.!]*$", "", _FILLER.sub("", (text or "").strip()), flags=re.I)
+    m = _REMEMBER.fullmatch(t)
+    if not m or "?" in t or len(t) > 400 or "\n" in t or _MORE_TO_DO.search(t):
+        return ""
+    fact = m.group(2).strip()
+    if re.match(r"(?:to|when|what|how|who|why|where|which|if|the time|about|me)\b", fact, re.I) or len(fact.split()) < 2:
+        return ""
+    return fact if m.group(1) or _A_FACT.match(fact) else ""
+
+
 # ---------------------------------------------------------------- brightness
 def _brightness(level: int | None = None, delta: int = 0) -> str:
     cur = _ps("(Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness).CurrentBrightness")
@@ -156,6 +299,10 @@ def _normalize(text: str) -> str:
 
 def try_run(text: str) -> str | None:
     t = _normalize(text)
+    if WIN and t and len(t) <= 200:
+        found = _web_search(t)
+        if found:
+            return found
     if not t or len(t) > 60:
         return None
     now = dt.datetime.now()
@@ -206,7 +353,10 @@ def try_run(text: str) -> str | None:
         ctypes.windll.user32.LockWorkStation()
         return "Locked."
 
-    m = re.fullmatch(r"(?:open|launch|start|run)\s+(.+)", t)
+    m = re.fullmatch(r"(?:open|launch|start|run|bring up|pull up)\s+(.+)", t)
     if m:
         return _open(m.group(1)) or None
+    m = re.fullmatch(r"(?:close|quit|exit|kill|shut)\s+(?:out of\s+|down\s+)?(.+?)(?:\s+down)?", t)
+    if m:
+        return close_app(m.group(1)) or None
     return None

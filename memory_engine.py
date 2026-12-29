@@ -163,6 +163,15 @@ class MemoryHit:
         return f"[{label}, {age}] {self.text}"
 
 
+_SMALL_WORDS = {"user", "users", "said", "says", "the", "and", "that", "this", "they", "their", "with", "for", "his", "her", "its", "are", "was", "has", "have", "mode"}
+
+
+def says_otherwise(old: str, new: str) -> bool:
+    """Each has a word the other lacks: "prefers dark mode" and "prefers light mode" look 95% alike to the embedding."""
+    a, b = ({w[:5] for w in re.findall(r"[a-z0-9]{2,}", t.lower())} - {w[:5] for w in _SMALL_WORDS} for t in (old, new))
+    return bool(a - b and b - a)
+
+
 def _age(t: float) -> str:
     d = time.time() - t
     if d < 3600:
@@ -235,7 +244,11 @@ class MemoryEngine:
             best_sim = float(sims[best]) if best >= 0 else 0.0
             best_id = int(self._fact_ids[best]) if best >= 0 else None
 
-            if best_id is not None and best_sim >= MEMORY.duplicate_similarity and replaces_id in (None, best_id):
+            same = best_id is not None and best_sim >= MEMORY.duplicate_similarity and replaces_id in (None, best_id)
+            if same and (source == "explicit" or replaces_id is not None):
+                row = self.db.execute("SELECT fact FROM facts WHERE id=?", (best_id,)).fetchone()
+                same = not (row and says_otherwise(row[0], fact))
+            if same:
                 self.db.execute(
                     "UPDATE facts SET updated_at=?, times_seen=times_seen+1, confidence=MAX(confidence, ?) WHERE id=?",
                     (now, confidence, best_id),

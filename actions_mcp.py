@@ -29,6 +29,7 @@ import win32gui
 import win32process
 import psutil
 
+import instant
 import net_policy
 from config import ACTIONS, MEMORY
 from core import Status, bus, state
@@ -204,11 +205,12 @@ TOOL_SCHEMAS: list[dict] = [
         "function": {
             "name": "pc_automation",
             "description": (
-                "Control the PC. command_type: open_app (target=app name), open_url, focus_window/minimize_window/"
+                "Control the PC. command_type: open_app (target=app or folder name, e.g. Downloads), close_app (target=app name), open_url, focus_window/minimize_window/"
                 "maximize_window (target=window name), list_windows, run_shell (target=PowerShell command; destructive "
                 "commands are blocked), media (target=play_pause to pause or resume|next|previous), volume (target=up|down with "
                 "args.percent, target=set with args.level 0-100, target=mute), hotkey (target like 'ctrl+s'), "
-                "type_text (target=text typed into the work window; never use typing or keys to rename, move or delete files). To play a video or song: open_url "
+                "type_text (target=text typed into the work window; never use typing or keys to rename, move or delete files). "
+                "To search the web: open_url https://www.google.com/search?q=... To play a video or song: open_url "
                 "https://www.youtube.com/results?search_query=..., then computer_task to click it if they want it playing."
             ),
             "parameters": {
@@ -217,7 +219,7 @@ TOOL_SCHEMAS: list[dict] = [
                     "command_type": {
                         "type": "string",
                         "enum": [
-                            "open_app", "open_url", "focus_window", "minimize_window", "maximize_window", "list_windows",
+                            "open_app", "close_app", "open_url", "focus_window", "minimize_window", "maximize_window", "list_windows",
                             "run_shell", "media", "volume", "hotkey", "type_text",
                         ],
                     },
@@ -438,7 +440,7 @@ BUY_INTENT = re.compile(
 _READ_ONLY_WORK = {"read_selection", "read_active_file", "read_file", "read_clipboard"}
 _ACTION_WORDS = re.compile(
     r"\b(type|write|insert|paste|put|add|append|replace|change|edit|fix|refactor|rename|update|continue|finish|"
-    r"complete|implement|save|copy|convert|extract|monitor|watch|open|launch|start|run|execute|close|quit|press|hit|click|play|pause|resume|"
+    r"complete|implement|save|copy|convert|extract|monitor|watch|open|bring up|pull up|shut|launch|start|run|execute|close|quit|press|hit|click|play|pause|resume|"
     r"skip|next|previous|stop|mute|unmute|volume|louder|quieter|turn (it )?(up|down)|switch|focus|go to|"
     r"minimi[sz]e|maximi[sz]e|search|google|look up|create|make|generate|render|install|build|commit|remember|forget|"
     r"note|send|do it|go ahead|yes|yeah|yep|sure|please|confirm|proceed|find|check|look for|navigate|show me|"
@@ -523,6 +525,23 @@ def _clip_set(text: str) -> None:
         except Exception:
             time.sleep(0.05)
     raise RuntimeError("clipboard is busy")
+
+
+def _can_start(name: str) -> bool:
+    """Whether Windows' "start" knows this program. If not, it shows an error box while the tool says it is opening."""
+    import shutil
+    import winreg
+
+    if shutil.which(name):
+        return True
+    exe = name if name.lower().endswith(".exe") else name + ".exe"
+    for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            winreg.CloseKey(winreg.OpenKey(root, "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\" + exe))
+            return True
+        except OSError:
+            pass
+    return False
 
 
 def _visible_windows() -> list[tuple[int, str, str]]:
@@ -1008,7 +1027,13 @@ class ActionEngine:
         return await asyncio.to_thread(self._pc_sync, kind, target, extra)
 
     def _pc_sync(self, kind: str, target: str, extra: dict) -> str:
+        if kind == "close_app":
+            return instant.close_app(target) or f"Couldn't find an open app called '{target}', so nothing was closed."
         if kind == "open_app":
+            folder = instant.folder_named(target)
+            if folder:
+                os.startfile(folder)
+                return f"Opened the {target} folder on the user's screen. What is in it was not read."
             apps = {
                 "vs code": "code", "vscode": "code", "visual studio code": "code", "terminal": "wt",
                 "windows terminal": "wt", "file explorer": "explorer", "explorer": "explorer", "calculator": "calc",
@@ -1020,6 +1045,13 @@ class ActionEngine:
                 return "That app name looks unsafe; not launching."
             if exe.endswith(":"):
                 os.startfile(exe)
+            elif not re.search(r"[\\/]", exe) and not _can_start(exe):
+                found = instant._find_app(target.lower())
+                if not found and not instant._index_ready.is_set():
+                    return f"Couldn't check whether '{target}' is installed yet, so nothing was opened. Try again in a moment."
+                if not found:
+                    return f"Couldn't find an app called '{target}' on this PC, so nothing was opened."
+                subprocess.Popen(["explorer.exe", found], creationflags=subprocess.CREATE_NO_WINDOW)
             else:
                 subprocess.Popen(["cmd", "/c", "start", "", exe], creationflags=subprocess.CREATE_NO_WINDOW)
             return f"Opening {target}."
@@ -1080,7 +1112,7 @@ class ActionEngine:
             if hwnd:
                 _focus(hwnd)
             pyautogui.hotkey(*keys)
-            return f"Pressed {'+'.join(keys)}. What that did was not checked."
+            return f"Pressed {'+'.join(keys)}. What that did was not checked: say which keys you pressed, not that it worked."
         if kind == "type_text":
             hwnd = self.perception.work_window.hwnd
             if hwnd and not _focus(hwnd):

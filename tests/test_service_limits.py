@@ -94,7 +94,7 @@ def test_approve_all_does_not_cover_the_next_deletion(play, wiki, monkeypatch):
     monkeypatch.setattr(_Host, "_approved", lambda _s, _b, action, _k: asked.append(action) or "all")
     play("tidy the wiki", [_call("mcp__wiki__create_page", title="a"), _call("mcp__wiki__create_page", title="b"), _call("mcp__wiki__batchDelete", ids=["1", "2"]),
                            _call("mcp__wiki__batchDelete", ids=["3", "4", "5"]), _call("mcp__wiki__send_message", text="hi"), _say("Done.")])
-    assert len(wiki.calls) == 5 and len(asked) == 4 and "2 items" in asked[1] and "3 items" in asked[2]
+    assert len(wiki.calls) == 5 and len(asked) == 5 and "2 items" in asked[2] and "3 items" in asked[3]
 
 
 @pytest.mark.parametrize("earlier", ["none", "all"])

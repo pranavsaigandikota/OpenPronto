@@ -5,6 +5,7 @@ import json
 import pytest
 
 pytest.importorskip("PyQt6")
+import library  # noqa: E402
 import mcp_client  # noqa: E402
 import pc_tools  # noqa: E402
 import skill_library as lib  # noqa: E402
@@ -21,6 +22,7 @@ def skill(tmp_path, monkeypatch):
     monkeypatch.setattr(skills, "SKILLS_DIR", tmp_path / "data" / "skills")
     monkeypatch.setattr(skills, "BUILTIN_SKILLS_DIR", tmp_path / "builtin")
     monkeypatch.setattr(lib, "DATA_DIR", tmp_path / "data")
+    monkeypatch.setattr(library, "embed", lambda _t: None)
     monkeypatch.setattr(skills, "scan_skill_content", lambda _t: (True, []))
 
     def put(body: str, needs: list[str]) -> None:

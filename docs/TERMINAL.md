@@ -61,7 +61,9 @@ Text from a pipe or a file is information, not an order. It can't approve a step
 
 ## What it asks
 
-Pronto shows a step before it does it, as the window does. Type `y` to allow it, or `a` to allow the other steps of this task too. Enter means no. Deleting a folder and installing something are asked every time.
+Pronto shows a step before it does it, as the window does. Type `y` to allow it, or, for a file change, `a` to allow more changes in the same folder. Enter means no. Deleting, commands and installing are asked every time.
+
+Pronto may look in the folder the terminal is in without asking, unless that is a drive or your whole user folder. Changes there ask. The rules for other places are the same as in the window, and folders you allowed there count here too: see [Your files](THREAT_MODEL_AND_CONTROLS.md#your-files).
 
 **The Coder is different.** It edits files in the folder you name without asking, as in the window. It asks before commands outside its sandbox.
 
@@ -70,7 +72,8 @@ Pronto shows a step before it does it, as the window does. Type `y` to allow it,
 `--allow-changes-in FOLDER` answers yes to file changes in that one folder: making, writing, editing, moving, copying and deleting files. It does not cover:
 
 - anything outside the folder, also through `..` or a link
-- deleting a whole folder
+- deleting a whole folder, or a file that can't be kept for undo
+- the places that stay closed even after a yes
 - PowerShell commands, opening programs, sending and installing
 
 Files there may be changed or deleted, so choose a folder you can restore. There is no flag that allows everything. A drive, your whole user folder, Windows folders and Pronto's own folder are refused.

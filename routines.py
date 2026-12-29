@@ -22,6 +22,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 
+import file_guard
 from config import DATA_DIR
 from core import bus
 
@@ -410,7 +411,7 @@ class Scheduler:
         self._watch_from_now(r)
         self._save()
         log.info("routine created: %s", r.line())
-        return f"Routine saved: {r.line()}."
+        return f"Routine saved: {r.line()}.{file_guard.watch(spec['folder']) if 'folder' in spec else ''}"
 
     def update(self, name: str, goal: str = "", schedule: str = "", kind: str = "", alert_if: str = "") -> str:
         r = self.find(name)
@@ -427,7 +428,7 @@ class Scheduler:
         r.kind = kind if kind in ("brief", "watch", "task") else r.kind
         r.alert_if = alert_if or r.alert_if
         self._save()
-        return f"Updated: {r.line()}."
+        return f"Updated: {r.line()}.{file_guard.watch(r.spec['folder']) if schedule and 'folder' in r.spec else ''}"
 
     def delete(self, name: str) -> str:
         r = self.find(name)

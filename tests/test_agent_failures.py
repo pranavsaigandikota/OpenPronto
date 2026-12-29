@@ -1,6 +1,5 @@
 """How the chat agent loop behaves when the model, Ollama or the disk misbehaves. A scripted model stands in for Ollama."""
 import errno
-from pathlib import Path
 
 import sys
 
@@ -9,6 +8,7 @@ import pytest
 pytest.importorskip("PyQt6")
 import agent_profile  # noqa: E402
 import cloud_brain  # noqa: E402
+import file_guard  # noqa: E402
 import pc_tools  # noqa: E402
 import workspace_ui  # noqa: E402
 
@@ -130,15 +130,15 @@ def test_one_nudge_when_the_model_ignores_an_existing_file(play, tmp_path):
 def test_a_full_disk_keeps_the_old_file(tmp_path, monkeypatch):
     f = tmp_path / "a.txt"
     f.write_text("precious", encoding="utf-8")
-    real = Path.write_bytes
+    real = file_guard._fill
 
-    def full(self, data):
-        if self in (f, tmp_path / "new.txt") and data.startswith(b"longer"):
-            real(self, data[:3])
+    def full(fd, data):
+        if data.startswith(b"longer"):
+            real(fd, data[:3])
             raise OSError(errno.ENOSPC, "No space left on device")
-        return real(self, data)
+        return real(fd, data)
 
-    monkeypatch.setattr(Path, "write_bytes", full)
+    monkeypatch.setattr(file_guard, "_fill", full)
     ok = {"approve": lambda _a: True, "user_text": "write"}
     assert "No space left" in pc_tools.run("write_file", {"path": str(f), "content": "longer text"}, **ok)
     pc_tools.run("write_file", {"path": str(tmp_path / "new.txt"), "content": "longer text"}, **ok)
@@ -166,7 +166,7 @@ def test_old_results_are_shortened_before_the_context_is_full(play, tmp_path, mo
     reads = [[{**_call("read_file", path=str(tmp_path / "big.txt"), start_line=n)[0], "prompt_eval_count": 10 ** 6}] for n in "111111111"]
     monkeypatch.setattr(pc_tools, "run", lambda *_a, **_k: f"{next(serial)} " + "word " * 2000)
     monkeypatch.setattr(pc_tools, "effective_ctx", lambda: 12288)     # with 4096, as on a PC without a graphics card, all of them have to be short
-    ask = "1. a\n2. b\n3. c\n4. d"
+    ask = f"1. a in {tmp_path}\n2. b\n3. c\n4. d"
     _out, bodies = play(ask, [*reads, _say("ok")])
     tools = [m for m in bodies[-1]["messages"] if m["role"] == "tool"]
     assert len(tools[0]["content"]) < 500 < len(tools[-1]["content"]) and bodies[-1]["messages"][1]["content"] == ask

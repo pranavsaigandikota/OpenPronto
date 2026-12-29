@@ -14,7 +14,7 @@ To report a problem, see [SECURITY.md](../SECURITY.md).
 
 | Risk | Control | Code | Limits |
 | --- | --- | --- | --- |
-| The model misunderstands you and damages files | Changes, commands and unknown programs wait for your click, and the question shows the real path or command. Many file changes can be undone. | `pc_tools.py`, `safety_gate.py` | Commands and connected services can't be undone. The Coder changes files in its project folder without asking each time. |
+| The model misunderstands you and damages files | Pronto's file tools work only in its workspace and the folders you allowed. Other places need your click. Some places stay closed even then. Deleted files are kept. See [Your files](#your-files). | `file_guard.py`, `pc_tools.py`, `safety_gate.py` | An approved command and a connected service are not held to these folders, and can't be undone. The Coder changes files in its project folder without asking. |
 | A page or file tells the model to act | Text from outside is marked as such for the model, whatever its language, and doesn't count as your approval. Steps that change or send something ask you in any case. | `safety_gate.py`, `pc_tools.py` | Pronto's own chat and the Coder don't mark each text. The model can still be misled in its answer, or propose a bad step. Read each approval. |
 | Text from your files or mail leaves in a web search or an address | Once a chat holds text from files, the library, Git, commands, mail, your screen or a service, a search with words you didn't write asks first and shows the exact words. So does an address that neither you nor a search named, and a link from a web page. A yes to file changes doesn't cover this. | `pc_tools.py`, `workspace_ui.py` | About 200 everyday words such as "best" or "price" never ask. The agents' browser doesn't check each step. Links in an answer can carry text to a site if you click them. |
 | A web page makes Pronto open your router or a program on this PC | Addresses on this PC or in your network ask every time, however they are spelled, unless you typed that address. Names are looked up and each redirect is checked before Pronto follows it, five at most. Pronto connects to the address it checked. | `net_policy.py`, `pc_tools.py` | Behind a proxy, the proxy looks names up itself. Your browser and the web agents' browser follow links and redirects on their own. |
@@ -33,6 +33,26 @@ To report a problem, see [SECURITY.md](../SECURITY.md).
 | A film starts by surprise and blocks the PC for hours | Starting one asks every time, with the plan and the expected time, also after "Approve all". Only what the question showed is filmed. | `skill_library.py`, `workspace_ui.py` | Writing the plan uses the graphics card for some minutes without a question. FilmasticAI itself has no password, so other programs on this PC can use it too. |
 | An MCP server is malicious | Tools that change something ask first. Only reading tools of services from Pronto's own list run without asking. | `pc_tools.py`, `mcp_client.py` | A local MCP server is a program with your user rights. Only add servers you trust. |
 | A tampered download of Pronto | Each release lists SHA-256 checksums | `.github/workflows` | The installer is not signed yet |
+
+## Your files
+
+Settings has a page, **What Pronto may do**, with the folders you allowed and the rules that apply now.
+
+- **Without a question**, Pronto may change files in its workspace and in folders you gave it for changes, if the change can be undone. Replacing a whole file, moving a folder or more than 20 files, and deleting still ask.
+- **Looking** is free in those folders, in folders you allowed for looking, and in a file or folder you name in your request.
+- **Everywhere else it asks**, for this time only or always for that folder.
+- **Some places stay closed even after a yes**: Windows, installed programs, other accounts, startup folders, Pronto's own program and data, browser profiles, and folders with keys or saved passwords.
+- **A yes counts for the place that was shown.** Links, short names and other spellings are resolved first, and checked again when the file is written. If a link was swapped in between, nothing is written.
+- **Deleting** moves files to Pronto's undo store, or to the Recycle Bin when they are too big to copy from another drive. If neither works, the question says that they are gone for good.
+- **Routines** work only in allowed folders and never delete.
+
+What this does not hold back:
+
+- **A command you approve** runs with your own rights. Pronto refuses commands it recognises as deleting files, erasing disks, removing backups, switching off protection, hiding what they run, or downloading and running something. It reads the text of the command and can't see what a script or program does after it starts. A command written to get around the check can succeed, so read each one.
+- **A local MCP server** is a program with your rights. Pronto checks the paths it hands over, and not what the server does.
+- **The desktop agent** clicks in other programs. It doesn't type into terminals or delete in File Explorer. It can still change files through a program's own menus.
+- **Programs that you start** can do what they always could.
+- **Undo** keeps files on this PC. It is no backup.
 
 ## Locked down mode
 

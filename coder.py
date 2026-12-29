@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
+import file_guard
 import git_info
 import net_policy
 import sandbox
@@ -418,16 +419,16 @@ class Job:
         if not p.is_file():
             return f"There is no file {name}."
         self._may_touch(p)
-        if not self.ask_user(f"Delete the file {p}"):
+        question = file_guard.ask_delete(p)
+        if not self.ask_user(question):
             return "The user said no, so the file stays."
         from safety_gate import gate
 
         gate.undo_mgr.working_on(getattr(self.turn, "id", ""))
         self.before.setdefault(p, self.project.glance(p))
-        op = gate.undo_mgr.snapshot("delete_path", p)
-        p.unlink()
+        with file_guard.permit([p], question):
+            file_guard.discard(p)
         self.made.pop(self.project.name(p), None)
-        gate.undo_mgr.record_post_state(op, p)
         self.runs.clear()
         self.allowed.clear()
         return f"Deleted {name}."
@@ -468,7 +469,7 @@ class Job:
             raise Refused(f"{name} would then define {', '.join(twice[:6])} twice, and only the last one counts. If it is in the file already, change it there: "
                           "use the old version as old_text, or leave it out of new_text.")
         gate.undo_mgr.working_on(getattr(self.turn, "id", ""))
-        p.parent.mkdir(parents=True, exist_ok=True)
+        file_guard.check(p)
         op = gate.undo_mgr.snapshot(action, p)
         raw = p.read_bytes() if was is not None else b""
         data = text.replace("\n", "\r\n") if b"\r\n" in raw else text
@@ -476,7 +477,8 @@ class Job:
             new = data.encode(_decoded(raw)[1])
         except UnicodeEncodeError:
             new = data.encode("utf-8")
-        p.write_bytes((b"\xef\xbb\xbf" if raw.startswith(b"\xef\xbb\xbf") else b"") + new)
+        with file_guard.permit([self.project.root]):
+            file_guard.write_bytes(p, (b"\xef\xbb\xbf" if raw.startswith(b"\xef\xbb\xbf") else b"") + new)
         self.made.pop(name, None)               # an edit is newer than what an earlier trial run left behind
         gate.undo_mgr.record_post_state(op, p)
         self.before.setdefault(p, was)
@@ -571,8 +573,11 @@ class Job:
 
         if command in self.denied:
             return "The user said no to this command, so don't ask again. Find another way, or say what could not be checked."
+        no, notes = file_guard.project_command(command, self.project.root)
+        if no:
+            return no
         if command not in self.allowed or requests_installation("run_powershell", {"command": command}):
-            if not self.ask_user(f"Run this in {self.project.root}:\n\n{command}\n\n{why}, so it runs with your own rights and internet access."):
+            if not self.ask_user(file_guard.Ask(f"Run this in {self.project.root}:\n\n{command}", "repeat", note=f"{why}, so it runs with your own rights and internet access.\n{notes}")):
                 self.denied.add(command)
                 return "The user did not allow this command. Find another way, or say what could not be checked."
             self.allowed.add(command)
@@ -695,9 +700,8 @@ class Job:
                 self._put(p, want, "write_file")
             else:
                 gate.undo_mgr.working_on(getattr(self.turn, "id", ""))
-                op = gate.undo_mgr.snapshot("delete_path", p)
-                p.unlink()
-                gate.undo_mgr.record_post_state(op, p)
+                with file_guard.permit([self.project.root]):
+                    file_guard.discard(p)
                 self.runs.clear()
 
     def summary(self) -> list[tuple[str, int, int, str]]:

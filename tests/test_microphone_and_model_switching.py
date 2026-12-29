@@ -267,7 +267,6 @@ def test_a_bare_file_name_goes_to_the_workspace_not_to_prontos_own_folder(monkey
     import pc_tools
 
     monkeypatch.setattr(pc_tools, "DEFAULT_WORK_DIR", tmp_path)
-    monkeypatch.setattr(actions_mcp, "_is_writable", lambda _p: True)
     monkeypatch.chdir(tmp_path.parent)
     out = asyncio.run(actions_mcp.ActionEngine.continue_or_edit_work(
         SimpleNamespace(), {"action": "write_file", "path": "groceries.txt", "content": "eggs"}))

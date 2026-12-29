@@ -16,7 +16,6 @@ import math
 import operator
 import os
 import re
-import shutil
 import ssl
 import subprocess
 import time
@@ -28,6 +27,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 import httpx
 
+import file_guard
 import git_info
 import howto
 import library
@@ -642,7 +642,7 @@ def _path(raw: str) -> Path:
 
 def _walk(root: Path, deadline: float):
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")]
+        dirnames[:] = file_guard.outside_links(dirpath, [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")])
         yield Path(dirpath), dirnames, filenames
         if time.monotonic() > deadline:
             return
@@ -666,8 +666,11 @@ def _matches(p: Path) -> list[Path] | None:
     if not any(c in p.name for c in "*?") or p.exists():
         return None
     if p.parent.name == "**":           # folder\**\*.tmp also looks in every subfolder
-        root = p.parent.parent
-        return sorted(e for e in root.rglob("*") if e.is_file() and fnmatch.fnmatch(e.name.lower(), p.name.lower())) if root.is_dir() else []
+        root, found = p.parent.parent, []
+        for dirpath, dirs, names in os.walk(root):
+            dirs[:] = file_guard.outside_links(dirpath, dirs)
+            found += [Path(dirpath) / n for n in names if fnmatch.fnmatch(n.lower(), p.name.lower())]
+        return sorted(found)
     if not p.parent.is_dir():
         return []
     return sorted(e for e in p.parent.iterdir() if e.is_file() and fnmatch.fnmatch(e.name.lower(), p.name.lower()))
@@ -679,7 +682,7 @@ def _deeper(p: Path) -> str:
         return ""
     deadline, more = time.monotonic() + 3, []
     for dirpath, dirs, files in os.walk(p.parent):      # not _walk: a user's own "build" or "dist" folder counts here
-        dirs[:] = [d for d in dirs if d not in (".git", "node_modules", "$Recycle.Bin")]
+        dirs[:] = file_guard.outside_links(dirpath, [d for d in dirs if d not in (".git", "node_modules", "$Recycle.Bin")])
         if time.monotonic() > deadline:
             break
         if Path(dirpath) != p.parent:
@@ -820,12 +823,14 @@ def _write_or_restore(p: Path, text: str) -> None:
             encoding = "utf-8"
     data = text.replace("\r\n", "\n").replace("\r", "\n").replace("\n", nl).encode(encoding)
     try:
-        p.write_bytes(data)
+        file_guard.write_bytes(p, data)
+    except file_guard.Refused:
+        raise                                   # nothing was written, and the path may lead somewhere else now
     except OSError:
         if before is not None:
-            p.write_bytes(before)
+            file_guard.write_bytes(p, before)
         else:
-            p.unlink(missing_ok=True)
+            file_guard.check(p).unlink(missing_ok=True)
         raise
 
 
@@ -870,7 +875,7 @@ def make_folder(path: str) -> str:
         return f"Nothing to do: the folder {p} already exists."
     if p.exists():
         return f"Action withheld. {p} is a file, so a folder can't have that name."
-    p.mkdir(parents=True)
+    file_guard.make_dirs(p)
     return f"Verified new folder {p}."
 
 
@@ -899,8 +904,8 @@ def write_file(path: str, content: str) -> str:
     if _means_folder(path, content):
         return make_folder(path)
     p = _path(path)
+    file_guard.check(p)
     op_id = gate.undo_mgr.snapshot("write_file", p)
-    p.parent.mkdir(parents=True, exist_ok=True)
     _write_or_restore(p, content)
     if content and _read_exact(p)[0] != content.replace("\r\n", "\n").replace("\r", "\n"):
         return f"Verification failed after writing {p}."
@@ -957,12 +962,15 @@ def append_text(path: str, text: str) -> str:
         data = after.encode(encoding)
     except UnicodeError:
         encoding, data = "utf-8", after.encode("utf-8")
+    file_guard.check(p)
     op_id = gate.undo_mgr.snapshot("append_text", p)
     old = p.read_bytes()
     try:
-        p.write_bytes(data)
+        file_guard.write_bytes(p, data)
+    except file_guard.Refused:
+        raise
     except OSError:
-        p.write_bytes(old)
+        file_guard.write_bytes(p, old)
         raise
     if p.read_bytes().decode(encoding) != after:
         return f"Verification failed after adding to {p}."
@@ -995,7 +1003,7 @@ def _files_containing(p: Path, text: str) -> list[Path]:
         for n in sorted(names):
             f = folder / n
             try:
-                if fnmatch.fnmatch(n.lower(), pattern) and f.stat().st_size <= 2_000_000 and text in f.read_bytes().decode("utf-8"):
+                if fnmatch.fnmatch(n.lower(), pattern) and not file_guard.is_link(f) and f.stat().st_size <= 2_000_000 and text in f.read_bytes().decode("utf-8"):
                     found.append(f)
             except (OSError, UnicodeDecodeError):
                 continue
@@ -1026,6 +1034,7 @@ def edit_file(path: str, old_text: str, new_text: str) -> str:
             if problem:
                 done.append(f"Action withheld for {f}: the result would not be valid JSON ({problem}).")
                 continue
+            file_guard.check(f)
             op_id = gate.undo_mgr.snapshot("edit_file", f)
             _write_or_restore(f, after)
             gate.undo_mgr.record_post_state(op_id, f)
@@ -1050,6 +1059,7 @@ def edit_file(path: str, old_text: str, new_text: str) -> str:
     if problem:
         shown = f" The file still contains:\n{text[:1500]}" if len(text) <= 1500 else ""
         return f"Could not edit {p}. The result would not be valid JSON ({problem}), so nothing was changed. Use set_value for settings.{shown}"
+    file_guard.check(p)
     op_id = gate.undo_mgr.snapshot("edit_file", p)
     _write_or_restore(p, updated)
     if _read_exact(p)[0] != updated.replace("\r", "\n"):
@@ -1134,9 +1144,10 @@ def move_path(source: str, destination: str) -> str:
         dst = dst / src.name
     if dst.exists() or dst.is_symlink():
         return f"Action withheld. Destination already exists: {dst}."
+    file_guard.check(src, itself=True)
+    file_guard.check(dst)
     op_id = gate.undo_mgr.snapshot("move_path", src, dst)
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    moved = Path(shutil.move(str(src), str(dst)))
+    moved = file_guard.move(src, dst)
     if src.exists() or not moved.exists():
         return f"Could not verify move from {src} to {moved}."
     gate.undo_mgr.record_post_state(op_id, src, dst)
@@ -1164,9 +1175,9 @@ def copy_path(source: str, destination: str) -> str:
         dst = dst / src.name
     if dst.exists() or dst.is_symlink():
         return f"Action withheld. Destination already exists: {dst}."
+    file_guard.check(dst)
     op_id = gate.undo_mgr.snapshot("copy_path", dst)
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(src, dst)
+    file_guard.copy(src, dst)
     if not src.is_file() or dst.stat().st_size != src.stat().st_size:
         return f"Could not verify the copy from {src} to {dst}."
     gate.undo_mgr.record_post_state(op_id, dst)
@@ -1211,7 +1222,6 @@ def _delete_refusal(name: str, args: dict) -> str:
 
 
 def delete_path(path: str, whole_folder: bool = False) -> str:
-    from safety_gate import gate
     if len(_several(path)) > 1:
         return "\n".join(delete_path(one) for one in _several(path))
     refusal = _delete_refusal("delete_path", {"path": path, "whole_folder": whole_folder})
@@ -1226,14 +1236,9 @@ def delete_path(path: str, whole_folder: bool = False) -> str:
         return f"Not found: {p}." + _deeper(p)
     if not p.exists():
         return f"Not found: {p}. {_nearby(p)}"
-    op_id = gate.undo_mgr.snapshot("delete_path", p)
-    if p.is_dir():
-        shutil.rmtree(p)
-    else:
-        p.unlink()
+    file_guard.discard(p)
     if p.exists() or p.is_symlink():
         return f"Could not verify deletion of {p}."
-    gate.undo_mgr.record_post_state(op_id, p)
     return f"Verified deletion of {p}."
 
 
@@ -1289,7 +1294,7 @@ def _search(root: Path, matches) -> list[str]:
         for n in filenames:
             f = dirpath / n
             try:
-                if f.stat().st_size > 2_000_000:
+                if not file_guard.may_open(f) or f.stat().st_size > 2_000_000:
                     continue
                 with f.open("r", encoding="utf-8", errors="ignore") as fh:
                     for i, line in enumerate(fh, 1):
@@ -1410,10 +1415,11 @@ def biggest_items(folder: str) -> str:
     if not root.is_dir():
         return f"Not found: {root}. {_nearby(root)}"
     deadline, sizes, files, partial = time.monotonic() + 12, {}, [], False
-    for dirpath, _dirs, names in os.walk(root):
+    for dirpath, dirs, names in os.walk(root):
         if time.monotonic() > deadline:
             partial = True
             break
+        dirs[:] = [d for d in dirs if not file_guard.is_link(os.path.join(dirpath, d))]
         here = Path(dirpath)
         top = here.relative_to(root).parts[0] + "\\" if here != root else ""
         for n in names:
@@ -2286,7 +2292,14 @@ def canonical(name: str, args: dict) -> tuple[str, dict]:
 
 
 def needs_approval(name: str, args: dict, user_text: str = "", trust: Trust | None = None) -> str:
-    """Only explicitly registered read-only tools may run unattended. ``trust`` is what the code knows about the chat so far."""
+    """The question to ask before a step, or "" when it needs none: ``file_guard`` knows which places are allowed. ``trust`` is what the
+    code knows about the chat so far."""
+    said = f"{trust.said}\n{user_text}" if trust else user_text
+    return file_guard.question(name, args, said, lambda: _what_it_does(name, args or {}, user_text, trust))
+
+
+def _what_it_does(name: str, args: dict, user_text: str = "", trust: Trust | None = None) -> str:
+    """Only explicitly registered read-only tools may run unattended."""
     said = f"{trust.said}\n{user_text}" if trust else user_text
     if name == "web_search":
         return _asks_to_send("Search the web for exactly this", str((args or {}).get("query") or ""), trust, said)
@@ -2316,8 +2329,8 @@ def needs_approval(name: str, args: dict, user_text: str = "", trust: Trust | No
         raw = str((args or {}).get("path") or ".")
         p = _path(raw)
         if p.is_dir():
-            count = sum(len(files) for _d, _n, files in os.walk(p))
-            return f"Delete this whole folder and the {count} files in it:\n{p}"
+            files, _size_, whole = file_guard.amount([p])
+            return f"Delete this whole folder and the {'' if whole else 'more than '}{files} files in it:\n{p}"
         return "Delete:\n" + "\n".join(str(f) for f in _named(raw))
     if name == "edit_file" and _is_group(_path(str((args or {}).get("path") or "."))):
         files = _files_containing(_path(str(args.get("path") or ".")), str(args.get("old_text") or ""))
@@ -2353,6 +2366,12 @@ def run(
     if not isinstance(args, dict):
         return f"Bad arguments for {name}: expected an object."
 
+    said = user_text if typed is None else typed
+    no = file_guard.refusal(name, args, f"{trust.said}\n{said}" if trust else said)
+    if no:                                  # before anything looks at the path, and before the user is asked
+        gate.store.log_run(turn_id=turn_id, tool=name, args=args, risk_tier=classify_risk(name, args), decision="blocked", approved_by="file_guard",
+                           status="blocked", verified=False, duration_ms=0.0, result_preview=no)
+        return f"Action withheld. {no}"
     if isinstance(args.get("content"), str):
         args = {**args, "content": fix_copied_words(args["content"], text_to_copy(args, user_text))}
     for key, tool in (("content", "write_file"), ("text", "append_text")):
@@ -2365,12 +2384,12 @@ def run(
     if name.startswith("mcp__") and (refused := mcp_client.manager.refusal(name)):
         return refused
     if why := skill_library.refusal(name, args):
-        return why                                          # outside of what the skill in use may do. It only narrows: everything below still applies
-    refusal = _missing_source(name, args) or _unasked_delete(name, args, user_text) or _delete_refusal(name, args) or _overwrite_refusal(name, args) or _loses_text(
-        name, args, user_text if typed is None else typed)
+        return why                                          # outside of what the skill in use may do. It only narrows: everything else still applies
+    refusal = _missing_source(name, args) or _unasked_delete(name, args, said) or _delete_refusal(name, args) or _overwrite_refusal(name, args) or _loses_text(name, args, said)
     if refusal:
         return refusal                                      # before asking the user to approve it
-    action = needs_approval(name, args, user_text if typed is None else typed, trust)
+    places = file_guard.plan(name, args)
+    action = needs_approval(name, args, said, trust)
     if action and approve is None:
         return "Action withheld. User approval is required."
 
@@ -2436,9 +2455,16 @@ def run(
         page = Visit(may_open)
         visit = _visit.set(page)
         try:
+            if file_guard.plan(name, args) != places:
+                raise file_guard.Refused("Something changed in that place while you were asked, so nothing was done. Look at it again.")
+            if action and name in file_guard.READS:
+                file_guard.looked_at(places)
             # Models send "" for options they don't use, but an empty value for a required one is meant.
             optional = {k for k, v in inspect.signature(fn).parameters.items() if v.default is not inspect.Parameter.empty}
-            out = fn(**{k: v for k, v in (args or {}).items() if v is not None and not (v == "" and k in optional)})
+            with file_guard.permit(places, action):
+                out = fn(**{k: v for k, v in (args or {}).items() if v is not None and not (v == "" and k in optional)})
+        except file_guard.Refused as e:
+            out = f"Action withheld. {e}"
         except TypeError as e:
             out = f"Bad arguments for {name}: {e}"
         except Exception as e:

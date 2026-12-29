@@ -283,9 +283,16 @@ def needs_window_approval(tool_name: str, args: dict[str, Any] | None = None, us
         keys = set(re.split(r"[+\s]+", str(args.get("target") or "").lower()))
         return bool(keys & {"enter", "return", "delete", "del", "backspace"}) and _ASKED_TO_TYPE.search(user_text or "") is None
     if tool_name == "continue_or_edit_work" and args.get("action") in ("write_file", "append_file"):
+        import file_guard
         import pc_tools
 
-        return not args.get("path") or pc_tools._path(str(args["path"])).exists()
+        if not args.get("path"):
+            return True
+        try:
+            place = file_guard.real(pc_tools._path(str(args["path"])))
+        except (file_guard.Refused, OSError):
+            return True
+        return place.exists() or not file_guard.may_change(place)
     return False
 
 
@@ -293,7 +300,9 @@ def _in_words(tool_name: str, args: dict[str, Any], tier: RiskTier) -> str:
     if tool_name == "pc_automation" and args.get("command_type") == "run_shell":
         extra = args.get("args")
         where = extra.get("cwd") if isinstance(extra, dict) else ""
-        return f"Run this command{f' in {where}' if where else ''}:\n{args.get('target')}"
+        import file_guard
+
+        return file_guard.Ask(f"Run this command{f' in {where}' if where else ''}:\n{args.get('target')}", "command", note=file_guard.command_notes(str(args.get("target") or ""), str(where or "")))
     if tool_name == "pc_automation" and args.get("command_type") in ("open_app", "open_url"):
         return f"Open this on your PC:\n{args.get('target')}"
     if tool_name == "pc_automation" and args.get("command_type") in ("type_text", "hotkey"):
@@ -507,11 +516,13 @@ class UndoManager:
             op_dir.mkdir(parents=True, exist_ok=True)
             target_backup = op_dir / "backup" / path.name
             target_backup.parent.mkdir()
-            if path.is_dir():
+            if path.is_dir() and action == "move_path":
+                target_backup = None                    # it is moved, not changed, and a copy of a big folder could fill the drive
+            elif path.is_dir():
                 shutil.copytree(path, target_backup, dirs_exist_ok=True)
             else:
                 shutil.copy2(path, target_backup)
-            backup_path = str(target_backup)
+            backup_path = str(target_backup or "")
         with self.store._lock, self.store._conn() as con:
             con.execute(
                 """
@@ -521,6 +532,15 @@ class UndoManager:
                 (op_id, action, str(path), str(dest_path or ""), backup_path, 1 if existed else 0, time.time(), getattr(self._for, "turn", "")),
             )
         return op_id
+
+    def kept(self, op_id: str, action: str, path: Path, backup: Path) -> None:
+        """Note a deleted file or folder that is in the undo store already."""
+        with self.store._lock, self.store._conn() as con:
+            con.execute(
+                "INSERT INTO undo_log (op_id, action, path, dest_path, backup_path, existed, created_at, undone, turn_id) VALUES (?, ?, ?, '', ?, 1, ?, 0, ?)",
+                (op_id, action, str(path), str(backup), time.time(), getattr(self._for, "turn", "")),
+            )
+        self.record_post_state(op_id, path)
 
     @staticmethod
     def _fingerprint(path: Path) -> str:
@@ -602,6 +622,12 @@ class UndoManager:
         kept = ""
 
         try:
+            import file_guard
+
+            for place in [orig, *([dest] if dest else [])]:
+                why = file_guard.never(file_guard.entry(place), whole=place is dest)
+                if why or file_guard.is_link(place):
+                    return f"Undo withheld. {why or f'{place} is a link now.'}"
             post = self.undo_dir / rec["op_id"] / "post-state.json"
             if not post.is_file():
                 return "Undo withheld. No verified post-action state is available."

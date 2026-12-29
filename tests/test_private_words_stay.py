@@ -170,7 +170,7 @@ def test_approve_all_for_file_steps_does_not_cover_sending(play, web, asked, sec
 
 
 # ------------------------------------------------------------------ Pronto's own chat and the study page
-def test_the_main_chat_asks_before_private_words_go_to_a_site_or_an_agent(monkeypatch, web):
+def test_the_main_chat_asks_before_private_words_go_to_a_site_or_an_agent(monkeypatch, web, tmp_path):
     import actions_mcp
     ran, asked = [], []
     monkeypatch.setattr(gate, "_install_approver", lambda q: asked.append(q) or False)
@@ -184,7 +184,8 @@ def test_the_main_chat_asks_before_private_words_go_to_a_site_or_an_agent(monkey
     youtube = {"command_type": "open_url", "target": f"https://www.youtube.com/results?search_query={SECRET}"}
     call("pc_automation", youtube, "search youtube for that")
     assert len(ran) == 1 and not asked, "nothing private yet"
-    call("continue_or_edit_work", {"action": "read_file", "path": "C:/x.txt"}, "read x.txt")
+    (tmp_path / "x.txt").write_text(SECRET, encoding="utf-8")
+    call("continue_or_edit_work", {"action": "read_file", "path": str(tmp_path / "x.txt")}, f"read {tmp_path / 'x.txt'}")
     assert "withheld" in call("pc_automation", youtube, "search youtube for that") and SECRET in asked[-1]
     assert "withheld" in call("computer_task", {"goal": f"Search Google for {SECRET}"}, "search google for that")
     n = len(asked)

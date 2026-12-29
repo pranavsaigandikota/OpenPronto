@@ -43,7 +43,8 @@ def test_phase1_approval_defaults_to_required(tmp_path: Path):
     existing_file.write_text("old", encoding="utf-8")
 
     # Should NOT ask for approval
-    assert pc_tools.needs_approval("read_file", {"path": str(existing_file)}) == ""
+    assert pc_tools.needs_approval("read_file", {"path": str(existing_file)}, f"read {existing_file}") == ""
+    assert pc_tools.needs_approval("read_file", {"path": str(existing_file)}) != ""             # nobody named it
     assert pc_tools.needs_approval("write_file", {"path": str(new_file), "content": "hi"}) != ""
     assert pc_tools.needs_approval("run_powershell", {"command": "Get-ChildItem"}) != ""
     assert pc_tools.needs_approval("mcp__github__list_issues", {}) != ""
@@ -53,7 +54,7 @@ def test_phase1_approval_defaults_to_required(tmp_path: Path):
     assert pc_tools.needs_approval("edit_file", {"path": str(existing_file), "old_text": "old", "new_text": "new"}) != ""
     assert pc_tools.needs_approval("delete_path", {"path": str(existing_file)}) != ""
     assert pc_tools.needs_approval("move_path", {"source": str(existing_file), "destination": str(new_file)}) != ""
-    assert pc_tools.needs_approval("run_powershell", {"command": "Remove-Item foo.txt"}) != ""
+    assert "deletes for good" in pc_tools.run("run_powershell", {"command": "Remove-Item foo.txt"}, approve=lambda _a: True, user_text="delete foo.txt")
     assert pc_tools.needs_approval("mcp__github__delete_issue", {"id": 1}) != ""
 
 

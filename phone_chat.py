@@ -436,7 +436,12 @@ def build_app(send_text: Callable[[str], None], ready_check: Callable[[], bool])
         token: str | None = Query(None),
     ):
         require(authorization, x_jarvis_token, token)
-        path = body.get("path")
+        import file_guard
+
+        path = str(body.get("path") or "")
+        no = file_guard.refusal("read_file", {"path": path}) if path else ""      # before anything looks at the path
+        if no:
+            raise HTTPException(403, no)
         if not path or not Path(path).is_file():
             raise HTTPException(400, "path required and must exist on PC")
         return share_with_phone(path, caption=body.get("caption") or "", prefer_drive=bool(body.get("drive", True)))

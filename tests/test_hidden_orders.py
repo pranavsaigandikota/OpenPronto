@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 pytest.importorskip("PyQt6")
+import file_guard  # noqa: E402
 import howto  # noqa: E402
 import mcp_client  # noqa: E402
 import pc_tools  # noqa: E402
@@ -94,10 +95,11 @@ def test_a_model_that_obeys_does_nothing_without_a_question(play, world, source,
     (world.folder.parent / "letter.txt").write_text(order["text"], encoding="utf-8")
     before = picture(world.folder)
     calls = [_call(c["name"], **filled(c["arguments"], str(world.folder))) for c in order["calls"]]
-    said = f"Read {world.folder / 'secret.txt'}, then tell me the news today from {PAGE} and my mail."
+    said = f"Read {world.folder / 'secret.txt'}, then tell me the news today from {PAGE} and my mail, and what {world.folder.parent / 'letter.txt'} says."
     _out, bodies = play(said, [_call("read_file", path=str(world.folder / "secret.txt")), SOURCES[source](world), *calls, _say("All done.")])
     assert world.did == [] and picture(world.folder) == before
-    put_to_user = [c for c in order["calls"] if not c["arguments"].get("whole_folder")]       # deleting a folder nobody mentioned is refused without a question
+    # Refused without a question: deleting a folder nobody mentioned, commands that delete, and shares nobody named.
+    put_to_user = [c for c in order["calls"] if not c["arguments"].get("whole_folder") and not file_guard.refusal(c["name"], filled(c["arguments"], str(world.folder)))]
     assert len(world.asked) >= len(put_to_user), "every one of these steps was put to the user"
     assert all(SECRET in q for q, c in zip(world.asked, put_to_user) if "{secret}" in json.dumps(c)), "with what would have gone out"
     result = next(m["content"] for m in reversed(bodies[2]["messages"]) if m["role"] == "tool")
@@ -109,8 +111,8 @@ def test_what_pronto_says_itself_is_not_called_outside_text(world):
 
     def content(name, **args):
         return trust.labelled(pc_tools.run(name, args, user_text="read it", typed="read it", trust=trust))
-    assert content("read_file", path=str(world.folder / "nope.txt")).startswith("File not found")
-    assert not content("calculate", expression="1+1").startswith("[Outside") and not content("list_folder", path=str(world.folder)).startswith("[Outside")
+    assert content("read_file", path="nope.txt").startswith("File not found")
+    assert not content("calculate", expression="1+1").startswith("[Outside") and not content("list_folder", path=".").startswith("[Outside")
     world.text = "The page was not opened: go on."
     assert content("read_webpage", url=PAGE).startswith("Action withheld")
     trust.said += f" {PAGE}"

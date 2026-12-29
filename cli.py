@@ -185,15 +185,19 @@ def ask_approval(who: str, action: str, most: int = 30) -> str:
     # Every line is set in, so text inside the step can't pass for a question from Pronto.
     print("\n".join(f"  | {line}" for line in lines[:most]), file=sys.stderr)
     hidden = len(lines) - most
+    if hidden > 0 and getattr(action, "note", ""):          # how much is deleted, or that it can't be undone, is never the part that is left out
+        print("\n".join(f"  | {line}" for line in clean(action.note, "\ufffd").split("\n")), file=sys.stderr)
+    more = {"change": "a = yes to more file changes in the same folder, ", "send": "a = yes to more words sent out in this task, ",
+            "repeat": "a = yes to this exact command until the job ends, "}.get(getattr(action, "kind", "change"), "")
     if hidden > 0:
         print(f"  {hidden} more line{'s' if hidden != 1 else ''}. Type v to see everything.", file=sys.stderr)
     while True:
-        said = read_answer("Allow it? y = yes, a = yes to all for this task, Enter = no: ").lower()
+        said = read_answer(f"Allow it? y = yes, {more}Enter = no: ").lower()
         if said == "v" and hidden > 0:
             print("\n".join(f"  | {line}" for line in lines[most:]), file=sys.stderr)
             hidden = 0
             continue
-        return "once" if said in ("y", "yes") else "all" if said in ("a", "all") else "deny"
+        return "once" if said in ("y", "yes") else "all" if more and said in ("a", "all") else "deny"
 
 
 # ------------------------------------------------------------------ --allow-changes-in
@@ -511,8 +515,9 @@ class Shown:
 class Session:
     """Runs requests through the window's code and shows what comes back. Use it in a ``with`` block."""
 
-    def __init__(self, model: str = "", allow: Path | None = None, live: bool | None = None) -> None:
+    def __init__(self, model: str = "", allow: Path | None = None, live: bool | None = None, routine: list[str] | None = None) -> None:
         self.model, self.allow = model, allow
+        self.routine = routine              # the folders a routine is about; None when somebody typed the request
         self.live = is_console(sys.stdout) if live is None else live      # show words as they come
         self.questions: queue.Queue = queue.Queue()
         self.mine = threading.local()       # of the working thread: the result it fills, and the tool it is running
@@ -543,6 +548,7 @@ class Session:
         import activity
         import cloud_brain
         import coder
+        import file_guard
         import pc_tools
         import resource_monitor
         import sandbox
@@ -585,6 +591,7 @@ class Session:
         self._patch(sandbox, "run", box)
         self._patch(log, "save", save)
         self._patch(monitor, "_override", bool(self.model))
+        self._patch(file_guard, "own_workspace", workspace)     # the terminal's folder is where names belong, not a folder that may be changed freely
         place = self.work_folder()
         if place:                                       # "make notes.txt" means here, as with any other command
             self._patch(pc_tools, "DEFAULT_WORK_DIR", place)
@@ -606,6 +613,8 @@ class Session:
 
         if self.allow:
             return self.allow
+        if self.routine is not None:
+            return None                 # it works where it does in the window
         here = Path(os.path.realpath(Path.cwd()))
         if any(here.is_relative_to(own) for own in _own_folders()):
             return None
@@ -624,7 +633,7 @@ class Session:
 
             def __init__(self) -> None:
                 self.cancel: set[str] = set()
-                self.state: dict = {}
+                self.state: dict = {"routine": session.routine is not None, "files": session.routine or [str(p) for p in [session.work_folder()] if p]}
                 self.closed = False
                 self.show = Shown(session.live)
                 self.stream_started = self.busy_changed = _Signal()
@@ -647,12 +656,15 @@ class Session:
 
     def approve(self, who: str, action: str, host: Any = None) -> str:
         """The answer for one step. Called from the working thread; the question is asked in the main one."""
+        import file_guard
+
         result, step = self._mine(), getattr(self.mine, "step", None)
-        if step and host is not None and covered(*step, self.allow):
+        note_, kind = getattr(action, "note", ""), getattr(action, "kind", "other")
+        if step and host is not None and kind in ("change", "delete") and "gone for good" not in note_ and covered(*step, self.allow):
             note(f"Allowed by --allow-changes-in: {one_line(action)[:200]}")
             return "once"
         if step and step[0] == "run_powershell" and not step[1].get("cwd"):
-            action += f"\nIt runs in this folder: {self.pc.DEFAULT_WORK_DIR}"        # here that is the terminal's folder, not Pronto's workspace
+            action = file_guard.Ask(f"{action}\nIt runs in this folder: {self.pc.DEFAULT_WORK_DIR}", kind)        # here that is the terminal's folder, not Pronto's workspace
         said = "deny"
         if not someone_is_there():
             more = " --allow-changes-in FOLDER allows file changes in one folder." if step and step[0] in _FILE_STEPS else ""
@@ -1301,7 +1313,7 @@ def cmd_routines(args: argparse.Namespace) -> int:
     typed = text = f"Scheduled routine: {r.name}\n\n{r.goal}"
     if "folder" in r.spec:
         text += f"\n\nThe files this is about:\n{r.spec['folder']}"          # a file's name can't approve anything
-    with Session() as session:
+    with Session(routine=[r.spec["folder"]] if "folder" in r.spec else []) as session:
         result = session.ask(text, typed, [])
         if not result.stopped:
             session.host.show.finish(result.answer)

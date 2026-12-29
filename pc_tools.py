@@ -125,6 +125,35 @@ def files_to_create(text: str) -> list[Path]:
     return [f for f in found if not f.exists()]
 
 
+def rough_tokens(text: str) -> int:
+    """About how much room a text takes in a model, rather too much than too little. Digits and other scripts cost far more than English."""
+    other = sum(not c.isascii() for c in text)
+    dense = len(re.findall(r"[0-9]", text))
+    marks = len(re.findall(r"[^\w\s]", text, re.A)) - other
+    return int((len(text) - other - dense - marks) / 3.5 + dense + marks * 0.6 + other * 1.4) + 8
+
+
+def keep_request_in_room(msgs: list[dict], asked: int, ctx: int, tools: list[dict]) -> bool:
+    """Shorten tool results in place until everything from the request on fits. Ollama silently drops the oldest messages of a long
+    prompt, and after a few large results that is the user's question. Results share the room, and short ones stay whole."""
+    def size(m: dict) -> int:
+        calls = m.get("tool_calls")
+        return rough_tokens(str(m.get("content") or "")) + (rough_tokens(json.dumps(calls, default=str)) if calls else 0) + 1200 * len(m.get("images") or [])
+    results = [m for m in msgs[asked:] if m.get("role") == "tool"]
+    fixed = size(msgs[0]) + sum(size(m) for m in msgs[max(asked, 1):] if m.get("role") != "tool") + (rough_tokens(json.dumps(tools)) if tools else 0)
+    room = max(ctx - fixed - min(2048, ctx // 5), 150 * len(results))
+    if not results or sum(map(size, results)) <= room:
+        return False
+    share = room // len(results)
+    for left, m in zip(range(len(results), 0, -1), sorted(results, key=size)):      # what small ones leave goes to the large ones
+        share = room // left
+        text, needs = str(m.get("content") or ""), size(m)
+        if needs > share:
+            m["content"] = mcp_client.cut(text, max(200, int(len(text) * max(share - 80, 60) / needs)))
+        room -= min(needs, share)
+    return True
+
+
 def trim_old_results(msgs: list[dict], keep_last: int = 6) -> int:
     """Shorten long tool results and file contents from earlier rounds in place. The request and recent steps stay whole."""
     saved = 0

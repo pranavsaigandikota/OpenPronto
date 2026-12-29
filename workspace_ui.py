@@ -3221,6 +3221,7 @@ class WorkspaceWindow(QWidget):
         long_task = use_tools and not deep and pc_tools.is_long_task(last_user)
         # Where figures about files may come from. Earlier answers don't count: one of them may have been wrong.
         seen_text = [str(m.get("content") or "") for m in msgs if m.get("role") == "user"]
+        asked = len(msgs) - 1
         repairing = bool(stage and stage["more"])
         msgs += stage["more"] if repairing else []
         sent_to_read = did_read = False
@@ -3297,6 +3298,8 @@ class WorkspaceWindow(QWidget):
                         body["tools"] = list(body["tools"]) + [pc_tools._fn(
                             "computer_task", "Start a visible desktop task using Buddy's shared computer operator. The task runs in the background.",
                             {"goal": {"type": "string"}}, ["goal"])]
+                if not use_cloud:
+                    pc_tools.keep_request_in_room(msgs, asked, eff_ctx, body.get("tools") or [])
                 text, thinking, calls, last, done_reason = "", "", [], 0.0, ""
                 try:
                     for chunk in cloud_brain.chat_stream(body, use_cloud):

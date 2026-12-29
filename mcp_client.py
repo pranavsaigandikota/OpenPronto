@@ -268,6 +268,35 @@ def _one_line(text: str) -> str:
     return "".join(c for c in re.sub(r"\s+", " ", text) if c.isprintable() and c not in "\u201c\u201d\"").strip()[:90]
 
 
+RESULT_LIMIT = 14000
+_INVISIBLE = "\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\u3164\ufeff\uffa0"
+_FILLER = re.compile(rf"[\s{_INVISIBLE}]*(?:[{_INVISIBLE}][\s{_INVISIBLE}]|[\s][{_INVISIBLE}])[\s{_INVISIBLE}]*")
+
+
+def readable(text: str) -> str:
+    """Shop mail is padded with invisible characters that cost a model more room than the words. One inside a word stays: some scripts need it."""
+    def clean(node: Any) -> Any:
+        if isinstance(node, str):
+            return _FILLER.sub(" ", node)
+        if isinstance(node, list):
+            return [clean(one) for one in node]
+        return {k: clean(v) for k, v in node.items()} if isinstance(node, dict) else node
+    try:
+        return json.dumps(clean(json.loads(text)), ensure_ascii=False)
+    except (ValueError, RecursionError):
+        return clean(text)
+
+
+def cut(text: str, limit: int) -> str:
+    """The start of a long result, and a note that it was cut. A closing note from Buddy itself stays."""
+    if len(text) <= limit:
+        return text
+    body, mark, note = text.rpartition("\n\n[Buddy: ")
+    body = (body if mark else text).split("\n[Shortened: ")[0]
+    return (f"{body[:limit]}\n[Shortened: this is only the first part. If you need the rest, ask for less at a time, such as fewer results.]"
+            + (mark + note if mark else ""))
+
+
 def compact_schema(schema: Any, depth: int = 0, hide: tuple[str, ...] = ()) -> dict:
     """The parts of a tool's input description a model needs to call it: names, types, choices and a short explanation."""
     if not isinstance(schema, dict):
@@ -548,7 +577,9 @@ class McpManager:
                 else:
                     texts.append(str(item))
             out = "\n".join(texts).strip() or json.dumps(res, ensure_ascii=False)
-            out = out[:14000]
+            out = readable(out)
+            self.remember_names(sid, out)       # before the cut, which leaves JSON that can't be read
+            out = cut(out, RESULT_LIMIT)
             gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_TOOL, full_name)
             if not _via_gate:
                 gate.record_receipt(full_name, args or {}, out)

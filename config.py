@@ -160,6 +160,7 @@ class AudioConfig:
     speech_rms_min: float = _env("SPEECH_RMS_MIN", 0.003)             # ignore quiet / distant voices in the room
     speech_pad_ms: int = 480
     speech_start_ms: int = 128
+    early_text_ms: int = _env("EARLY_TEXT_MS", 350)                     # after this pause the text is already prepared, in case that was all
     end_silence_ms: int = _env("END_SILENCE_MS", 1200)                 # allow thinking pauses before committing
     min_speech_ms: int = 280                  # discard blips shorter than this
     max_utterance_s: float = 60.0

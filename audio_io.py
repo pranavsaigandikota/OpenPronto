@@ -20,7 +20,7 @@ import re
 import threading
 import time
 from collections import deque
-from typing import Callable
+from typing import Callable, NamedTuple
 
 import numpy as np
 import sounddevice as sd
@@ -51,6 +51,13 @@ HALLUCINATIONS = {
 }
 _VOICE_SWITCH = object()
 _WARM_UP = object()
+
+
+class _Early(NamedTuple):
+    """A clip that may not be finished: its text is prepared, and used only if no more speech follows."""
+
+    audio: np.ndarray
+    speech_ms: float
 _VOICE_UNLOAD = object()
 _ENROLL_VOICE = re.compile(
     r"\b(this is my voice|learn my voice|enroll my voice|remember my voice|lock onto my voice)\b",
@@ -484,6 +491,7 @@ class Listener(threading.Thread):
         self._mic_search = False
         self._next_search = 0.0
         self._silent_since = 0.0
+        self._early_text: tuple | None = None       # ((speech so far, wake phrase), text), from while the user may still be talking
         self._has_heard: set[str] = set()       # microphones that delivered sound since Pronto started
         bus.on("setting:mic_enabled", self._on_mic_toggle)
         bus.on("setting:microphone", lambda _name: self.use_microphone())
@@ -837,6 +845,9 @@ class Listener(threading.Thread):
                 silence_ms = 0.0
             else:
                 silence_ms += frame_ms
+                # Write down what was said while waiting for more. If nothing more comes, the text is ready at once.
+                if speech_ms >= AUDIO.min_speech_ms and silence_ms - frame_ms < AUDIO.early_text_ms <= silence_ms and not self._stt_q.unfinished_tasks:
+                    self._stt_q.put(_Early(np.concatenate(rec), speech_ms))
             total_s = len(rec) * frame_ms / 1000
             needs_wake = getattr(self, "_rec_needs_wake", False)
             max_s = AUDIO.max_wake_utterance_s if needs_wake else AUDIO.max_utterance_s
@@ -850,7 +861,7 @@ class Listener(threading.Thread):
                 if speech_ms >= AUDIO.min_speech_ms:
                     if not needs_wake:
                         state.set_status(Status.TRANSCRIBING)
-                    self._stt_q.put((np.concatenate(rec), needs_wake))
+                    self._stt_q.put((np.concatenate(rec), needs_wake, speech_ms))
                 else:
                     self._reject_until = now + AUDIO.reject_cooldown_s
                     if not needs_wake:
@@ -872,8 +883,11 @@ class Listener(threading.Thread):
                 except Exception:
                     log.exception("Whisper failed to load")
                 continue
-            if isinstance(item, tuple):
-                audio, needs_wake = item
+            early, spoken_ms = isinstance(item, _Early), None
+            if early:
+                audio, needs_wake, spoken_ms = item.audio, False, item.speech_ms
+            elif isinstance(item, tuple):
+                audio, needs_wake, spoken_ms = item
             else:
                 audio, needs_wake = item, False
             phrase = wake_phrase()
@@ -881,11 +895,21 @@ class Listener(threading.Thread):
             t0 = time.perf_counter()
             try:
                 self._ensure_stt()
-                segments, _info = self.stt.transcribe(
-                    audio, language=AUDIO.stt_language, beam_size=3, vad_filter=True, without_timestamps=False,
-                    condition_on_previous_text=False, initial_prompt=f"{phrase},",
-                    no_speech_threshold=0.45, compression_ratio_threshold=2.4,
-                )
+                # No speech since the early look means the same words, so there is nothing to write down again.
+                known = self._early_text if spoken_ms is not None and self._early_text and self._early_text[0] == (spoken_ms, phrase) else None
+                self._early_text = None
+                if known is None:
+                    segments, _info = self.stt.transcribe(
+                        audio, language=AUDIO.stt_language, beam_size=3, vad_filter=True, without_timestamps=False,
+                        condition_on_previous_text=False, initial_prompt=f"{phrase},",
+                        no_speech_threshold=0.45, compression_ratio_threshold=2.4,
+                    )
+                    segments = list(segments)
+                else:
+                    segments = known[1]
+                if early:
+                    self._early_text = ((spoken_ms, phrase), segments)
+                    continue
                 # Drop low-confidence / noise segments so other voices & TV don't become commands.
                 segs = [
                     s for s in segments
@@ -899,6 +923,8 @@ class Listener(threading.Thread):
                 )
             except Exception:
                 log.exception("transcription failed")
+                if early:
+                    continue
                 raw, doubtful = "", True
             # Ambient candidates are private: no UI, light, sound, or speaker learning.
             if needs_wake and (not prefix.match(raw) or doubtful or self._is_self_echo(raw)):

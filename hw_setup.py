@@ -7,6 +7,7 @@ import os
 import platform
 import subprocess
 import sys
+import time
 import urllib.request
 from dataclasses import dataclass
 
@@ -217,7 +218,19 @@ def _detect_mac_gpu() -> tuple[str, float]:
         return "Mac GPU", 0.0
 
 
-def detect_specs() -> HardwareSpecs:
+_specs: tuple[float, HardwareSpecs] | None = None
+SPECS_KEPT_S = 600.0
+
+
+def detect_specs(fresh: bool = False) -> HardwareSpecs:
+    """What this PC has. Kept for ten minutes: every message asks, and looking takes 0.1 s, or 0.4 s and more without an NVIDIA card."""
+    global _specs
+    if fresh or _specs is None or time.monotonic() - _specs[0] > SPECS_KEPT_S:
+        _specs = (time.monotonic(), _look_at_hardware())
+    return _specs[1]
+
+
+def _look_at_hardware() -> HardwareSpecs:
     """Inspect GPU, VRAM, system RAM, and CPU on Windows or macOS."""
     if sys.platform == "darwin":
         gpu_name, vram_gb = _detect_mac_gpu()

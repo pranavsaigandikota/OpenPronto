@@ -515,7 +515,7 @@ class OllamaClient:
                         category=category, model=active_model, outcome="success",
                         ttft_ms=ttft_ms, total_ms=total_ms, load_ms=load_ms,
                         prompt_eval_ms=prompt_eval_ms, tokens_out=tokens_out,
-                        power_watts=sample_gpu_watts(), cause_hint=cause_hint,
+                        power_watts=await asyncio.to_thread(sample_gpu_watts), cause_hint=cause_hint,
                     )
                     try:
                         import auto_runtime

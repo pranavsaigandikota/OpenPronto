@@ -79,11 +79,16 @@ VIDEO_TALK = re.compile(r"\b(?:videos?|films?|clips?|footage|animat\w*|render\w*
 
 def tools_for(messages: list[dict], schemas: list[dict]) -> list[dict]:
     """Offer the video tool only when video came up. Models otherwise turned "plan a movie night" into a video proposal."""
-    # Only what was said counts. The context block describes the screen, which often has a video on it.
-    said = " ".join(str(m.get("content") or "").rpartition("</context>")[2] for m in messages if m.get("role") != "system")
-    if VIDEO_TALK.search(said):
-        return schemas
-    return [s for s in schemas if (s.get("function") or {}).get("name") != "local_video"]
+    # Only what the user said counts. The context block describes the screen, which often has a video on it, and "watch a calm video"
+    # in a reply is no request. A short answer ("yes, do it") can be about the reply before it.
+    said = ""
+    for before, m in zip([{}, *messages], messages):
+        if m.get("role") == "user":
+            words = str(m.get("content") or "").rpartition("</context>")[2]
+            said += " " + words + (" " + str(before.get("content") or "") if len(words.split()) < 7 and before.get("role") == "assistant" else "")
+    rest = [s for s in schemas if (s.get("function") or {}).get("name") != "local_video"]
+    # It goes last: a change in the middle makes Ollama read everything after it again, about half a second on a fast graphics card.
+    return rest + [s for s in schemas if s not in rest] if VIDEO_TALK.search(said) else rest
 
 
 _SHORT_SET = ("You are ", "You can interpret", "Before typing", "Voice:", "Grounding:", "Helping with work:", "Only act on the PC", "Screen control:", "Routines:", "Hard rule", "Tools:")
@@ -954,9 +959,8 @@ class Brain:
                 if emit(streamer.feed(delta)):
                     bus.emit("reply_reset", None)
                     return "", [], True
-            if chunk.get("done"):
+            if chunk.get("done"):       # the last one, but the client still has to note how fast it was
                 done_reason = chunk.get("done_reason") or ""
-                break
         if done_reason == "length" and not calls and not hold:
             self._cut_carry = streamer.buf  # speak the unfinished sentence once the continuation completes it
             return (content if continuing else content.strip()), calls, False
@@ -980,6 +984,9 @@ class Brain:
             await self.client.chat([self.SHORT_SYSTEM, {"role": "user", "content": "ping"}], options={"num_predict": 1})
             return
         caps = await self.client.model_capabilities()
+        if context_size(self.client) < 7000:       # talking has instructions of its own there; Ollama keeps both
+            await self.client.chat([{"role": "system", "content": chat_context.WHO + "\n\n" + chat_context.TALK + "\n" + chat_context.TYPED},
+                                    {"role": "user", "content": "ping"}], options={"num_predict": 1})
         await self.client.chat(
             [self.SYSTEM if context_size(self.client) >= 7000 else {"role": "system", "content": short_instructions()}, {"role": "user", "content": "ping"}],
             options={"num_predict": 1},

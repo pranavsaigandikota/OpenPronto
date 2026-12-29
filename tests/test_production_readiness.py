@@ -197,7 +197,7 @@ def test_auto_runtime_profiles_scale_across_hardware_tiers(monkeypatch):
 
     cpu_only = hw_setup.HardwareSpecs("Intel UHD", 1.0, 8.0, "i3", 4, False)
     p_cpu = auto_runtime.build_runtime_profile(cpu_only)
-    assert p_cpu.max_loaded_models == 1
+    assert p_cpu.max_loaded_models == 2  # chat model and the small memory model
     assert p_cpu.num_ctx == 4096   # Pronto's own instructions and tools take about 1,430 tokens
     assert p_cpu.ollama_env()["OLLAMA_KV_CACHE_TYPE"] == "q8_0"
     monkeypatch.delenv("LLAMA_ARG_CACHE_RAM", raising=False)

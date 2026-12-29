@@ -226,7 +226,8 @@ def _profile_for(specs: hw_setup.HardwareSpecs) -> RuntimeProfile:
     return RuntimeProfile(
         tier_name=rec.tier,
         num_ctx=rec.num_ctx,
-        max_loaded_models=1,
+        # Two, so the small memory model (0.3 GB) doesn't push the chat model out on every message.
+        max_loaded_models=2 if ram >= 6.0 else 1,
         num_parallel=1,
         primary_keep_alive="5m" if ram >= 8.0 else "2m",
         specialist_keep_alive="60s",
@@ -880,9 +881,10 @@ def verify_and_heal(host: str = LLM.host, *, auto_start: bool = True) -> dict[st
     if ollama_ok and ollama_ver and _speculation_tested().get("works_with") != ollama_ver and _ollama_speculates():
         import net_policy
 
-        # A model that is loaded is the proof. Otherwise try the smallest one on this PC.
+        # A model that is loaded is the proof, except Gemma 4: Ollama starts it with its own way of guessing ahead.
+        # Otherwise try the smallest one on this PC.
         local = sorted((int(m.get("size") or 0), m["name"]) for m in installed_raw if m.get("name") in chat_installed and not net_policy.is_remote_model(m))
-        if any(not _is_embed(m.get("name", "")) for m in loaded_raw):
+        if any(not _is_embed(m.get("name", "")) and not m.get("name", "").startswith("gemma4") for m in loaded_raw):
             _remember_speculation("works_with", ollama_ver)
         elif local:
             os.environ["LLAMA_ARG_SPEC_TYPE"] = SPECULATION

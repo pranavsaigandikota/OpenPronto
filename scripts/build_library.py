@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 os.environ.setdefault("JARVIS_DATA_DIR", str(Path(tempfile.gettempdir()) / "pronto-build-library"))      # importing the app makes a data folder
 sys.path.insert(0, str(ROOT))
 
+from openpronto.tools import mcp_catalog  # noqa: E402
 from openpronto.tools import skill_library as lib  # noqa: E402
 from openpronto.tools import skills  # noqa: E402
 
@@ -83,27 +84,84 @@ def not_raised(new: str, old: str) -> list[str]:
 
 
 # ------------------------------------------------------------------ the website
+def row(kind: str, name: str, line: str, status: str, more: str, words: str = "", sid: str = "") -> str:
+    """One line of the catalogue, which opens. ``more`` is finished HTML; everything else is plain text."""
+    e = html.escape
+    search = e(" ".join([kind, name, line, words, STATUS[status][0]]).lower(), quote=True)
+    return f"""        <details class="item" id="{e(sid or name.lower().replace(' ', '-'), quote=True)}" data-kind="{e(kind.lower(), quote=True)}" data-words="{search}">
+          <summary><span class="item-name">{e(name)}</span><span class="item-line">{e(line)}</span><span class="item-kind">{e(kind)}</span><span class="item-status {status}">{e(STATUS[status][0])}</span></summary>
+          <div class="item-more">{more}</div>
+        </details>"""
+
+
+# The word on each line, and what it means. Say "tried" only for what somebody really used.
+STATUS = {
+    "tried": ("Tried", "used for real, with a local model"),
+    "answers": ("Answers", "Pronto connected and got a real answer; no job was run through it yet"),
+    "ready": ("Not tried", "Pronto finds its sign-in page, or knows how to start it, but nobody has used it with an account yet"),
+}
+# Everything in the app's own list of connections that is not here is "ready".
+CONNECTIONS = {"gmail": "tried", "context7": "answers", "microsoft_learn": "answers", "deepwiki": "answers", "hugging_face": "answers"}
+MODELS = (
+    ("Gemma 4 12B", "Our pick for a 16 GB graphics card, and for coding.", "gemma4:12b", "It passed 35 of 36 of our small coding jobs."),
+    ("Qwen3-VL 8B", "Sees pictures and your screen. For about 10 GB of graphics memory and up.", "qwen3-vl:8b-instruct", "It passed 29 of 30 runs of our ten everyday jobs."),
+    ("Qwen3 4B", "The best small model we tried for file jobs.", "qwen3:4b", "It thinks before it answers, so it is slower."),
+    ("Qwen2.5 3B", "Fast, for chat and simple file jobs.", "qwen2.5:3b", "Its licence allows research and private use only."),
+    ("Qwen2.5 0.5B", "Runs on almost any PC. Only good for chat.", "qwen2.5:0.5b", "It failed most of our file jobs. Setup installs it so that Pronto can talk from the start."),
+)
+APPS = (
+    ("Ollama", "Runs the models on your PC. Setup installs it.", "tried", "<p>Any model from Ollama can be tried in Pronto. How well it does jobs differs a lot.</p>"),
+    ("FilmasticAI", "Makes short films from an idea, on your own graphics card.", "tried",
+     "<p>Pronto can check FilmasticAI, start a film and tell you when it is done. This part was tested against a copy that only pretends to render; a whole film was not made through Pronto yet. "
+     "<a href=\"https://github.com/pranavsaigandikota/FilmasticAI\">FilmasticAI</a></p>"),
+    ("Telegram", "Write to Pronto from your phone.", "ready", "<p>You make your own bot in Telegram and give Pronto its token. Only your own chat may talk to it.</p>"),
+    ("Your phone\u2019s browser", "The phone page, over your private Tailscale network.", "ready", "<p>See <a href=\"../#phone\">how to connect</a>.</p>"),
+    ("Folders of notes", "Any folder with text or Markdown files, such as an Obsidian vault.", "tried", "<p>Add the folder under <strong>Tools &amp; MCP \u2192 Your library</strong>, then ask what your notes say. Pronto names the file it used.</p>"),
+    ("Git projects", "Reads what changed in a project and explains it.", "tried", "<p>Ask \u201cwhat did I change since yesterday?\u201d with the project\u2019s folder. The Coder works in any project folder.</p>"),
+)
+
+
 def card(about: dict, files: dict[str, bytes]) -> str:
     e = html.escape
-    name, more = about["name"], len(files) - 1
-    words = e(" ".join([name, lib.title(name), about["description"], about["category"], *about["examples"], *about["needs"]]).lower(), quote=True)
-    extra = f"<p class=\"skill-files\">It comes with {more} more file{'s' if more > 1 else ''}. Add it in the app or with the command to get all of them.</p>" if more else ""
-    return f"""      <article class="skill" id="{name}" data-words="{words}">
-        <p class="skill-kind">{e(about['category'])}</p>
-        <h2>{e(lib.title(name))}</h2>
-        <p>{e(lib.one_sentence(about['description']))}</p>
-        <p class="skill-needs">{e(lib.needs_words(about['needs']))}</p>
-        <p class="skill-ask">\u201c{e(about['examples'][0])}\u201d</p>
-        <code>openpronto skills add {name}</code>
-        <details><summary>Read</summary><pre tabindex="0">{e(files['SKILL.md'].decode('utf-8').strip())}</pre></details>
-        <p class="skill-more"><a href="./{name}.md" download>Download .md</a><span>Version {e(about['version'])}, {e(about['licence'])}, by {e(about['author'])}</span></p>{extra}
-      </article>"""
+    name, extra = about["name"], len(files) - 1
+    words = " ".join([name, about["category"], *about["examples"], *about["needs"]])
+    note = f"<p>It comes with {extra} more file{'s' if extra > 1 else ''}. Add it in the app or with the command to get all of them.</p>" if extra else ""
+    more = f"""<p>{e(lib.needs_words(about['needs']))} Try: \u201c{e(about['examples'][0])}\u201d</p>
+          <code>openpronto skills add {e(name)}</code>{note}
+          <pre tabindex="0">{e(files['SKILL.md'].decode('utf-8').strip())}</pre>
+          <p class="skill-more"><a href="./{e(name, quote=True)}.md" download>Download .md</a><span>Version {e(about['version'])}, {e(about['licence'])}, by {e(about['author'])}</span></p>"""
+    return row("Skill", lib.title(name), lib.one_sentence(about["description"]), "ready" if name in NOT_TRIED else "tried", more, words, name)
+
+
+NOT_TRIED = {"make-a-film"}       # skills nobody has run from start to end
+
+
+def connection(srv) -> str:
+    e = html.escape
+    how = {"sign_in": f"Press <strong>Connect</strong>. {e(srv.name)}\u2019s own sign-in page opens, and Pronto never sees your password.",
+           "client_file": "Google wants you to register your own copy of Pronto once. It is free, and one file works for Gmail, Calendar and Drive.",
+           "token": "You paste an access token from the service.", "address_token": "You give its address in your home and an access token.",
+           "folder": "You choose the folder it may use."}.get(srv.ask, "No account needed." if srv.url else "It is a small program that Pronto starts on your PC.")
+    more = f"<p>{how} Pronto asks before it changes anything there.</p>"
+    if srv.setup_url and srv.ask != "client_file":
+        more += f"<p><a href=\"{e(srv.setup_url, quote=True)}\">Set-up guide</a></p>"
+    return row("Connection", srv.name, srv.blurb, CONNECTIONS.get(srv.id, "ready"), more, f"{srv.group} mcp", f"connect-{srv.id}")
+
+
+def rows(found: list) -> list[str]:
+    skills_ = [card(a, f) for a, f in found]
+    links = [connection(s) for s in sorted(mcp_catalog.CATALOG, key=lambda s: (mcp_catalog.GROUPS.index(s.group), s.name.lower()))]
+    apps = [row("App", name, line, status, more) for name, line, status, more in APPS]
+    models = [row("Model", name, line, "tried", f"<p>{html.escape(note)}</p>\n          <code>ollama pull {html.escape(tag)}</code>", tag, f"model-{tag.replace(':', '-').replace('.', '-')}") for name, line, tag, note in MODELS]
+    return [*skills_, *apps, *links, *models]
 
 
 def page(found: list) -> str:
-    cards = "\n".join(card(a, f) for a, f in found)
+    lines = rows(found)
+    cards = "\n".join(lines)
+    meaning = "\n".join(f"        <li><strong>{word}:</strong> {what}.</li>" for word, what in STATUS.values())
     needs = "\n".join(f"        <li><strong>{html.escape(n)}:</strong> {html.escape(what)}.</li>" for n, (what, _tools) in lib.NEEDS.items())
-    about = "Free skills for OpenPronto, the AI assistant on your own PC. Each one is a short text you can read before you add it."
+    about = "Everything OpenPronto works with: skills, connections to services, apps on your PC and local models. Each one says whether we have really tried it."
     return f"""<!DOCTYPE html>
 <html lang="en" data-mix="black">
 <!-- Made by scripts/build_library.py from library/. Change it there. -->
@@ -111,7 +169,7 @@ def page(found: list) -> str:
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="canonical" href="{SITE}">
-  <title>Skill library | OpenPronto</title>
+  <title>What it works with | OpenPronto</title>
   <meta name="author" content="Pranavsai Gandikota">
   <meta name="description" content="{about}">
   <meta name="robots" content="index,follow,max-image-preview:large">
@@ -119,7 +177,7 @@ def page(found: list) -> str:
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="OpenPronto">
   <meta property="og:url" content="{SITE}">
-  <meta property="og:title" content="OpenPronto skill library">
+  <meta property="og:title" content="What OpenPronto works with">
   <meta property="og:description" content="{about}">
   <link rel="icon" href="../openpronto.ico">
   <link rel="stylesheet" href="../board.css?v=8">
@@ -130,28 +188,36 @@ def page(found: list) -> str:
   <a class="skip" href="#main">Skip to content</a>
   <header class="masthead wrap">
     <a class="brand" href="../" aria-label="OpenPronto home"><span class="creature mini" aria-hidden="true"><i></i><b></b></span>OpenPronto</a>
-    <nav aria-label="Main navigation"><a href="#skills">Skills</a><a href="#add">Add</a><a href="#make">Make one</a><a href="#safety">Safety</a><a href="{REPO}">GitHub</a></nav>
+    <nav aria-label="Main navigation"><a href="#skills">Catalog</a><a href="#add">Add a skill</a><a href="#make">Make one</a><a href="#safety">Safety</a><a href="{REPO}">GitHub</a></nav>
   </header>
   <main id="main" class="wrap">
     <section class="hero skill-hero">
-      <h1>Teach Pronto a new job.</h1>
-      <p class="intro">A skill is a short text that tells Pronto how to do one kind of task. Add the ones you need, switch them on and off, or write your own.</p>
+      <h1>What Pronto works with.</h1>
+      <p class="intro">Skills teach it a kind of job. Connections let it into the services you use. Open a line to see how to add it, and whether we have really tried it.</p>
     </section>
-    <section id="skills" aria-label="Skills">
-      <div class="skill-search" hidden><label for="find">Search skills</label><input id="find" type="search" placeholder="Try study, letter or git" autocomplete="off"><p id="count" role="status"></p></div>
-      <div class="skill-grid">
+    <section id="skills" aria-label="Catalog">
+      <div class="skill-search" hidden><label for="find">Search</label><input id="find" type="search" placeholder="Try calendar, invoice or photos" autocomplete="off">
+        <div class="kinds" role="group" aria-label="Show">
+          <button type="button" data-show="" aria-pressed="true">All</button><button type="button" data-show="skill" aria-pressed="false">Skills</button><button type="button" data-show="connection" aria-pressed="false">Connections</button><button type="button" data-show="app" aria-pressed="false">Apps</button><button type="button" data-show="model" aria-pressed="false">Models</button>
+        </div>
+        <p id="count" role="status"></p></div>
+      <div class="items">
 {cards}
       </div>
+      <ul class="guide meaning">
+{meaning}
+      </ul>
+      <p class="guide soft">Something missing? Pronto also takes any other MCP server: open <strong>Tools &amp; MCP</strong> and paste its address or its command.</p>
     </section>
-    <section id="add" class="section"><h2>Add one.</h2>
+    <section id="add" class="section"><h2>Add a skill.</h2>
       <ol class="guide">
         <li><strong>In the app:</strong> open <strong>Skills</strong>, choose one, read its text and press <strong>Add skill</strong>.</li>
-        <li><strong>In a terminal:</strong> use the command on the card. It shows the text and what the skill may do, and asks you.</li>
+        <li><strong>In a terminal:</strong> use the command in its line. It shows the text and what the skill may do, and asks you.</li>
         <li><strong>From a file:</strong> download the .md file and drop it on the Skills page.</li>
       </ol>
       <p class="soft">Skills are part of OpenPronto 0.5.0. <a href="../#install">Get OpenPronto</a></p>
     </section>
-    <section id="make" class="section"><h2>Make one.</h2>
+    <section id="make" class="section"><h2>Make a skill.</h2>
       <p>If you can write a note to a colleague, you can write a skill. It is one text file, <strong>SKILL.md</strong>: a few lines about it, then the steps in plain words.</p>
       <ol class="guide">
         <li>Copy the <a href="{REPO}/blob/main/docs/MAKE_A_SKILL.md#a-template-to-copy">template</a> and fill it in.</li>

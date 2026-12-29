@@ -5,16 +5,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="canonical" href="https://pranavsaig.dev/OpenPronto/skills/">
-  <title>Skill library | OpenPronto</title>
+  <title>What it works with | OpenPronto</title>
   <meta name="author" content="Pranavsai Gandikota">
-  <meta name="description" content="Free skills for OpenPronto, the AI assistant on your own PC. Each one is a short text you can read before you add it.">
+  <meta name="description" content="Everything OpenPronto works with: skills, connections to services, apps on your PC and local models. Each one says whether we have really tried it.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="theme-color" content="#000000">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="OpenPronto">
   <meta property="og:url" content="https://pranavsaig.dev/OpenPronto/skills/">
-  <meta property="og:title" content="OpenPronto skill library">
-  <meta property="og:description" content="Free skills for OpenPronto, the AI assistant on your own PC. Each one is a short text you can read before you add it.">
+  <meta property="og:title" content="What OpenPronto works with">
+  <meta property="og:description" content="Everything OpenPronto works with: skills, connections to services, apps on your PC and local models. Each one says whether we have really tried it.">
   <link rel="icon" href="../openpronto.ico">
   <link rel="stylesheet" href="../board.css?v=8">
   <link rel="stylesheet" href="./skills.css">
@@ -24,24 +24,25 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="masthead wrap">
     <a class="brand" href="../" aria-label="OpenPronto home"><span class="creature mini" aria-hidden="true"><i></i><b></b></span>OpenPronto</a>
-    <nav aria-label="Main navigation"><a href="#skills">Skills</a><a href="#add">Add</a><a href="#make">Make one</a><a href="#safety">Safety</a><a href="https://github.com/pranavsaigandikota/OpenPronto">GitHub</a></nav>
+    <nav aria-label="Main navigation"><a href="#skills">Catalog</a><a href="#add">Add a skill</a><a href="#make">Make one</a><a href="#safety">Safety</a><a href="https://github.com/pranavsaigandikota/OpenPronto">GitHub</a></nav>
   </header>
   <main id="main" class="wrap">
     <section class="hero skill-hero">
-      <h1>Teach Pronto a new job.</h1>
-      <p class="intro">A skill is a short text that tells Pronto how to do one kind of task. Add the ones you need, switch them on and off, or write your own.</p>
+      <h1>What Pronto works with.</h1>
+      <p class="intro">Skills teach it a kind of job. Connections let it into the services you use. Open a line to see how to add it, and whether we have really tried it.</p>
     </section>
-    <section id="skills" aria-label="Skills">
-      <div class="skill-search" hidden><label for="find">Search skills</label><input id="find" type="search" placeholder="Try study, letter or git" autocomplete="off"><p id="count" role="status"></p></div>
-      <div class="skill-grid">
-      <article class="skill" id="bug-report" data-words="bug-report bug report turns an error log or a crash message into a bug report that a developer can work with, with private details taken out. use when something crashed or failed and needs reporting. developers use the bug-report skill on app.log use the bug-report skill on this stack trace read files">
-        <p class="skill-kind">Developers</p>
-        <h2>Bug report</h2>
-        <p>Turns an error log or a crash message into a bug report that a developer can work with, with private details taken out.</p>
-        <p class="skill-needs">Needs: read files</p>
-        <p class="skill-ask">“Use the bug-report skill on app.log”</p>
-        <code>openpronto skills add bug-report</code>
-        <details><summary>Read</summary><pre tabindex="0">---
+    <section id="skills" aria-label="Catalog">
+      <div class="skill-search" hidden><label for="find">Search</label><input id="find" type="search" placeholder="Try calendar, invoice or photos" autocomplete="off">
+        <div class="kinds" role="group" aria-label="Show">
+          <button type="button" data-show="" aria-pressed="true">All</button><button type="button" data-show="skill" aria-pressed="false">Skills</button><button type="button" data-show="connection" aria-pressed="false">Connections</button><button type="button" data-show="app" aria-pressed="false">Apps</button><button type="button" data-show="model" aria-pressed="false">Models</button>
+        </div>
+        <p id="count" role="status"></p></div>
+      <div class="items">
+        <details class="item" id="bug-report" data-kind="skill" data-words="skill bug report turns an error log or a crash message into a bug report that a developer can work with, with private details taken out. bug-report developers use the bug-report skill on app.log use the bug-report skill on this stack trace read files tried">
+          <summary><span class="item-name">Bug report</span><span class="item-line">Turns an error log or a crash message into a bug report that a developer can work with, with private details taken out.</span><span class="item-kind">Skill</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Needs: read files Try: “Use the bug-report skill on app.log”</p>
+          <code>openpronto skills add bug-report</code>
+          <pre tabindex="0">---
 name: bug-report
 version: 1.0.0
 hides: private details
@@ -91,17 +92,14 @@ Rules:
 - Pronto has replaced mail addresses, sign-in secrets, IP addresses and user names in paths by [removed]. Leave them so. Take out other private things too, such as names of people and customers, and tell the user to read the report before sharing it.
 - If the log doesn&#x27;t show the steps, write &quot;not known&quot; and ask the user what they did just before.
 - If there are several separate problems, write one report for each, at most three, the worst first.
-- If the log has no error in it, say so. A report about nothing costs somebody an afternoon.</pre></details>
-        <p class="skill-more"><a href="./bug-report.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
-      </article>
-      <article class="skill" id="cv-check" data-words="cv-check cv check compares a cv with a job advert, shows what matches and what is missing, and suggests better lines without inventing anything. use when the user applies for a job. work use the cv-check skill on my-cv.pdf and job.txt use the cv-check skill. my cv is cv.docx, and i paste the advert here read files">
-        <p class="skill-kind">Work</p>
-        <h2>CV check</h2>
-        <p>Compares a CV with a job advert, shows what matches and what is missing, and suggests better lines without inventing anything.</p>
-        <p class="skill-needs">Needs: read files</p>
-        <p class="skill-ask">“Use the cv-check skill on my-cv.pdf and job.txt”</p>
-        <code>openpronto skills add cv-check</code>
-        <details><summary>Read</summary><pre tabindex="0">---
+- If the log has no error in it, say so. A report about nothing costs somebody an afternoon.</pre>
+          <p class="skill-more"><a href="./bug-report.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p></div>
+        </details>
+        <details class="item" id="cv-check" data-kind="skill" data-words="skill cv check compares a cv with a job advert, shows what matches and what is missing, and suggests better lines without inventing anything. cv-check work use the cv-check skill on my-cv.pdf and job.txt use the cv-check skill. my cv is cv.docx, and i paste the advert here read files tried">
+          <summary><span class="item-name">CV check</span><span class="item-line">Compares a CV with a job advert, shows what matches and what is missing, and suggests better lines without inventing anything.</span><span class="item-kind">Skill</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Needs: read files Try: “Use the cv-check skill on my-cv.pdf and job.txt”</p>
+          <code>openpronto skills add cv-check</code>
+          <pre tabindex="0">---
 name: cv-check
 version: 1.0.0
 description: Compares a CV with a job advert, shows what matches and what is missing, and suggests better lines without inventing anything. Use when the user applies for a job.
@@ -138,17 +136,14 @@ Rules:
 - Don&#x27;t give a score out of 100. Nobody can know how an employer counts.
 - Don&#x27;t comment on age, name, photo, family or nationality.
 - If a must-have such as a licence or a degree is missing, say so plainly.
-- A gap between jobs is not a mistake. Mention it only if the user asks.</pre></details>
-        <p class="skill-more"><a href="./cv-check.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
-      </article>
-      <article class="skill" id="invoice-list" data-words="invoice-list invoice list reads the receipts and invoices in a folder and makes one table of them with date, shop, amount and tax, plus a total. use for expenses, taxes or a claim. work use the invoice-list skill on my receipts folder use the invoice-list skill on d:\taxes\2026 read files change files">
-        <p class="skill-kind">Work</p>
-        <h2>Invoice list</h2>
-        <p>Reads the receipts and invoices in a folder and makes one table of them with date, shop, amount and tax, plus a total.</p>
-        <p class="skill-needs">Needs: read files, change files</p>
-        <p class="skill-ask">“Use the invoice-list skill on my Receipts folder”</p>
-        <code>openpronto skills add invoice-list</code>
-        <details><summary>Read</summary><pre tabindex="0">---
+- A gap between jobs is not a mistake. Mention it only if the user asks.</pre>
+          <p class="skill-more"><a href="./cv-check.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p></div>
+        </details>
+        <details class="item" id="invoice-list" data-kind="skill" data-words="skill invoice list reads the receipts and invoices in a folder and makes one table of them with date, shop, amount and tax, plus a total. invoice-list work use the invoice-list skill on my receipts folder use the invoice-list skill on d:\taxes\2026 read files change files tried">
+          <summary><span class="item-name">Invoice list</span><span class="item-line">Reads the receipts and invoices in a folder and makes one table of them with date, shop, amount and tax, plus a total.</span><span class="item-kind">Skill</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Needs: read files, change files Try: “Use the invoice-list skill on my Receipts folder”</p>
+          <code>openpronto skills add invoice-list</code><p>It comes with 1 more file. Add it in the app or with the command to get all of them.</p>
+          <pre tabindex="0">---
 name: invoice-list
 version: 1.0.0
 description: Reads the receipts and invoices in a folder and makes one table of them with date, shop, amount and tax, plus a total. Use for expenses, taxes or a claim.
@@ -177,17 +172,14 @@ Rules:
 - Pictures and scans without readable text go on a list for the user.
 - If the same receipt is there twice, keep both lines and point it out.
 
-Answer with: the number of files, the number of lines, the total for each currency, where the table is, and the files the user has to check. End with: &quot;Compare the dates and totals with the receipts before you hand this in.&quot;</pre></details>
-        <p class="skill-more"><a href="./invoice-list.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p><p class="skill-files">It comes with 1 more file. Add it in the app or with the command to get all of them.</p>
-      </article>
-      <article class="skill" id="make-a-film" data-words="make-a-film make a film makes a short film with voices from a story idea, with the free program filmasticai on this pc. use when the user wants a film, a movie or a video made from a story. creative use the make-a-film skill: a woman says her toaster is haunted, the repairman disagrees use the make-a-film skill: two neighbours argue about a parrot, one minute long how far is my film? filmasticai">
-        <p class="skill-kind">Creative</p>
-        <h2>Make a film</h2>
-        <p>Makes a short film with voices from a story idea, with the free program FilmasticAI on this PC.</p>
-        <p class="skill-needs">Needs: FilmasticAI</p>
-        <p class="skill-ask">“Use the make-a-film skill: a woman says her toaster is haunted, the repairman disagrees”</p>
-        <code>openpronto skills add make-a-film</code>
-        <details><summary>Read</summary><pre tabindex="0">---
+Answer with: the number of files, the number of lines, the total for each currency, where the table is, and the files the user has to check. End with: &quot;Compare the dates and totals with the receipts before you hand this in.&quot;</pre>
+          <p class="skill-more"><a href="./invoice-list.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p></div>
+        </details>
+        <details class="item" id="make-a-film" data-kind="skill" data-words="skill make a film makes a short film with voices from a story idea, with the free program filmasticai on this pc. make-a-film creative use the make-a-film skill: a woman says her toaster is haunted, the repairman disagrees use the make-a-film skill: two neighbours argue about a parrot, one minute long how far is my film? filmasticai not tried">
+          <summary><span class="item-name">Make a film</span><span class="item-line">Makes a short film with voices from a story idea, with the free program FilmasticAI on this PC.</span><span class="item-kind">Skill</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Needs: FilmasticAI Try: “Use the make-a-film skill: a woman says her toaster is haunted, the repairman disagrees”</p>
+          <code>openpronto skills add make-a-film</code>
+          <pre tabindex="0">---
 name: make-a-film
 version: 1.0.0
 description: Makes a short film with voices from a story idea, with the free program FilmasticAI on this PC. Use when the user wants a film, a movie or a video made from a story.
@@ -227,17 +219,14 @@ Rules:
 - A draft first, so that the user sees whether the story works before the long version.
 - Never say that a film is finished unless status says so.
 - If the idea copies a real person or a film that exists, suggest invented people instead.
-- If make_film reports a problem, give the user that text. Don&#x27;t try another tool.</pre></details>
-        <p class="skill-more"><a href="./make-a-film.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
-      </article>
-      <article class="skill" id="meeting-actions" data-words="meeting-actions meeting actions turns rough meeting notes into a short summary, the decisions, and a list of who does what by when. use when the user pastes or names notes from a meeting or a call. work use the meeting-actions skill on notes-monday.txt use the meeting-actions skill: ana and tom, blue design it is, ana sends prices friday, budget still open read files">
-        <p class="skill-kind">Work</p>
-        <h2>Meeting actions</h2>
-        <p>Turns rough meeting notes into a short summary, the decisions, and a list of who does what by when.</p>
-        <p class="skill-needs">Needs: read files</p>
-        <p class="skill-ask">“Use the meeting-actions skill on notes-monday.txt”</p>
-        <code>openpronto skills add meeting-actions</code>
-        <details><summary>Read</summary><pre tabindex="0">---
+- If make_film reports a problem, give the user that text. Don&#x27;t try another tool.</pre>
+          <p class="skill-more"><a href="./make-a-film.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p></div>
+        </details>
+        <details class="item" id="meeting-actions" data-kind="skill" data-words="skill meeting actions turns rough meeting notes into a short summary, the decisions, and a list of who does what by when. meeting-actions work use the meeting-actions skill on notes-monday.txt use the meeting-actions skill: ana and tom, blue design it is, ana sends prices friday, budget still open read files tried">
+          <summary><span class="item-name">Meeting actions</span><span class="item-line">Turns rough meeting notes into a short summary, the decisions, and a list of who does what by when.</span><span class="item-kind">Skill</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Needs: read files Try: “Use the meeting-actions skill on notes-monday.txt”</p>
+          <code>openpronto skills add meeting-actions</code>
+          <pre tabindex="0">---
 name: meeting-actions
 version: 1.0.0
 description: Turns rough meeting notes into a short summary, the decisions, and a list of who does what by when. Use when the user pastes or names notes from a meeting or a call.
@@ -277,17 +266,14 @@ Example of the table:
 | Ana | Send the price list to Tom | Friday |
 | not said | Book the room for the demo | not said |
 
-End with one line that says how many tasks have no person or no date, so that the user can ask.</pre></details>
-        <p class="skill-more"><a href="./meeting-actions.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
-      </article>
-      <article class="skill" id="plain-letter" data-words="plain-letter plain letter explains an official letter in plain words, with what to do and by when, and drafts a short reply. use for letters from an office, landlord, bank, insurer or school. everyday use the plain-letter skill on letter-from-landlord.pdf use the plain-letter skill on this text from my insurer read files">
-        <p class="skill-kind">Everyday</p>
-        <h2>Plain letter</h2>
-        <p>Explains an official letter in plain words, with what to do and by when, and drafts a short reply.</p>
-        <p class="skill-needs">Needs: read files</p>
-        <p class="skill-ask">“Use the plain-letter skill on letter-from-landlord.pdf”</p>
-        <code>openpronto skills add plain-letter</code>
-        <details><summary>Read</summary><pre tabindex="0">---
+End with one line that says how many tasks have no person or no date, so that the user can ask.</pre>
+          <p class="skill-more"><a href="./meeting-actions.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p></div>
+        </details>
+        <details class="item" id="plain-letter" data-kind="skill" data-words="skill plain letter explains an official letter in plain words, with what to do and by when, and drafts a short reply. plain-letter everyday use the plain-letter skill on letter-from-landlord.pdf use the plain-letter skill on this text from my insurer read files tried">
+          <summary><span class="item-name">Plain letter</span><span class="item-line">Explains an official letter in plain words, with what to do and by when, and drafts a short reply.</span><span class="item-kind">Skill</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Needs: read files Try: “Use the plain-letter skill on letter-from-landlord.pdf”</p>
+          <code>openpronto skills add plain-letter</code>
+          <pre tabindex="0">---
 name: plain-letter
 version: 1.0.0
 description: Explains an official letter in plain words, with what to do and by when, and drafts a short reply. Use for letters from an office, landlord, bank, insurer or school.
@@ -325,17 +311,14 @@ Rules:
 - Keep amounts, dates and numbers exactly as they are.
 - Say where the letter is unclear or contradicts itself.
 - Say what the letter says, not whether it is legally right. If it is about a court, an eviction, a visa, a debt or a dismissal, add that a free advice centre or a lawyer should look at it before the date runs out.
-- If it asks for money or bank details in a hurry, point out that it could be a fraud, and to call the office on a number from its own website.</pre></details>
-        <p class="skill-more"><a href="./plain-letter.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
-      </article>
-      <article class="skill" id="pull-request-text" data-words="pull-request-text pull request text writes the title and description of a pull request from the changes in a git project, with what to test and what to look at closely. use before opening or updating a pull request. developers use the pull-request-text skill on c:\code\shop use the pull-request-text skill for the changes in this project read files">
-        <p class="skill-kind">Developers</p>
-        <h2>Pull request text</h2>
-        <p>Writes the title and description of a pull request from the changes in a git project, with what to test and what to look at closely.</p>
-        <p class="skill-needs">Needs: read files</p>
-        <p class="skill-ask">“Use the pull-request-text skill on C:\code\shop”</p>
-        <code>openpronto skills add pull-request-text</code>
-        <details><summary>Read</summary><pre tabindex="0">---
+- If it asks for money or bank details in a hurry, point out that it could be a fraud, and to call the office on a number from its own website.</pre>
+          <p class="skill-more"><a href="./plain-letter.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p></div>
+        </details>
+        <details class="item" id="pull-request-text" data-kind="skill" data-words="skill pull request text writes the title and description of a pull request from the changes in a git project, with what to test and what to look at closely. pull-request-text developers use the pull-request-text skill on c:\code\shop use the pull-request-text skill for the changes in this project read files tried">
+          <summary><span class="item-name">Pull request text</span><span class="item-line">Writes the title and description of a pull request from the changes in a git project, with what to test and what to look at closely.</span><span class="item-kind">Skill</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Needs: read files Try: “Use the pull-request-text skill on C:\code\shop”</p>
+          <code>openpronto skills add pull-request-text</code>
+          <pre tabindex="0">---
 name: pull-request-text
 version: 1.0.0
 description: Writes the title and description of a pull request from the changes in a git project, with what to test and what to look at closely. Use before opening or updating a pull request.
@@ -379,17 +362,14 @@ Rules:
 - Don&#x27;t say that tests pass unless you saw them pass. Write &quot;not run&quot; instead.
 - If the changes do two unrelated things, say so and suggest how to split them.
 - No praise and no filler such as &quot;various improvements&quot;.
-- If you see something in the changes that should not be published, such as a sign-in secret or a customer&#x27;s name, put that first.</pre></details>
-        <p class="skill-more"><a href="./pull-request-text.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
-      </article>
-      <article class="skill" id="study-cards" data-words="study-cards study cards makes question-and-answer cards from a pdf, a chapter or lecture notes, and saves them as a table that anki and quizlet can import. use when the user wants flashcards or study cards. study use the study-cards skill on biology-chapter-3.pdf use the study-cards skill on lecture-notes.txt, 20 cards read files change files">
-        <p class="skill-kind">Study</p>
-        <h2>Study cards</h2>
-        <p>Makes question-and-answer cards from a PDF, a chapter or lecture notes, and saves them as a table that Anki and Quizlet can import.</p>
-        <p class="skill-needs">Needs: read files, change files</p>
-        <p class="skill-ask">“Use the study-cards skill on biology-chapter-3.pdf”</p>
-        <code>openpronto skills add study-cards</code>
-        <details><summary>Read</summary><pre tabindex="0">---
+- If you see something in the changes that should not be published, such as a sign-in secret or a customer&#x27;s name, put that first.</pre>
+          <p class="skill-more"><a href="./pull-request-text.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p></div>
+        </details>
+        <details class="item" id="study-cards" data-kind="skill" data-words="skill study cards makes question-and-answer cards from a pdf, a chapter or lecture notes, and saves them as a table that anki and quizlet can import. study-cards study use the study-cards skill on biology-chapter-3.pdf use the study-cards skill on lecture-notes.txt, 20 cards read files change files tried">
+          <summary><span class="item-name">Study cards</span><span class="item-line">Makes question-and-answer cards from a PDF, a chapter or lecture notes, and saves them as a table that Anki and Quizlet can import.</span><span class="item-kind">Skill</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Needs: read files, change files Try: “Use the study-cards skill on biology-chapter-3.pdf”</p>
+          <code>openpronto skills add study-cards</code>
+          <pre tabindex="0">---
 name: study-cards
 version: 1.0.0
 description: Makes question-and-answer cards from a PDF, a chapter or lecture notes, and saves them as a table that Anki and Quizlet can import. Use when the user wants flashcards or study cards.
@@ -429,17 +409,14 @@ One line of the file looks like this:
 &quot;Which way does water move in osmosis?&quot;,&quot;From the side with less dissolved salt to the side with more&quot;
 ```
 
-6. In the chat, show the first five cards, say how many there are and where the file is. Then offer to quiz the user.</pre></details>
-        <p class="skill-more"><a href="./study-cards.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
-      </article>
-      <article class="skill" id="tidy-downloads" data-words="tidy-downloads tidy downloads sorts the loose files of a full folder, such as downloads, into a few clear subfolders. use when the user wants a folder tidied, sorted or cleaned up. everyday use the tidy-downloads skill on my downloads folder use the tidy-downloads skill on c:\photos\unsorted read files change files">
-        <p class="skill-kind">Everyday</p>
-        <h2>Tidy downloads</h2>
-        <p>Sorts the loose files of a full folder, such as Downloads, into a few clear subfolders.</p>
-        <p class="skill-needs">Needs: read files, change files</p>
-        <p class="skill-ask">“Use the tidy-downloads skill on my Downloads folder”</p>
-        <code>openpronto skills add tidy-downloads</code>
-        <details><summary>Read</summary><pre tabindex="0">---
+6. In the chat, show the first five cards, say how many there are and where the file is. Then offer to quiz the user.</pre>
+          <p class="skill-more"><a href="./study-cards.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p></div>
+        </details>
+        <details class="item" id="tidy-downloads" data-kind="skill" data-words="skill tidy downloads sorts the loose files of a full folder, such as downloads, into a few clear subfolders. tidy-downloads everyday use the tidy-downloads skill on my downloads folder use the tidy-downloads skill on c:\photos\unsorted read files change files tried">
+          <summary><span class="item-name">Tidy downloads</span><span class="item-line">Sorts the loose files of a full folder, such as Downloads, into a few clear subfolders.</span><span class="item-kind">Skill</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Needs: read files, change files Try: “Use the tidy-downloads skill on my Downloads folder”</p>
+          <code>openpronto skills add tidy-downloads</code>
+          <pre tabindex="0">---
 name: tidy-downloads
 version: 1.0.0
 description: Sorts the loose files of a full folder, such as Downloads, into a few clear subfolders. Use when the user wants a folder tidied, sorted or cleaned up.
@@ -479,17 +456,14 @@ Then answer in this form:
 
 - **Moved:** how many files into which subfolder, one line each.
 - **Left where they were:** the names, and why.
-- **Worth a look:** old installers or files that seem to be there twice, such as &quot;report (1).pdf&quot;. Only name them. The user decides.</pre></details>
-        <p class="skill-more"><a href="./tidy-downloads.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
-      </article>
-      <article class="skill" id="weekly-review" data-words="weekly-review weekly review leads through a short look back at the week and a plan for the next one, from the user&#x27;s notes or by asking. use on fridays or sundays, or when the user feels behind. everyday use the weekly-review skill use the weekly-review skill with my notes in week-14.md read files change files">
-        <p class="skill-kind">Everyday</p>
-        <h2>Weekly review</h2>
-        <p>Leads through a short look back at the week and a plan for the next one, from the user&#x27;s notes or by asking.</p>
-        <p class="skill-needs">Needs: read files, change files</p>
-        <p class="skill-ask">“Use the weekly-review skill”</p>
-        <code>openpronto skills add weekly-review</code>
-        <details><summary>Read</summary><pre tabindex="0">---
+- **Worth a look:** old installers or files that seem to be there twice, such as &quot;report (1).pdf&quot;. Only name them. The user decides.</pre>
+          <p class="skill-more"><a href="./tidy-downloads.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p></div>
+        </details>
+        <details class="item" id="weekly-review" data-kind="skill" data-words="skill weekly review leads through a short look back at the week and a plan for the next one, from the user&#x27;s notes or by asking. weekly-review everyday use the weekly-review skill use the weekly-review skill with my notes in week-14.md read files change files tried">
+          <summary><span class="item-name">Weekly review</span><span class="item-line">Leads through a short look back at the week and a plan for the next one, from the user&#x27;s notes or by asking.</span><span class="item-kind">Skill</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Needs: read files, change files Try: “Use the weekly-review skill”</p>
+          <code>openpronto skills add weekly-review</code>
+          <pre tabindex="0">---
 name: weekly-review
 version: 1.0.0
 description: Leads through a short look back at the week and a plan for the next one, from the user&#x27;s notes or by asking. Use on Fridays or Sundays, or when the user feels behind.
@@ -529,20 +503,259 @@ Rules:
 - Don&#x27;t judge a bad week. Look for what was in the way, not who.
 - Never invent a task or a date.
 
-Write the whole review in the chat. Save nothing yet: ask at the end whether to save it. Only after the user says yes, save it as a text file with today&#x27;s date in the name, &quot;review-YEAR-MONTH-DAY.md&quot;, next to their notes or in Pronto&#x27;s workspace folder.</pre></details>
-        <p class="skill-more"><a href="./weekly-review.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
-      </article>
+Write the whole review in the chat. Save nothing yet: ask at the end whether to save it. Only after the user says yes, save it as a text file with today&#x27;s date in the name, &quot;review-YEAR-MONTH-DAY.md&quot;, next to their notes or in Pronto&#x27;s workspace folder.</pre>
+          <p class="skill-more"><a href="./weekly-review.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p></div>
+        </details>
+        <details class="item" id="ollama" data-kind="app" data-words="app ollama runs the models on your pc. setup installs it.  tried">
+          <summary><span class="item-name">Ollama</span><span class="item-line">Runs the models on your PC. Setup installs it.</span><span class="item-kind">App</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Any model from Ollama can be tried in Pronto. How well it does jobs differs a lot.</p></div>
+        </details>
+        <details class="item" id="filmasticai" data-kind="app" data-words="app filmasticai makes short films from an idea, on your own graphics card.  tried">
+          <summary><span class="item-name">FilmasticAI</span><span class="item-line">Makes short films from an idea, on your own graphics card.</span><span class="item-kind">App</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Pronto can check FilmasticAI, start a film and tell you when it is done. This part was tested against a copy that only pretends to render; a whole film was not made through Pronto yet. <a href="https://github.com/pranavsaigandikota/FilmasticAI">FilmasticAI</a></p></div>
+        </details>
+        <details class="item" id="telegram" data-kind="app" data-words="app telegram write to pronto from your phone.  not tried">
+          <summary><span class="item-name">Telegram</span><span class="item-line">Write to Pronto from your phone.</span><span class="item-kind">App</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>You make your own bot in Telegram and give Pronto its token. Only your own chat may talk to it.</p></div>
+        </details>
+        <details class="item" id="your-phone’s-browser" data-kind="app" data-words="app your phone’s browser the phone page, over your private tailscale network.  not tried">
+          <summary><span class="item-name">Your phone’s browser</span><span class="item-line">The phone page, over your private Tailscale network.</span><span class="item-kind">App</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>See <a href="../#phone">how to connect</a>.</p></div>
+        </details>
+        <details class="item" id="folders-of-notes" data-kind="app" data-words="app folders of notes any folder with text or markdown files, such as an obsidian vault.  tried">
+          <summary><span class="item-name">Folders of notes</span><span class="item-line">Any folder with text or Markdown files, such as an Obsidian vault.</span><span class="item-kind">App</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Add the folder under <strong>Tools &amp; MCP → Your library</strong>, then ask what your notes say. Pronto names the file it used.</p></div>
+        </details>
+        <details class="item" id="git-projects" data-kind="app" data-words="app git projects reads what changed in a project and explains it.  tried">
+          <summary><span class="item-name">Git projects</span><span class="item-line">Reads what changed in a project and explains it.</span><span class="item-kind">App</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Ask “what did I change since yesterday?” with the project’s folder. The Coder works in any project folder.</p></div>
+        </details>
+        <details class="item" id="connect-dropbox" data-kind="connection" data-words="connection dropbox find, read and share your dropbox files. mail, calendar and files mcp not tried">
+          <summary><span class="item-name">Dropbox</span><span class="item-line">Find, read and share your Dropbox files.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Dropbox’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-gmail" data-kind="connection" data-words="connection gmail search and read your mail, sort it and write drafts. pronto can&#x27;t send: you press send in gmail. mail, calendar and files mcp tried">
+          <summary><span class="item-name">Gmail</span><span class="item-line">Search and read your mail, sort it and write drafts. Pronto can&#x27;t send: you press Send in Gmail.</span><span class="item-kind">Connection</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Google wants you to register your own copy of Pronto once. It is free, and one file works for Gmail, Calendar and Drive. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-google_calendar" data-kind="connection" data-words="connection google calendar see your events, find free time, and add or move events. each change asks you first. mail, calendar and files mcp not tried">
+          <summary><span class="item-name">Google Calendar</span><span class="item-line">See your events, find free time, and add or move events. Each change asks you first.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Google wants you to register your own copy of Pronto once. It is free, and one file works for Gmail, Calendar and Drive. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-google_drive" data-kind="connection" data-words="connection google drive find and read files in your drive, and add new ones. each change asks you first. mail, calendar and files mcp not tried">
+          <summary><span class="item-name">Google Drive</span><span class="item-line">Find and read files in your Drive, and add new ones. Each change asks you first.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Google wants you to register your own copy of Pronto once. It is free, and one file works for Gmail, Calendar and Drive. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-airtable" data-kind="connection" data-words="connection airtable read and change the tables in your bases. notes and tasks mcp not tried">
+          <summary><span class="item-name">Airtable</span><span class="item-line">Read and change the tables in your bases.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Airtable’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-clickup" data-kind="connection" data-words="connection clickup tasks, lists and documents in clickup. notes and tasks mcp not tried">
+          <summary><span class="item-name">ClickUp</span><span class="item-line">Tasks, lists and documents in ClickUp.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. ClickUp’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-atlassian" data-kind="connection" data-words="connection jira and confluence tickets in jira and pages in confluence. notes and tasks mcp not tried">
+          <summary><span class="item-name">Jira and Confluence</span><span class="item-line">Tickets in Jira and pages in Confluence.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Jira and Confluence’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-linear" data-kind="connection" data-words="connection linear issues and projects in linear. you sign in on linear&#x27;s own page. notes and tasks mcp not tried">
+          <summary><span class="item-name">Linear</span><span class="item-line">Issues and projects in Linear. You sign in on Linear&#x27;s own page.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Linear’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-monday" data-kind="connection" data-words="connection monday.com boards and items in monday.com. notes and tasks mcp not tried">
+          <summary><span class="item-name">monday.com</span><span class="item-line">Boards and items in monday.com.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. monday.com’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-notion" data-kind="connection" data-words="connection notion search, read and write your notion pages. you sign in on notion&#x27;s own page. notes and tasks mcp not tried">
+          <summary><span class="item-name">Notion</span><span class="item-line">Search, read and write your Notion pages. You sign in on Notion&#x27;s own page.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Notion’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-readwise" data-kind="connection" data-words="connection readwise your highlights from books and articles, and your reading list. notes and tasks mcp not tried">
+          <summary><span class="item-name">Readwise</span><span class="item-line">Your highlights from books and articles, and your reading list.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Readwise’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-ticktick" data-kind="connection" data-words="connection ticktick see, add and finish your tasks. notes and tasks mcp not tried">
+          <summary><span class="item-name">TickTick</span><span class="item-line">See, add and finish your tasks.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. TickTick’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-todoist" data-kind="connection" data-words="connection todoist see, add and sort your tasks. notes and tasks mcp not tried">
+          <summary><span class="item-name">Todoist</span><span class="item-line">See, add and sort your tasks.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Todoist’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-calcom" data-kind="connection" data-words="connection cal.com bookings and free times in cal.com. meetings mcp not tried">
+          <summary><span class="item-name">Cal.com</span><span class="item-line">Bookings and free times in Cal.com.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Cal.com’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-calendly" data-kind="connection" data-words="connection calendly meetings people booked with you, and your booking pages. meetings mcp not tried">
+          <summary><span class="item-name">Calendly</span><span class="item-line">Meetings people booked with you, and your booking pages.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Calendly’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-fireflies" data-kind="connection" data-words="connection fireflies transcripts and summaries of your meetings. meetings mcp not tried">
+          <summary><span class="item-name">Fireflies</span><span class="item-line">Transcripts and summaries of your meetings.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Fireflies’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-granola" data-kind="connection" data-words="connection granola your meeting notes. meetings mcp not tried">
+          <summary><span class="item-name">Granola</span><span class="item-line">Your meeting notes.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Granola’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-canva" data-kind="connection" data-words="connection canva find, make and export your canva designs. design and media mcp not tried">
+          <summary><span class="item-name">Canva</span><span class="item-line">Find, make and export your Canva designs.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Canva’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-cloudinary" data-kind="connection" data-words="connection cloudinary find and change your pictures and videos in cloudinary. design and media mcp not tried">
+          <summary><span class="item-name">Cloudinary</span><span class="item-line">Find and change your pictures and videos in Cloudinary.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Cloudinary’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-gamma" data-kind="connection" data-words="connection gamma make presentations and pages in gamma. design and media mcp not tried">
+          <summary><span class="item-name">Gamma</span><span class="item-line">Make presentations and pages in Gamma.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Gamma’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-miro" data-kind="connection" data-words="connection miro read and draw on your miro boards. design and media mcp not tried">
+          <summary><span class="item-name">Miro</span><span class="item-line">Read and draw on your Miro boards.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Miro’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-cloudflare" data-kind="connection" data-words="connection cloudflare logs logs and errors of your cloudflare workers. code and websites mcp not tried">
+          <summary><span class="item-name">Cloudflare logs</span><span class="item-line">Logs and errors of your Cloudflare Workers.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Cloudflare logs’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-git" data-kind="connection" data-words="connection git reads history, diffs and branches of a git repository. code and websites mcp not tried">
+          <summary><span class="item-name">Git</span><span class="item-line">Reads history, diffs and branches of a Git repository.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>You choose the folder it may use. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-github" data-kind="connection" data-words="connection github issues, pull requests and code on github. code and websites mcp not tried">
+          <summary><span class="item-name">GitHub</span><span class="item-line">Issues, pull requests and code on GitHub.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>You paste an access token from the service. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-gitlab" data-kind="connection" data-words="connection gitlab issues and merge requests on gitlab. code and websites mcp not tried">
+          <summary><span class="item-name">GitLab</span><span class="item-line">Issues and merge requests on GitLab.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. GitLab’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-neon" data-kind="connection" data-words="connection neon your neon postgres databases. code and websites mcp not tried">
+          <summary><span class="item-name">Neon</span><span class="item-line">Your Neon Postgres databases.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Neon’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-netlify" data-kind="connection" data-words="connection netlify your netlify sites and deploys. code and websites mcp not tried">
+          <summary><span class="item-name">Netlify</span><span class="item-line">Your Netlify sites and deploys.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Netlify’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-posthog" data-kind="connection" data-words="connection posthog numbers about how your product is used. code and websites mcp not tried">
+          <summary><span class="item-name">PostHog</span><span class="item-line">Numbers about how your product is used.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. PostHog’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-sentry" data-kind="connection" data-words="connection sentry errors in your apps, and where they come from. code and websites mcp not tried">
+          <summary><span class="item-name">Sentry</span><span class="item-line">Errors in your apps, and where they come from.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Sentry’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-supabase" data-kind="connection" data-words="connection supabase connect a supabase project with a scoped access token. database sql is read-only by default. code and websites mcp not tried">
+          <summary><span class="item-name">Supabase</span><span class="item-line">Connect a Supabase project with a scoped access token. Database SQL is read-only by default.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>You paste an access token from the service. Pronto asks before it changes anything there.</p><p><a href="https://supabase.com/docs/guides/ai-tools/mcp">Set-up guide</a></p></div>
+        </details>
+        <details class="item" id="connect-vercel" data-kind="connection" data-words="connection vercel deployments, projects and logs. you sign in on vercel&#x27;s own page. code and websites mcp not tried">
+          <summary><span class="item-name">Vercel</span><span class="item-line">Deployments, projects and logs. You sign in on Vercel&#x27;s own page.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Vercel’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-webflow" data-kind="connection" data-words="connection webflow pages and content of your webflow sites. code and websites mcp not tried">
+          <summary><span class="item-name">Webflow</span><span class="item-line">Pages and content of your Webflow sites.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Webflow’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-wix" data-kind="connection" data-words="connection wix your wix sites, shop and bookings. code and websites mcp not tried">
+          <summary><span class="item-name">Wix</span><span class="item-line">Your Wix sites, shop and bookings.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Wix’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-home_assistant" data-kind="connection" data-words="connection home assistant lights, heating and sensors in your home. turn on its model context protocol server integration first. home and automation mcp not tried">
+          <summary><span class="item-name">Home Assistant</span><span class="item-line">Lights, heating and sensors in your home. Turn on its Model Context Protocol Server integration first.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>You give its address in your home and an access token. Pronto asks before it changes anything there.</p><p><a href="https://www.home-assistant.io/integrations/mcp_server/">Set-up guide</a></p></div>
+        </details>
+        <details class="item" id="connect-ifttt" data-kind="connection" data-words="connection ifttt start the applets you made in ifttt, such as lights and music. home and automation mcp not tried">
+          <summary><span class="item-name">IFTTT</span><span class="item-line">Start the applets you made in IFTTT, such as lights and music.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. IFTTT’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-zapier" data-kind="connection" data-words="connection zapier reach the apps you connected in zapier, such as slack or google sheets. home and automation mcp not tried">
+          <summary><span class="item-name">Zapier</span><span class="item-line">Reach the apps you connected in Zapier, such as Slack or Google Sheets.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>Press <strong>Connect</strong>. Zapier’s own sign-in page opens, and Pronto never sees your password. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-deepwiki" data-kind="connection" data-words="connection github explained asks deepwiki how a public github project works. no sign-in. look things up mcp answers">
+          <summary><span class="item-name">GitHub explained</span><span class="item-line">Asks DeepWiki how a public GitHub project works. No sign-in.</span><span class="item-kind">Connection</span><span class="item-status answers">Answers</span></summary>
+          <div class="item-more"><p>No account needed. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-hugging_face" data-kind="connection" data-words="connection hugging face finds open models, datasets and papers. no sign-in. look things up mcp answers">
+          <summary><span class="item-name">Hugging Face</span><span class="item-line">Finds open models, datasets and papers. No sign-in.</span><span class="item-kind">Connection</span><span class="item-status answers">Answers</span></summary>
+          <div class="item-more"><p>No account needed. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-context7" data-kind="connection" data-words="connection library docs up-to-date documentation of programming libraries. no sign-in. look things up mcp answers">
+          <summary><span class="item-name">Library docs</span><span class="item-line">Up-to-date documentation of programming libraries. No sign-in.</span><span class="item-kind">Connection</span><span class="item-status answers">Answers</span></summary>
+          <div class="item-more"><p>No account needed. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-microsoft_learn" data-kind="connection" data-words="connection microsoft learn microsoft&#x27;s own guides for windows, office and azure. no sign-in. look things up mcp answers">
+          <summary><span class="item-name">Microsoft Learn</span><span class="item-line">Microsoft&#x27;s own guides for Windows, Office and Azure. No sign-in.</span><span class="item-kind">Connection</span><span class="item-status answers">Answers</span></summary>
+          <div class="item-more"><p>No account needed. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-playwright" data-kind="connection" data-words="connection browser open web pages, click, type and fill forms in a real browser. tools mcp not tried">
+          <summary><span class="item-name">Browser</span><span class="item-line">Open web pages, click, type and fill forms in a real browser.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>It is a small program that Pronto starts on your PC. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-filesystem" data-kind="connection" data-words="connection files read and edit files in one folder you choose. tools mcp not tried">
+          <summary><span class="item-name">Files</span><span class="item-line">Read and edit files in one folder you choose.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>You choose the folder it may use. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-memory" data-kind="connection" data-words="connection memory remembers facts about you and your projects across chats. tools mcp not tried">
+          <summary><span class="item-name">Memory</span><span class="item-line">Remembers facts about you and your projects across chats.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>It is a small program that Pronto starts on your PC. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-sequential_thinking" data-kind="connection" data-words="connection step-by-step thinking helps smaller models plan hard problems. tools mcp not tried">
+          <summary><span class="item-name">Step-by-step thinking</span><span class="item-line">Helps smaller models plan hard problems.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>It is a small program that Pronto starts on your PC. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-time" data-kind="connection" data-words="connection time current time and time-zone conversions. tools mcp not tried">
+          <summary><span class="item-name">Time</span><span class="item-line">Current time and time-zone conversions.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>It is a small program that Pronto starts on your PC. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="connect-fetch" data-kind="connection" data-words="connection web fetch reads any web page as clean text. tools mcp not tried">
+          <summary><span class="item-name">Web fetch</span><span class="item-line">Reads any web page as clean text.</span><span class="item-kind">Connection</span><span class="item-status ready">Not tried</span></summary>
+          <div class="item-more"><p>It is a small program that Pronto starts on your PC. Pronto asks before it changes anything there.</p></div>
+        </details>
+        <details class="item" id="model-gemma4-12b" data-kind="model" data-words="model gemma 4 12b our pick for a 16 gb graphics card, and for coding. gemma4:12b tried">
+          <summary><span class="item-name">Gemma 4 12B</span><span class="item-line">Our pick for a 16 GB graphics card, and for coding.</span><span class="item-kind">Model</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>It passed 35 of 36 of our small coding jobs.</p>
+          <code>ollama pull gemma4:12b</code></div>
+        </details>
+        <details class="item" id="model-qwen3-vl-8b-instruct" data-kind="model" data-words="model qwen3-vl 8b sees pictures and your screen. for about 10 gb of graphics memory and up. qwen3-vl:8b-instruct tried">
+          <summary><span class="item-name">Qwen3-VL 8B</span><span class="item-line">Sees pictures and your screen. For about 10 GB of graphics memory and up.</span><span class="item-kind">Model</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>It passed 29 of 30 runs of our ten everyday jobs.</p>
+          <code>ollama pull qwen3-vl:8b-instruct</code></div>
+        </details>
+        <details class="item" id="model-qwen3-4b" data-kind="model" data-words="model qwen3 4b the best small model we tried for file jobs. qwen3:4b tried">
+          <summary><span class="item-name">Qwen3 4B</span><span class="item-line">The best small model we tried for file jobs.</span><span class="item-kind">Model</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>It thinks before it answers, so it is slower.</p>
+          <code>ollama pull qwen3:4b</code></div>
+        </details>
+        <details class="item" id="model-qwen2-5-3b" data-kind="model" data-words="model qwen2.5 3b fast, for chat and simple file jobs. qwen2.5:3b tried">
+          <summary><span class="item-name">Qwen2.5 3B</span><span class="item-line">Fast, for chat and simple file jobs.</span><span class="item-kind">Model</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>Its licence allows research and private use only.</p>
+          <code>ollama pull qwen2.5:3b</code></div>
+        </details>
+        <details class="item" id="model-qwen2-5-0-5b" data-kind="model" data-words="model qwen2.5 0.5b runs on almost any pc. only good for chat. qwen2.5:0.5b tried">
+          <summary><span class="item-name">Qwen2.5 0.5B</span><span class="item-line">Runs on almost any PC. Only good for chat.</span><span class="item-kind">Model</span><span class="item-status tried">Tried</span></summary>
+          <div class="item-more"><p>It failed most of our file jobs. Setup installs it so that Pronto can talk from the start.</p>
+          <code>ollama pull qwen2.5:0.5b</code></div>
+        </details>
       </div>
+      <ul class="guide meaning">
+        <li><strong>Tried:</strong> used for real, with a local model.</li>
+        <li><strong>Answers:</strong> Pronto connected and got a real answer; no job was run through it yet.</li>
+        <li><strong>Not tried:</strong> Pronto finds its sign-in page, or knows how to start it, but nobody has used it with an account yet.</li>
+      </ul>
+      <p class="guide soft">Something missing? Pronto also takes any other MCP server: open <strong>Tools &amp; MCP</strong> and paste its address or its command.</p>
     </section>
-    <section id="add" class="section"><h2>Add one.</h2>
+    <section id="add" class="section"><h2>Add a skill.</h2>
       <ol class="guide">
         <li><strong>In the app:</strong> open <strong>Skills</strong>, choose one, read its text and press <strong>Add skill</strong>.</li>
-        <li><strong>In a terminal:</strong> use the command on the card. It shows the text and what the skill may do, and asks you.</li>
+        <li><strong>In a terminal:</strong> use the command in its line. It shows the text and what the skill may do, and asks you.</li>
         <li><strong>From a file:</strong> download the .md file and drop it on the Skills page.</li>
       </ol>
       <p class="soft">Skills are part of OpenPronto 0.5.0. <a href="../#install">Get OpenPronto</a></p>
     </section>
-    <section id="make" class="section"><h2>Make one.</h2>
+    <section id="make" class="section"><h2>Make a skill.</h2>
       <p>If you can write a note to a colleague, you can write a skill. It is one text file, <strong>SKILL.md</strong>: a few lines about it, then the steps in plain words.</p>
       <ol class="guide">
         <li>Copy the <a href="https://github.com/pranavsaigandikota/OpenPronto/blob/main/docs/MAKE_A_SKILL.md#a-template-to-copy">template</a> and fill it in.</li>

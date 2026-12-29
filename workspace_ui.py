@@ -3488,7 +3488,7 @@ class WorkspaceWindow(QWidget):
         asked = len(msgs) - 1
         repairing = bool(stage and stage["more"])
         msgs += stage["more"] if repairing else []
-        sent_to_read = did_read = stiff_told = False
+        sent_to_read = did_read = stiff_told = left_told = False
         budget = 40 if deep else pc_tools.LONG_TASK_ROUNDS if long_task else profile["max_rounds"]
         reminders, still_missing, prompt_tokens, reply_errors, length_reminders = 0, None, 0, 0, 0
         allowed = bot.get("tools")         # a bot can be limited to some tools; None means all
@@ -3760,6 +3760,14 @@ class WorkspaceWindow(QWidget):
                             "your final answer, and say only what this result shows." + pc_tools.UNSEEN_DRAFT)})
                         self.stream_chunk.emit(key, shown(""))
                         continue
+                if may_go_on and changes and not left_told and not denied and (still := pc_tools.still_there(typed, places)):
+                    left_told = True
+                    msgs.append({"role": "assistant", "content": text})
+                    msgs.append({"role": "user", "content": (
+                        f"{len(still)} of the files I wanted deleted are still there:\n" + "\n".join(map(str, still[:30]))
+                        + "\nDelete them now with delete_path, then give the final answer." + pc_tools.UNSEEN_DRAFT)})
+                    self.stream_chunk.emit(key, shown(""))
+                    continue
                 if not calls and not stiff_told and not images and key not in self.cancel and round_no < budget - 1 and chat_context.is_stiff(text):
                     # Without its own earlier form letters in view, or it copies them
                     stiff_told = True
@@ -3920,6 +3928,9 @@ class WorkspaceWindow(QWidget):
             answer += "\n\n**Not finished.** Pronto ran out of steps before the job was done, so part of the answer above may be wrong. Send the same request again to finish the rest."
         if unsaved and key not in self.cancel:
             answer += "\n\n**Not done.** The file you asked for was not saved: " + ", ".join(str(f) for f in unsaved[:6])
+        still = pc_tools.still_there(typed, places) if changes and key not in self.cancel else []
+        if still:
+            answer += "\n\n**Not done.** Still there, whatever the answer above says: " + ", ".join(p.name for p in still[:8]) + (f" and {len(still) - 8} more" if len(still) > 8 else "")
         if left and key not in self.cancel:
             # The check is Pronto's, not the model's, so it is stated whatever the model wrote above.
             answer += (f"\n\n**Not done.** {len(left)} of {len(changes)} changes did not go through, so check before relying on the answer above:\n"
@@ -3934,7 +3945,7 @@ class WorkspaceWindow(QWidget):
             answer += f"\n\n{opened_here}" if opened_here else ""
         if stays and not use_cloud and (trust.private or learned):
             answer += f"\n\n{cloud_brain.STAYED_LINE}"
-        outcome = "stopped" if key in self.cancel else "not finished" if left or unsaved or ran_out else "changed files" if made else "done" if changes else "answered"
+        outcome = "stopped" if key in self.cancel else "not finished" if left or still or unsaved or ran_out else "changed files" if made else "done" if changes else "answered"
         record.model = model
         record.step("answer", answer)
         activity().save(record, outcome)

@@ -343,3 +343,36 @@ def test_a_model_that_says_it_cannot_reach_a_connected_service_is_corrected_once
     assert out == "One: Lunch." and pc_tools.SERVICE_NUDGE == bodies[1]["messages"][-1]["content"]
     _out, bodies = play("Any unread mail?", [cannot])
     assert len(bodies) == 2, "asked again only once"
+
+
+def test_a_pdf_is_never_read_with_a_command(monkeypatch):
+    asked = []
+    for command in (r"Get-Content -Raw C:\\x\\receipt-3.pdf", r"$pdf = New-Object -ComObject PDF.Create; $pdf.GetText('C:\\x\\a.docx')"):
+        said = pc_tools.run("run_powershell", {"command": command}, approve=lambda a: asked.append(a) or True, user_text="read every receipt")
+        assert "read_file" in said and not asked
+    assert not pc_tools._document_by_command("run_powershell", {"command": r"Copy-Item C:\\x\\a.pdf D:\\"})
+
+
+def test_a_folder_named_build_is_searched_unless_it_belongs_to_code(tmp_path):
+    (tmp_path / "build").mkdir()
+    (tmp_path / "build/cache.tmp").write_text("x")
+    assert "cache.tmp" in pc_tools.find_files("*.tmp", str(tmp_path))
+    (tmp_path / "package.json").write_text("{}")
+    assert "cache.tmp" not in pc_tools.find_files("*.tmp", str(tmp_path))
+
+
+def test_a_kind_of_file_is_not_a_name(tmp_path):
+    (tmp_path / "a.tmp").write_text("x")
+    said = pc_tools._missing_source("delete_path", {"path": str(tmp_path / ".tmp")})
+    assert str(tmp_path / "**" / "*.tmp") in said
+
+
+def test_files_that_should_be_gone_are_noticed(tmp_path):
+    (tmp_path / "build").mkdir()
+    for n in ("build/cache.tmp", "run.log", "keep.txt"):
+        (tmp_path / n).write_text("x")
+    names = lambda text: sorted(p.name for p in pc_tools.still_there(text, []))  # noqa: E731
+    assert names(f"In {tmp_path} delete the .tmp and .log files, including the ones in subfolders. Don't touch anything else.") == ["cache.tmp", "run.log"]
+    assert names(f"In {tmp_path} delete the .tmp and .log files") == ["run.log"]
+    assert names(f"In {tmp_path} delete all .tmp files in subfolders but keep the .log files") == ["cache.tmp"]
+    assert names(f"What is in {tmp_path}? Any .log files?") == []

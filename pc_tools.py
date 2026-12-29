@@ -229,6 +229,8 @@ WEAK_PC_CONTROL_PROMPT = """Weak-PC computer control mode (no usable GPU):
 
 SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", "__pycache__", ".next", "dist", "build", ".cache", "AppData",
              "$Recycle.Bin", "Windows", ".idea", ".turbo", "target"}
+_MADE_BY_TOOLS = {"dist", "build", "target"}       # skipped in a code project only: elsewhere "build" is a folder like any other
+_PROJECT_MARKS = {"package.json", "pyproject.toml", "setup.py", "cargo.toml", "cmakelists.txt", "makefile", "pom.xml", "build.gradle", "build.gradle.kts", "tsconfig.json"}
 TEXT_LIMIT = 14000
 
 
@@ -647,7 +649,8 @@ def _path(raw: str) -> Path:
 
 def _walk(root: Path, deadline: float):
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = file_guard.outside_links(dirpath, [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")])
+        code = bool(_PROJECT_MARKS & {n.lower() for n in filenames}) or ".git" in dirnames
+        dirnames[:] = file_guard.outside_links(dirpath, [d for d in dirnames if (d not in SKIP_DIRS or d in _MADE_BY_TOOLS and not code) and not d.startswith(".")])
         yield Path(dirpath), dirnames, filenames
         if time.monotonic() > deadline:
             return
@@ -2103,7 +2106,43 @@ def _missing_source(name: str, args: dict) -> str:
         dst = _path(args["destination"])
         if dst.is_file() or (dst / sources[0].name).exists():
             return ""                    # already moved: move_path says so
+    if re.fullmatch(r"\.\w{1,8}", sources[0].name) and sources[0].parent.is_dir():
+        kind, folder = f"*{sources[0].name}", sources[0].parent
+        return (f"Not found: {sources[0]} is a kind of file, not a name. For all of them directly in the folder use {folder / kind}. "
+                f"To include every subfolder use {folder / '**' / kind}. Nothing was changed.")
     return f"Not found: {sources[0]}. {_nearby(sources[0])}{_deeper(sources[0])} Use a name from that list. Nothing was changed."
+
+
+_READS_DOCUMENT = re.compile(r"\b(?:Get-Content|gc|type|cat|ReadAll\w*|OpenRead|StreamReader|Select-String|PdfReader|PyPDF\w*|pdftotext|GetText|ComObject|LoadWithPartialName|Invoke-Expression)\b"
+                             r"|Word\.Application|System\.(?:Windows\.Forms|Drawing)", re.I)
+
+
+def _document_by_command(name: str, args: dict) -> str:
+    """PowerShell can't read the text in a PDF or Word file. Said before the question, or the user approves a step that shows only code."""
+    command = str(args.get("command") or "")
+    if name != "run_powershell" or not re.search(r"\.(?:pdf|docx)\b", command, re.I) or not _READS_DOCUMENT.search(command):
+        return ""
+    return "Not run: PowerShell can't read the text inside a PDF or Word file, but read_file can. Call read_file with the path of the file now, one call for each file."
+
+
+_DELETE_KINDS = re.compile(r"\b(?:delete|remove|erase|get rid of|clear (?:out|away))\b(.*?)(?:$|[.!?](?=\s|$)|\n|\b(?:but|except|keep|leave|without|don'?t|not)\b)", re.I | re.S)
+
+
+def still_there(typed: str, places: list[Path]) -> list[Path]:
+    """Files of a kind the user wanted deleted ("the .tmp and .log files") that are still on disk. A model said they were gone after deleting half of them."""
+    kinds = {k.lower() for part in _DELETE_KINDS.findall((typed or "").replace("\u2019", "'")) for k in re.findall(r"(?<![\w\\/])\*?(\.[a-z]\w{0,7})\b(?![\\/])", part, re.I)}
+    if not kinds:
+        return []
+    roots = [p for p in _existing_paths(typed) if p.is_dir()] or list(dict.fromkeys(p for p in places if p.is_dir()))
+    deep = re.search(r"\b(?:sub-?(?:folders?|director\w+)|everywhere|all folders|inside it)\b", typed, re.I)
+    found, deadline = [], time.monotonic() + 3
+    for root in roots[:3]:
+        for dirpath, dirs, names in os.walk(root):
+            if not deep or time.monotonic() > deadline:
+                dirs[:] = []
+            dirs[:] = [d for d in dirs if d not in (".git", "node_modules")]
+            found += [Path(dirpath) / n for n in names if Path(n).suffix.lower() in kinds]
+    return found
 
 
 def touched(name: str, args: dict) -> list[Path]:
@@ -2435,7 +2474,7 @@ def run(
         return refused
     if why := skill_library.refusal(name, args):
         return why                                          # outside of what the skill in use may do. It only narrows: everything else still applies
-    refusal = _missing_source(name, args) or _unasked_delete(name, args, said) or _delete_refusal(name, args) or _overwrite_refusal(name, args) or _loses_text(name, args, said)
+    refusal = _document_by_command(name, args) or _missing_source(name, args) or _unasked_delete(name, args, said) or _delete_refusal(name, args) or _overwrite_refusal(name, args) or _loses_text(name, args, said)
     if refusal:                                             # before asking the user to approve it
         if trust is not None:
             trust.private = True                            # it can hold names or a line of the user's files

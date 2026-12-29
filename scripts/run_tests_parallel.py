@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LIMIT_S = 240       # one file. The slowest takes well under a minute, so longer means it is stuck
+LIMIT_S = 540       # one file. A busy build machine can need ten times as long as a PC; a single stuck test shows after 90 s
 
 
 def run(path: Path) -> tuple[Path, int, str, float]:

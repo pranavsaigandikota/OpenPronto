@@ -56,6 +56,8 @@ def test_long_labels_and_long_texts_fit(window):
 
     def look_at(box):
         seen["cut"] = [b.text() for b in box.buttons() if b.width() < b.sizeHint().width()]
+        shown = [w for w in (box._scroll, box._code, box._more, box._toggle) if w.isVisible()]
+        seen["over"] = [i for i, (a, b) in enumerate(zip(shown, shown[1:])) if a.geometry().bottom() >= b.geometry().top()]
         seen["low"] = box.height() <= box.screen().availableGeometry().height() + 2 * dialogs.SHADOW
         seen["default"] = box.defaultButton().text()
         box.reject()
@@ -70,7 +72,7 @@ def test_long_labels_and_long_texts_fit(window):
     box.setDefaultButton(box.addButton("Deny", box.ButtonRole.RejectRole))
     when_open(look_at)
     box.exec()
-    assert seen == {"cut": [], "low": True, "default": "Deny"} and box.clickedButton() is None
+    assert seen == {"cut": [], "over": [], "low": True, "default": "Deny"} and box.clickedButton() is None
     assert box.text().startswith("Pronto wants") and "very long command" in box.text()
 
 

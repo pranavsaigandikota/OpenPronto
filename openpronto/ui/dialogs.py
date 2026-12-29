@@ -178,6 +178,7 @@ class Box(Sheet):
         self._said, self._all = "", ""
         lay = QVBoxLayout(self)
         lay.setSpacing(12)
+        lay.setSizeConstraint(QVBoxLayout.SizeConstraint.SetFixedSize)      # always as big as what is in it; adjustSize stops at two thirds of the screen
         self._text = self._label()
         self._scroll = QScrollArea()                # a long text scrolls and never pushes the buttons off the screen
         self._scroll.setWidgetResizable(True)
@@ -248,7 +249,6 @@ class Box(Sheet):
         self._code.setVisible(bool(self._all) and not show)
         self._toggle.setText("Hide details" if show else "Show details")
         self._fit()
-        self.adjustSize()
 
     # ---------------------------------------------------------------- the buttons
     def addButton(self, what: str | QMessageBox.StandardButton, role: QMessageBox.ButtonRole | None = None) -> QPushButton:

@@ -64,6 +64,10 @@ Open **Tools & MCP → Where models are installed → Change…** and choose ano
 
 Open **Tools & MCP**, find the service under **Connected MCP servers** and press **Sign in**. If Gmail does this every week, your Google project is still in testing, and Google ends such sign-ins after seven days. In [Google Cloud](https://console.cloud.google.com/auth/audience), open **Audience** and press **Publish app**. It stays yours alone; you don't need Google's review for your own account.
 
+## An MCP server says a key or token is missing
+
+A server on your PC gets the variables in its own settings (`env` in the JSON you import), but not the keys and tokens in Pronto's environment. Add the key to the server's settings. Or name it in the environment variable `PRONTO_PASS_ENV`, for example `setx PRONTO_PASS_ENV "GITHUB_TOKEN"` in PowerShell, and restart Pronto. That passes it to every server and approved command.
+
 ## Something else
 
 [Report it](https://github.com/pranavsaigandikota/OpenPronto/issues/new/choose) with your Pronto version, your model, and the files from `%LOCALAPPDATA%\OpenPronto\logs`. Remove anything private first.

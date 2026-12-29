@@ -760,6 +760,7 @@ def _tidy(answer: str) -> str:
 
 # ------------------------------------------------------------------ what to send
 _HERE = re.compile(r"\b(?:here|this (?:folder|directory)|current (?:folder|directory))\b", re.I)
+_FILE_NAME = re.compile(r"(?<![\w\\/.:@])[\w-]+\.[A-Za-z][A-Za-z0-9]{0,4}\b(?![\\/(])")       # "add butter to shopping.txt" means the one here
 
 
 def compose(typed: str, files: list[str], piped: str, session: Session) -> tuple[str, list[str]]:
@@ -767,8 +768,9 @@ def compose(typed: str, files: list[str], piped: str, session: Session) -> tuple
     from safety_gate import Provenance, gate, with_reminder
 
     pc, parts, images = session.pc, [typed], []
-    if session.work_folder() and not pc._existing_paths(typed) and not pc.known_dirs(typed) and (_HERE.search(typed) or pc.is_file_job(typed)):
-        parts[0] += f"\n\n(The folder I am in is {pc.DEFAULT_WORK_DIR})"
+    if session.work_folder() and not pc._existing_paths(typed) and not pc.known_dirs(typed) and (
+            session.allow or _HERE.search(typed) or _FILE_NAME.search(typed) or pc.is_file_job(typed)):
+        parts[0] += f"\n\n(The folder I am in is {pc.DEFAULT_WORK_DIR}. A file name without a folder means a file in it.)"
 
     def attach(name: str, text: str) -> None:
         found = gate.camel.scan_untrusted(text, Provenance.UNTRUSTED_FILE, name)
@@ -1193,6 +1195,20 @@ def version() -> str:
         return "unknown"
 
 
+START_WINDOW = [str(HERE / "main.py"), "--workspace"]
+
+
+def cmd_window(_args: argparse.Namespace) -> int:
+    """Open the window and give the terminal back."""
+    import subprocess
+
+    python = Path(sys.executable).with_name("pythonw.exe")
+    subprocess.Popen([str(python if python.is_file() else sys.executable), *START_WINDOW], cwd=str(HERE), stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=0x8 | 0x200 if sys.platform == "win32" else 0)
+    out("Pronto's window is opening.")
+    return OK
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     import platform
 
@@ -1484,6 +1500,7 @@ def build_parser() -> argparse.ArgumentParser:
     for name, about in (("run", "run it once, now"), ("pause", "stop running it"), ("resume", "run it on schedule again")):
         actions.add_parser(name, help=about).add_argument("name", nargs="+")
 
+    add("window", cmd_window, "open Pronto's window", as_json=False)
     add("status", cmd_status, "show Ollama, the model, this PC, versions and offline mode")
     p = add("skills", cmd_skills, "list, find, add or remove skills, the guides for a kind of task")
     actions = p.add_subparsers(dest="action", metavar="action")
@@ -1504,7 +1521,7 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-COMMANDS = ("chat", "ask", "do", "code", "models", "status", "routines", "skills", "undo", "settings")
+COMMANDS = ("window", "chat", "ask", "do", "code", "models", "status", "routines", "skills", "undo", "settings")
 
 
 def main(argv: list[str] | None = None) -> int:

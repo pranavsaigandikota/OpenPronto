@@ -65,6 +65,7 @@ def settings() -> dict:
         "api_key": cfg.get("api_key", ""),
         "model": cfg.get("model") or p.model,
         "base_url": (cfg.get("base_url") or p.base_url).rstrip("/"),
+        "keep_private": cfg.get("keep_private") is not False,
     }
 
 
@@ -91,6 +92,64 @@ def active() -> bool:
 def label() -> str:
     cfg = settings()
     return f"{cfg['model']} (cloud)"
+
+
+# ---------------------------------------------------------------- what may leave, and a log of what did
+STAYS_HERE = "This chat holds text from your files, mail, notes or services."
+STAYED_LINE = "*Answered on this PC: this chat holds text from your files, mail, notes or services.*"
+_NOTES = ("Notes from earlier in this chat:\n", "From earlier chats and what you know about the user", "From earlier in this chat and from past chats", "From earlier jobs like this one on this PC")
+_OPEN_TOOLS = {"web_search": "web results", "read_webpage": "web pages", "calculate": "", "run_code": "", "pc_status": "facts about this PC", "use_skill": "", "open_app_or_url": "", "write_file": "", "make_folder": "",
+               "computer_task": "", "plan_fullstack_app": ""}
+stayed = False          # the last reply of Pronto's own chat was kept on this PC although a cloud model is on
+
+
+def private_kinds(messages: list[dict]) -> list[str]:
+    """The kinds of private text that can be seen from the messages themselves."""
+    found = []
+    for m in messages:
+        name = str(m.get("tool_name") or "")
+        if m.get("role") == "tool" and name not in _OPEN_TOOLS:
+            found.append("mail or a connected service" if name.startswith("mcp__") else "library passages" if name == "search_library" else "text from files or this PC")
+        if m.get("role") in ("system", "user") and any(phrase in str(m.get("content") or "") for phrase in _NOTES):
+            found.append("notes")
+    return list(dict.fromkeys(found))
+
+
+def kinds(messages: list[dict]) -> list[str]:
+    """What kinds of content a request holds, for the log. Never the content."""
+    talk = [m for m in messages if m.get("role") in ("user", "assistant") and not m.get("tool_calls")]
+    found = ["your message"] + (["earlier messages of the chat"] if len(talk) > 1 else [])
+    found += [_OPEN_TOOLS[n] for m in messages if m.get("role") == "tool" and _OPEN_TOOLS.get(n := str(m.get("tool_name") or ""))]
+    return list(dict.fromkeys([*found, *private_kinds(messages)]))
+
+
+def keeps_private() -> bool:
+    return settings()["keep_private"]
+
+
+def main_chat_stays(messages: list[dict]) -> bool:
+    """Whether this request of Pronto's own chat is answered here because it holds private text. That chat also runs without the window."""
+    global stayed
+    from pc_tools import main_chat
+
+    before = any(m.get("_outside") for m in messages) and not main_chat.follows_window      # the window knows which answers those were
+    notes = "notes" in private_kinds([m for m in messages if m.get("role") != "tool"])
+    stayed = keeps_private() and (main_chat.private or before or notes)
+    return stayed
+
+
+def _main_chat_private() -> bool:
+    from pc_tools import main_chat
+    return main_chat.private
+
+
+def _log(body: dict, held: list[str]) -> None:
+    """One line in Activity before a request leaves: when, to whom, how much and what kind."""
+    from activity import activity
+
+    cfg = settings()
+    size = sum(len(m.get("content") or "") + sum(len(c["function"]["arguments"]) for c in m.get("tool_calls") or []) for m in body["messages"])
+    activity().sent(provider(cfg["provider"]).name if cfg["provider"] != "custom" else cfg["base_url"].split("//")[-1].split("/")[0], cfg["model"], size, held)
 
 
 def _has_images(messages: list[dict]) -> bool:
@@ -203,10 +262,11 @@ def _status_error(code: int, text: str) -> CloudError:
     return CloudError(f"Cloud error {code}: {text[:200]}")
 
 
-def stream(messages: list[dict], tools: list[dict] | None = None, options: dict | None = None) -> Iterator[dict]:
+def stream(messages: list[dict], tools: list[dict] | None = None, options: dict | None = None, held: list[str] | None = None) -> Iterator[dict]:
     """Blocking stream of Ollama-shaped chunks from the cloud. Raises CloudError on failure."""
     url, headers, body = _request_parts(messages, tools, options)
     asm = _Assembler()
+    _log(body, held or kinds(messages))
     try:
         with httpx.Client(timeout=httpx.Timeout(120.0, connect=10.0)) as c:
             with c.stream("POST", url, headers=headers, json=body) as r:
@@ -226,6 +286,7 @@ async def astream(messages: list[dict], tools: list[dict] | None = None,
                   options: dict | None = None) -> AsyncIterator[dict]:
     url, headers, body = _request_parts(messages, tools, options)
     asm = _Assembler()
+    _log(body, kinds(messages) + (["text from files, mail or services"] if _main_chat_private() else []))
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=10.0)) as c:
             async with c.stream("POST", url, headers=headers, json=body) as r:
@@ -305,11 +366,16 @@ def _local_once(body: dict) -> Iterator[dict]:
 
 def chat_stream(body: dict, use_cloud: bool) -> Iterator[dict]:
     """Ollama /api/chat body in, Ollama-shaped chunks out. Cloud first when asked; local if the cloud fails
-    before saying anything. A {"fallback": reason} chunk marks the switch."""
-    if use_cloud and not _has_images(body.get("messages", [])):
+    before saying anything. A {"fallback": reason} chunk marks the switch. ``body["_held"]`` names private content that
+    the caller knows of and that can't be seen from the messages, such as an earlier answer about a file."""
+    held = list(body.get("_held") or [])
+    body = {k: v for k, v in body.items() if not k.startswith("_")}
+    if use_cloud and not _has_images(body.get("messages", [])) and keeps_private() and (held or private_kinds(body.get("messages", []))):
+        yield {"fallback": STAYS_HERE}
+    elif use_cloud and not _has_images(body.get("messages", [])):
         started = False
         try:
-            for chunk in stream(body["messages"], body.get("tools"), body.get("options")):
+            for chunk in stream(body["messages"], body.get("tools"), body.get("options"), list(dict.fromkeys(kinds(body["messages"]) + held))):
                 started = True
                 yield chunk
             return

@@ -76,7 +76,7 @@ With a local model, your chats, files and voice stay on your PC. Pronto connects
 
 | What | When |
 | --- | --- |
-| Your messages, matching notes and tool results, to a cloud model | Only if you add a key and switch one on. Pictures and the background description of your screen are never sent. |
+| Your messages, matching notes and tool results, to a cloud model | Only if you add a key and switch one on. Chats with text from your files, mail, notes or services stay on this PC unless you change that. Pictures and the background description of your screen are never sent. |
 | Search words and page visits, to search engines and websites | When you ask for something from the web, or an agent looks up how to do its step |
 | The main words of a question about the world, to Wikipedia | Only if you switch on **Settings → Look facts up on Wikipedia** |
 | Search words for picture references, to Google Images | At most three per video job, if you set up video |
@@ -128,6 +128,8 @@ Small local models get things wrong. We measured how often, on one fast desktop 
 | Qwen3-VL 8B | 0 of 10 | 6 of 24 | 3 | 39 s |
 
 **Longer jobs:** on [LRAB](https://github.com/Mingbird/Mingbird-agent), a public benchmark of 18 long file and coding jobs, Pronto scored 0.943 out of 1 with Qwen3.5 4B on a graphics card. That was one run. The published scores of other tools are 0.968 for Mingbird, whose authors made the benchmark, then 0.893, 0.718, 0.632 and 0.150. We did not rerun them, and they used a different model and PC, so this is not a ranking.
+
+**Facts:** asked 20 questions from memory, Qwen3-VL 8B got 7 right. With **Look facts up on Wikipedia** on, it got 17. Asked about 15 things we had made up, it admitted not knowing 7 of them from memory, and 14 with look-ups. That was one run.
 
 Browser agents, voice and desktop control are not measured. [Method, raw results and how to run it on your PC](benchmarks/README.md)
 

@@ -504,3 +504,41 @@ def test_a_phone_token_does_not_open_every_file_of_the_user(phone, pc):
     assert ask(pc.outside / "a.txt").status_code == 403 and ask(pc.outside / "nothing.txt").status_code == 403 and ask(pc.secret / "a.txt").status_code == 403
     got = ask(pc.ws / "mine.txt")
     assert got.status_code == 200 and got.json()["prefer_drive"] is False, "no copy to a cloud folder that nobody asked for"
+
+
+# ------------------------------------------------------------------ a picture in a text: opening it asks another PC, with words in its name
+def pictures(widget) -> int:
+    from PyQt6.QtWidgets import QLabel
+    return max(lbl.sizeHint().height() for lbl in [widget, *widget.findChildren(QLabel)] if isinstance(lbl, QLabel))
+
+
+@pytest.fixture
+def picture(pc):
+    from PyQt6.QtGui import QPixmap
+    from PyQt6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    assert QPixmap(40, 3000).save(str(pc.tmp / "x.png"))
+    yield f"hi <img src='{(pc.tmp / 'x.png').as_uri()}'> there"
+    app.processEvents()
+
+
+def test_a_label_draws_no_picture_from_a_text(picture):
+    import look
+    import workspace_ui
+    assert pictures(workspace_ui.label(picture)) < 3000
+    assert look.plain("a < b, 5 files") == "a < b, 5 files" and "<img" not in look.plain(picture)
+
+
+def test_the_small_panel_draws_no_picture_from_an_answer(picture, monkeypatch):
+    import main
+    from PyQt6.QtWidgets import QApplication
+    monkeypatch.setattr(main.bus, "on", lambda *_a: None)
+    hud = main.Hud(QApplication.instance())
+    try:
+        for name, payload in (("user_text", picture), ("reply_delta", picture), ("reply_done", picture), ("activity", picture), ("hint", picture), ("memories", [picture]),
+                              ("tool", {"name": "x", "args": {"q": picture}}), ("team_board", {"job": 1, "from": "a", "text": picture})):
+            hud._on_event(name, payload)
+            assert pictures(hud) < 3000, name
+    finally:
+        hud.hide()
+        hud.deleteLater()

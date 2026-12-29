@@ -6,6 +6,7 @@ Expanded panel: live status, last exchange, screen preview, activity, memory tic
 """
 from __future__ import annotations
 
+import html
 import os
 import sys
 import threading
@@ -423,9 +424,9 @@ class JobsPanel(QWidget):
             h.setSpacing(4)
             lbl = QLabel()
             lbl.setObjectName("muted")
-            lbl.setToolTip(j["goal"])
+            lbl.setToolTip(look.plain(j["goal"]))
             h.addWidget(lbl, 1)
-            stop = IconToggle(GLYPHS["stop"], f"Stop job {j['id']}: {j['goal'][:80]}", toggle=False, size=24)
+            stop = IconToggle(GLYPHS["stop"], look.plain(f"Stop job {j['id']}: {j['goal'][:80]}"), toggle=False, size=24)
             stop.danger = True
             stop.clicked.connect(lambda _=False, i=j["id"]: self.on_stop(i))
             h.addWidget(stop)
@@ -450,8 +451,8 @@ class JobsPanel(QWidget):
             dots = " ".join(f"<span style='color:{AGENT_COLORS.get(a, '#e8edf5')}'>\u25cf</span>" for a in j["agents"])
             goal = f"\u23f0 {j['routine']}" if j.get("routine") else j["goal"]
             goal = goal if len(goal) <= 46 else goal[:45] + "\u2026"
-            lbl.setText(f"<b style='color:#ff9f43'>Job {j['id']}</b> {dots} {goal} "
-                        f"<span style='color:#6b7a99'>\u00b7 {j['stage']} \u00b7 {int(now - j['t0'])}s</span>")
+            lbl.setText(f"<b style='color:#ff9f43'>Job {j['id']}</b> {dots} {html.escape(goal)} "
+                        f"<span style='color:#6b7a99'>\u00b7 {html.escape(str(j['stage']))} \u00b7 {int(now - j['t0'])}s</span>")
 
 
 class Hud(QWidget):
@@ -587,6 +588,8 @@ class Hud(QWidget):
         self.ticker.setWordWrap(True)
         body.addWidget(self.ticker)
         self.hint = QLabel("")
+        for lbl in (self.status_lbl, self.boot_lbl, self.reply_lbl, self.activity_lbl, self.ticker, self.hint):
+            lbl.setTextFormat(Qt.TextFormat.PlainText)      # an answer or a page could name a picture, and showing it opens its address
         self.hint.setObjectName("hint")
         self.hint.setWordWrap(True)
         self.hint.hide()
@@ -1037,7 +1040,7 @@ class Hud(QWidget):
             shown = (
                 f"(task) {payload[7:]}" if payload.startswith("[Task] ") else payload
             )
-            self.you_lbl.setText(f"<b>You</b> \u2014 {shown}")
+            self.you_lbl.setText(f"<b>You</b> \u2014 {html.escape(shown)}")
             self._reply_text = ""
             self.reply_lbl.setText("\u2026")
         elif name == "reply_delta":
@@ -1093,7 +1096,7 @@ class Hud(QWidget):
                 stage += f" · shot {item['shot']} of {item['shots']}"
             label = QLabel(f"Video {item['job_id'][:8]} · {stage}")
             label.setWordWrap(True)
-            label.setToolTip(item.get("error", item.get("output", item["job_id"])))
+            label.setToolTip(look.plain(item.get("error", item.get("output", item["job_id"]))))
             row.addWidget(label, 1)
             if item["state"] in ACTIVE_VIDEO_STATES:
                 stop = QPushButton("Stop video")

@@ -553,7 +553,9 @@ def icon_button(glyph: str, tip: str, size: int = 34, checkable: bool = False) -
 
 
 def label(text: str, name: str = "", wrap: bool = False) -> QLabel:
-    lbl = QLabel(text)
+    lbl = QLabel()
+    lbl.setTextFormat(Qt.TextFormat.PlainText)          # or a text from outside could show pictures, which opens addresses
+    lbl.setText(text)
     if name:
         lbl.setObjectName(name)
     lbl.setWordWrap(wrap)
@@ -5071,7 +5073,7 @@ class WorkspaceWindow(QWidget):
                 done += names
                 left += why
             text = (f"Added: {', '.join(done)}." if done else "Nothing was added.") + ("\n\nLeft out:\n" + "\n".join(left) if left else "")
-            QMessageBox.information(self, "Skills", text)
+            QMessageBox.information(self, "Skills", look.plain(text))
             self._fill_tools()
 
         def add_folder() -> None:
@@ -5632,7 +5634,7 @@ class WorkspaceWindow(QWidget):
         try:
             return mcp_oauth.read_client_file(path)
         except mcp_oauth.SignInError as e:
-            QMessageBox.warning(self, f"Connect {srv.name}", str(e))
+            QMessageBox.warning(self, f"Connect {srv.name}", look.plain(e))
             return None
 
     def _sign_in_again(self, entry: dict) -> None:
@@ -5686,7 +5688,7 @@ class WorkspaceWindow(QWidget):
         if self.pages.currentWidget() is self.tools_page:
             self._fill_tools()
         if error:
-            QMessageBox.warning(self, f"{name} connection", f"Pronto could not complete the connection. Check the setup and try again.\n\n{error}")
+            QMessageBox.warning(self, f"{name} connection", look.plain(f"Pronto could not complete the connection. Check the setup and try again.\n\n{error}"))
 
     def _add_mcp_dialog(self) -> None:
         dlg = QDialog(self)

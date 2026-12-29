@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
     QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget,
 )
 
+import look
 import study
 from mascot import Mascot, bubble_color
 from workspace_ui import (
@@ -169,7 +170,7 @@ class QuestionCard(QFrame):
     def _show_explanations(self, explanations, error: str) -> None:
         if error:
             self.explain_retry.setText("Couldn't prepare explanations — try again")
-            self.explain_retry.setToolTip(error)
+            self.explain_retry.setToolTip(look.plain(error))
             self.explain_retry.setEnabled(True)
             self.explain_retry.show()
             return

@@ -1,4 +1,4 @@
-"""A second round of attacks, by somebody who did not write the protection. Each test here failed once.
+"""A second round of attacks, by somebody who did not write the protection. Most of these got through once.
 
 Only made-up folders are attacked, with a stand-in for the user's folder, and no command is ever run: it is replaced by a recorder."""
 from __future__ import annotations
@@ -399,3 +399,108 @@ def test_private_words_do_not_go_to_youtube_unseen(pc, monkeypatch):
     asked.clear()
     voice({"title": "lofi beats"}, "download the video lofi beats", "fetch_youtube")
     assert not asked
+
+
+# ------------------------------------------------------------------ what changes while the user is asked, and deletes that stop half way
+def test_a_yes_to_replacing_a_file_counts_for_the_version_that_was_there(pc):
+    f = pc.ws / "letter.txt"
+    f.write_text("draft", encoding="utf-8")
+
+    def user_goes_on_writing(_q):
+        f.write_text("draft and an hour of work", encoding="utf-8")
+        return True
+    assert "changed" in attack("write_file", {"path": "letter.txt", "content": "new"}, user_goes_on_writing)
+    assert f.read_text(encoding="utf-8") == "draft and an hour of work"
+
+
+def test_a_yes_to_an_edit_in_many_files_counts_for_the_files_that_were_shown(pc):
+    (pc.ws / "a.txt").write_text("red", encoding="utf-8")
+
+    def another_appears(q):
+        assert "b.txt" not in q
+        (pc.ws / "b.txt").write_text("red", encoding="utf-8")
+        return True
+    attack("edit_file", {"path": "*.txt", "old_text": "red", "new_text": "blue"}, another_appears)
+    assert (pc.ws / "b.txt").read_text(encoding="utf-8") == "red"
+
+
+def test_a_folder_on_another_drive_with_a_file_in_use_is_not_deleted_by_halves(pc, monkeypatch):
+    folder = pc.ws / "photos"
+    folder.mkdir()
+    for n in "abc":
+        (folder / f"{n}.jpg").write_bytes(b"x")
+    monkeypatch.setattr(fg, "how_kept", lambda _p: ("copy", ""))
+    with (folder / "b.jpg").open("rb"):
+        with pytest.raises(OSError):
+            fg.discard(folder)
+        assert sorted(p.name for p in folder.iterdir()) == ["a.jpg", "b.jpg", "c.jpg"]
+    os.chmod(folder / "a.jpg", 0o444)
+    op = fg.discard(folder)
+    assert not folder.exists() and not [p for p in pc.ws.iterdir() if "photos" in p.name]
+    assert "Undid" in gate.undo_mgr.undo(op) and len(list(folder.iterdir())) == 3
+    os.chmod(folder / "a.jpg", 0o666)
+
+
+def test_a_folder_that_comes_back_on_a_full_disk_can_be_tried_again(pc, monkeypatch):
+    folder = pc.ws / "photos"
+    folder.mkdir()
+    (folder / "a.jpg").write_bytes(b"x")
+    op, real = fg.discard(folder), safety_gate.shutil.copytree
+
+    def half(_src, dst, **_k):
+        Path(dst).mkdir()
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(safety_gate.shutil, "copytree", half)
+    assert "failed" in gate.undo_mgr.undo(op) and not list(pc.ws.iterdir())
+    monkeypatch.setattr(safety_gate.shutil, "copytree", real)
+    assert "Undid" in gate.undo_mgr.undo(op) and (folder / "a.jpg").exists()
+
+
+def test_the_model_cannot_delete_a_skill_by_a_name_that_is_only_like_it(pc, monkeypatch):
+    import skills
+    monkeypatch.setattr(skills, "SKILLS_DIR", pc.tmp / "data" / "skills")
+    skills.save({"name": "Weekly report for Anna", "description": "x", "steps": ["open it"]})
+    assert not skills.delete("report") and skills.get("Weekly report for Anna")
+    assert skills.delete("weekly report for anna") and not (skills.SKILLS_DIR / "weekly-report-for-anna").exists()
+    assert "open it" in next((pc.tmp / "data").rglob("SKILL.md")).read_text(encoding="utf-8"), "taken away, and kept"
+
+
+# ------------------------------------------------------------------ the phone page and the local API
+@pytest.fixture
+def phone(pc, monkeypatch):
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+
+    import phone_chat
+    monkeypatch.setattr(phone_chat, "authenticate_token", lambda h, q=None: "my-phone" if "good" in f"{h}{q}" else None)
+    monkeypatch.setattr(phone_chat, "share_with_phone", lambda path, **k: {"path": path, **k})
+    app = phone_chat.build_app(lambda _t: pytest.fail("a message got in"), lambda: True)
+    yield SimpleNamespace(app=app, client=TestClient(app))
+    gate.set_async_notifier(None)
+
+
+def test_every_route_of_the_phone_page_needs_the_token(phone):
+    tried = 0
+    for r in phone.app.routes:
+        for method in getattr(r, "methods", None) or ():
+            if r.path in ("/", "/api/health", "/openapi.json") or method == "HEAD":
+                continue
+            url = r.path.replace("{media_id}", "x").replace("{req_id}", "x").replace("{session_id}", "x")
+            files = {"file": ("a.txt", b"x")} if "upload" in url or "voice" in url else None
+            for headers in ({}, {"Authorization": "Bearer wrong"}, {"Origin": "https://evil.example", "Host": "127.0.0.1"}):
+                got = phone.client.request(method, url, headers=headers, **({"files": files} if files else {"json": {}} if method != "GET" else {}))
+                assert got.status_code in (401, 429), (method, url, got.status_code, got.text[:100])
+                tried += 1
+    assert tried > 30
+
+
+def test_the_open_health_check_tells_nothing_about_the_pc(phone):
+    assert phone.client.get("/api/health").json() == {"ok": True, "ready": True}
+
+
+def test_a_phone_token_does_not_open_every_file_of_the_user(phone, pc):
+    (pc.ws / "mine.txt").write_text("x", encoding="utf-8")
+    ask = lambda p: phone.client.post("/api/share", json={"path": str(p)}, headers={"Authorization": "Bearer good"})  # noqa: E731
+    assert ask(pc.outside / "a.txt").status_code == 403 and ask(pc.outside / "nothing.txt").status_code == 403 and ask(pc.secret / "a.txt").status_code == 403
+    got = ask(pc.ws / "mine.txt")
+    assert got.status_code == 200 and got.json()["prefer_drive"] is False, "no copy to a cloud folder that nobody asked for"

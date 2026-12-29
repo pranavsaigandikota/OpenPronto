@@ -667,9 +667,12 @@ class UndoManager:
             elif backup and backup.exists():
                 orig.parent.mkdir(parents=True, exist_ok=True)
                 if backup.is_dir():
-                    if orig.exists():
-                        shutil.rmtree(orig)
-                    shutil.copytree(backup, orig)
+                    part = orig.with_name(f"{orig.name[:80]}.{uuid.uuid4().hex[:8]}.tmp")
+                    try:
+                        shutil.copytree(backup, part)
+                        part.rename(orig)
+                    finally:
+                        shutil.rmtree(part, ignore_errors=True)
                 else:
                     if orig.exists():
                         file_guard.write_bytes(orig, backup.read_bytes())      # gives the present text back if this fails half way

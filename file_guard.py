@@ -531,6 +531,7 @@ class Plan:
     takes: list[Path] = field(default_factory=list)         # moved or deleted
     fresh: bool = True                                      # nothing that is there now gets replaced
     group: bool = False
+    was: tuple[int, int] = (0, 0)                           # time and size of a file that gets replaced: a yes counts for that version
 
 
 def _raw_paths(name: str, args: dict) -> list[str]:
@@ -569,6 +570,9 @@ def plan(name: str, args: dict) -> Plan:
             p = p.parent
         out.writes = [real(p)]
         out.fresh = not (name == "write_file" and p.is_file())
+        if not out.fresh:
+            st = p.stat()
+            out.was = st.st_mtime_ns, st.st_size
     return out
 
 
@@ -1133,6 +1137,21 @@ def recycle(p: Path) -> None:
         raise OSError(f"Windows did not move {p} to the Recycle Bin (code {code})")
 
 
+def _clear(p: Path) -> None:
+    """Remove what is in the undo store already, write-protected files too."""
+    def writable(fn: Callable, path: str, _why: Any) -> None:
+        os.chmod(path, stat.S_IWRITE)
+        fn(path)
+    try:
+        if p.is_dir():
+            shutil.rmtree(p, onerror=writable)
+        else:
+            os.chmod(p, stat.S_IWRITE)
+            p.unlink()
+    except OSError as e:
+        log.warning("%s is in the undo store, and the rest of it could not be removed: %s", p, e)
+
+
 def discard(p: str | Path, action: str = "delete_path") -> str:
     """Take a file or folder away and keep it. Returns the undo entry's id, or "" when it is in the Recycle Bin or was not kept."""
     from safety_gate import gate
@@ -1156,16 +1175,22 @@ def discard(p: str | Path, action: str = "delete_path") -> str:
                 os.rename(q, kept)
             else:
                 before = amount([q], 600)
-                (shutil.copytree if q.is_dir() else shutil.copy2)(q, kept)
-                if amount([kept], 600) != before:
-                    raise OSError(f"{q} could not be copied to the undo store completely, so it was not deleted")
-                shutil.rmtree(q) if q.is_dir() else q.unlink()
+                try:
+                    (shutil.copytree if q.is_dir() else shutil.copy2)(q, kept)
+                    if amount([kept], 600) != before:
+                        raise OSError(f"{q} could not be copied to the undo store completely, so it was not deleted")
+                    going = q.with_name(f"{q.name[:80]}.{op_id}.tmp")
+                    os.rename(q, going)             # all of it or nothing: Windows refuses this while a file in it is in use
+                except OSError:
+                    shutil.rmtree(kept.parent.parent, ignore_errors=True)
+                    raise
             try:
                 gate.undo_mgr.kept(op_id, action, q, kept)
             except Exception:
-                if not q.exists():
-                    shutil.move(str(kept), str(q))      # without its entry nobody would find it again
+                os.rename(kept if how == "move" else going, q)      # without its entry nobody would find it again
                 raise
+            if how == "copy":
+                _clear(going)
             return op_id
         if how == "bin":
             recycle(q)

@@ -722,6 +722,8 @@ class ActionEngine:
                 verified=False, duration_ms=0.0, result_preview=reason,
             )
             return reason
+        if places and file_guard.plan(step, step_args) != places:
+            return "Not executed: the file changed while the user was asked. Look at it again."
         state.set_status(Status.ACTING, name.replace("_", " "))
         bus.emit("tool", {"name": name, "args": {k: (str(v)[:80]) for k, v in args.items()}})
         t0 = time.perf_counter()

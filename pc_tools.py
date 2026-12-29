@@ -2419,6 +2419,7 @@ def run(
             trust.private = True                            # it can hold names or a line of the user's files
         return refusal
     places = file_guard.plan(name, args)
+    group = _files_containing(_path(str(args.get("path") or ".")), str(args.get("old_text") or "")) if places.group else []
     action = needs_approval(name, args, said, trust)
     if action and approve is None:
         return "Action withheld. User approval is required."
@@ -2484,7 +2485,7 @@ def run(
         page = Visit(may_open)
         visit = _visit.set(page)
         try:
-            if file_guard.plan(name, args) != places:
+            if file_guard.plan(name, args) != places or group and _files_containing(_path(str(args.get("path") or ".")), str(args.get("old_text") or "")) != group:
                 raise file_guard.Refused("Something changed in that place while you were asked, so nothing was done. Look at it again.")
             if action and name in file_guard.READS:
                 file_guard.looked_at(places)

@@ -250,19 +250,15 @@ def save(skill: dict) -> dict:
 
 
 def delete(name: str) -> bool:
-    s = get(name)
-    if not s:
-        return False
-    sl = s["slug"]
-    md_path = SKILLS_DIR / sl / "SKILL.md"
-    if md_path.exists():
-        md_path.unlink(missing_ok=True)
-        try:
-            md_path.parent.rmdir()
-        except OSError:
-            pass
-    (SKILLS_DIR / f"{sl}.json").unlink(missing_ok=True)
-    return True
+    """Take a skill away, by its exact name. A model asks for this, so the files are kept in ``skills_deleted``."""
+    sl, done = slug(name), False
+    for found in (SKILLS_DIR / sl, SKILLS_DIR / f"{sl}.json"):
+        if found.exists() and (name or "").strip():
+            to = SKILLS_DIR.parent / "skills_deleted" / f"{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() % 1_000_000}-{found.name}"
+            to.parent.mkdir(parents=True, exist_ok=True)
+            found.rename(to)
+            done = True
+    return done
 
 
 def plan_lines() -> str:

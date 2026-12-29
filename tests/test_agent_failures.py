@@ -162,6 +162,7 @@ def test_old_results_are_shortened_before_the_context_is_full(play, tmp_path, mo
     (tmp_path / "big.txt").write_text("word " * 2000, encoding="utf-8")
     reads = [[{**_call("read_file", path=str(tmp_path / "big.txt"), start_line=n)[0], "prompt_eval_count": 10 ** 6}] for n in "111111111"]
     monkeypatch.setattr(pc_tools, "run", lambda *_a, **_k: f"{next(serial)} " + "word " * 2000)
+    monkeypatch.setattr(pc_tools, "effective_ctx", lambda: 12288)     # with 4096, as on a PC without a graphics card, all of them have to be short
     ask = "1. a\n2. b\n3. c\n4. d"
     _out, bodies = play(ask, [*reads, _say("ok")])
     tools = [m for m in bodies[-1]["messages"] if m["role"] == "tool"]

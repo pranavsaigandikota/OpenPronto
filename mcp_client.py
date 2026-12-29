@@ -370,6 +370,74 @@ def _fitting(tools: list[dict], request: str) -> list[dict]:
 _NOBODY = {"or", "and", "real", "person", "people", "human", "someone", "anyone", "somebody", "contact", "info", "mail", "email", "gmail", "inbox", "unread", "new", "the", "my", "user", "sender"}
 
 
+MODES = (("ask", "Ask before changes"), ("read", "Read only"), ("off", "Off"))
+_READS = re.compile(r"(?:get|list|search|read|find|fetch|query|show|view|describe|count|check|look|lookup)\b")
+_CHANGES = re.compile(r"\b(?:add|append|approve|archive|assign|cancel|change|clear|close|complete|create|delete|disable|edit|empty|enable|erase|execute|forward|insert|invite|label|mark|merge|modify|move|mute|pay|post|publish|purge|"
+                      r"put|remove|rename|reply|reset|run|save|send|set|share|submit|sync|trash|unlabel|update|upload|upsert|wipe|write)\b")
+# Hard to take back, or seen by others: these ask one by one, also after "Approve all".
+_WEIGHTY = re.compile(r"\b(?:send|sends|reply|replies|forward|post|publish|share|invite|submit|delete|deletes|trash|purge|erase|remove|archive|empty|clear|wipe|destroy|drop|spam|unsubscribe|batch|bulk|mass|all|many|multiple)\b")
+_MANY = re.compile(r"\b(?:batch|bulk|mass|all|many|multiple|empty|clear|wipe|purge)\b")
+_NOT_ITEMS = re.compile(r"label|tag|field|attach|column|scope|type|^(?:to|cc|bcc)$|recipient|attendee|option|format|include|exclude|sort|property|properties", re.I)
+
+
+def _words(name: str) -> str:
+    """batchDelete_items as "batch delete items", so that names are read the same in every style."""
+    return re.sub(r"[^a-z0-9]+", " ", re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name).lower()).strip()
+
+
+def _only_looks(words: str) -> bool:
+    return bool(_READS.match(words)) and not _CHANGES.search(words)
+
+
+def _step_words(full_name: str, args: dict | None) -> str:
+    """The tool's name, and the action when one tool does several things."""
+    action = [str(v)[:80] for k, v in (args or {}).items() if k.lower() in ("action", "method", "operation", "command", "op") and isinstance(v, str)]
+    return _words(" ".join([full_name.split("__", 2)[-1], *action]))
+
+
+def how_many(args: Any) -> int:
+    """How many things one call is about: the longest list of ids or items in it."""
+    most = 0
+    for key, value in args.items() if isinstance(args, dict) else ():
+        if _NOT_ITEMS.search(key):
+            continue
+        if isinstance(value, str):
+            if value.lstrip().startswith("["):
+                try:
+                    value = json.loads(value)
+                except (ValueError, RecursionError):
+                    pass
+            elif re.search(r"(?:ids?|keys|names|paths)$", key, re.I):
+                value = [v for v in re.split(r"[,;\s]+", value) if v] if re.search(r"[,;]", value) else value
+        if isinstance(value, list):
+            most = max(most, len(value), *(how_many(v) for v in value))
+        elif isinstance(value, dict):
+            most = max(most, how_many(value))
+    return most
+
+
+def scale(full_name: str, args: dict | None) -> str:
+    """For the question: how much one call changes. "" for a single thing."""
+    words, n = _step_words(full_name, args), how_many(args or {})
+    if _only_looks(words):
+        return ""
+    if n > 1:
+        return f"this changes {n} items at once"
+    one = any(re.search(r"(?:id|name|path|url|uri|key|number)$", k, re.I) for k in args or {})
+    return "this doesn't say how many items it changes" if _MANY.search(words) or (not n and not one and re.search(r"\b(?:delete|trash|erase|remove|archive|spam)\b", words)) else ""
+
+
+def asks_each_time(full_name: str, args: dict | None) -> bool:
+    """Sending, deleting, archiving and anything in bulk. A yes for one of these is a yes for that one."""
+    words = _step_words(full_name, args)
+    if _only_looks(words):
+        return False
+    for key, value in (args or {}).items():         # taking the label INBOX off is how Gmail archives
+        if "label" in key.lower() and ("unlabel" in words or "remove" in key.lower()) and "INBOX" in str(value).upper():
+            return True
+    return bool(_WEIGHTY.search(words) or scale(full_name, args))
+
+
 class McpManager:
     """Manages all configured MCP servers, caches their tool lists, and routes tool calls."""
 
@@ -440,6 +508,31 @@ class McpManager:
         if not enabled:
             self._drop(sid)
 
+    def set_mode(self, sid: str, mode: str) -> None:
+        """What Pronto may do in this service: "ask", "read" or "off"."""
+        if mode not in dict(MODES):
+            raise ValueError(mode)
+        servers = _load_servers()
+        for s in servers:
+            if s["id"] == sid and mode != "off":
+                s["mode"] = mode
+        _save_servers(servers)
+        self.set_enabled(sid, mode != "off")
+
+    def set_tools_off(self, sid: str, names: list[str]) -> None:
+        servers = _load_servers()
+        for s in servers:
+            if s["id"] == sid:
+                s["tools_off"] = sorted(set(names))
+        _save_servers(servers)
+
+    def tools_of(self, sid: str) -> list[dict]:
+        """The tools this server has and Pronto could use, whatever the user chose."""
+        cfg = next((s for s in _load_servers() if s["id"] == sid), None)
+        known = _catalog(cfg) if cfg else None
+        with self._lock:
+            return [t for t in self._tools.get(sid) or [] if t.get("name") and not (known and known.keep and t["name"] not in known.keep)]
+
     def remove_server(self, sid: str) -> None:
         servers = [s for s in _load_servers() if s["id"] != sid]
         _save_servers(servers)
@@ -491,11 +584,34 @@ class McpManager:
             return -1, ""
 
     def offers(self, full_name: str) -> bool:
-        """False for a tool that Pronto leaves out on purpose. A model may still know its name, such as one that sends mail."""
+        return not self.refusal(full_name)
+
+    def refusal(self, full_name: str) -> str:
+        """Why this tool may not be used, or "". A model may know the name of a tool it was not given, such as one that sends mail."""
         parts = full_name.split("__", 2)
         cfg = next((s for s in _load_servers() if len(parts) == 3 and s["id"] == parts[1]), None)
-        known = _catalog(cfg) if cfg else None
-        return not (known and known.keep and parts[2] not in known.keep)
+        if not cfg:
+            return ""                       # call_tool says that there is no such service
+        known = _catalog(cfg)
+        if known and known.keep and parts[2] not in known.keep:
+            return f"Pronto does not offer {parts[2]}, so nothing was done. Use one of the tools you were given."
+        if not cfg.get("enabled", True):
+            return f"MCP server '{parts[1]}' is not enabled. The user switched it off, so nothing was done."
+        if parts[2] in (cfg.get("tools_off") or []):
+            return f"The user switched {parts[2]} off, so nothing was done. Tell them instead of trying another way."
+        if cfg.get("mode", "ask") != "ask" and not self._can_only_read(full_name):
+            return f"The user set {cfg.get('name') or parts[1]} to read only, so nothing was done. Tell them instead of trying another way."
+        return ""
+
+    def _hint(self, full_name: str) -> Any:
+        parts = full_name.split("__", 2)
+        with self._lock:
+            tool = next((t for t in self._tools.get(parts[1] if len(parts) > 1 else "") or [] if t.get("name") == parts[-1]), {})
+        return (tool.get("annotations") or {}).get("readOnlyHint")
+
+    def _can_only_read(self, full_name: str) -> bool:
+        """For "Read only": the name says so and the server doesn't say otherwise. The server's word alone is not enough."""
+        return _only_looks(_words(full_name.split("__", 2)[-1])) and self._hint(full_name) is not False
 
     def remember_names(self, sid: str, out: str) -> None:
         """Keep what an id stands for, so that an approval can say which email is meant and not only its number."""
@@ -549,19 +665,15 @@ class McpManager:
         known = _catalog(cfg) if cfg else None
         if not known or not known.trust_read_only:
             return False
-        with self._lock:
-            tool = next((t for t in self._tools.get(parts[1]) or [] if t.get("name") == parts[2]), {})
-        return (tool.get("annotations") or {}).get("readOnlyHint") is True
+        return self._hint(full_name) is True and self._can_only_read(full_name)
 
     def only_reads(self, full_name: str) -> bool:
         """For reports: does a failed step leave something undone? The server's word is enough here, since nothing is allowed because of it."""
         if self.looks_only(full_name):
             return True
         parts = full_name.split("__", 2)
-        with self._lock:
-            tool = next((t for t in self._tools.get(parts[1] if len(parts) > 1 else "") or [] if t.get("name") == parts[-1]), {})
-        hint = (tool.get("annotations") or {}).get("readOnlyHint")
-        return hint is True or (hint is None and re.match(r"(?:get|list|search|read|find|fetch|query|show|view|describe|count|check|look)(?:[_A-Z-]|$)", parts[-1]) is not None)
+        hint = self._hint(full_name)
+        return hint is True or (hint is None and _READS.match(_words(parts[-1])) is not None)
 
     def ollama_tools(self, request: str | None = None) -> list[dict]:
         """Tools from enabled MCP servers, formatted for Ollama's tools parameter.
@@ -584,7 +696,7 @@ class McpManager:
                 cached, _ = self.refresh(sid)
             for t in cached or []:
                 tname = t.get("name")
-                if not tname or (known and known.keep and tname not in known.keep):
+                if not tname or not self.offers(f"mcp__{sid}__{tname}"):
                     continue
                 own_words = known.keep.get(tname) if known and known.keep else ""
                 out.append({
@@ -616,8 +728,9 @@ class McpManager:
         cfg = next((s for s in _load_servers() if s["id"] == sid and s.get("enabled", True)), None)
         if not cfg:
             return f"MCP server '{sid}' is not enabled."
-        if not self.offers(full_name):
-            return f"Pronto does not offer {tname}, so nothing was done."
+        refused = self.refusal(full_name)
+        if refused:
+            return refused
         if not _via_gate:
             cached = gate.check_duplicate(full_name, args or {})
             if cached is not None:

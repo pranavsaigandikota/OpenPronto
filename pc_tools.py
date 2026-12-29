@@ -2223,7 +2223,9 @@ def in_words(name: str, args: dict) -> str:
         # Long text comes last and is set in, so it can't pass for a field or push the recipient out of sight.
         fields = sorted(((k, shown(v).strip()) for k, v in args.items() if v is not None), key=lambda f: ("\n" in f[1] or len(f[1]) > 200, list(args).index(f[0])))
         shown = [f"{re.sub(r'(?<=[a-z])(?=[A-Z])|_', ' ', k).capitalize()}: " + re.sub(r"\r\n|[\n\r\u2028\u2029\x0b\x0c\x85]", "\n    ", v) for k, v in fields]
-        return f"Use {server.replace('_', ' ').capitalize()} to {tool.replace('_', ' ')}:\n" + "\n".join(shown)
+        many = mcp_client.scale(name, args)
+        many = f"\nCareful: {many}." if many else ""
+        return f"Use {server.replace('_', ' ').capitalize()} to {tool.replace('_', ' ')}:{many}\n" + "\n".join(shown)
     return f"Confirm {name}:\n{json.dumps(args or {}, ensure_ascii=False, indent=2)}"
 
 
@@ -2326,8 +2328,8 @@ def run(
     prov = provenance if provenance is not None else Provenance.TRUSTED_USER
     tier = classify_risk(name, args)
     t0 = time.perf_counter()
-    if name.startswith("mcp__") and not mcp_client.manager.offers(name):
-        return f"Pronto does not offer {name.rsplit('__', 1)[-1]}, so nothing was done. Use one of the tools you were given."
+    if name.startswith("mcp__") and (refused := mcp_client.manager.refusal(name)):
+        return refused
     refusal = _missing_source(name, args) or _unasked_delete(name, args, user_text) or _delete_refusal(name, args) or _overwrite_refusal(name, args)
     if refusal:
         return refusal                                      # before asking the user to approve it

@@ -34,7 +34,7 @@ from PyQt6.QtGui import (
     QColor, QCursor, QFont, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut,
 )
 from PyQt6.QtWidgets import (
-    QAbstractButton, QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QFileDialog, QFrame, QGraphicsDropShadowEffect,
+    QAbstractButton, QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QGraphicsDropShadowEffect,
     QGraphicsOpacityEffect, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget,
 )
@@ -3753,6 +3753,7 @@ class WorkspaceWindow(QWidget):
                                 return False
                             from safety_gate import requests_deletion, requests_installation
                             deletes = name != "delete_path" and requests_deletion(name, args)        # a single deleted file can be undone
+                            deletes = deletes or (name.startswith("mcp__") and mcp_client.asks_each_time(name, args))
                             sending = action.startswith(pc_tools.SEND_ASK)       # a yes to other steps is no yes to sending private words out
                             if (approve_sending if sending else approve_all) and not deletes and not action.startswith(pc_tools.LOCAL_ASK) and not requests_installation(name, args) and not pc_tools.deletes_folder(name, args):
                                 return True
@@ -3893,7 +3894,7 @@ class WorkspaceWindow(QWidget):
         shown = approval_preview(req["text"])
         box.setText(f"{req['bot']} wants to do this:\n\n{shown}")
         more = " Open Details to see all of it." if shown != req["text"] else ""
-        box.setInformativeText("Approve all applies only to this task, including commands and connected tools. Deleting a whole folder and opening an address in your own network always ask. Sending words from your files or mail out asks separately." + more)
+        box.setInformativeText("Approve all applies only to this task, including commands and connected tools. Deleting a whole folder, sending, deleting or bulk changes in a connected service, and opening an address in your own network always ask. Sending words from your files or mail out asks separately." + more)
         box.setDetailedText(req["text"])
         once = box.addButton("Approve once", QMessageBox.ButtonRole.AcceptRole)
         all_actions = box.addButton("Approve all for this task", QMessageBox.ButtonRole.YesRole)
@@ -5232,7 +5233,8 @@ class WorkspaceWindow(QWidget):
                 if err:
                     sub = f"Error: {err[:120]}"
                 elif count >= 0:
-                    sub = f"{count} tool{'s' if count != 1 else ''} ready \u00b7 {detail[:80]}"
+                    off = len(s.get("tools_off") or [])
+                    sub = f"{count} tool{'s' if count != 1 else ''} ready{f', {off} switched off' if off else ''} \u00b7 {detail[:80]}"
                 else:
                     sub = f"Connects on first use \u00b7 {detail[:80]}"
                 right = QWidget()
@@ -5243,14 +5245,24 @@ class WorkspaceWindow(QWidget):
                 test.clicked.connect(lambda _c=False, i=sid: self._refresh_mcp(i))
                 rem = icon_button("close", "Remove server", 28)
                 rem.clicked.connect(lambda _c=False, i=sid: self._remove_mcp(i))
-                sw = Switch(bool(s.get("enabled", True)))
-                sw.toggled.connect(lambda on, i=sid: self._toggle_mcp(i, on))
+                allowed = QComboBox()
+                for value, text in mcp_client.MODES:
+                    allowed.addItem(text, value)
+                allowed.setCurrentIndex(max(0, allowed.findData(s.get("mode", "ask") if s.get("enabled", True) else "off")))
+                allowed.setAccessibleName(f"What Pronto may do in {s['name']}")
+                allowed.setToolTip("Read only: Pronto can look things up here and change nothing.\nAsk before changes: every change waits for your yes.")
+                allowed.currentIndexChanged.connect(lambda _n, i=sid, box=allowed: self._limit_mcp(i, box.currentData()))
                 if s.get("auth") == "oauth" and err:
                     again = QPushButton("Sign in")
                     again.clicked.connect(lambda _c=False, e=s: self._sign_in_again(e))
                     rh.addWidget(again)
+                if count > 0:
+                    single = QPushButton("Tools")
+                    single.setToolTip("Switch single tools of this server off")
+                    single.clicked.connect(lambda _c=False, e=s: self._choose_mcp_tools(e))
+                    rh.addWidget(single)
                 rh.addWidget(test)
-                rh.addWidget(sw)
+                rh.addWidget(allowed)
                 rh.addWidget(rem)
                 card_row(cv2, s["name"], right, sub=sub, glyph="robot")
             self.tools_body.addWidget(card2)
@@ -5315,9 +5327,38 @@ class WorkspaceWindow(QWidget):
         ).start()
         dlg.exec()
 
-    def _toggle_mcp(self, sid: str, on: bool) -> None:
-        mcp_client.manager.set_enabled(sid, on)
-        self._fill_tools()
+    def _limit_mcp(self, sid: str, mode: str) -> None:
+        mcp_client.manager.set_mode(sid, mode)
+        QTimer.singleShot(0, self._fill_tools)          # not while the list that was clicked is still open
+
+    def _choose_mcp_tools(self, server: dict) -> None:
+        dlg = QDialog(self)
+        dlg.setWindowTitle(f"Tools of {server['name']}")
+        dlg.setMinimumWidth(460)
+        lay = QVBoxLayout(dlg)
+        lay.addWidget(label("Pronto can't see or use a tool that is switched off here. A tool the server adds later is on, and its changes ask first.", "caption", wrap=True))
+        area, inner = QScrollArea(), QWidget()
+        area.setWidgetResizable(True)
+        rows = QVBoxLayout(inner)
+        off, boxes = set(server.get("tools_off") or []), []
+        for tool in mcp_client.manager.tools_of(server["id"]):
+            box = QCheckBox(str(tool["name"]).replace("_", " "))
+            box.setChecked(tool["name"] not in off)
+            box.setToolTip(html.escape(mcp_client._short(str(tool.get("description") or ""), 200)))
+            boxes.append((tool["name"], box))
+            rows.addWidget(box)
+        rows.addStretch(1)
+        area.setWidget(inner)
+        area.setMinimumHeight(240)
+        lay.addWidget(area)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dlg.accept)
+        buttons.rejected.connect(dlg.reject)
+        lay.addWidget(buttons)
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            here = {name for name, _box in boxes}
+            mcp_client.manager.set_tools_off(server["id"], [*(off - here), *(name for name, box in boxes if not box.isChecked())])
+            self._fill_tools()
 
     def _remove_mcp(self, sid: str) -> None:
         mcp_client.manager.remove_server(sid)

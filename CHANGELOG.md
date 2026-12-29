@@ -11,6 +11,8 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - An update keeps the old install folder, so chats, settings, sign-ins and models stay where they are. `BUDDY.md` files and `BUDDY_...` settings still work.
 
 **Added**
+- For each connected service you can choose "Read only", "Ask before changes" or "Off", and switch single tools off, under Tools & MCP. Pronto's code enforces it, not the model.
+- Sending, deleting, archiving and bulk changes in a service ask every time, and the question says how many items are affected. "Approve all" doesn't cover them.
 - Answers from web pages, your files or your library end with a short list of what Pronto really opened. It comes from the steps, not from the model.
 
 **Fixed**

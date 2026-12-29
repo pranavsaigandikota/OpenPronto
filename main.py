@@ -110,6 +110,7 @@ def start_hotkeys(bridge: Bridge) -> None:
                 mods, vk = parse_hotkey(combo)
                 if not user32.RegisterHotKey(None, hid, mods, vk):
                     log.warning("hotkey %s is taken by another app", combo)
+                    bus.emit("toast", f"{combo} is taken by another app, so it does nothing here. Choose another one in Settings \u2192 Privacy & shortcuts.")
             except Exception as e:
                 log.warning("invalid hotkey %s: %s", combo, e)
         msg = wintypes.MSG()

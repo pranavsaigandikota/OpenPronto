@@ -38,6 +38,62 @@ function Invoke-WebRequest { return "ok" }
     assert not (tmp_path / ".venv/setup-complete").exists()
 
 
+def test_modules_ticked_in_settings_are_installed_the_next_time(tmp_path):
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/features.json").write_text('{"voice": true, "browser": true, "media": false}', encoding="utf-8")
+    shutil.copy(ROOT / "scripts/install_buddy.ps1", tmp_path / "scripts/install_buddy.ps1")
+    harness = tmp_path / "test.ps1"
+    harness.write_text('''
+function ollama { $global:LASTEXITCODE = 0 }
+function uv { $global:LASTEXITCODE = 23 }
+function Invoke-WebRequest { return "ok" }
+& "$PSScriptRoot\\scripts\\install_buddy.ps1" -NonInteractive -SkipModelDownload -NoShortcuts -NoLaunch -NoPersistentSettings
+''', encoding="ascii")
+    result = subprocess.run([str(POWERSHELL), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(harness)], capture_output=True, text=True)
+    assert "enabling voice, coding, browser." in result.stdout, result.stdout + result.stderr
+
+
+def test_setup_recovers_from_a_half_made_folder_and_survives_a_shortcut_that_cannot_be_saved(tmp_path):
+    app = tmp_path / "\u540d\u524d"          # a user name in letters that this PC's code page may not have
+    (app / "scripts").mkdir(parents=True)
+    (app / ".venv/Scripts").mkdir(parents=True)
+    (app / ".venv/Scripts/partial").touch()
+    (app / "requirements-core.txt").write_text("httpx\n", encoding="ascii")
+    # The checks that start the new Python are left out: there is none here.
+    script = (ROOT / "scripts/install_buddy.ps1").read_text(encoding="ascii").replace('& "$Root\\.venv\\Scripts\\python.exe" -c', "newpython -c")
+    (app / "scripts/install_buddy.ps1").write_text(script, encoding="ascii")
+    harness = app / "test.ps1"
+    harness.write_text('''
+function ollama { $global:LASTEXITCODE = 0 }
+function newpython { $global:LASTEXITCODE = 0 }
+function uv {
+    $global:LASTEXITCODE = 0
+    if ($args[0] -ne "venv") { return }
+    if (Test-Path -LiteralPath $args[1]) { $global:LASTEXITCODE = 2 } else { New-Item -ItemType Directory $args[1] | Out-Null }
+}
+function Invoke-WebRequest { return "ok" }
+& "$PSScriptRoot\\scripts\\install_buddy.ps1" -Features coding -SkipModelDownload -NoLaunch -NoPersistentSettings -ShortcutDirectory "$PSScriptRoot\\menu"
+''', encoding="ascii")
+    result = subprocess.run([str(POWERSHELL), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(harness)], capture_output=True, text=True, errors="replace")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (app / ".venv/setup-complete").exists()
+
+
+def test_ollama_is_downloaded_directly_when_winget_fails(tmp_path):
+    (tmp_path / "scripts").mkdir()
+    shutil.copy(ROOT / "scripts/install_buddy.ps1", tmp_path / "scripts/install_buddy.ps1")
+    harness = tmp_path / "test.ps1"
+    harness.write_text('''
+function Get-Command { param($Name) if ($Name -eq "winget") { "winget" } }
+function winget { $global:LASTEXITCODE = -1978335217 }
+function Invoke-WebRequest { param($Uri, $OutFile, [switch]$UseBasicParsing) throw "asked for $Uri" }
+& "$PSScriptRoot\\scripts\\install_buddy.ps1" -Features coding -SkipModelDownload -NoShortcuts -NoLaunch -NoPersistentSettings
+''', encoding="ascii")
+    result = subprocess.run([str(POWERSHELL), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(harness)], capture_output=True, text=True)
+    assert "asked for https://ollama.com/download/OllamaSetup.exe" in result.stdout, result.stdout + result.stderr
+
+
 def _app(tmp_path):
     app = tmp_path / "BuddyAI"
     (app / "scripts").mkdir(parents=True)

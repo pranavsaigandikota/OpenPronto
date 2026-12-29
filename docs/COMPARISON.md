@@ -15,7 +15,7 @@ Many good projects run AI models on your own PC. This page is meant to help you 
 
 | Project (version read) | Offline control | Agents | Published task results on modest hardware |
 | --- | --- | --- | --- |
-| Buddy (0.4.1) | A switch refuses connections beyond the PC, and an administrator can enforce it. A script tests it. It doesn't cover Ollama itself. | Up to six browser workers, a coding agent, routines | [Files, everyday jobs and prompts](../benchmarks/README.md) with 1.5B to 20B models, on one PC |
+| Buddy (0.4.2) | A switch refuses connections beyond the PC, and an administrator can enforce it. A script tests it. It doesn't cover Ollama itself. | Up to six browser workers, a coding agent, routines | [Files, everyday jobs and prompts](../benchmarks/README.md) with 1.5B to 20B models, on one PC |
 | [Atomic Agent](https://github.com/AtomicBot-ai/atomic-agent) (0.12.0) | [`network.offline`](https://github.com/AtomicBot-ai/atomic-agent/blob/50b410e/src/config/docs/user-defaults.md) refuses connections beyond the PC. Usage analytics are on by default, with an opt-out. | A planner with workers, and skills it learns after long tasks | [GAIA level 1](https://github.com/AtomicBot-ai/atomic-agent#benchmarks): 52.8% with a 9B model, 69.8% with a 35B model |
 | [Open WebUI](https://github.com/open-webui/open-webui) (0.14.3) | [`OFFLINE_MODE`](https://docs.openwebui.com/tutorials/maintenance/offline-mode) stops updates and downloads. Its docs say other connections keep working. | Subagents, off by default | Not found |
 | [Jan](https://github.com/janhq/jan) (0.8.8) | Runs offline; no switch that blocks connections found | Parallel subagents | Not found |

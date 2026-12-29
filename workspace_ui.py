@@ -1594,6 +1594,9 @@ class WorkspaceWindow(QWidget):
                 dlg.accept()
             else:
                 bar.hide()
+                if picker.currentData() in installed:       # only a later one of the set failed, so use this one now
+                    self._apply_chat_model(picker.currentData())
+                    _sync_ok_label()
                 ok_btn.setEnabled(True)
                 skip_btn.setEnabled(True)
                 picker.setEnabled(True)
@@ -1610,6 +1613,13 @@ class WorkspaceWindow(QWidget):
             missing = [m for m in wanted if m not in installed and f"{m}:latest" not in installed]
             if not missing:
                 _on_done(True, "")
+                return
+            folder = auto_runtime.managed_models_dir()
+            free = auto_runtime.detect_free_disk_gb(folder if folder.exists() else Path(folder.anchor))
+            needed = sum(hw_setup.estimated_model_vram_gb(m) for m in missing) + 1
+            if 0 < free < needed:
+                status_lbl.setText(f"Not enough disk space: this needs about {needed:.0f} GB and {free:.0f} GB is free. Untick the recommended set, "
+                                   "choose a smaller model, or press Change\u2026 to use another drive.")
                 return
             ok_btn.setEnabled(False)
             skip_btn.setEnabled(False)

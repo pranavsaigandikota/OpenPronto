@@ -2,6 +2,22 @@
 
 The main changes in each version. The [release pages](https://github.com/pranavsaigandikota/BuddyAI/releases) have the details, the known problems and the downloads.
 
+## 0.4.2
+
+**Changed**
+- When you ask the Coder for a fix, it no longer adds input checks you didn't ask for. It may still add a test for the bug.
+- "Morning brief" and "Meeting heads-up" start paused, because they need the browser module and a Google sign-in. On a new install they reported a failure every 30 minutes.
+- Web agents use Edge when Brave is not installed.
+
+**Fixed**
+- Modules you tick under **Settings → Module preferences** are installed when you run BuddySetup.exe again.
+- Setup can be repeated after it was closed halfway, works when winget is broken, and no longer stops at the shortcuts when a folder name has unusual letters.
+- An interrupted model download no longer counts as finished, and Buddy checks the free disk space first.
+- PCs with 8 GB of memory are offered a better model than the smallest one.
+- Clear messages when Ollama is not running, no model is installed, the browser module is missing or another app has taken a keyboard shortcut.
+- New files go to the Documents folder that Windows shows, also with OneDrive.
+- The steps to run Buddy from source install every package it needs.
+
 ## 0.4.1
 
 0.4.0 was never released.

@@ -16,11 +16,14 @@ import subprocess
 import threading
 import time
 
+import httpx
+
 from config import ANTILOOP, ASSISTANT_NAME, DATA_DIR, LLM, PERCEPTION
 from actions_mcp import TOOL_FAILED, asks_how, explicit_action_request
 from core import Status, bus, settings, state, wake_phrase
 from safety_gate import gate
 import chat_context
+import cloud_brain
 import hw_setup
 import instant
 import vault
@@ -1322,7 +1325,7 @@ class Jarvis:
             log.info("LLM %s warm in %.1fs", model, time.perf_counter() - t0)
         except Exception as e:
             log.exception("Ollama unavailable")
-            bus.emit("toast", f"Ollama problem: {e}")
+            bus.emit("toast", cloud_brain.NO_OLLAMA if isinstance(e, httpx.ConnectError) else f"Ollama problem: {e}")
             state.set_status(Status.ERROR, "Ollama not reachable - is it running?")
         try:
             await audio_boot

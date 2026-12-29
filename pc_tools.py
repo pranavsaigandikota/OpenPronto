@@ -33,13 +33,15 @@ import mcp_client
 import net_policy
 import sandbox
 import skills
-from config import DATA_DIR, LLM
+from config import DATA_DIR, LLM, shell_folder
 
 RESEARCH_FILE = DATA_DIR / "research.json"
 DEFAULT_REASONING_MODEL = "qwen3:4b"
 DEFAULT_CODING_MODEL = "qwen2.5-coder:3b"
 DEFAULT_CTX = RESEARCH_CTX = LLM.num_ctx
 DEFAULT_WORK_DIR = Path.home() / "Documents" / "BuddyAI Workspace"
+if not DEFAULT_WORK_DIR.is_dir():          # a folder from an earlier version stays in use
+    DEFAULT_WORK_DIR = shell_folder("Documents", "Personal") / "BuddyAI Workspace"
 
 VRAM_CAP_MIB = 13500  # upper fallback if GPU total VRAM cannot be queried
 

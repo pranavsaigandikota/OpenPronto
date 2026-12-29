@@ -33,6 +33,21 @@ def side_project(name: str) -> Path:
         return documents / name
 
 
+def shell_folder(name: str, value: str) -> Path:
+    """Where Windows shows this folder. OneDrive's backup moves Documents and the desktop out of the home folder."""
+    if os.name == "nt":
+        import winreg
+
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as key:
+                found = Path(os.path.expandvars(str(winreg.QueryValueEx(key, value)[0])))
+            if found.is_dir():
+                return found
+        except OSError:
+            pass
+    return Path.home() / name
+
+
 LOG_DIR = DATA_DIR / "logs" if os.environ.get("JARVIS_DATA_DIR") else ROOT / "logs"
 for _d in (DATA_DIR, LOG_DIR):
     _d.mkdir(parents=True, exist_ok=True)
@@ -221,6 +236,7 @@ class ActionsConfig:
     write_roots: tuple[Path, ...] = (
         Path.home() / "Documents", Path.home() / "Desktop", Path.home() / "Downloads",
         Path.home() / "source", Path.home() / "projects", Path.home() / "dev",
+        shell_folder("Documents", "Personal"), shell_folder("Desktop", "Desktop"),
     )
     # Where to look for a file that is open in an editor (title only shows its name).
     project_roots: tuple[Path, ...] = (Path.home() / "Documents", Path.home() / "source", Path.home() / "projects", Path.home() / "Desktop")

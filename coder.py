@@ -68,6 +68,11 @@ How you work:
 - Paths are relative to the project folder.
 - When the step is done, answer in one or two sentences without a tool call. Say plainly what does not work. Never claim something you did not see."""
 
+# For a plain fix only. In something new, thinking of wrong input is part of the work: these lines could make the Coder skip error cases.
+_FIX = re.compile(r"\b(?:fix|repair|debug|correct)\b", re.I)
+_NEW = re.compile(r"\b(?:add|build|make|create|write|implement|support|extend|generate|design|develop|command|feature|option|valid\w*|handle)\b", re.I)
+FIX_PLAN = "This is a fix: plan no input checks, new errors or features that the request does not ask for."
+FIX_REVIEW = "Something extra is not a gap. The code needs no input checks, new errors or features that neither the request, the tests nor the rest of the project ask for.\n"
 PLAN = """Request:
 {request}
 
@@ -1225,6 +1230,11 @@ def _work(job: Job, model: Model, messages: list[dict], tools: list[dict], label
     return ""
 
 
+def only_a_fix(request: str) -> bool:
+    """Whether the request is to put something right, and asks for nothing new."""
+    return bool(_FIX.search(request)) and not _NEW.search(request)
+
+
 def is_question(request: str) -> bool:
     return bool(_QUESTION.search(request)) and not _CHANGES.search(re.sub(r"^\W*(?:can you|could you|please)\W+", "", request, flags=re.I))
 
@@ -1240,7 +1250,7 @@ def _about(job: Job, ctx: int, tests: str, state: str, earlier: str) -> str:
 def _make_plan(job: Job, model: Model, about: str, tests: str) -> tuple[bool, list[dict]]:
     advice = ("The last step makes sure the tests cover the new behavior." if tests else
               "If you build something new in Python or JavaScript, the last step adds a small test file (unittest in Python, node:test in JavaScript).")
-    got = model.reply([{"role": "user", "content": PLAN.format(request=job.request, about=about, most=MAX_STEPS, tests=advice)}], schema=PLAN_SCHEMA, most=1500)
+    got = model.reply([{"role": "user", "content": PLAN.format(request=job.request, about=about, most=MAX_STEPS, tests=f"{advice} {FIX_PLAN}" if only_a_fix(job.request) else advice)}], schema=PLAN_SCHEMA, most=1500)
     try:
         data = json.loads(got["text"])
     except ValueError:
@@ -1292,7 +1302,7 @@ The checks: {seen}
 Go through the request point by point: every command, name, output text, error case and file it mentions, and what naturally belongs to it (after a rename, the documentation too).
 If a mistake was fixed, one of the points is whether the same mistake can still happen another way: the function called with other arguments or with keyword arguments, called twice, with nothing in it, or the same mistake in the code next to it.
 For each point say whether the code above really does it. Read the code for each one, and trace what it does with a normal input and with a wrong one: nothing, zero, a negative number, one too many.
-The verdict is "gap" as soon as something is missing, wrong or could still go wrong, and "fine" only when nothing is left to do."""
+{extra}The verdict is "gap" as soon as something is missing, wrong or could still go wrong, and "fine" only when nothing is left to do."""
 REVIEW_SCHEMA = {"type": "object", "properties": {"points": {"type": "array", "maxItems": 12, "items": {"type": "object", "properties": {
     "asked": {"type": "string"}, "what_the_code_does": {"type": "string"}, "verdict": {"type": "string", "enum": ["fine", "gap"]}}, "required": ["asked", "what_the_code_does", "verdict"]}}}, "required": ["points"]}
 
@@ -1307,7 +1317,7 @@ def _review(job: Job, model: Model, request: str, seen: str) -> list[str]:
     gone = "\n\nThe code decided on these texts before or during the work, and does not any more: " + ", ".join(map(repr, lost[:12])) \
         + ". Make each one a point. It is a gap, unless the user asked to take it out or the code does the same in another way." if lost else ""
     others = [n for n in map(job.project.name, job.project.files()) if n not in names]
-    asked = REVIEW.format(request=request, changes=_changes(job, 5000), files=files + known + gone, others=", ".join(others[:60]) or "none", seen=seen or "none ran")
+    asked = REVIEW.format(request=request, changes=_changes(job, 5000), files=files + known + gone, others=", ".join(others[:60]) or "none", seen=seen or "none ran", extra=FIX_REVIEW if only_a_fix(request) else "")
     try:
         got = model.reply([{"role": "user", "content": asked}], schema=REVIEW_SCHEMA, most=1800)
     except (RuntimeError, OSError) as e:

@@ -241,6 +241,11 @@ async def astream(messages: list[dict], tools: list[dict] | None = None,
     yield asm.final()
 
 
+NO_OLLAMA = ("I can't reach Ollama, the program that runs the model. Open Ollama from the Start menu, then ask again. "
+             "If it isn't installed, get it from ollama.com.")
+GET_MODEL = "Open Tools & MCP and press Benchmark PC & recommend to download one."
+
+
 class ReplyError(RuntimeError):
     """Ollama is running but could not turn the model's reply into an answer, for example because of a malformed tool call."""
 
@@ -282,7 +287,13 @@ def _local_once(body: dict) -> Iterator[dict]:
         resp = urllib.request.urlopen(req, timeout=300)
     except urllib.error.HTTPError as e:
         why = _reason(e.read()) or f"HTTP {e.code}"
+        if e.code == 404:
+            why = f"{why}. {GET_MODEL}"
         raise (ReplyError if e.code >= 500 else RuntimeError)(why) from e
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, ConnectionRefusedError) and not isinstance(e.reason, net_policy.OfflineBlocked):
+            raise RuntimeError(NO_OLLAMA) from e
+        raise
     with resp:
         for line in resp:
             if line.strip():

@@ -8,11 +8,15 @@
 
 **[Download for Windows](https://github.com/pranavsaigandikota/BuddyAI/releases/latest/download/BuddySetup.exe)** · [Website](https://pranavsaig.dev/BuddyAI/) · [What leaves your PC](#what-leaves-your-pc) · [Measurements](#how-well-small-models-do) · [Troubleshooting](#troubleshooting) · [How it is built](TECHNICAL.md)
 
+![A test fails, the Coder changes one line, and the test passes](docs/coder-demo.gif)
+
+*A real run on one PC with an RTX 4070 Ti SUPER and Gemma 4 12B. Only the middle part is sped up, to twice the real speed.*
+
 ![Buddy planning a movie night in a chat, running on this PC](docs/buddy-chat.png)
 
 [![Illustrated intro: Buddy explains an error, researches with helpers, and quizzes from notes](docs/buddy-intro.gif)](https://pranavsaig.dev/BuddyAI/#film)
 
-*The picture shows the real app. The intro is illustrated: [watch it with sound](https://pranavsaig.dev/BuddyAI/#film), 44 seconds.*
+*The chat picture shows the real app. The intro is illustrated: [watch it with sound](https://pranavsaig.dev/BuddyAI/#film), 44 seconds.*
 
 ## What it does
 
@@ -20,7 +24,7 @@
 - **Jobs on your files.** "Tidy my Downloads folder", "what is filling up drive C?" It shows each change and waits for your click. Afterwards it looks at what is really on disk, and says **Not done** when a step failed.
 - **[The Coder](docs/CODER.md).** Choose a project folder and say what to fix or build. It edits, runs your tests and tries to fix what fails. It doesn't ask before each edit. Say **undo** to take back the last job.
 - **Your own documents.** Add folders under **Tools & MCP → Your library** and ask what your notes say.
-- **Desktop and web.** It can use your apps with its own cursor, and send browser agents to research something.
+- **Desktop and web.** It can use your apps with its own cursor, and send browser agents to research something after you add the browser module: tick **Browser & Desktop Agents** in **Settings → Module preferences** and run BuddySetup.exe again.
 - **Logins.** "Remember my GitHub login" saves it encrypted on your PC. The model never sees the password.
 - **Mail and other services.** Connect [Gmail](docs/GMAIL.md), Notion, Linear, Vercel or any MCP server. In Gmail it writes drafts, and you press Send.
 - **[Skills](docs/SKILLS.md) and routines.** Add a guide for a kind of task, or let Buddy act on a schedule or when a file arrives.
@@ -31,11 +35,11 @@
 
 ## Install
 
-**You need** Windows 10 or 11, internet for setup, and about 8 GB of memory or more. A graphics card is optional, but it makes a big difference.
+**You need** Windows 10 or 11, internet for setup, about 8 GB of memory or more, and about 8 GB of free disk space. Bigger models need more. A graphics card is optional, but it makes a big difference.
 
 1. Download and run **BuddySetup.exe**. The installer is not signed yet, so Windows may warn about an unknown publisher. If you trust this project, choose **More info → Run anyway**.
 2. Leave **Finish setting up Buddy AI** ticked. Setup installs Ollama and Python if they are missing, then the voice and coding modules and two small models. This can take several minutes.
-3. Buddy opens when setup is done. **Tools & MCP → Benchmark PC & recommend** helps you pick a model.
+3. Buddy opens when setup is done and suggests a model for your PC. Install it: the small one that comes with setup is only good for chat. You can change it later under **Tools & MCP → Benchmark PC & recommend**.
 
 To uninstall, use **Windows Settings → Apps → Buddy AI**. It asks before it deletes your chats or the models it downloaded.
 
@@ -63,7 +67,7 @@ With a local model, your chats, files and voice stay on your PC. Buddy connects 
 | Your messages, matching notes and tool results, to a cloud model | Only if you add a key and switch one on. Pictures and the background description of your screen are never sent. |
 | Search words and page visits, to search engines and websites | When you ask for something from the web, or an agent looks up how to do its step |
 | Search words for picture references, to Google Images | At most three per video job, if you set up video |
-| Downloads of models, voices, the agent browser and Python packages | At setup, or when you add something |
+| Downloads of models, voices and Python packages | At setup, or when you add something |
 | What you ask of a connected service or MCP server | Only for servers you add |
 | Messages through Telegram, or your Tailscale network for the phone page | Only if you switch them on |
 | Signals to Govee lights and to wake a PC, on your home network | Buddy looks for lights unless you turn that off in the tray menu |
@@ -118,7 +122,7 @@ Browser agents, voice and desktop control are not measured. [Method, raw results
 
 | Problem | Try this |
 | --- | --- |
-| Setup fails | It says why. Fix that, then open **Buddy AI** again to finish. The log is `%LOCALAPPDATA%\BuddyAI\logs\setup.log`. |
+| Setup fails | The message names the step that failed, and the log says why: `%LOCALAPPDATA%\BuddyAI\logs\setup.log`. Fix that, then open **Buddy AI** again to finish. |
 | Norton blocks Buddy, or it closes after a minute | [What to do](docs/TROUBLESHOOTING.md#norton-blocks-setup-or-buddy-opens-and-closes-after-a-minute) |
 | No answer | Check that Ollama is running, then type "Diagnose yourself". |
 | Slow replies | Turn **Think** off, pick a smaller model, and close programs that use the graphics card. |

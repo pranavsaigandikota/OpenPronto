@@ -14,7 +14,7 @@ from config import LLM
 
 DEFAULT_UNIVERSAL_MODEL = "qwen2.5:0.5b"
 MIN_VRAM_GB = 2.0
-MIN_RAM_GB = 8.0
+MIN_RAM_GB = 7.0      # what an 8 GB PC has left after the hardware took its share: Windows reports 7.7 to 7.9
 
 
 @dataclass(frozen=True)
@@ -423,6 +423,7 @@ def pull_model(model_name: str, on_progress=None) -> None:
     url = f"{LLM.host.rstrip('/')}/api/pull"
     body = json.dumps({"name": model_name, "stream": True}).encode("utf-8")
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+    status = ""
     with urllib.request.urlopen(req, timeout=3600) as resp:
         for raw in resp:
             line = raw.decode("utf-8", "replace").strip()
@@ -440,3 +441,5 @@ def pull_model(model_name: str, on_progress=None) -> None:
             pct = int(completed * 100 / total) if total > 0 else -1
             if on_progress:
                 on_progress(pct, status)
+    if status != "success":       # Ollama was closed or the connection dropped: the stream just ends, without an error
+        raise RuntimeError("the download stopped before it was finished. Try again and it goes on where it stopped.")

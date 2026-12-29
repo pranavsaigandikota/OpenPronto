@@ -948,3 +948,11 @@ def test_a_missing_name_comes_with_the_file_that_has_it(root):
 def test_a_weak_model_comes_with_advice():
     assert "gemma4:12b" in coder.advice("qwen3-vl:8b-instruct", ["qwen3-vl:8b-instruct"])
     assert coder.advice("gemma4:12b", ["gemma4:12b"]) == "" == coder.advice("qwen3:8b", ["qwen3:8b", "gemma4:12b"])
+
+
+def test_only_a_plain_fix_is_told_to_add_nothing():
+    assert coder.only_a_fix("A test fails. Find out why and fix the code.")
+    assert coder.only_a_fix("Fix slug.js.")
+    assert not coder.only_a_fix("Fix the total and add a test for it.")
+    assert not coder.only_a_fix("Build a to-do app.")
+    assert "{extra}" in coder.REVIEW

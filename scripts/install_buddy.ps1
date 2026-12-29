@@ -24,7 +24,7 @@ trap {
     Write-Host "`nSetup failed: $_" -ForegroundColor Red
     try { Stop-Transcript | Out-Null } catch {}
     if ($NonInteractive -and -not $NoLaunch) {
-        $text = "Buddy setup did not finish.`n`n$_`n`nCheck your internet connection, then open Buddy AI to try again. Details: $SetupLog"
+        $text = "Buddy setup did not finish.`n`n$_`n`nCheck your internet connection and free disk space, then open Buddy AI to try again. Details: $SetupLog"
         try { (New-Object -ComObject WScript.Shell).Popup($text, 120, "Buddy AI Setup", 48) | Out-Null } catch {}
     }
     break      # passes the error on, so the exit code is not 0
@@ -51,12 +51,16 @@ Refresh-Path
 Step "Checking Ollama..."
 if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
     Write-Host "Ollama not found. Installing..."
+    $byWinget = $false
     if (Get-Command winget -ErrorAction SilentlyContinue) {
         & winget install --id Ollama.Ollama -e --accept-source-agreements --accept-package-agreements
-        Assert-NativeSuccess "Ollama installation"
-    } else {
+        $byWinget = $LASTEXITCODE -eq 0
+    }
+    if (-not $byWinget) {       # no winget, or it is broken, as on some new PCs
+        Write-Host "Downloading Ollama from ollama.com..."
         $setup = "$env:TEMP\OllamaSetup.exe"
-        Invoke-WebRequest -Uri "https://ollama.com/download/OllamaSetup.exe" -OutFile $setup
+        $ProgressPreference = "SilentlyContinue"     # drawing the bar makes this download many times slower
+        Invoke-WebRequest -Uri "https://ollama.com/download/OllamaSetup.exe" -OutFile $setup -UseBasicParsing
         # Not -Wait: that also waits for the Ollama app, which the installer starts and which never ends.
         $installer = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/NORESTART" -PassThru
         $null = $installer.Handle       # without this, ExitCode stays empty
@@ -216,7 +220,12 @@ if ($Features -eq "all") {
 } elseif ($NonInteractive) {
     $selected["voice"] = $true
     $selected["coding"] = $true
-    Write-Host "Non-interactive setup: enabling default modules (voice, coding)." -ForegroundColor Gray
+    # What was ticked in Settings > Module preferences. Without this, no one with BuddySetup.exe could add a module.
+    try {
+        $ticked = Get-Content -LiteralPath "$Root\data\features.json" -Raw -ErrorAction Stop | ConvertFrom-Json
+        foreach ($k in $allKeys) { if ($ticked.$k -eq $true) { $selected[$k] = $true } }
+    } catch {}
+    Write-Host ("Non-interactive setup: enabling " + (($allKeys | Where-Object { $selected[$_] }) -join ", ") + ".") -ForegroundColor Gray
 } else {
     Write-Host "Core chat, memory, and screen context are always installed." -ForegroundColor Gray
     Write-Host "Optional modules (comma-separated numbers, 'all', or Enter for default [1,2]):"
@@ -248,6 +257,8 @@ Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe'" 
 # 5. Create Python 3.11 venv and install only selected dependencies
 Step "Setting up Python 3.11 and selected dependencies..."
 if (-not (Test-Path "$Root\.venv\Scripts\python.exe")) {
+    # Setup was closed halfway last time, or an antivirus took python.exe away: uv refuses a folder that is there, on every new try.
+    if (Test-Path -LiteralPath "$Root\.venv") { Remove-Item -LiteralPath "$Root\.venv" -Recurse -Force }
     & uv venv "$Root\.venv" --python 3.11
     Assert-NativeSuccess "Python environment creation"
 }
@@ -318,6 +329,7 @@ if (-not $ShortcutDirectory -and (Test-Path -LiteralPath "$inStartMenu\Buddy AI\
     $targets = @($targets | Where-Object { $_ -ne "$inStartMenu\Buddy AI.lnk" })
 }
 foreach ($lnkPath in $targets) {
+    try {
     $sc = $wsh.CreateShortcut($lnkPath)
     if ($useExe) {
         $sc.TargetPath = $launcherExe
@@ -330,6 +342,10 @@ foreach ($lnkPath in $targets) {
     if (Test-Path $icon) { $sc.IconLocation = $icon }
     $sc.Description = "Buddy AI - Local Desktop Copilot"
     $sc.Save()
+    } catch {
+        # Windows can't save a shortcut to a folder with letters outside this PC's code page. Buddy works without it.
+        Write-Host "Could not create the shortcut ${lnkPath}: $_" -ForegroundColor Yellow
+    }
 }
 }
 

@@ -71,7 +71,7 @@ def _friendly_http_error(status: int, text: str) -> str:
             return "Your Ollama version is outdated for structured output; Buddy switched to compatibility mode."
         return f"The AI backend rejected the request (HTTP 400): {text[:180]}"
     if status == 404:
-        return "The requested AI model isn't installed yet. Buddy can fall back to an installed model."
+        return f"That model isn't installed. {cloud_brain.GET_MODEL}"
     if status == 429:
         return "The AI backend is busy right now (HTTP 429). Retrying shortly."
     if status >= 500:
@@ -296,9 +296,7 @@ class OllamaClient:
             log.warning("No installed model reported tool support; %s can still be used for chat", self.model)
             return self.model
 
-        raise OllamaError(
-            f"No Ollama chat models are installed (default: {LLM.model}). Run: ollama pull {LLM.model}"
-        )
+        raise OllamaError(f"No chat model is installed. {cloud_brain.GET_MODEL}")
 
     async def warm_up(self) -> None:
         """Load the chat + embedding models into VRAM and pin them (keep_alive=-1)."""
@@ -429,7 +427,8 @@ class OllamaClient:
                                 continue
                         except Exception:
                             pass
-                    raise OllamaError(f"Ollama unreachable or timed out: {conn_err}") from conn_err
+                    raise OllamaError(cloud_brain.NO_OLLAMA if isinstance(conn_err, httpx.ConnectError) else
+                                      f"The model took too long to answer ({type(conn_err).__name__}).") from conn_err
                 try:
                     if r.status_code != 200:
                         err = (await r.aread()).decode(errors="replace")
@@ -611,7 +610,8 @@ class OllamaClient:
                                 continue
                         except Exception:
                             pass
-                    raise OllamaError(f"Ollama unreachable or timed out: {conn_err}") from conn_err
+                    raise OllamaError(cloud_brain.NO_OLLAMA if isinstance(conn_err, httpx.ConnectError) else
+                                      f"The model took too long to answer ({type(conn_err).__name__}).") from conn_err
                 if r.status_code != 200:
                     err = r.text
                     if attempt < 2 and isinstance(fmt, dict) and self.supports_json_schema_format and _is_format_object_error(err):

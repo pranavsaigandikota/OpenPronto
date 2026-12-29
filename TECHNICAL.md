@@ -104,7 +104,9 @@ powershell -ExecutionPolicy Bypass -File scripts\setup_ollama.ps1
 .venv\Scripts\python.exe main.py
 ```
 
-`setup_ollama.ps1` sets Ollama options for your Windows account and downloads models, so read it first. `Install-Buddy.bat` does all of this with questions.
+`setup_ollama.ps1` sets Ollama options for your Windows account and downloads models, so read it first. It closes and restarts Ollama and downloads `qwen3-vl:8b-instruct`, about 6 GB, which is too big for a small PC. There, run `ollama pull qwen2.5:1.5b` and `ollama pull nomic-embed-text` instead.
+
+This gives you chat and files. For voice and the other modules use `Install-Buddy.bat`, which does all of this with questions.
 
 ## Performance
 
@@ -121,6 +123,8 @@ Measured on one PC: Windows 11, NVIDIA RTX 4070 Ti SUPER with 16 GB, Python 3.11
 The first row leaves out recording, speech synthesis and playback. While idle with the chat model loaded, Buddy used about 1.7% of one processor core and 2,350 MB of memory in one session.
 
 ## Tests
+
+First install what the tests need: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```powershell
 .venv\Scripts\python.exe scripts\run_tests_parallel.py

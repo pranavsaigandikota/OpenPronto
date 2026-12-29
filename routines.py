@@ -32,16 +32,18 @@ QUIET_HOURS = (22, 7)        # no spoken alerts from 22:00 to 07:00 (tray only)
 CHECK_EVERY_S = 20
 DAY_NAMES = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
+# Paused: they need the optional browser module and a Google sign-in. Switched on, the second one told every new user
+# twice an hour that it had failed.
 DEFAULTS = [
     {
-        "name": "Morning brief", "kind": "brief", "schedule": "weekdays at 8:30",
+        "name": "Morning brief", "kind": "brief", "schedule": "weekdays at 8:30", "enabled": False,
         "goal": "Morning brief: (1) read my Gmail inbox and open the important unread emails from the last day; "
                 "(2) list today's events on my Google Calendar with their times; (3) get today's weather forecast "
                 "where I am. Report today's schedule, the emails that need my attention (most urgent first, one line "
                 "each, with what I should do) and the weather.",
     },
     {
-        "name": "Meeting heads-up", "kind": "watch", "schedule": "every 30 minutes on weekdays from 8am to 6pm",
+        "name": "Meeting heads-up", "kind": "watch", "schedule": "every 30 minutes on weekdays from 8am to 6pm", "enabled": False,
         "goal": "Open my Google Calendar agenda (https://calendar.google.com/calendar/r/agenda) and find events that "
                 "start within the next 45 minutes from now. Result: each such event's title, start time and "
                 "location/meeting link, or exactly 'none'.",

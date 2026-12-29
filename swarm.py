@@ -25,6 +25,7 @@ import json
 import logging
 import os
 import re
+import sys
 import time
 import tempfile
 from contextlib import asynccontextmanager
@@ -47,6 +48,8 @@ from perception import to_b64_jpeg
 log = logging.getLogger("jarvis.swarm")
 
 BRAVE = Path(r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe")
+NO_BROWSER_MODULE = ("Web agents need the browser module, which isn't installed. Tick \"Browser & Desktop Agents\" in Settings \u2192 "
+                     "Module preferences, then run BuddySetup.exe again.")
 PROFILE = Path(os.environ.get("JARVIS_BROWSER_PROFILE") or DATA_DIR / "browser")  # the agents' signed-in profile
 REPORTS = documents_dir() / "reports"
 COLORS = [("Cyan", "#4cc9ff"), ("Magenta", "#ff5cc8"), ("Lime", "#7dff6a"), ("Amber", "#ffb84c"), ("Violet", "#ac8cff"), ("Coral", "#ff8275")]
@@ -447,7 +450,10 @@ class BrowserHub:
                 except Exception:
                     pass
                 self.ctx = None
-            from playwright.async_api import async_playwright
+            try:
+                from playwright.async_api import async_playwright
+            except ModuleNotFoundError as e:
+                raise RuntimeError(NO_BROWSER_MODULE) from e
 
             self._pw = self._pw or await async_playwright().start()
             exe = str(BRAVE) if BRAVE.exists() else None
@@ -455,7 +461,8 @@ class BrowserHub:
             self._profile = PROFILE
             self._pid = None
             size = {} if self.visible else {"viewport": {"width": 1366, "height": 900}}
-            launch_options = dict( executable_path=exe, headless=not self.visible,
+            # Without Brave, Edge: every Windows PC has it, and setup doesn't download Playwright's own browser.
+            launch_options = dict( executable_path=exe, channel=None if exe or sys.platform != "win32" else "msedge", headless=not self.visible,
                 no_viewport=self.visible, ignore_default_args=["--enable-automation"],
                 args=["--no-first-run", "--no-default-browser-check", "--hide-crash-restore-bubble", "--disable-popup-blocking",
                       "--disable-backgrounding-occluded-windows",
@@ -504,7 +511,7 @@ class BrowserHub:
                         await self.ctx.pages[0].goto("about:blank")
                     except Exception:
                         pass
-            log.info("agent browser started (%s, %s)", exe or "bundled chromium", "visible" if self.visible else "background")
+            log.info("agent browser started (%s, %s)", exe or launch_options["channel"] or "bundled chromium", "visible" if self.visible else "background")
             return self.ctx
 
     async def set_visible(self, visible: bool, url: str = "") -> None:
@@ -1486,6 +1493,8 @@ class Swarm:
     async def _consolidate(self, job: Job, tasks: list[Task], results: dict[str, SubResult]) -> tuple[str, str]:
         goal = job.goal
         rs = [results[t.id] for t in tasks if t.id in results]
+        if any(NO_BROWSER_MODULE in r.summary for r in rs):     # said as it is: a small model would garble what to do
+            return "failed", NO_BROWSER_MODULE
         logins = [r for r in rs if r.status == "login"]
         if logins:
             url = logins[0].summary

@@ -23,7 +23,7 @@ Norton then checks that file less strictly. Leave Norton itself on.
 
 ## Setup fails or stops halfway
 
-It says why. Fix that, for example a lost connection, then open **Buddy AI** again and setup carries on. The details are in `%LOCALAPPDATA%\BuddyAI\logs\setup.log`.
+The message names the step that failed, and the log says why: `%LOCALAPPDATA%\BuddyAI\logs\setup.log`. Fix that, for example a lost connection or a full disk, then open **Buddy AI** again and setup carries on.
 
 ## Buddy doesn't answer, or says it can't reach the model
 

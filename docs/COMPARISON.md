@@ -6,7 +6,7 @@ Many good projects run AI models on your own PC. This page is meant to help you 
 
 ## Choose something else if
 
-- **You use a Mac or Linux.** Pronto supports Windows only. Jan, LM Studio, AnythingLLM, Goose and others have finished builds.
+- **You use Linux, or want everything on a Mac.** Pronto is made for Windows. The Mac version is new and has no Coder, desktop control, commands or saved sign-ins yet. Jan, LM Studio, AnythingLLM, Goose and others have finished builds.
 - **You want a signed installer or a widely used product.** Several of these projects have both. Pronto has neither yet.
 - **You want a chat server for a team.** Look at Open WebUI or LibreChat.
 - **You mainly write code with a strong model.** Goose and OpenHands are built for that.

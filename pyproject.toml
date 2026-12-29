@@ -100,6 +100,7 @@ version = { attr = "openpronto.__version__" }
     "phone_chat.html",
     "ui/check.svg",
     "ui/chevron.svg",
+    "ui/pronto-icons.ttf",
     "voices/pronto.txt",
     "voices/pronto.wav",
 ]

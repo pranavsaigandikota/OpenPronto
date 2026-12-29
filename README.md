@@ -41,7 +41,7 @@
 
 To uninstall, use **Windows Settings → Apps → OpenPronto**. It asks before it deletes your chats or the models it downloaded.
 
-**From source:** extract the [ZIP](https://github.com/pranavsaigandikota/OpenPronto/archive/refs/heads/main.zip) and run **Install-OpenPronto.bat**, or follow the [developer setup](docs/TECHNICAL.md#run-from-source). The Mac installer in this repository is in development and not ready to use.
+**From source:** extract the [ZIP](https://github.com/pranavsaigandikota/OpenPronto/archive/refs/heads/main.zip) and run **Install-OpenPronto.bat**, or follow the [developer setup](docs/TECHNICAL.md#run-from-source). **On a Mac (new, basic):** extract the same ZIP and open **Install-OpenPronto-Mac.command**. Chat, files, web, memory, skills and routines work. The Coder, desktop control, commands and saved sign-ins need Windows for now.
 
 ## Your first five minutes
 

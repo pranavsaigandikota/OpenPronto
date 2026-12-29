@@ -31,6 +31,8 @@ The [benchmarks](../benchmarks/README.md) have their own folder.
 
 ## Build a release
 
+`make_icon_font.py` draws the icons for the Mac, and `open_and_check.py` opens the real window, looks at every page and has a short chat.
+
 `build_release.ps1` packs the files, `verify_installer.ps1` checks the package, and `test_clean_install.ps1` installs, opens and uninstalls it. The last one is meant for a throwaway PC.
 
 ## Manual checks for developers

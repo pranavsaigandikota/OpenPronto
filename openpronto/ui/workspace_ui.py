@@ -4723,7 +4723,7 @@ class WorkspaceWindow(QWidget):
         mic_box = QComboBox()
         mic_box.addItem("Automatic", "")
         for m in mics:
-            mic_box.addItem(m["name"] + ("  ({'Windows' if WINDOWS else 'Mac'} default)" if m["default"] else ""), m["name"])
+            mic_box.addItem(m["name"] + (f"  ({'Windows' if WINDOWS else 'Mac'} default)" if m["default"] else ""), m["name"])
         if settings.microphone and mic_box.findData(settings.microphone) < 0:
             mic_box.addItem(f"{settings.microphone}  (not connected)", settings.microphone)
         mic_box.setCurrentIndex(max(0, mic_box.findData(settings.microphone)))

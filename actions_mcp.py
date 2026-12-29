@@ -1165,7 +1165,7 @@ class ActionEngine:
             try:
                 p = subprocess.run(
                     ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", cmd],
-                    cwd=workdir, capture_output=True, text=True, timeout=ACTIONS.shell_timeout_s,
+                    cwd=workdir, capture_output=True, text=True, timeout=ACTIONS.shell_timeout_s, env=net_policy.child_environment(),
                     creationflags=subprocess.CREATE_NO_WINDOW, encoding="utf-8", errors="replace",
                 )
             except subprocess.TimeoutExpired:

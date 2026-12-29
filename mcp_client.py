@@ -83,7 +83,7 @@ class _StdioConn:
             return self.proc
         # Windows can't launch npx/uvx shims by bare name without a shell, so resolve the full path.
         cmd = [shutil.which(self.cfg["command"]) or self.cfg["command"], *(self.cfg.get("args") or [])]
-        env = dict(os.environ)
+        env = net_policy.child_environment()         # its own keys come from its settings, below
         # Trust the OS certificate store so first-run downloads work behind antivirus HTTPS scanning.
         env.setdefault("UV_SYSTEM_CERTS", "1")
         env.setdefault("UV_NATIVE_TLS", "1")

@@ -1468,7 +1468,8 @@ def run_powershell(command: str, cwd: str = "") -> str:
             cmd = ["/bin/zsh", "-c", command]
             flags = 0
         # errors="replace": output that isn't text (printing a PDF, say) otherwise comes back as None.
-        r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=120, cwd=str(work_dir), creationflags=flags)
+        r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=120, cwd=str(work_dir), creationflags=flags,
+                           env=net_policy.child_environment())
     except subprocess.TimeoutExpired:
         return "The command took longer than 120 seconds and was stopped."
     stdout, stderr = r.stdout or "", r.stderr or ""

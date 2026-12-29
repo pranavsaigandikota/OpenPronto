@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from config import DATA_DIR
+from config import DATA_DIR, _env
 
 log = logging.getLogger("jarvis.netpolicy")
 
@@ -319,6 +319,30 @@ def refuse_program(what: str) -> str:
     _record("program", what)
     return (f"Blocked: {what} starts a separate program that could reach the network, and Pronto is offline. "
             f"{_current.reason}").strip()
+
+
+# "TOKENIZERS_PARALLELISM", "GIT_AUTHOR_NAME" and "SSH_AUTH_SOCK" are ordinary, so whole parts of a name count, not any few letters in it.
+_SECRET_NAME = re.compile(
+    r"SECRET|PASSW(?:OR)?D|PASSPHRASE|CREDENTIAL|COOKIE|(?:TOKENS?|KEYS?|BEARER|JWT)(?![A-Z])|(?<![A-Z])(?:O?AUTH2?|PASS|PAT)(?![A-Z])|_PWD(?![A-Z])", re.I)
+_ORDINARY = re.compile(r"SSH_AUTH_SOCK|\w*MAX_TOKENS", re.I)
+_SECRET_VALUE = re.compile(r"^(?:sk-|gh[opsur]_|github_pat_|glpat-|hf_|nvapi-|xox[a-z]-|AIza|AKIA)[\w-]{12,}$")
+_LOGIN_IN_ADDRESS = re.compile(r"^[\w+.-]+://[^\s/@]*:[^\s/@]+@")
+
+
+def child_environment() -> dict[str, str]:
+    """The environment for a program that runs with the user's rights: Pronto's own, without what looks like a key, token or password.
+
+    ``PRONTO_PASS_ENV`` names variables to pass on all the same, such as ``GH_TOKEN,NPM_TOKEN``.
+    """
+    wanted = {n.upper() for n in re.split(r"[\s,;]+", _env("PASS_ENV", "")) if n}
+
+    def secret(name: str, value: str) -> bool:
+        if _ORDINARY.fullmatch(name):
+            return False
+        login = _LOGIN_IN_ADDRESS.match(value) and not name.upper().endswith("_PROXY")       # behind a proxy nothing works without it
+        return bool(_SECRET_NAME.search(name) or _SECRET_VALUE.match(value.strip()) or login)
+
+    return {k: v for k, v in os.environ.items() if k.upper() in wanted or not secret(k, v)}
 
 
 def check_model(model: Any) -> None:

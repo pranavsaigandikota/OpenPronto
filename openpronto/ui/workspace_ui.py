@@ -5216,8 +5216,112 @@ class WorkspaceWindow(QWidget):
         content.addLayout(row)
         self.tools_body.addWidget(card)
 
+    def _connection_cards(self) -> None:
+        """What is connected, then the services to choose from: a few at first, the rest with the search box or the button."""
+        self.tools_body.addWidget(group_label("Connected"))
+        servers = mcp_client.manager.list_servers()
+        if not servers:
+            card2, cv2 = make_card()
+            card_row(cv2, "Nothing connected yet",
+                     sub="Pick a service below, or use Add MCP server for any other one. Pronto asks before it changes anything there.")
+            self.tools_body.addWidget(card2)
+        else:
+            card2, cv2 = make_card()
+            for s in servers:
+                sid = s["id"]
+                count, err = mcp_client.manager.server_status(sid)
+                detail = s.get("url") if s.get("transport") == "http" else " ".join([s.get("command", ""), *(s.get("args") or [])])
+                if err:
+                    sub = f"Error: {err[:120]}"
+                elif count >= 0:
+                    off = len(s.get("tools_off") or [])
+                    sub = f"{count} tool{'s' if count != 1 else ''} ready{f', {off} switched off' if off else ''} \u00b7 {detail[:80]}"
+                else:
+                    sub = f"Connects on first use \u00b7 {detail[:80]}"
+                right = QWidget()
+                rh = QHBoxLayout(right)
+                rh.setContentsMargins(0, 0, 0, 0)
+                rh.setSpacing(8)
+                test = QPushButton("Test")
+                test.clicked.connect(lambda _c=False, i=sid: self._refresh_mcp(i))
+                rem = icon_button("close", "Remove server", 28)
+                rem.clicked.connect(lambda _c=False, i=sid: self._remove_mcp(i))
+                allowed = QComboBox()
+                for value, text in mcp_client.MODES:
+                    allowed.addItem(text, value)
+                allowed.setCurrentIndex(max(0, allowed.findData(s.get("mode", "ask") if s.get("enabled", True) else "off")))
+                allowed.setAccessibleName(f"What Pronto may do in {s['name']}")
+                allowed.setToolTip("Read only: Pronto can look things up here and change nothing.\nAsk before changes: every change waits for your yes.")
+                allowed.currentIndexChanged.connect(lambda _n, i=sid, box=allowed: self._limit_mcp(i, box.currentData()))
+                if s.get("auth") == "oauth" and err:
+                    again = QPushButton("Sign in")
+                    again.clicked.connect(lambda _c=False, e=s: self._sign_in_again(e))
+                    rh.addWidget(again)
+                if count > 0:
+                    single = QPushButton("Tools")
+                    single.setToolTip("Switch single tools of this server off")
+                    single.clicked.connect(lambda _c=False, e=s: self._choose_mcp_tools(e))
+                    rh.addWidget(single)
+                rh.addWidget(test)
+                rh.addWidget(allowed)
+                rh.addWidget(rem)
+                card_row(cv2, s["name"], right, sub=sub, glyph="robot")
+            self.tools_body.addWidget(card2)
+        self.tools_body.addWidget(group_label("Connect a service"))
+        find = QLineEdit(self._service_words)
+        find.setPlaceholderText(f"Search {len(mcp_catalog.CATALOG)} services, such as calendar, tasks or code")
+        find.setAccessibleName("Search services")
+        find.setClearButtonEnabled(True)
+        self.tools_body.addWidget(find)
+        have, groups = mcp_catalog.installed_ids(), []
+        for name in mcp_catalog.GROUPS:
+            card, inside = make_card()
+            rows = []
+            for srv in (s for s in mcp_catalog.CATALOG if s.group == name):
+                if srv.id in have:
+                    right = label("Added", "caption")
+                else:
+                    right = QPushButton("Setup guide" if srv.ask == "guide" else "Connect" if srv.ask in ("sign_in", "client_file", "address_token") else "Add")
+                    right.clicked.connect(lambda _c=False, s=srv: self._add_catalog_server(s))
+                holder = QWidget()
+                line = QVBoxLayout(holder)
+                line.setContentsMargins(0, 0, 0, 0)
+                line.setSpacing(0)
+                card_row(line, srv.name, right, sub=srv.blurb, glyph=srv.glyph)
+                inside.addWidget(holder)
+                rows.append((holder, srv, f"{srv.name} {srv.blurb} {srv.group}".lower()))
+            title = group_label(name)
+            self.tools_body.addWidget(title)
+            self.tools_body.addWidget(card)
+            groups.append((title, card, rows))
+        more = QPushButton(f"Show all {len(mcp_catalog.CATALOG)} services")
+        self.tools_body.addWidget(more, 0, Qt.AlignmentFlag.AlignLeft)
+        nothing = label("No service fits. Any other MCP server can be added with Add MCP server.", "caption")
+        self.tools_body.addWidget(nothing)
+
+        def show(everything: bool = False) -> None:
+            self._service_words = find.text()
+            words = find.text().lower().split()
+            seen = 0
+            for title, card, rows in groups:
+                fits = [bool(everything or words) and all(w in text for w in words) or not words and srv.id in mcp_catalog.FIRST for _w, srv, text in rows]
+                for (holder, _srv, _text), on in zip(rows, fits):
+                    holder.setVisible(on)
+                title.setVisible(any(fits))
+                card.setVisible(any(fits))
+                seen += sum(fits)
+            more.setVisible(not everything and not words)
+            nothing.setVisible(not seen)
+
+        find.textChanged.connect(lambda _t: show())
+        more.clicked.connect(lambda: show(True))
+        show()
+
+    _service_words = ""        # what the search box of the services holds, kept when the screen is filled again
+
     def _fill_tools(self) -> None:
         clear_layout(self.tools_body)
+        self._connection_cards()
         self._voice_settings()
         self._skills_card()
         self._library_card()
@@ -5331,72 +5435,6 @@ class WorkspaceWindow(QWidget):
             picker.setCurrentText(cur)
             picker.currentTextChanged.connect(lambda val, k=key: pc_tools.set_routing_setting(k, val))
             card_row(cv_r, title, picker, glyph=glyph, sub=sub)
-
-        have, shown_group = mcp_catalog.installed_ids(), ""
-        for srv in sorted(mcp_catalog.CATALOG, key=lambda s: mcp_catalog.GROUPS.index(s.group)):
-            if srv.group != shown_group:
-                if shown_group:
-                    self.tools_body.addWidget(card_c)
-                shown_group = srv.group
-                self.tools_body.addWidget(group_label(f"Connect: {shown_group[0].lower()}{shown_group[1:]}"))
-                card_c, cv_c = make_card()
-            if srv.id in have:
-                right = label("Added", "caption")
-            else:
-                right = QPushButton("Setup guide" if srv.ask == "guide" else "Connect" if srv.ask in ("sign_in", "client_file", "address_token") else "Add")
-                right.clicked.connect(lambda _c=False, s=srv: self._add_catalog_server(s))
-            card_row(cv_c, srv.name, right, sub=srv.blurb, glyph=srv.glyph)
-        self.tools_body.addWidget(card_c)
-
-        self.tools_body.addWidget(group_label("Connected MCP servers"))
-        servers = mcp_client.manager.list_servers()
-        if not servers:
-            card2, cv2 = make_card()
-            card_row(cv2, "No MCP servers connected yet",
-                     sub="Add any stdio command (npx, uvx, python) or HTTP MCP URL, or paste a standard mcpServers JSON config.")
-            self.tools_body.addWidget(card2)
-        else:
-            card2, cv2 = make_card()
-            for s in servers:
-                sid = s["id"]
-                count, err = mcp_client.manager.server_status(sid)
-                detail = s.get("url") if s.get("transport") == "http" else " ".join([s.get("command", ""), *(s.get("args") or [])])
-                if err:
-                    sub = f"Error: {err[:120]}"
-                elif count >= 0:
-                    off = len(s.get("tools_off") or [])
-                    sub = f"{count} tool{'s' if count != 1 else ''} ready{f', {off} switched off' if off else ''} \u00b7 {detail[:80]}"
-                else:
-                    sub = f"Connects on first use \u00b7 {detail[:80]}"
-                right = QWidget()
-                rh = QHBoxLayout(right)
-                rh.setContentsMargins(0, 0, 0, 0)
-                rh.setSpacing(8)
-                test = QPushButton("Test")
-                test.clicked.connect(lambda _c=False, i=sid: self._refresh_mcp(i))
-                rem = icon_button("close", "Remove server", 28)
-                rem.clicked.connect(lambda _c=False, i=sid: self._remove_mcp(i))
-                allowed = QComboBox()
-                for value, text in mcp_client.MODES:
-                    allowed.addItem(text, value)
-                allowed.setCurrentIndex(max(0, allowed.findData(s.get("mode", "ask") if s.get("enabled", True) else "off")))
-                allowed.setAccessibleName(f"What Pronto may do in {s['name']}")
-                allowed.setToolTip("Read only: Pronto can look things up here and change nothing.\nAsk before changes: every change waits for your yes.")
-                allowed.currentIndexChanged.connect(lambda _n, i=sid, box=allowed: self._limit_mcp(i, box.currentData()))
-                if s.get("auth") == "oauth" and err:
-                    again = QPushButton("Sign in")
-                    again.clicked.connect(lambda _c=False, e=s: self._sign_in_again(e))
-                    rh.addWidget(again)
-                if count > 0:
-                    single = QPushButton("Tools")
-                    single.setToolTip("Switch single tools of this server off")
-                    single.clicked.connect(lambda _c=False, e=s: self._choose_mcp_tools(e))
-                    rh.addWidget(single)
-                rh.addWidget(test)
-                rh.addWidget(allowed)
-                rh.addWidget(rem)
-                card_row(cv2, s["name"], right, sub=sub, glyph="robot")
-            self.tools_body.addWidget(card2)
 
     def _delete_model_clicked(self, model_name: str) -> None:
         from openpronto.models import auto_runtime

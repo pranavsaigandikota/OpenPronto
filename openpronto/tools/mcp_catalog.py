@@ -38,6 +38,7 @@ class CatalogServer:
 
 
 GROUPS = ("Mail, calendar and files", "Notes and tasks", "Meetings", "Design and media", "Code and websites", "Home and automation", "Look things up", "Tools")
+FIRST = ("gmail", "google_calendar", "google_drive", "notion", "todoist", "github")       # shown before the user searches
 _GOOGLE_SETUP = "https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp&clientType=desktop&isAgent=true"
 
 

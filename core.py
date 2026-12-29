@@ -80,7 +80,7 @@ class Settings:
     wake_word_required: bool = True
     reply_style: str = "balanced"
     remember_chats: bool = True             # notes from one chat may be used in a later one
-    app_palette: str = "olive"
+    app_palette: str = "black"
     wake_phrase: str = ""
     microphone: str = ""          # "" = automatic; otherwise a name from microphones.available()
     sfx_enabled: bool = True
@@ -114,6 +114,8 @@ class SettingsStore:
                     setattr(self.data, k, v)
             if self.data.preview not in ("off", "screen"):      # the camera preview of older versions
                 self.data.preview = "off"
+            if self.data.app_palette == "olive":                 # the look every older version started with; it is "green" now
+                self.data.app_palette = "black"
         except FileNotFoundError:
             pass
         except Exception:

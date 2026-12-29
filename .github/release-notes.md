@@ -13,6 +13,7 @@ Buddy is a free assistant that runs on your own Windows PC. This version lets it
 - **Faster file edits:** with Ollama 0.40 or newer, Buddy guesses ahead from text already in the file. Giving back an edited file went from about 105 to 1,250 tokens per second on an RTX 4070 Ti SUPER. Normal chat stays the same speed. It takes effect after you restart Ollama or your PC. If your Ollama can't load a model with it, Buddy turns it off. To keep it off yourself, remove the Windows environment variable `LLAMA_ARG_SPEC_TYPE` and set `BUDDY_SPECULATION` to `0`.
 
 **Changed**
+- **New look:** a pure black window, one font everywhere, plain icons, and buttons that fade. If you liked the green, it is under **Settings → App colors**.
 - **Screen description is off:** Buddy no longer describes your screen in the background. To have it back, switch on **Settings → Describe my screen in the background**. It still looks when you ask. Window titles and this description are never sent along to a cloud model.
 - **Regulated mode is now called Locked down.** It works as before, and its description now says only what it does.
 - **Requests from this PC only:** nothing on your network or the internet can send Buddy a request. **The phone page is therefore off now.** To use it, turn off **Settings → Requests from this PC only** and restart Buddy.

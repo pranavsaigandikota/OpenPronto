@@ -31,7 +31,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import QEasingCurve, QMimeData, QObject, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QTimer, pyqtProperty, pyqtSignal
 from PyQt6.QtGui import (
-    QColor, QCursor, QFont, QFontDatabase, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut,
+    QColor, QCursor, QFont, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut,
 )
 from PyQt6.QtWidgets import (
     QAbstractButton, QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QFileDialog, QFrame, QGraphicsDropShadowEffect,
@@ -48,6 +48,7 @@ import fit
 import git_info
 import instant
 import library
+import look
 import mcp_catalog
 import chat_context
 import mcp_client
@@ -61,7 +62,7 @@ import skills
 import vault
 from activity import Turn, activity
 from past_jobs import lessons as past_job_lessons, past_jobs
-from mascot import WORKING, GroupMascot, Mascot, bubble_color, mascot_pixmap
+from mascot import WORKING, GroupMascot, Mascot, mascot_pixmap
 
 BOTS_FILE = DATA_DIR / "workspace_bots.json"
 GROUPS_FILE = DATA_DIR / "workspace_groups.json"
@@ -76,7 +77,7 @@ _made: dict[str, list[str]] = {}  # chat -> the file changes that really happene
 _typed: dict[str, str] = {}  # a message as it was sent -> the user's own words in it, without attached files
 COLUMN_WIDTH = 760
 BOT_PALETTE = ["#3B82F6", "#3EC5A8", "#F5A03C", "#6A6BF5", "#9B5CF6", "#F2622A", "#D9508A", "#F5F5F5"]
-GROUP_BUBBLE = "#2C2C2E"
+USER_BUBBLE = GROUP_BUBBLE = "#262628"
 IDLE_STATES = {Status.IDLE, Status.LISTENING, Status.ERROR}
 TEXT_SUFFIXES = {".txt", ".md", ".py", ".json", ".csv", ".log", ".js", ".ts", ".html", ".css", ".yaml", ".yml", ".ini"}
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
@@ -97,7 +98,8 @@ G = {
     "info": "\ue946", "routines": "\ue823", "pages": "\ue8a5", "compose": "\ue70f", "people": "\ue716",
     "globe": "\ue774", "calendar": "\ue787", "robot": "\ue99a", "play": "\ue768", "chat": "\ue8bd",
     "attach": "\ue723", "close": "\ue711", "shuffle": "\ue8b1", "voice": "\ue767", "study": "\ue82d",
-    "shield": "\uea18", "folder": "\ue8b7", "memory": "\ue7c3", "clock": "\ue823", "code": "\ue943",
+    "shield": "\uea18", "folder": "\ue8b7", "memory": "\ue7c3", "clock": "\ue81c", "code": "\ue943", "settings": "\ue713",
+    "database": "\ue964", "mail": "\ue715", "terminal": "\ue756", "browser": "\ue774", "github": "\ue943",
 }
 
 CODER_ID = "coder"
@@ -139,110 +141,130 @@ log = logging.getLogger("jarvis.workspace")
 
 ICON_FONT = "Segoe MDL2 Assets"
 
+# @INK@ is the colour of the text as three numbers, so that lines and quiet surfaces fit a dark and a light look alike.
+# Buttons have no :hover here: look.py fades them.
 CSS = """
-QWidget#app { background: @APP@; color: #F5F5F5; font-family: '@FONT@'; font-size: 10.5pt; }
-QWidget#sidebar { background: @SIDEBAR@; }
-QWidget#main, QScrollArea#inspector { background: #101915; border-left: 1px solid rgba(245,245,245,0.06); }
+QWidget#app { background: @APP@; color: @TEXT@; font-family: '@FONT@'; font-size: 10.5pt; }
+QWidget#sidebar { background: @SIDEBAR@; border-right: 1px solid rgba(@INK@,0.08); }
+QWidget#main { background: @APP@; }
+QScrollArea#inspector { background: @APP@; border-left: 1px solid rgba(@INK@,0.08); }
 QWidget#topbar { background: transparent; }
-QWidget#windowControls { background: #14221b; border-radius: 8px; }
-QWidget#windowControls QPushButton { background: transparent; border-radius: 6px; padding: 2px 8px; }
-QWidget#windowControls QPushButton:hover { background: #385344; }
-QLabel { background: transparent; }
+QWidget#windowControls { background: @FIELD@; border: 1px solid rgba(@INK@,0.10); border-radius: 10px; }
+QWidget#windowControls QPushButton { background: transparent; border-radius: 7px; padding: 2px 8px; }
+QLabel, QCheckBox, QRadioButton { background: transparent; color: @TEXT@; }
 QLabel#brand { font-family: '@DISPLAY@'; font-size: 13pt; font-weight: 600; }
-QLabel#section { color: rgba(245,245,245,0.45); font-size: 8.5pt; font-weight: 600; }
-QLabel#groupLabel { color: rgba(219,231,209,0.85); font-size: 10pt; font-weight: 600; }
+QLabel#section { color: rgba(@INK@,0.45); font-size: 9pt; font-weight: 600; }
+QLabel#groupLabel { color: rgba(@INK@,0.72); font-size: 10pt; font-weight: 600; }
 QLabel#title { font-size: 11pt; font-weight: 600; }
-QLabel#muted { color: #d9e4dc; }
-QLabel#caption { color: #dce8dc; font-size: 10pt; }
-QLabel#largeTitle { font-family: '@DISPLAY@'; font-size: 22pt; font-weight: 600; color: #f5f2e9; }
-QLabel#hero { font-family: '@DISPLAY@'; font-size: 24pt; font-weight: 600; }
-QLabel#heroSub { font-family: '@DISPLAY@'; font-size: 13pt; color: rgba(245,245,245,0.5); }
-QLabel#glyph { font-family: '@ICON@'; font-size: 13pt; color: rgba(245,245,245,0.7); }
+QLabel#muted { color: @MUTED@; }
+QLabel#caption { color: @MUTED@; font-size: 9.5pt; }
+QLabel#largeTitle { font-family: '@DISPLAY@'; font-size: 22pt; font-weight: 600; }
+QLabel#hero { font-family: '@DISPLAY@'; font-size: 26pt; font-weight: 600; }
+QLabel#heroSub { font-family: '@DISPLAY@'; font-size: 12pt; color: @MUTED@; }
+QLabel#glyph { font-family: '@ICON@'; font-size: 13pt; color: rgba(@INK@,0.7); }
 QLabel#hint { color: #FFD60A; font-size: 9pt; }
-QLabel#speaker { font-size: 9.5pt; font-weight: 600; }
-QLabel#kbd { color: rgba(245,245,245,0.4); font-size: 8.5pt; }
-QLabel#rowName { color: rgba(245,245,245,0.88); }
-QFrame#userBubble { border-radius: 16px; }
-QFrame#botBubble { background: #1a2922; border: 1px solid rgba(245,245,245,0.10); border-radius: 16px; }
-QFrame#card { background: #1a2922; border: 1px solid rgba(217,232,210,0.12); border-radius: 14px; }
-QCheckBox, QRadioButton { color: #eef1e8; spacing: 10px; padding: 7px 4px; font-size: 10.5pt; }
-QRadioButton:disabled { color: #8f978c; }
-QFrame#sep { background: rgba(245,245,245,0.07); border: none; }
-QFrame#suggestion { background: transparent; border: 1px solid rgba(245,245,245,0.10); border-radius: 14px; }
-QFrame#suggestion:hover { background: rgba(245,245,245,0.05); border-color: rgba(245,245,245,0.18); }
-QFrame#composer { background: #1A1A1A; border: 1px solid rgba(245,245,245,0.10); border-radius: 26px; }
-QFrame#voiceBar { background: #161616; border: 1px solid rgba(245,245,245,0.10); border-radius: 22px; }
-QFrame#palette { background: #1C1C1C; border: 1px solid rgba(245,245,245,0.12); border-radius: 16px; }
-QFrame#chip { background: #232323; border: 1px solid rgba(245,245,245,0.08); border-radius: 14px; }
-QFrame#navRow { background: transparent; border-radius: 8px; }
-QFrame#navRow:hover { background: rgba(245,245,245,0.06); }
-QFrame#navRow[selected="true"] { background: rgba(245,245,245,0.10); }
+QLabel#speaker { font-size: 10pt; font-weight: 600; }
+QLabel#kbd { color: rgba(@INK@,0.4); font-size: 8.5pt; }
+QLabel#rowName { color: rgba(@INK@,0.9); }
+QFrame#userBubble { border-radius: 18px; }
+QFrame#botBubble { background: transparent; border: none; }
+QFrame#card { background: @CARD@; border: 1px solid rgba(@INK@,0.09); border-radius: 14px; }
+QCheckBox, QRadioButton { spacing: 10px; padding: 7px 4px; font-size: 10.5pt; }
+QCheckBox:disabled, QRadioButton:disabled { color: rgba(@INK@,0.4); }
+QCheckBox::indicator, QRadioButton::indicator {
+    width: 18px; height: 18px; border: 1px solid rgba(@INK@,0.32); border-radius: 6px; background: rgba(@INK@,0.04);
+}
+QRadioButton::indicator { border-radius: 10px; }
+QCheckBox::indicator:hover, QRadioButton::indicator:hover { border-color: rgba(@INK@,0.55); }
+QCheckBox::indicator:checked { background: #0A84FF; border-color: #0A84FF; image: url(@CHECK@); }
+QRadioButton::indicator:checked { background: #FFFFFF; border: 6px solid #0A84FF; width: 8px; height: 8px; }
+QFrame#sep { background: rgba(@INK@,0.08); border: none; }
+QFrame#suggestion { background: @CARD@; border: 1px solid rgba(@INK@,0.09); border-radius: 14px; }
+QFrame#composer { background: @FIELD@; border: 1px solid rgba(@INK@,0.12); border-radius: 26px; }
+QFrame#voiceBar { background: @FIELD@; border: 1px solid rgba(@INK@,0.12); border-radius: 22px; }
+QFrame#palette { background: @FIELD@; border: 1px solid rgba(@INK@,0.14); border-radius: 16px; }
+QFrame#chip { background: rgba(@INK@,0.07); border: 1px solid rgba(@INK@,0.08); border-radius: 14px; }
+QFrame#navRow { background: transparent; border-radius: 10px; }
+QFrame#navRow[selected="true"] { background: rgba(@INK@,0.11); }
+QPlainTextEdit, QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QTimeEdit {
+    background: rgba(@INK@,0.05); color: @TEXT@; border: 1px solid rgba(@INK@,0.11);
+    border-radius: 10px; padding: 7px 10px; selection-background-color: #0A84FF; selection-color: #FFFFFF;
+}
+QPlainTextEdit:hover, QLineEdit:hover, QComboBox:hover { border-color: rgba(@INK@,0.22); }
+QPlainTextEdit:focus, QLineEdit:focus, QComboBox:focus { border-color: #0A84FF; }
 QPlainTextEdit#composerEdit { background: transparent; border: none; padding: 0; font-size: 11pt; }
 QLineEdit#paletteEdit { background: transparent; border: none; font-size: 13pt; padding: 6px 2px; }
 QLineEdit#flatTitle {
-    background: transparent; border: 1px solid transparent; border-radius: 8px;
+    background: transparent; border: 1px solid transparent; border-radius: 10px;
     font-family: '@DISPLAY@'; font-size: 15pt; font-weight: 600; padding: 2px 6px;
 }
-QLineEdit#flatTitle:hover { border-color: rgba(245,245,245,0.12); }
-QLineEdit#flatTitle:focus { border-color: #3B82F6; background: rgba(245,245,245,0.04); }
-QPlainTextEdit, QLineEdit, QComboBox {
-    background: rgba(245,245,245,0.05); color: #F5F5F5; border: 1px solid rgba(245,245,245,0.10);
-    border-radius: 10px; padding: 6px 8px; selection-background-color: #3B82F6;
-}
-QPlainTextEdit:focus, QLineEdit:focus, QComboBox:focus { border-color: rgba(59,130,246,0.8); }
-QComboBox::drop-down { border: none; width: 22px; }
+QLineEdit#flatTitle:hover { border-color: rgba(@INK@,0.14); }
+QLineEdit#flatTitle:focus { border-color: #0A84FF; background: rgba(@INK@,0.04); }
+QComboBox::drop-down { border: none; width: 28px; }
+QComboBox::down-arrow { image: url(@CHEVRON@); width: 12px; height: 12px; }
+QComboBoxPrivateContainer { background: transparent; border: none; }
 QComboBox QAbstractItemView {
-    background: #232323; border: 1px solid rgba(245,245,245,0.1); outline: none; padding: 4px;
-    selection-background-color: rgba(245,245,245,0.12);
+    background: @FIELD@; color: @TEXT@; border: 1px solid rgba(@INK@,0.14); border-radius: 10px; outline: none; padding: 5px;
+    selection-background-color: rgba(@INK@,0.12); selection-color: @TEXT@;
 }
+QComboBox QAbstractItemView::item { min-height: 28px; padding: 2px 8px; border-radius: 7px; color: @TEXT@; }
+QComboBox QAbstractItemView::item:hover, QComboBox QAbstractItemView::item:selected { background: rgba(@INK@,0.12); }
 QPushButton {
-    background: rgba(245,245,245,0.08); color: #F5F5F5; border: none; border-radius: 10px;
-    padding: 7px 14px; font-weight: 500;
+    background: rgba(@INK@,0.09); color: @TEXT@; border: none; border-radius: 10px;
+    padding: 8px 15px; font-weight: 500;
 }
-QPushButton:hover { background: rgba(245,245,245,0.13); }
-QPushButton:disabled { color: rgba(245,245,245,0.3); }
-QPushButton#primary { background: #F5F5F5; color: #121212; font-weight: 600; }
-QPushButton#primary:hover { background: #DBDBDB; }
+QPushButton:disabled { color: rgba(@INK@,0.32); background: rgba(@INK@,0.05); }
+QPushButton#primary { background: @TEXT@; color: @APP@; font-weight: 600; }
+QPushButton#primary:disabled { background: rgba(@INK@,0.12); color: rgba(@INK@,0.4); }
 QPushButton#destructive { background: transparent; color: #FF453A; }
-QPushButton#destructive:hover { background: rgba(255,69,58,0.12); }
 QPushButton#endCall { background: #FF453A; color: #FFFFFF; border-radius: 16px; padding: 6px 16px; font-weight: 600; }
-QPushButton#endCall:hover { background: #FF6157; }
 QPushButton#nav {
-    background: transparent; text-align: left; padding: 7px 10px; border-radius: 8px;
-    color: rgba(245,245,245,0.85); font-weight: 500;
+    background: transparent; text-align: left; padding: 8px 10px; border-radius: 8px;
+    color: rgba(@INK@,0.85); font-weight: 500;
 }
-QPushButton#nav:hover { background: rgba(245,245,245,0.06); }
-QPushButton#nav:checked { background: rgba(245,245,245,0.10); color: #FFFFFF; }
-QPushButton#search {
-    background: rgba(245,245,245,0.05); border: 1px solid rgba(245,245,245,0.08); border-radius: 10px; padding: 0;
-}
-QPushButton#search:hover { background: rgba(245,245,245,0.09); }
+QPushButton#nav:checked { background: rgba(@INK@,0.11); color: @TEXT@; }
+QPushButton#search { background: rgba(@INK@,0.06); border: 1px solid rgba(@INK@,0.09); border-radius: 10px; padding: 0; }
 QPushButton#icon {
-    background: transparent; font-family: '@ICON@'; font-size: 11pt; color: rgba(245,245,245,0.66);
+    background: transparent; font-family: '@ICON@'; font-size: 11pt; color: rgba(@INK@,0.7);
     border-radius: 17px; padding: 0;
 }
-QPushButton#icon:hover { background: rgba(245,245,245,0.08); color: #FFFFFF; }
-QPushButton#icon:checked { background: rgba(245,245,245,0.12); color: #FFFFFF; }
+QPushButton#icon:checked { background: rgba(@INK@,0.13); color: @TEXT@; }
 QPushButton#swatch { border-radius: 12px; padding: 0; }
 QListWidget { background: transparent; border: none; outline: none; }
-QListWidget::item { padding: 6px 8px; border-radius: 8px; color: rgba(245,245,245,0.85); margin: 1px 0; }
-QListWidget::item:hover { background: rgba(245,245,245,0.06); }
-QListWidget::item:selected { background: rgba(245,245,245,0.10); color: #FFFFFF; }
-QListWidget#paletteList::item { padding: 8px 10px; }
-QListWidget#paletteList::item:selected { background: rgba(245,245,245,0.12); color: #FFFFFF; }
+QListWidget::item { padding: 7px 9px; border-radius: 8px; color: rgba(@INK@,0.88); margin: 1px 0; }
+QListWidget::item:hover { background: rgba(@INK@,0.06); }
+QListWidget::item:selected { background: rgba(@INK@,0.12); color: @TEXT@; }
+QListWidget#paletteList { font-size: 10.5pt; }
+QListWidget#paletteList::item { padding: 9px 10px; }
+QTextBrowser { background: @CARD@; color: @TEXT@; border: none; border-radius: 12px; padding: 10px; }
+QDialog, QMessageBox, QInputDialog { background: @APP@; color: @TEXT@; }
 QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; border: none; }
 QScrollBar:vertical { width: 10px; background: transparent; margin: 2px; }
-QScrollBar::handle:vertical { background: rgba(245,245,245,0.14); border-radius: 3px; min-height: 30px; }
-QScrollBar::handle:vertical:hover { background: rgba(245,245,245,0.26); }
-QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { height: 0; background: none; }
-QToolTip {
-    background: #232323; color: #F5F5F5; border: 1px solid rgba(245,245,245,0.12); border-radius: 6px; padding: 4px 8px;
-}
-QMenu { background: #232323; border: 1px solid rgba(245,245,245,0.12); border-radius: 12px; padding: 5px; }
-QMenu::item { padding: 7px 18px 7px 12px; border-radius: 7px; }
-QMenu::item:selected { background: rgba(245,245,245,0.10); }
-QMenu::separator { height: 1px; background: rgba(245,245,245,0.08); margin: 4px 6px; }
+QScrollBar:horizontal { height: 10px; background: transparent; margin: 2px; }
+QScrollBar::handle { background: rgba(@INK@,0.18); border-radius: 3px; }
+QScrollBar::handle:vertical { min-height: 34px; }
+QScrollBar::handle:horizontal { min-width: 34px; }
+QScrollBar::handle:hover { background: rgba(@INK@,0.34); }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: none; }
+QProgressBar { background: rgba(@INK@,0.09); border: none; border-radius: 4px; text-align: center; color: @TEXT@; }
+QProgressBar::chunk { background: #0A84FF; border-radius: 4px; }
+QToolTip { background: @FIELD@; color: @TEXT@; border: 1px solid rgba(@INK@,0.16); border-radius: 6px; padding: 5px 9px; }
+QMenu { background: @FIELD@; color: @TEXT@; border: 1px solid rgba(@INK@,0.14); border-radius: 12px; padding: 6px; font-size: 10.5pt; }
+QMenu::item { padding: 8px 20px 8px 12px; border-radius: 7px; }
+QMenu::item:selected { background: rgba(@INK@,0.11); }
+QMenu::item:disabled { color: rgba(@INK@,0.35); }
+QMenu::separator { height: 1px; background: rgba(@INK@,0.09); margin: 5px 6px; }
 """
+
+# name: window, sidebar, cards, menus and fields, text, quiet text
+LOOKS = {
+    "black": ("#000000", "#000000", "#0C0C0C", "#141414", "#F5F5F5", "#A1A1A6"),
+    "green": ("#101915", "#17241e", "#1a2922", "#1f3029", "#f5f2e9", "#b9c7bc"),
+    "aegean": ("#132b34", "#1b3540", "#223c47", "#294651", "#f6f4ed", "#b9ced2"),
+    "terracotta": ("#2a201c", "#392920", "#46332a", "#4f3a30", "#fff7ed", "#d8c3b4"),
+    "white": ("#ffffff", "#f7f7f5", "#fafaf8", "#ffffff", "#161616", "#5c5c60"),
+}
 
 
 # ---------------------------------------------------------------------------- data + models
@@ -326,32 +348,22 @@ def ident(bot: dict | None) -> str:
 # ---------------------------------------------------------------------------- look and feel
 def init_fonts() -> None:
     global FONT, DISPLAY_FONT, ICON_FONT
-    fams = set(QFontDatabase.families())
-    FONT = next((f for f in ("Aptos", "Segoe UI Variable Text", "Segoe UI") if f in fams), "Segoe UI")
-    DISPLAY_FONT = next((f for f in ("Aptos Display", "Segoe UI Variable Display", "Segoe UI") if f in fams), "Segoe UI")
-    ICON_FONT = next((f for f in ("Segoe Fluent Icons", "Segoe MDL2 Assets") if f in fams), "Segoe MDL2 Assets")
+    look.install()
+    FONT, DISPLAY_FONT = look.first_font(look.TEXT_FONTS), look.first_font(look.DISPLAY_FONTS)
+    ICON_FONT = look.first_font(("Segoe Fluent Icons", "Segoe MDL2 Assets"))
 
 
-def apply_backdrop(win: QWidget) -> bool:
-    """Dark title bar everywhere on Windows; Mica behind translucent areas on Windows 11."""
+def round_corners(win: QWidget) -> None:
+    """A dark frame, and the rounded corners that Windows 11 leaves off windows without a title bar."""
     if sys.platform != "win32":
-        return False
+        return
     try:
         hwnd = int(win.winId())
-        dwm = ctypes.windll.dwmapi
-        on = ctypes.c_int(1)
-        dwm.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(on), ctypes.sizeof(on))
-        if sys.getwindowsversion().build < 22621:
-            return False
-
-        class Margins(ctypes.Structure):
-            _fields_ = [("l", ctypes.c_int), ("r", ctypes.c_int), ("t", ctypes.c_int), ("b", ctypes.c_int)]
-
-        dwm.DwmExtendFrameIntoClientArea(hwnd, ctypes.byref(Margins(-1, -1, -1, -1)))
-        mica = ctypes.c_int(2)
-        return dwm.DwmSetWindowAttribute(hwnd, 38, ctypes.byref(mica), ctypes.sizeof(mica)) == 0
+        for attribute, value in ((20, 1), (33, 2)):         # DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE
+            v = ctypes.c_int(value)
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attribute, ctypes.byref(v), ctypes.sizeof(v))
     except Exception:
-        return False
+        log.debug("no rounded corners", exc_info=True)
 
 
 def glyph_icon(glyph: str, color: str = "#D8D8DC", px: int = 16) -> QIcon:
@@ -405,7 +417,7 @@ def _inline(raw: str) -> str:
         return f"\x00{len(keep) - 1}\x00"
 
     s = re.sub(r"`([^`]+)`", lambda m: stash(
-        f"<code style=\"background:#232323; font-family:'Cascadia Code','Consolas'\">&nbsp;{html.escape(m.group(1))}&nbsp;</code>"), raw)
+        f"<code style=\"background:#1E1E1E; font-family:'Cascadia Code','Consolas'\">&nbsp;{html.escape(m.group(1))}&nbsp;</code>"), raw)
     s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", lambda m: stash(
         f"<a style='{_LINK_STYLE}' href='{html.escape(m.group(2), quote=True)}'>{html.escape(m.group(1))}</a>"), s)
     s = re.sub(r"https?://[^\s<>)\]]+[^\s<>)\].,;:!?'\"]", lambda m: stash(
@@ -424,7 +436,7 @@ def _md_blocks(lines: list[str]) -> str:
 
     def flush() -> None:
         if para:
-            out.append("<p style='margin-top:0; margin-bottom:10px; line-height:150%'>"
+            out.append("<p style='margin-top:0; margin-bottom:10px; line-height:122%'>"
                        + "<br>".join(_inline(x) for x in para) + "</p>")
             para.clear()
 
@@ -482,7 +494,7 @@ def _md_blocks(lines: list[str]) -> str:
             gap = 4 if i < len(lines) and _LIST_RE.match(lines[i]) else 10
             out.append(f"<table cellspacing='0' cellpadding='0' style='margin-left:{4 + depth * 20}px; margin-bottom:{gap}px'>"
                        f"<tr><td width='20' valign='top' style='color:#9A9A9A'>{html.escape(marker)}</td>"
-                       f"<td style='line-height:150%'>{'<br>'.join(_inline(x) for x in item)}</td></tr></table>")
+                       f"<td style='line-height:122%'>{'<br>'.join(_inline(x) for x in item)}</td></tr></table>")
         else:
             para.append(s)
             i += 1
@@ -518,6 +530,7 @@ def icon_button(glyph: str, tip: str, size: int = 34, checkable: bool = False) -
     b.setObjectName("icon")
     b.setToolTip(tip)
     b.setFixedSize(size, size)
+    b.setStyleSheet(f"border-radius: {size // 2}px;")       # a radius over half the size would make Qt draw a square
     b.setCheckable(checkable)
     b.setCursor(Qt.CursorShape.PointingHandCursor)
     return b
@@ -589,7 +602,7 @@ class CircleButton(QAbstractButton):
             if self.isEnabled() and QColor(self.fill).lightness() > 200:
                 ink = QColor("#121212")
         else:
-            bg = QColor("#2A2A2A") if hover else QColor("#232323")
+            bg = QColor("#303030") if hover else QColor("#222222")
             p.setPen(QPen(QColor(245, 245, 245, 26), 1))
             ink = QColor(245, 245, 245, 230 if hover else 170)
         p.setBrush(bg)
@@ -825,7 +838,7 @@ class MessageRow(QWidget):
             bot_bubble = QFrame()
             bot_bubble.setObjectName("botBubble")
             bubble_layout = QVBoxLayout(bot_bubble)
-            bubble_layout.setContentsMargins(16, 12, 16, 12)
+            bubble_layout.setContentsMargins(42, 0, 0, 4)       # in line with the name, right of the character
             bubble_layout.addWidget(self.body)
             v.addWidget(bot_bubble)
         self.set_text(text)
@@ -1035,6 +1048,22 @@ class CommandPalette(QDialog):
         self.exec()
 
 
+class ShortLabel(QLabel):
+    """One quiet line that ends in "…" where the room ends."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("caption")
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+
+    def paintEvent(self, _e) -> None:
+        p = QPainter(self)
+        p.setPen(self.palette().color(self.foregroundRole()))
+        text = self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, self.width())
+        p.drawText(self.rect(), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), text)
+        p.end()
+
+
 def make_card() -> tuple[QFrame, QVBoxLayout]:
     card = QFrame()
     card.setObjectName("card")
@@ -1062,8 +1091,10 @@ def card_row(v: QVBoxLayout, title: str, right: QWidget | None = None, sub: str 
     if lead is not None:
         h.addWidget(lead)
     elif glyph:
-        mix = {"mic": "#e6b782|#b98e70|#211c1f", "globe": "#a5d2b8|#79a9a0|#162622"}.get(glyph, "#cbb5e0|#9b94c8|#211c2d")
-        h.addWidget(Mascot(f"settings-{glyph}", mix, 25))
+        icon = label(G.get(glyph, G["info"]), "glyph")
+        icon.setFixedWidth(26)
+        icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        h.addWidget(icon)
     tv = QVBoxLayout()
     tv.setSpacing(4)
     heading = label(title)
@@ -1150,17 +1181,14 @@ class WorkspaceWindow(QWidget):
     def __init__(self, jarvis_ref=None, parent=None) -> None:
         super().__init__(parent)
         init_fonts()
-        self.setFont(QFont(FONT, 11))
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
         self.setObjectName("app")
         self.setWindowTitle("Buddy")
         self.setWindowIcon(app_icon())
         self.resize(1280, 820)
         self.setMinimumSize(980, 620)
-        wants_mica = sys.platform == "win32" and sys.getwindowsversion().build >= 22621
-        if wants_mica:
-            self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.mica = apply_backdrop(self) and wants_mica
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        round_corners(self)
         self._apply_app_palette(settings.app_palette)
 
         self.jarvis = jarvis_ref
@@ -1379,17 +1407,14 @@ class WorkspaceWindow(QWidget):
         m = modes.mode_manager.mode
         title, _ = modes.MODE_DESCRIPTIONS[m]
         if hasattr(self, "mode_badge"):
-            self.mode_badge.setText(f"Mode: {title}")
+            self.mode_badge.setText("Mode: " + title.replace(" (Default)", ""))
             if m == modes.SetupMode.REGULATED:
                 self.mode_badge.setStyleSheet(
-                    "QPushButton { padding: 3px 10px; border-radius: 10px; font-size: 8.5pt; font-weight: 600; "
+                    "QPushButton { font-weight: 600; "
                     "background: rgba(239,68,68,0.22); border: 1px solid rgba(239,68,68,0.65); color: #FCA5A5; }"
                 )
             else:
-                self.mode_badge.setStyleSheet(
-                    "QPushButton { padding: 3px 10px; border-radius: 10px; font-size: 8.5pt; "
-                    "background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); color: rgba(245,245,245,0.85); }"
-                )
+                self.mode_badge.setStyleSheet("")
 
     def _open_setup_dialog(self) -> None:
         import hw_setup
@@ -1821,7 +1846,7 @@ class WorkspaceWindow(QWidget):
     def _bubble_for(self, key: str) -> str:
         if key.startswith("group:"):
             return GROUP_BUBBLE
-        return bubble_color(self._conv(key)["color"])
+        return USER_BUBBLE
 
     # ------------------------------------------------------------------ layout
     def mousePressEvent(self, event):
@@ -1902,38 +1927,14 @@ class WorkspaceWindow(QWidget):
         self._place_window_controls()
 
     def _apply_app_palette(self, name: str) -> None:
-        palettes = {
-            "olive": ("#111916", "#17241e", "#101915", "#1a2922", "#f5f2e9", "#dce8dc"),
-            "aegean": ("#142a33", "#1b3540", "#132b34", "#223c47", "#f6f4ed", "#dcebea"),
-            "terracotta": ("#2a201c", "#392920", "#2a201c", "#46332a", "#fff7ed", "#efdfd1"),
-            "black": ("#000000", "#080808", "#000000", "#191919", "#fffef4", "#e0e7dc"),
-            "white": ("#f4f3eb", "#e5eae2", "#f4f3eb", "#ffffff", "#15261d", "#33483b"),
-        }
-        bg, side, main, card, text_color, muted = palettes.get(name, palettes["olive"])
-        style = CSS.replace("@FONT@", FONT).replace("@DISPLAY@", DISPLAY_FONT).replace("@ICON@", ICON_FONT)
-        style = style.replace("@APP@", bg).replace("@SIDEBAR@", side)
-        style = style.replace("#101915", main).replace("#1a2922", card)
-        # Without these, text and dialogs take their colors from Windows: with Windows in light mode that is black on dark green.
-        style = f"""
-            QLabel, QCheckBox, QRadioButton {{ color: {text_color}; }}
-            QDialog, QMessageBox, QInputDialog {{ background: {main}; color: {text_color}; }}
-            QTextBrowser {{ background: {card}; color: {text_color}; border: none; border-radius: 10px; padding: 8px; }}
-            QMenu, QComboBox QAbstractItemView {{ background: {card}; color: {text_color}; }}
-        """ + style
-        if name == "white":
-            style += f"""
-                QWidget#app, QWidget#main, QWidget#sidebar, QFrame#card {{ color: {text_color}; }}
-                QLabel {{ color: {text_color}; }}
-                QLabel#caption, QLabel#muted, QLabel#groupLabel {{ color: {muted}; }}
-                QLineEdit, QPlainTextEdit, QComboBox, QPushButton, QCheckBox {{ color: {text_color}; background-color: #e2e9e1; }}
-                QLabel#largeTitle, QLabel#hero, QLabel#heroSub, QLabel#title, QLabel#rowName, QLabel#brand, QLabel#speaker {{ color: {text_color}; }}
-                QPlainTextEdit#composerEdit, QLineEdit#paletteEdit, QLineEdit#flatTitle {{ color: {text_color}; }}
-                QFrame#composer, QFrame#palette, QFrame#voiceBar, QFrame#chip {{ background: #e2e9e1; }}
-                QComboBox QAbstractItemView, QMenu {{ background: #ffffff; color: {text_color}; selection-background-color: #c7d8ca; }}
-                QPushButton#nav, QPushButton#icon {{ color: {text_color}; }}
-                QWidget#windowControls {{ background: #d4e1d5; }}
-                QWidget#windowControls QPushButton {{ color: {text_color}; }}
-            """
+        window, side, card, field, text, quiet = LOOKS.get(name, LOOKS["black"])
+        style = CSS
+        for mark, value in {"APP": window, "SIDEBAR": side, "CARD": card, "FIELD": field, "TEXT": text, "MUTED": quiet, "INK": ",".join(map(str, QColor(text).getRgb()[:3])),
+                            "FONT": FONT, "DISPLAY": DISPLAY_FONT, "ICON": ICON_FONT, "CHECK": look.asset("check.svg"), "CHEVRON": look.asset("chevron.svg")}.items():
+            style = style.replace(f"@{mark}@", value)
+        look.colours(QApplication.instance(), window, card, text)
+        if hasattr(self, "brand_mascot"):
+            self.brand_mascot.set_identity("buddy", text)
         self.setStyleSheet(style)
 
     def _place_window_controls(self):
@@ -1973,7 +1974,8 @@ class WorkspaceWindow(QWidget):
         brand = QHBoxLayout()
         brand.setContentsMargins(6, 0, 0, 0)
         brand.setSpacing(8)
-        brand.addWidget(Mascot("buddy", "#F5F5F5", 40))
+        self.brand_mascot = Mascot("buddy", LOOKS.get(settings.app_palette, LOOKS["black"])[4], 40)
+        brand.addWidget(self.brand_mascot)
         brand.addWidget(label("Buddy", "brand"), 1)
         compose = icon_button("compose", "New chat (Ctrl+N)", 32)
         compose.clicked.connect(self._new_chat)
@@ -2002,15 +2004,8 @@ class WorkspaceWindow(QWidget):
         for key, glyph, text in (("routines", "routines", "Routines"), ("computer", "screen", "Computer"),
                                  ("study", "study", "Study"), ("tools", "robot", "Tools && MCP"),
                                  ("activity", "clock", "Activity"), ("pages", "pages", "Pages")):
-            b = QPushButton(text)
-            b.setObjectName("nav")
-            b.setIcon(glyph_icon(G[glyph]))
-            b.setIconSize(QSize(16, 16))
-            b.setCheckable(True)
-            b.setCursor(Qt.CursorShape.PointingHandCursor)
-            b.clicked.connect(lambda _c=False, k=key: self.show_page(k))
-            self.nav[key] = b
-            v.addWidget(b)
+            self.nav[key] = self._nav_button(key, glyph, text)
+            v.addWidget(self.nav[key])
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -2060,10 +2055,8 @@ class WorkspaceWindow(QWidget):
         rb.addWidget(self.res_override_btn, 0, Qt.AlignmentFlag.AlignLeft)
         v.addWidget(self.res_banner)
 
-        settings_link = QPushButton("Settings")
-        settings_link.setIcon(QIcon(mascot_pixmap("buddy-settings", "#a5d2b8|#d8b690|#142c25", 22)))
-        settings_link.clicked.connect(lambda: self.show_page("settings"))
-        v.addWidget(settings_link)
+        self.nav["settings"] = self._nav_button("settings", "settings", "Settings")
+        v.addWidget(self.nav["settings"])
 
         foot = QHBoxLayout()
         foot.setContentsMargins(6, 8, 6, 0)
@@ -2079,6 +2072,16 @@ class WorkspaceWindow(QWidget):
         foot.addLayout(fv, 1)
         v.addLayout(foot)
         return side
+
+    def _nav_button(self, page: str, glyph: str, text: str) -> QPushButton:
+        b = QPushButton("  " + text)
+        b.setObjectName("nav")
+        b.setIcon(glyph_icon(G[glyph], "#8E8E93", 18))
+        b.setIconSize(QSize(18, 18))
+        b.setCheckable(True)
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        b.clicked.connect(lambda: self.show_page(page))
+        return b
 
     def _fill_sidebar(self) -> None:
         clear_layout(self.agent_box)
@@ -2130,7 +2133,7 @@ class WorkspaceWindow(QWidget):
         sub = QHBoxLayout()
         sub.setSpacing(2)
         self.head_dot = StatusDot(6)
-        self.head_sub = label("", "caption")
+        self.head_sub = ShortLabel()
         sub.addWidget(self.head_dot)
         sub.addWidget(self.head_sub, 1)
         tv.addWidget(self.head_title)
@@ -2232,7 +2235,6 @@ class WorkspaceWindow(QWidget):
             "QPushButton { padding: 0 10px; border-radius: 16px; font-size: 9pt; "
             "border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); color: rgba(245,245,245,0.8); }"
             "QPushButton:checked { background: rgba(99,102,241,0.35); border-color: rgba(129,140,248,0.85); color: #FFFFFF; font-weight: 600; }"
-            "QPushButton:hover { background: rgba(255,255,255,0.12); }"
         )
         self.btn_think.toggled.connect(self._toggle_think)
         self.btn_primary = CircleButton("voice", "Start voice chat")
@@ -3026,7 +3028,7 @@ class WorkspaceWindow(QWidget):
     def _update_send_button(self) -> None:
         has_text = bool(self.composer.toPlainText().strip()) or bool(self.attachments)
         is_jarvis = self.current_key == JARVIS_KEY
-        fill = bubble_color(self._conv(self.current_key)["color"]) if not self.current_key.startswith("group:") else "#F5F5F5"
+        fill = LOOKS.get(settings.app_palette, LOOKS["black"])[4]
         if is_jarvis and not has_text:
             voice_on = self._voice_active()
             self.btn_primary.set_kind("voice", fill)
@@ -4692,7 +4694,7 @@ class WorkspaceWindow(QWidget):
         content.addWidget(label("Saved for setup. Re-run the installer to add dependencies. These preferences do not disable running features.", "caption", wrap=True))
         feat_state = _features.load_features()
         for fkey, finfo in _features.FEATURE_CATALOG.items():
-            fcb = QCheckBox(str(finfo["label"]))
+            fcb = QCheckBox(str(finfo["label"]).replace("&", "&&"))
             fcb.setChecked(bool(feat_state.get(fkey, False)))
             fcb.toggled.connect(lambda checked, k=fkey: _features.set_feature(k, bool(checked)))
             content.addWidget(fcb)
@@ -4700,9 +4702,7 @@ class WorkspaceWindow(QWidget):
         body.addWidget(group_label("Appearance & replies"))
         card, content = make_card()
         app_colors = QComboBox()
-        for label_text, key in (("Olive & Gold", "olive"), ("Aegean & Lilac", "aegean"),
-                                ("Terracotta & Mint", "terracotta"), ("White & Ink", "white"),
-                                ("Black & Chalk", "black")):
+        for label_text, key in (("Black", "black"), ("White", "white"), ("Green", "green"), ("Aegean", "aegean"), ("Terracotta", "terracotta")):
             app_colors.addItem(label_text, key)
         app_colors.setCurrentIndex(max(0, app_colors.findData(settings.app_palette)))
 
@@ -4712,7 +4712,7 @@ class WorkspaceWindow(QWidget):
             self._apply_app_palette(name)
 
         app_colors.currentIndexChanged.connect(set_app_palette)
-        card_row(content, "App colors", app_colors, sub="Choose the same palette used on the Buddy website.")
+        card_row(content, "App colors", app_colors, sub="The colours of the whole window.")
         reply = QComboBox()
         reply.addItem("Balanced · brief by default, detailed when needed", "balanced")
         reply.addItem("Detailed · more explanation by default", "detailed")

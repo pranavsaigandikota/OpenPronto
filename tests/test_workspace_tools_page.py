@@ -31,7 +31,7 @@ def test_tools_and_mcp_page_opens_and_refreshes():
                 assert any("Hide BuddyAI" in text for text in labels)
                 assert any("Enable global keyboard shortcuts" in text for text in labels)
                 app.processEvents()
-            next(button for button in window.findChildren(QPushButton) if button.text() == "Settings").click()
+            window.nav["settings"].click()
             assert window.pages.currentWidget() is window.settings_page
             assert any(button.text() == "Forget past chats" for button in window.settings_page.findChildren(QPushButton))
             choices = window.settings_page.findChildren(QComboBox)
@@ -40,7 +40,7 @@ def test_tools_and_mcp_page_opens_and_refreshes():
             palette = next(box for box in choices if box.findData("white") >= 0 and box.findData("black") >= 0)
             with patch.object(workspace.settings, "set") as set_setting:
                 palette.setCurrentIndex(palette.findData("white"))
-                assert "#f4f3eb" in window.styleSheet()
+                assert "QWidget#app { background: #ffffff" in window.styleSheet()
                 set_setting.assert_called_with("app_palette", "white")
                 palette.setCurrentIndex(palette.findData("black"))
                 assert "QWidget#app { background: #000000;" in window.styleSheet()

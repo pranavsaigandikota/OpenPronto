@@ -89,7 +89,7 @@ class QuestionCard(QFrame):
         self.explanations_ready.connect(self._show_explanations)
         self.setObjectName("checkCard" if compact else "card")
         if compact:
-            self.setStyleSheet("QFrame#checkCard { background: #1A1A1A; border-radius: 10px; }")
+            self.setStyleSheet("QFrame#checkCard { background: #0F0F0F; border-radius: 10px; }")
         v = QVBoxLayout(self)
         v.setContentsMargins(*((12, 10, 12, 12) if compact else (18, 16, 18, 16)))
         v.setSpacing(7 if compact else 10)
@@ -99,11 +99,11 @@ class QuestionCard(QFrame):
         self.opts: list[OptionButton] = []
         self.feedback = label("", wrap=True)
         self.feedback.setStyleSheet(
-            f"font-size: {'9pt' if compact else '10.5pt'}; background: #111111; border-radius: 8px; padding: 8px 10px;")
+            f"font-size: {'9pt' if compact else '10.5pt'}; background: #181818; border-radius: 8px; padding: 8px 10px;")
         self.feedback.hide()
         if q.get("type") == "flashcard":
             back = label(q.get("back", ""), wrap=True)
-            back.setStyleSheet("font-size: 9.5pt; background: #111111; border-radius: 8px; padding: 8px 10px;")
+            back.setStyleSheet("font-size: 9.5pt; background: #181818; border-radius: 8px; padding: 8px 10px;")
             back.hide()
             show = QPushButton("Show answer")
             show.clicked.connect(lambda: (back.show(), show.hide()))
@@ -210,7 +210,7 @@ class StudyPage(QWidget):
         side = QFrame()
         side.setObjectName("studyList")
         side.setFixedWidth(236)
-        side.setStyleSheet("QFrame#studyList { background: rgba(245,245,245,0.03); "
+        side.setStyleSheet("QFrame#studyList { background: transparent; "
                            "border-right: 1px solid rgba(245,245,245,0.06); }")
         sv = QVBoxLayout(side)
         sv.setContentsMargins(12, 18, 12, 12)

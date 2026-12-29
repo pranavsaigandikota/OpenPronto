@@ -13,6 +13,7 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - Faster file edits with Ollama 0.40 or newer.
 
 **Changed**
+- New look: a pure black window, one font everywhere, plain icons, and buttons that fade. Other colours are under **Settings → App colors**.
 - Buddy opens no port to other devices by default, so the phone page is off until you turn off **Requests from this PC only**.
 - Buddy no longer describes your screen in the background unless you switch it on. Window titles and that description are not sent to a cloud model.
 - The Regulated mode is now called **Locked down**, and its description says only what it does.

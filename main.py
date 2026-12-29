@@ -28,6 +28,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
+import look
 from config import AUDIO, VOICE, documents_dir
 from core import Status, bus, settings, setup_logging, wake_phrase
 
@@ -59,7 +60,7 @@ GLYPHS = {"mic": "\ue720", "camera": "\ue722", "screen": "\ue7f4", "voice": "\ue
           "collapse": "\ue70d", "expand": "\ue70e", "close": "\ue711", "send": "\ue724", "workspace": "\ue74c"}
 
 CSS = """
-QWidget { color: #F5F5F5; font-family: 'Segoe UI Variable Text', 'Segoe UI'; font-size: 10pt; }
+QWidget { color: #F5F5F5; font-size: 10pt; }
 QLabel#title { font-family: 'Segoe UI Variable Display', 'Segoe UI'; font-weight: 600; font-size: 11.5pt; letter-spacing: 0.5px; }
 QLabel#status { color: rgba(245,245,245,0.58); font-size: 9pt; }
 QLabel#muted { color: rgba(245,245,245,0.48); font-size: 9pt; }
@@ -67,20 +68,19 @@ QLabel#you { color: rgba(245,245,245,0.68); }
 QLabel#reply { color: #FFFFFF; }
 QLabel#ticker { color: rgba(245,245,245,0.55); font-size: 9pt; }
 QLabel#hint { color: #FFD60A; font-size: 9pt; }
-QLabel#preview { background: #0B0B0C; border: 1px solid rgba(245,245,245,0.08); border-radius: 12px; }
+QLabel#preview { background: #000000; border: 1px solid rgba(245,245,245,0.08); border-radius: 12px; }
 QLineEdit {
-    background: #1C1C1E; color: #F5F5F5; border: 1px solid rgba(245,245,245,0.10);
+    background: #141414; color: #F5F5F5; border: 1px solid rgba(245,245,245,0.10);
     border-radius: 14px; padding: 7px 12px; selection-background-color: #0A84FF;
 }
 QLineEdit:focus { border-color: #0A84FF; }
 QPushButton { background: transparent; border: none; border-radius: 10px; padding: 0; }
-QPushButton:hover { background: rgba(245,245,245,0.08); }
 QPushButton#seg { font-size: 8.5pt; padding: 3px 10px; color: rgba(245,245,245,0.58); border-radius: 8px; }
 QPushButton#seg:checked { background: rgba(245,245,245,0.12); color: #FFFFFF; }
 QScrollArea { background: transparent; border: none; }
 QScrollBar:vertical { width: 6px; background: transparent; }
 QScrollBar::handle:vertical { background: rgba(245,245,245,0.18); border-radius: 3px; }
-QToolTip { color: #F5F5F5; background: #2C2C2E; border: 1px solid rgba(245,245,245,0.12); border-radius: 6px; padding: 4px 8px; }
+QToolTip { color: #F5F5F5; background: #141414; border: 1px solid rgba(245,245,245,0.12); border-radius: 6px; padding: 4px 8px; }
 """
 
 
@@ -219,13 +219,15 @@ class IconToggle(QPushButton):
         if self.isCheckable() and not self.isChecked():
             p = QPainter(self)
             p.setRenderHint(QPainter.RenderHint.Antialiasing)
-            p.fillRect(self.rect(), QColor(255, 80, 80, 28))
-            p.setPen(QPen(QColor("#ff5c5c"), 2.2))
+            p.setPen(QPen(QColor("#ff5c5c"), 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
             m = 9
             p.drawLine(m, m, self.width() - m, self.height() - m)
         elif self.danger:
             p = QPainter(self)
-            p.fillRect(self.rect(), QColor(255, 80, 80, 40))
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(255, 80, 80, 40))
+            p.drawRoundedRect(QRectF(self.rect()), 10, 10)
 
 
 def exclude_from_capture(widget: QWidget, excluded: bool = True) -> None:
@@ -589,8 +591,9 @@ class Hud(QWidget):
 
         pill = QWidget()
         pill.setObjectName("hudComposer")
+        pill.setFixedHeight(40)
         pill.setStyleSheet(
-            "QWidget#hudComposer{background:#1A1A1A;border:1px solid rgba(245,245,245,0.10);border-radius:20px;}"
+            "QWidget#hudComposer{background:#141414;border:1px solid rgba(245,245,245,0.12);border-radius:20px;}"
             "QLineEdit{background:transparent;border:none;padding:4px 2px;}"
         )
         row = QHBoxLayout(pill)
@@ -646,7 +649,6 @@ class Hud(QWidget):
         self.btn_talk.setToolTip("Talk now (no wake word needed)")
         self.btn_talk.setStyleSheet(
             "QPushButton{font-size:8.5pt;font-weight:600;color:#121212;background:#F5F5F5;border-radius:15px;}"
-            "QPushButton:hover{background:#DBDBDB;}"
         )
         self.btn_stop = IconToggle(GLYPHS["stop"], "Stop speaking / cancel", toggle=False)
         self.btn_stop.danger = True
@@ -713,7 +715,7 @@ class Hud(QWidget):
     def paintEvent(self, _) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setBrush(QColor(20, 20, 22, 242))
+        p.setBrush(QColor("#000000"))
         p.setPen(QPen(QColor(245, 245, 245, 26), 1))
         p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 18, 18)
 
@@ -1154,7 +1156,8 @@ def main() -> int:
     import net_policy
 
     net_policy.install()      # before anything can open a connection
-    app = QApplication(sys.argv)
+    app = QApplication(look.arguments(sys.argv))
+    look.install(app)
     app.setQuitOnLastWindowClosed(False)
     want_workspace = "--workspace" in sys.argv
 

@@ -666,7 +666,8 @@ def tutor_chat(deck_id: str, user_text: str, current_question: dict | None = Non
                 out = pc_tools.run(name, args, typed=user_text, trust=trust, approve=gate.ask_user if name in ("web_search", "read_webpage") else None)
                 if name in ("web_search", "read_webpage", "read_file"):
                     gathered += "\n\n" + out[:2500]
-            msgs.append({"role": "tool", "tool_name": name, "content": out})
+            msgs.append({"role": "tool", "tool_name": name, "content": trust.labelled(out)})
+            trust.outside = ""
     reply = reply or "(no reply)"
     latest = get_deck(deck_id) or deck
     chat = (latest.get("chat") or []) + [{"role": "assistant", "content": reply, "ts": time.time()}]

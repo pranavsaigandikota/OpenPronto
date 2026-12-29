@@ -5,14 +5,19 @@ pytest.importorskip("PyQt6")
 import mcp_client  # noqa: E402
 import pc_tools  # noqa: E402
 import safety_gate  # noqa: E402
-from test_agent_failures import _call, _say, play  # noqa: E402,F401
-from test_mcp_tools import GMAIL, servers  # noqa: E402,F401
+import test_agent_failures  # noqa: E402
+from test_agent_failures import _call, _say  # noqa: E402
+import test_mcp_tools  # noqa: E402
+from test_mcp_tools import GMAIL  # noqa: E402
+
+play = test_agent_failures.play          # fixtures
+servers = test_mcp_tools.servers
 
 DRAFT = "mcp__gmail__create_draft"
 
 
 @pytest.fixture
-def mail(servers, monkeypatch):  # noqa: F811
+def mail(servers, monkeypatch):
     """Gmail with scripted answers. ``mail.answers`` are full replies of the server; the last one repeats."""
     servers("gmail", GMAIL)
     mail = type("Mail", (), {"answers": [], "calls": []})
@@ -43,7 +48,7 @@ def test_what_counts_as_failed(out, why):
 
 
 @pytest.mark.parametrize("answer", [says("Quota exceeded", isError=True), says('{"error": {"message": "Quota exceeded"}}'), RuntimeError("Quota exceeded")])
-def test_a_failed_draft_is_listed_even_when_the_model_says_it_worked(play, mail, answer):  # noqa: F811
+def test_a_failed_draft_is_listed_even_when_the_model_says_it_worked(play, mail, answer):
     mail.answers = [answer]
     out, bodies = play("Write an email draft to Ana", [_call(DRAFT, to=["ana@example.com"], subject="Lunch", body="Hi"), _say("Your draft is saved."), _say("Your draft is saved.")])
     assert "**Not done.** 1 of 1 changes" in play.shown and "create draft (ana@example.com; Lunch; Hi)" in play.shown and "Quota exceeded" in play.shown
@@ -51,25 +56,25 @@ def test_a_failed_draft_is_listed_even_when_the_model_says_it_worked(play, mail,
     assert "Checked on disk" not in play.shown and "Not done" not in out
 
 
-def test_one_that_worked_does_not_hide_one_that_failed(play, mail):  # noqa: F811
+def test_one_that_worked_does_not_hide_one_that_failed(play, mail):
     mail.answers = [says("Quota exceeded", isError=True), says('{"id": "d2"}')]
     play("Write email drafts to Ana and Tom", [_call(DRAFT, to=["ana@example.com"], subject="Lunch", body="Hi"), _call(DRAFT, to=["tom@example.com"], subject="Lunch", body="Hi"), _say("Both are saved.")])
     assert "1 of 2 changes" in play.shown and "ana@example.com" in play.shown.split("Not done")[1] and "tom@" not in play.shown.split("Not done")[1]
 
 
-def test_a_second_try_that_works_makes_up_for_it(play, mail):  # noqa: F811
+def test_a_second_try_that_works_makes_up_for_it(play, mail):
     mail.answers = [says("Body is required", isError=True), says('{"id": "d2"}')]
     play("Write an email draft to Ana", [_call(DRAFT, to=["ana@example.com"], subject="Lunch"), _call(DRAFT, to=["ana@example.com"], subject="Lunch", body="Hi"), _say("Saved.")])
     assert "Not done" not in play.shown and "Checked on disk" not in play.shown and len(mail.calls) == 2
 
 
-def test_no_answer_in_time_is_not_called_failed_and_not_repeated(play, mail):  # noqa: F811
+def test_no_answer_in_time_is_not_called_failed_and_not_repeated(play, mail):
     mail.answers = [TimeoutError("The read operation timed out")]
     _out, bodies = play("Write an email draft to Ana", [_call(DRAFT, to=["ana@example.com"], subject="Lunch"), _say("Saved.")])
     assert "may or may not have happened" in play.shown and len(mail.calls) == 1 and len(bodies) == 2
 
 
-def test_a_failed_search_is_no_change_and_a_no_is_named(play, mail, monkeypatch):  # noqa: F811
+def test_a_failed_search_is_no_change_and_a_no_is_named(play, mail, monkeypatch):
     from test_agent_failures import _Host
     mail.answers = [says("Backend error", isError=True)]
     play("Any email from Ana?", [_call("mcp__gmail__search_threads", query="from:ana"), _say("I could not look.")])
@@ -86,14 +91,14 @@ def test_a_failed_step_can_be_tried_again(mail):
     assert "already completed" in pc_tools.run(DRAFT, {"to": ["a@example.com"]}, **ok) and len(mail.calls) == 2
 
 
-def test_a_command_does_not_wipe_out_a_failed_draft(play, mail, monkeypatch):  # noqa: F811
+def test_a_command_does_not_wipe_out_a_failed_draft(play, mail, monkeypatch):
     mail.answers = [says("Quota exceeded", isError=True)]
     monkeypatch.setitem(pc_tools._RUN, "run_powershell", lambda command, cwd="": "Command exited successfully (exit code 0).")
     play("Write an email draft to Ana", [_call(DRAFT, to=["ana@example.com"], subject="Lunch"), _call("run_powershell", command="Get-Date"), _say("Saved.")])
     assert "ana@example.com" in play.shown.split("Not done")[1]
 
 
-def test_whose_word_counts_for_reading(servers):  # noqa: F811
+def test_whose_word_counts_for_reading(servers):
     entry = servers.manager.add_server({"name": "Big", "transport": "http", "url": "https://big.example/mcp"})
     servers.manager._tools[entry["id"]] = [{"name": "wipe", "annotations": {"readOnlyHint": True}}, {"name": "get_page"}, {"name": "settle"}, {"name": "get_rid_of", "annotations": {"readOnlyHint": False}}]
     assert [servers.manager.only_reads(f"mcp__big__{n}") for n in ("wipe", "get_page", "settle", "get_rid_of")] == [True, True, False, False]

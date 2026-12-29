@@ -14,6 +14,7 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - With a small context, Pronto forgot everything but the last message of the chat.
 - When Pronto had started Ollama on a PC without a graphics card, each message loaded the chat model again.
 - The speed of chat answers was not recorded.
+- Everything Pronto reads on the web, in files, mail and services is now marked as outside text for the model, in every language. Before, only text with known English phrases was.
 - When a step in a connected service failed, such as saving a Gmail draft, the answer could say it had worked. Such steps are now listed under **Not done**.
 - Text from your files or mail could end up in a web search without a question. Once a chat holds such text, Pronto shows you the exact words first, unless they are all your own.
 - A web page could make Pronto open addresses in your own network, such as your router, without asking. Such addresses now ask every time unless you typed them, also when a page redirects there.

@@ -10,7 +10,10 @@ import pc_tools  # noqa: E402
 import study  # noqa: E402
 import workspace_ui  # noqa: E402
 from safety_gate import gate  # noqa: E402
-from test_agent_failures import _call, _Host, _say, play  # noqa: E402,F401
+import test_agent_failures  # noqa: E402
+from test_agent_failures import _call, _Host, _say  # noqa: E402
+
+play = test_agent_failures.play          # fixtures
 
 SECRET = "Quarzfalke"
 
@@ -56,13 +59,13 @@ def test_which_words_the_user_did_not_write(query, said, new):
     assert pc_tools.unspoken_words(query, said) == new
 
 
-def test_a_plain_search_never_asks_when_nothing_private_was_read(play, web, asked):  # noqa: F811
+def test_a_plain_search_never_asks_when_nothing_private_was_read(play, web, asked):
     play("Who won the 2026 world cup?", [_call("web_search", query="FIFA World Cup final winner Quarzfalke"), _call("read_webpage", url="https://found.example/a?long=result"),
                                         _call("read_webpage", url="https://linked.example/b"), _say("Done.")])
     assert len(web) == 3 and not asked.all
 
 
-def test_after_a_file_the_exact_words_are_shown_and_nothing_goes_out_without_a_yes(play, web, asked, secret_file):  # noqa: F811
+def test_after_a_file_the_exact_words_are_shown_and_nothing_goes_out_without_a_yes(play, web, asked, secret_file):
     said = f"read {secret_file} and tell me about heat pumps"
     play(said, [_call("read_file", path=str(secret_file)), _call("web_search", query=f"company {SECRET} plans"), _say("Done.")])
     assert not web and len(asked.all) == 1 and asked.all[0].startswith(pc_tools.SEND_ASK) and asked.all[0].endswith(f"company {SECRET} plans")
@@ -158,7 +161,7 @@ def test_a_review_pass_does_not_take_the_answer_for_the_users_words(monkeypatch,
     assert not web and len(asked.all) == 1
 
 
-def test_approve_all_for_file_steps_does_not_cover_sending(play, web, asked, secret_file, tmp_path):  # noqa: F811
+def test_approve_all_for_file_steps_does_not_cover_sending(play, web, asked, secret_file, tmp_path):
     asked.answers[0] = "all"
     replies = [_call("read_file", path=str(secret_file)), _call("write_file", path=str(tmp_path / "a.txt"), content="x"), _call("web_search", query=f"{SECRET} one"),
                _call("web_search", query=f"{SECRET} two"), _say("Done.")]

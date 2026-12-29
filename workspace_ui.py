@@ -3733,6 +3733,7 @@ class WorkspaceWindow(QWidget):
                     began = time.perf_counter()
                     self.stream_chunk.emit(key, shown(""))
                     operation = (name, json.dumps(args, sort_keys=True))
+                    trust.outside = ""
                     needs_ok = pc_tools.needs_approval(name, args, trust.typed, trust)
                     if allowed is not None and name not in allowed:
                         result = f"{name} is not available to this agent."
@@ -3818,7 +3819,7 @@ class WorkspaceWindow(QWidget):
                         if misses[folder] >= 3:
                             result = (f"{result}\n\nThat is {misses[folder]} searches here that found nothing. Stop searching this folder. "
                                       "Use list_folder once if you need every name, then do the next part of my request.")
-                    msgs.append({"role": "tool", "tool_name": name, "content": result})
+                    msgs.append({"role": "tool", "tool_name": name, "content": trust.labelled(str(result))})
         except Exception as e:
             record.step("check", f"{model} stopped with an error", str(e), ok=False)
             if routine_state is not None:

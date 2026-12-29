@@ -117,6 +117,9 @@ APPS = (
     ("Telegram", "Write to Pronto from your phone.", "ready", "<p>You make your own bot in Telegram and give Pronto its token. Only your own chat may talk to it.</p>"),
     ("Your phone\u2019s browser", "The phone page, over your private Tailscale network.", "ready", "<p>See <a href=\"../#phone\">how to connect</a>.</p>"),
     ("Folders of notes", "Any folder with text or Markdown files, such as an Obsidian vault.", "tried", "<p>Add the folder under <strong>Tools &amp; MCP \u2192 Your library</strong>, then ask what your notes say. Pronto names the file it used.</p>"),
+    ("ClawHub", "Search thousands of skills other people published on clawhub.ai.", "answers",
+     "<p>Open <strong>Skills \u2192 Online</strong>, or use the command. You read the whole text first and tick what the skill may do. Scripts are left out, and skills that ClawHub's own scan "
+     "doesn\u2019t call clean are refused. Many were written for OpenClaw and work only partly here.</p>\n          <code>openpronto skills search --online meeting notes</code>"),
     ("Git projects", "Reads what changed in a project and explains it.", "tried", "<p>Ask \u201cwhat did I change since yesterday?\u201d with the project\u2019s folder. The Coder works in any project folder.</p>"),
 )
 

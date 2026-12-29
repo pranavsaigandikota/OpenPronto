@@ -2050,6 +2050,19 @@ def sources_line(opened: list[tuple[str, str, str]], answer: str) -> str:
     return "*Sources: " + " \u00b7 ".join(shown[:MAX_SOURCES]) + more + "*" if missing else ""
 
 
+_IDEA = re.compile(r"^\W*(?:new |business |app )?idea\s*[:\u2013\u2014-]\s*\S", re.I)
+IDEA_TOOLS = frozenset({"web_search", "read_webpage", "calculate", "search_library"})
+IDEA_PROMPT = """The user is noting down an idea. Don't build it and don't make files. Find out whether it is worth doing:
+1. Search the web two to four times: who does this already, what people complain about, what it would need. Open the best pages.
+2. Answer with these headings: Who does it already (names with links and what they charge, if you found it), What is still missing, What it takes to build, What could go wrong, My take (one clear opinion), First step this week.
+Every fact from the web gets its link. Say what you could not find out. Don't make up numbers."""
+
+
+def is_idea(text: str) -> bool:
+    """A message such as "idea: an app that ..." asks for a look at the idea, not for the app."""
+    return bool(_IDEA.match(text or ""))
+
+
 _WANTS_SOURCES = re.compile(r"\b(?:with|and|your|the|name|give|show|list|include|cite|add)\b[^.\n]{0,40}\b(?:sources?|references|links?)\b|\bwhere you found\b", re.I)
 _LINK = re.compile(r"https?://[^\s<>\"'\])|]+")
 

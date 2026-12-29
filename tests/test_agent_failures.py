@@ -405,6 +405,15 @@ def test_a_researched_file_without_links_is_not_saved_yet(play, tmp_path, monkey
     assert "Not saved yet" in told and "https://comptroller.texas.gov/taxes/permit/" in told
 
 
+def test_an_idea_is_looked_into_and_not_built(play, tmp_path):
+    target = tmp_path / "app.py"
+    out, bodies = play("idea: an app that tells you which plants need water", [_call("write_file", path=str(target), content="print(1)"), _say("Two apps do this already.")])
+    offered = {t["function"]["name"] for t in bodies[0]["tools"]}
+    assert offered and offered <= pc_tools.IDEA_TOOLS and not target.exists() and "Two apps" in out
+    assert "Don't build it" in bodies[0]["messages"][0]["content"]
+    assert pc_tools.is_idea("Business idea - rent out tools") and not pc_tools.is_idea("Any idea why this fails?") and not pc_tools.is_idea("Good idea: do it")
+
+
 def test_when_a_text_needs_links():
     long, web = {"content": "word " * 100}, ["web_search"]
     ask = lambda request, args=long, used=web, found=("https://a.example/x",): pc_tools.sources_left_out(request, "write_file", args, used, list(found))  # noqa: E731

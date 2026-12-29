@@ -3458,6 +3458,9 @@ class WorkspaceWindow(QWidget):
             parts.append(skill_library.guide(skill, int(eff_ctx * 1.4)))
             steps.append(f"Using the skill {skill['name']}")
             record.step("check", steps[-1])
+        idea = use_tools and pc_tools.is_idea(typed)
+        if idea:
+            parts.append(pc_tools.IDEA_PROMPT)
         parts.append(chat_context.today())
         msgs = [{"role": "system", "content": "\n\n".join(p for p in parts if p)}]
         for i, m in enumerate(history):
@@ -3499,6 +3502,8 @@ class WorkspaceWindow(QWidget):
         web_results: list[str] = []
         reminders, still_missing, prompt_tokens, reply_errors, length_reminders = 0, None, 0, 0, 0
         allowed = bot.get("tools")         # a bot can be limited to some tools; None means all
+        if idea:
+            allowed = [t for t in pc_tools.IDEA_TOOLS if allowed is None or t in allowed]
         recent = "\n".join(str(m.get("content") or "")[:300] for m in [m for m in history if m.get("role") == "user"][-3:-1])
         tools = [t for t in pc_tools.tools_for(last_user, "lean" if eff_ctx < 4096 else profile["tools"], recent)
                  if allowed is None or t["function"]["name"] in allowed]

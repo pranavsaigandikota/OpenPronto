@@ -15,6 +15,7 @@ import re
 import subprocess
 import threading
 import time
+from typing import Callable
 
 import httpx
 
@@ -306,6 +307,8 @@ class SentenceStreamer:
 
 class Brain:
     """Runs conversation turns: builds the context, streams the reply, calls tools and keeps the history."""
+
+    look_back: Callable[[str, int], str] | None = None         # the window finds what was said before the messages in the model's view
 
     def __init__(self, client: OllamaClient, perception, memory, actions, speaker) -> None:
         self.client = client
@@ -716,12 +719,21 @@ class Brain:
                 directive += "\nThey want to know how, so answer in words. Don't open or run anything."
             if talk and chat_context.is_serious(text):
                 directive += "\n" + chat_context.SERIOUS
+            before = ""
+            if self.look_back is not None and not images:
+                try:
+                    before = await asyncio.wait_for(asyncio.to_thread(self.look_back, text, len(self.history)), 4)
+                except Exception as e:                      # also when the search is not ready in time
+                    log.info("did not look back in the chat: %s", e)
+            if before:
+                directive += f"\nBackground, word for word from earlier in this chat:\n{before}"
+                record.step("check", "Looked back in this chat", before)
             if chat_context.asks_about_before(text):
                 directive += "\n" + chat_context.FROM_NOTES
                 if re.search(r"\bjust (?:ask|say|tell|talk)", text, re.I) and self.history:
                     asked = next((m["content"] for m in reversed(self.history) if m["role"] == "user"), "")
                     directive += f"\nRight before this they wrote: {asked[:200]!r}"
-                known = "\n".join([m["content"] for m in self.history if m["role"] == "user"] + self.session_notes + [m.text for m in memories])
+                known = "\n".join([m["content"] for m in self.history if m["role"] == "user"] + self.session_notes + [m.text for m in memories] + [before])
                 absent = chat_context.not_mentioned(text, known)
                 if absent:
                     directive += (f"\nThe word {' or '.join(repr(w) for w in absent[:4])} is nowhere in it. Unless something there clearly means the same, your whole answer is "

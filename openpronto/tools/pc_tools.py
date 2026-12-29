@@ -143,9 +143,10 @@ def rough_tokens(text: str) -> int:
     return int((len(text) - other - dense - marks) / 3.5 + dense + marks * 0.6 + other * 1.4) + 8
 
 
-def keep_request_in_room(msgs: list[dict], asked: int, ctx: int, tools: list[dict]) -> bool:
+def keep_request_in_room(msgs: list[dict], asked: int, ctx: int, tools: list[dict], request: str = "") -> bool:
     """Shorten tool results in place until everything from the request on fits. Ollama silently drops the oldest messages of a long
-    prompt, and after a few large results that is the user's question. Results share the room, and short ones stay whole."""
+    prompt, and after a few large results that is the user's question. Results share the room, and short ones stay whole.
+    Of a long one the passages that fit the request stay, and not only its beginning."""
     def size(m: dict) -> int:
         calls = m.get("tool_calls")
         return rough_tokens(str(m.get("content") or "")) + (rough_tokens(json.dumps(calls, default=str)) if calls else 0) + 1200 * len(m.get("images") or [])
@@ -159,7 +160,13 @@ def keep_request_in_room(msgs: list[dict], asked: int, ctx: int, tools: list[dic
         share = room // left
         text, needs = str(m.get("content") or ""), size(m)
         if needs > share:
-            m["content"] = mcp_client.cut(text, max(200, int(len(text) * max(share - 80, 60) / needs)))
+            body, mark, note = text.rpartition("\n\n[Pronto: ")          # a closing note from Pronto itself stays
+            if request and share > 700:
+                from openpronto.chat import recall
+
+                m["content"] = recall.fit(body if mark else text, request, share - 80, "result") + mark + note if mark else recall.fit(text, request, share - 80, "result")
+            else:
+                m["content"] = mcp_client.cut(text, max(200, int(len(text) * max(share - 80, 60) / needs)))
         room -= min(needs, share)
     return True
 

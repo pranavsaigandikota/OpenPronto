@@ -104,6 +104,17 @@ def asks_about_before(text: str) -> bool:
     return bool(_ABOUT_BEFORE.search(text or ""))
 
 
+_ABOUT_SELF = re.compile(r"^(?:(?:hey|ok|so|and|pronto|buddy)\W+)*(?:what(?:'s|\s+is|\s+was|\s+are)?|who(?:'s|\s+is)?|when(?:'s|\s+is)?|where|which|how\s+old)\b.{0,60}\b(?:my|i|me)\b", re.I)
+NEVER_SAID = ("A search of this whole chat found nothing that fits. If this is something about the user that only they can know, such as a name, a date or a preference, "
+              "say that they haven't told you, and ask. Don't look through their files for it unless they ask you to.")
+
+
+def asks_about_self(text: str) -> bool:
+    """A short question about the user's own life, and not about their PC, mail or files."""
+    text = (text or "").strip()
+    return len(text) < 160 and bool(_ABOUT_SELF.search(text)) and not _NEEDS_THIS_PC.search(text)
+
+
 def asks_about_whole_chat(text: str) -> bool:
     return bool(_WHOLE_CHAT.search(text or ""))
 

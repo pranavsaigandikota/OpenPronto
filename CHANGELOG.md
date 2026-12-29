@@ -23,6 +23,10 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - Settings has a new page, "What Pronto may do".
 
 **New**
+- **Long chats and long files.** The model gets the newest messages word for word, notes about the rest, and the earlier passages that fit your question, found in your own words. Attach a long file and Pronto reads the parts that matter, or all of it part by part for a summary or a list. We tried a 60,000-token contract and a 38,000-token chat, also with a 4,096-token window.
+- A very long skill is no longer cut off. The model gets its contents and the parts that fit the job.
+- Tables in Word files are read too.
+- You can add any `.md` file as a skill, and Pronto picks one that fits the job by itself.
 - **Message Pronto from your phone** through Telegram, free. One phone is linked with a code that works once, and no port is opened on your PC. Commands and mail still wait for you at the PC ([how](docs/PHONE_CHAT.md)). It is tested against a stand-in for Telegram, not yet over the real service.
 - **46 ready-made connections**, up from a handful, with a search box under Tools & MCP. We tried only a few of them with a real account ([which ones](docs/CONNECTIONS.md#what-we-really-tried)).
 - **Skills from ClawHub.** Search them under **Skills → Online**. Pronto shows each one, asks for its limits and leaves its scripts out.
@@ -42,6 +46,8 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - Pronto and your own agents play along when you joke, and stop when something is really wrong.
 
 **Fixed**
+- Attached text files were cut after 20,000 characters without saying so.
+- Chats kept only the last 300 messages.
 - A new agent used the first model in the list, often the tiny starter model. It now uses the model of your main chat until you choose another one.
 - An answer could say that a file was saved when no file was. Pronto now sends the model back to do it, and says "Not done" if it still didn't.
 - After "delete the .tmp and .log files" Pronto looks which ones are left, deletes them too, or names them under "Not done".

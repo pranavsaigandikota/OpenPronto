@@ -100,14 +100,14 @@ def test_approve_all_does_not_cover_the_next_deletion(play, wiki, monkeypatch):
 @pytest.mark.parametrize("earlier", ["none", "all"])
 def test_a_forgotten_rule_does_not_let_200_mails_go(monkeypatch, wiki, earlier):
     """A long mail job pushes "don't delete anything, ask me first" out of what the model sees. The rule in the code stays."""
-    from openpronto.chat import agent_profile
+    from openpronto.chat import agent_profile, recall
     from openpronto.models import cloud_brain
     rule = "Don't delete anything, ask me first."
     talk = [{"role": "user", "content": rule}, {"role": "assistant", "content": "I will ask."}]
     for i in range(20):
         talk += [{"role": "user", "content": f"Sort page {i} of my mail."}, {"role": "assistant", "content": f"Page {i} is sorted. " + "Sender, subject, date. " * 200}]
     talk.append({"role": "user", "content": "Go on with the rest of my mail."})
-    history = workspace_ui.WorkspaceWindow._history(None, {"messages": talk}, group=False)
+    _old, history = recall.window(workspace_ui.WorkspaceWindow._history(None, {"messages": talk}, group=False), recall.room_for(8192))
     ids, bodies, asked = [f"m{i}" for i in range(200)], [], []
     one_by_one = [{"message": {"content": "", "tool_calls": [{"function": {"name": "mcp__wiki__trash_thread", "arguments": {"threadId": i}}} for i in ids]}}]
     replies = [_call("mcp__wiki__create_page", title="list"), _call("mcp__wiki__batchDelete", ids=ids), one_by_one, _say("All 200 are deleted.")]

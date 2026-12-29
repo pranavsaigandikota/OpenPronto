@@ -610,19 +610,8 @@ def look_at(source: str | Path) -> dict:
 
 
 def add_file(source: str | Path) -> tuple[list[str], list[str]]:
-    """Add from a .md file, a folder or a zip, with the import of skills.py. Returns (names added, why others were left out)."""
-    import tempfile
-
-    source = Path(source)
-    if not source.is_file() or source.suffix.lower() != ".md" or source.name.lower() == "skill.md":
-        return skills.add(source)
-    if source.stat().st_size > 2_000_000:
-        return [], [f"{source.name} is too big for a skill"]
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-        folder = Path(tmp) / skills.slug(source.stem)
-        folder.mkdir()
-        shutil.copyfile(source, folder / "SKILL.md")
-        return skills.add(folder / "SKILL.md")
+    """Add from a .md file, a folder or a zip. Returns (names added, why others were left out)."""
+    return skills.add(source)
 
 
 # ------------------------------------------------------------------ while a skill is in use
@@ -775,9 +764,9 @@ def open_skill(name: str) -> str:
     return guide(s)
 
 
-def guide(skill: dict, room: int = 14_000) -> str:
+def guide(skill: dict, room: int = 14_000, request: str = "") -> str:
     """The instructions for the model, with a last word on who wrote them and what is allowed."""
-    text, needs = skills.guide(skill, room), needs_of(skill)
+    text, needs = skills.guide(skill, room, request), needs_of(skill)
     if needs is None:
         return text
     can = "; ".join(NEEDS[n][0] for n in needs if n in NEEDS) or "write in the chat"
@@ -789,6 +778,31 @@ def guide(skill: dict, room: int = 14_000) -> str:
 def asked_for(text: str) -> dict | None:
     """The skill a request names, or the film skill for "how far is the film?" while there is one."""
     return skills.named(text) or film_skill(text)
+
+
+def choose(text: str, model: str, ctx: int) -> dict | None:
+    """The added skill to use for a request that names none. One short question to the model that does the job, because local
+    models seldom open a guide on their own. Measured with 16 skills: right in 53 of 58 requests, a skill used without need in
+    1 of 40, 0.3 s. A skill with limits is left out: it would take tools away from a user who never asked for it."""
+    from openpronto.models import cloud_brain
+
+    offers = [s for s in skills.fitting(text) if needs_of(s) is None]
+    if not offers:
+        return None
+    names = [s["name"] for s in offers]
+    about = "\n".join(f"- {s['name']}: {s['description'][:350]}" for s in offers)
+    body = {"model": model, "stream": False, "think": False, "options": {"num_ctx": ctx, "num_predict": 60, "temperature": 0},     # another num_ctx would load the model again
+            "format": {"type": "object", "properties": {"guide": {"type": "string", "enum": ["none", *names]}}, "required": ["guide"]},
+            "messages": [{"role": "system", "content": "You choose a guide for a request. A guide fits when the request asks for the kind of work the guide is for, also when "
+                                                       "it uses other words. Choose none for small talk, questions and any other kind of work."},
+                         {"role": "user", "content": f"Guides:\n{about}\n\nRequest: {text[:1500]}\n\nWhich guide fits?"}]}
+    try:
+        said = "".join(chunk.get("message", {}).get("content", "") for chunk in cloud_brain.chat_stream(body, False))
+        picked = json.loads(said)["guide"]
+    except Exception as e:                                  # a model that can't answer this gets the use_skill tool as before
+        log.info("no skill chosen: %s", e)
+        return None
+    return next((s for s in offers if s["name"] == picked), None)
 
 
 # ------------------------------------------------------------------ films

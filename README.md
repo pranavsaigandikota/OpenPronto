@@ -37,6 +37,7 @@
 - **Chat and voice.** It follows a long conversation and can pick up what you told it in earlier chats. Speech works without a graphics card.
 - **Jobs on your files.** "Tidy my Downloads folder", "what is filling up drive C?" Outside its workspace and the folders you allowed, it shows each change and waits for your click. Afterwards it looks at what is really on disk, and says **Not done** when a step failed.
 - **[The Coder](docs/CODER.md).** Choose a project folder and say what to fix or build. It edits, runs your tests and tries to fix what fails. It doesn't ask before each edit. Say **undo** to take back the last job.
+- **Long chats and long files.** Pronto finds what was said hundreds of messages ago and reads a contract far longer than the model's memory, on your PC.
 - **Your own documents.** Add folders under **Tools & MCP → Your library** and ask what your notes say.
 - **Desktop and web.** It can use your apps with its own cursor. Browser helpers each get their own window and cursor, so your mouse stays free. They are ready after you add the browser module: tick **Browser & Desktop Agents** in **Settings → Module preferences** and run OpenProntoSetup.exe again.
 - **[From your phone](docs/PHONE_CHAT.md).** Message Pronto through Telegram for free. Only the phone you link can write to it, no port is opened on your PC, and commands and mail still have to be approved at the PC.

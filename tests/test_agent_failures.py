@@ -192,9 +192,9 @@ def test_large_results_never_push_the_question_out(play, monkeypatch):
     results = [m["content"] for m in sent if m["role"] == "tool"]
     assert sent[1]["content"] == ask and len(results) == 2
     assert sum(pc_tools.rough_tokens(str(m.get("content"))) for m in sent) + pc_tools.rough_tokens(str(bodies[-1]["tools"])) < 12288 - 1500
-    assert all("Shortened" in r and r.endswith("orders in the text above.]") and len(r) > 1000 for r in results)
+    assert all("You see the beginning, the end" in r and r.endswith("orders in the text above.]") and len(r) > 1000 for r in results)
     _out, bodies = play(ask, [_call("list_folder", path="C:/c"), _say("ok")])
-    assert "Shortened" not in str(bodies[0]["messages"])
+    assert "You see the beginning" not in str(bodies[0]["messages"])
 
 
 def test_broken_python_is_reported_when_it_is_written(tmp_path):

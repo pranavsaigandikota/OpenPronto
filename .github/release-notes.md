@@ -4,8 +4,9 @@ An AI team for the PC you already have. Buddy AI is now **OpenPronto**, and the 
 - **Faster.** Without a graphics card, the first words come after about 3 seconds instead of 20, with the same model. [How we measured](https://github.com/pranavsaigandikota/OpenPronto/blob/main/benchmarks/README.md#speed)
 - **More often right.** 29 of 30 everyday jobs, up from 14 in v0.3.0, also with the same model. Pronto says "Not done" when a step failed.
 - **Message it from your phone** through Telegram, free, with no port opened on your PC. [How to link](https://github.com/pranavsaigandikota/OpenPronto/blob/main/docs/PHONE_CHAT.md)
+- **Long chats and long files.** Ask about something from hundreds of messages ago, or about page 50 of a contract, on an ordinary graphics card.
 - **46 ready-made connections**, from Gmail and Google Calendar to Todoist, Jira and Home Assistant.
-- **A skill library**, plus skills from ClawHub. You see what each one may do before you add it.
+- **A skill library**, plus skills from ClawHub and any `.md` skill file. Pronto picks a fitting one by itself. You see what each one may do before you add it.
 - **Your files are better protected.** Pronto works in folders you allow and asks elsewhere. Passwords, keys and Windows itself stay closed, even after a yes.
 - **A terminal version:** `openpronto ask`, `do` and `code`.
 

@@ -273,6 +273,33 @@ def test_code_fences_and_escaped_line_breaks_are_unwrapped(root):
     assert json.loads((root / "c.json").read_text(encoding="utf-8")) == {"a": 1}
 
 
+PAGE = "<!DOCTYPE html>\n<html>\n<head>\n<style>\nh1 { color: red; }\n</style>\n</head>\n<body>\n<h1>Crumb</h1>\n</body>\n</html>\n"
+
+
+def test_a_closing_fence_alone_does_not_end_up_on_the_page(root):
+    job = make_job(root)
+    job.use("write_file", {"path": "index.html", "content": PAGE + "```"})
+    job.use("write_file", {"path": "notes.md", "content": "Run this:\n```\nls\n```\n"})
+    assert (root / "index.html").read_text(encoding="utf-8") == PAGE
+    assert (root / "notes.md").read_text(encoding="utf-8").count("```") == 2
+
+
+@pytest.mark.parametrize("start", ["<style>\nh1 { color: red; }\n", "<!DOCTYPE html>\n<html>\n<head>\n"])
+def test_an_edit_that_runs_to_the_end_of_the_page_does_not_double_it(root, start):
+    job = make_job(root)
+    job.use("write_file", {"path": "index.html", "content": PAGE})
+    better = PAGE.replace("red", "green").replace("Crumb", "Crumb bakery")
+    job.use("edit_file", {"path": "index.html", "old_text": start, "new_text": better[better.index(start[:7]):]})
+    assert (root / "index.html").read_text(encoding="utf-8") == better
+
+
+def test_an_edit_of_the_end_of_a_page_stays_an_edit(root):
+    job = make_job(root)
+    job.use("write_file", {"path": "index.html", "content": PAGE})
+    job.use("edit_file", {"path": "index.html", "old_text": "</body>\n</html>", "new_text": "<p>Open</p>\n</body>\n</html>"})
+    assert (root / "index.html").read_text(encoding="utf-8") == PAGE.replace("</body>", "<p>Open</p>\n</body>")
+
+
 def test_a_syntax_error_is_reported_at_once(root):
     job = make_job(root)
     said = job.use("write_file", {"path": "a.py", "content": "def f(:\n    pass\n"})

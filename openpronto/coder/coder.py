@@ -351,11 +351,15 @@ class Job:
             return f"Not done: {e}"
 
     def read(self, name: str, start: Any = None, limit: int = 9000) -> str:
+        from openpronto.chat import recall
         from openpronto.tools import skills
 
         guide = Path(name.strip().strip("\"'"))
         if guide.is_absolute() and guide.is_file() and guide.resolve().is_relative_to(skills.SKILLS_DIR.resolve()):
-            return guide.read_text(encoding="utf-8", errors="replace")[:limit]          # a file that belongs to a skill the user added
+            text = guide.read_text(encoding="utf-8", errors="replace")          # a file that belongs to a skill the user added
+            if str(start or 1).isdigit() and int(start or 1) > 1:
+                return "\n".join(text.splitlines()[int(start) - 1:])[:limit]
+            return recall.fit(text, self.request, limit * 2 // 7, "file")
         p = self.project.inside(name)
         if p.is_dir():
             return self.use("list_files", {"folder": name})
@@ -424,7 +428,10 @@ class Job:
         if old == new:
             return "Not done: old_text and new_text are the same."
         found = text.count(old)
-        if found == 1:
+        if found == 1 and p.suffix.lower() in (".html", ".htm") and _PAGE_ENDS.search(new) and not _PAGE_ENDS.search(old):
+            # new_text goes on to the end of the page, so what followed old_text would come a second time below it
+            after = new if _PAGE_STARTS.match(new) else text[:text.index(old)] + new
+        elif found == 1:
             after = text.replace(old, new)
         elif found > 1:
             at = [text[:m.start()].count("\n") + 1 for m in re.finditer(re.escape(old), text)]
@@ -903,11 +910,17 @@ def _parts(command: str) -> list[str]:
     return [shlex.join(p) if not any(re.fullmatch(r"[|&;<>]+", w) for w in p) else " ".join(p) for p in parts if p]
 
 
+_PAGE_STARTS = re.compile(r"\s*<!doctype html|\s*<html\b", re.I)
+_PAGE_ENDS = re.compile(r"</html>\s*\Z", re.I)
+
+
 def _whole(content: str, suffix: str) -> str:
     """Models sometimes wrap a file in a code fence, or send the line breaks as backslash-n."""
     m = re.fullmatch(r"\s*```[\w+-]*\n(.*?)\n?```\s*", content, re.S)
     if m and suffix != ".md":
         content = m.group(1)
+    elif suffix != ".md" and content.count("```") == 1:         # only the closing one is left; on a page it would be shown
+        content = re.sub(r"\n```\s*\Z", "\n", content)
     if "\n" not in content and content.count("\\n") > 2 and suffix in CODE | {".html", ".css", ".json"}:
         content = content.replace("\\n", "\n").replace('\\"', '"').replace("\\t", "\t")
     return content.replace("\r\n", "\n")

@@ -182,7 +182,7 @@ def test_piped_text_and_files_reach_the_model_apart_from_the_question(ollama, pl
 
 def test_a_long_log_keeps_its_end(ollama, place, monkeypatch, capsys):
     run(monkeypatch, capsys, "ask", "why?", piped="start\n" + "x" * 50_000 + "\nthe last line")
-    assert "the last line" in ollama.said() and "characters left out" in ollama.said() and "start" in ollama.said()
+    assert "the last line" in ollama.said() and "left out" in ollama.said() and "start" in ollama.said()
 
 
 def test_utf16_from_powershell_is_read():

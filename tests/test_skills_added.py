@@ -13,6 +13,7 @@ import pytest
 from openpronto.memory import library
 from openpronto.tools import pc_tools
 from openpronto.tools import skills
+from openpronto.tools import skill_library
 
 
 @pytest.fixture(autouse=True)
@@ -495,7 +496,7 @@ def test_the_best_come_first_and_only_as_many_as_asked(tmp_path, embed):
     for i in range(3):
         add(tmp_path, f"writer{i}", about=f"Letter kind {i}")
     got = [s["name"] for s in skills.fitting("write me a letter")]
-    assert len(got) == 2 and "mixed" not in got
+    assert len(got) == 3 and "mixed" not in got
     assert [s["name"] for s in skills.fitting("write me a letter", most=4)][-1] == "mixed"
 
 
@@ -527,6 +528,35 @@ def test_no_embedding_model_means_no_offers(tmp_path, monkeypatch, fails):
     add(tmp_path, "writer", about="Writes a letter")
     monkeypatch.setattr(library, "embed", fails)
     assert skills.fitting("write me a letter") == []
+
+
+def test_a_loose_md_file_is_a_skill_named_after_the_file(tmp_path):
+    file = tmp_path / "frontend-design.md"
+    file.write_text("---\ndescription: Helps with pages\n---\nPick two fonts.", encoding="utf-8")
+    (tmp_path / "private.txt").write_text("not part of it", encoding="utf-8")
+    assert skills.add(file) == (["frontend-design"], [])
+    (skill,) = skills.added()
+    assert skill["body"] == "Pick two fonts." and "private" not in skills.guide(skill)
+
+
+@pytest.mark.parametrize("said, want", [('{"guide": "writer"}', "writer"), ('{"guide": "none"}', None), ("what?", None), ('{"guide": "other"}', None)])
+def test_the_model_chooses_a_skill_that_was_not_named(tmp_path, embed, monkeypatch, said, want):
+    from openpronto.models import cloud_brain
+
+    asked = []
+    monkeypatch.setattr(cloud_brain, "chat_stream", lambda body, cloud: asked.append((body, cloud)) or iter([{"message": {"content": said}}]))
+    add(tmp_path, "writer", about="Writes a letter")
+    got = skill_library.choose("please write a letter to my landlord", "small:1b", 4096)
+    assert (got and got["name"]) == want
+    body, cloud = asked[0]
+    assert cloud is False and body["model"] == "small:1b" and body["options"]["num_ctx"] == 4096
+    assert skill_library.choose("what is the weather today", "small:1b", 4096) is None and len(asked) == 1        # nothing fits, so nothing is asked
+
+
+def test_a_skill_with_limits_is_never_chosen_for_the_user(tmp_path, embed, monkeypatch):
+    add(tmp_path, "writer", about="Writes a letter")
+    monkeypatch.setattr(skill_library, "needs_of", lambda _s: ["web"])
+    assert skill_library.choose("please write a letter to my landlord", "small:1b", 4096) is None
 
 
 # ------------------------------------------------------------------ the instructions for the model

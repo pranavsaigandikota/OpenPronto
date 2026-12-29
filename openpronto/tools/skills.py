@@ -21,7 +21,8 @@ SKILLS_DIR = DATA_DIR / "skills"
 BUILTIN_SKILLS_DIR = RESOURCES / "skills"
 ADDED = ".added"                    # marks a skill the user added from a folder or a zip file
 MAX_FILES, MAX_BYTES = 400, 20_000_000
-LIKE = 0.62                         # how close a request must be to a skill's description before the skill is offered
+CLOSER = 0.04                       # how much closer than an everyday request a request must be to a skill before the skill is offered
+CLEARLY = 0.07                      # the same for plain chat, which an offer slows down
 
 # Patterns that keep a skill file from loading: injected orders and dangerous commands
 SKILL_DANGER_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
@@ -334,8 +335,14 @@ def add(source: str | Path) -> tuple[list[str], list[str]]:
             return [_add_one(source.parent, source.parent.name, only=True)], []
         except (OSError, ValueError) as e:
             return [], [str(e)]
+    if source.is_file() and source.suffix.lower() == ".md" and source.stat().st_size <= 2_000_000:      # frontend-design.md
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            folder = Path(tmp) / slug(source.stem)
+            folder.mkdir()
+            (folder / "SKILL.md").write_bytes(source.read_bytes())
+            return _add_from(folder, source.stem)
     if source.is_file():
-        return [], [f"{source.name} is not a skill. Choose a folder with a SKILL.md file, or a zip of one."]
+        return [], [f"{source.name} is not a skill. Choose a folder with a SKILL.md file, a .md file, or a zip."]
     return _add_from(source, source.name)
 
 
@@ -411,7 +418,7 @@ def remove(name: str) -> bool:
     return True
 
 
-_vectors: dict[str, Any] = {}
+_vectors: dict[tuple[str, str], Any] = {}
 
 
 def named(text: str) -> dict | None:
@@ -426,29 +433,52 @@ def named(text: str) -> dict | None:
     return None
 
 
-def fitting(text: str, most: int = 2) -> list[dict]:
-    """Added skills whose description is close to the request, best first."""
+# Every request is a little like every description, and to some more than to others. So a skill is offered when the request is
+# closer to it than everyday requests like these are. Measured with 16 published skills and 58 requests: 53 got the right one
+# offered (47 with CLEARLY); of 40 requests that need no skill, 16 got an offer the model can ignore (6 with CLEARLY).
+_EVERYDAY = ("what's the time", "play some music", "how old is the sun", "delete that file please", "what did I do yesterday", "tell me about dogs",
+             "thanks that was great", "start the timer again", "who is the president of France", "move this to my documents", "send it to Anna",
+             "is it going to rain", "add milk to my list", "what's 12 times 9", "read me the news", "turn off the lights", "show me my photos",
+             "how do I tie a tie", "update the readme", "run the program again")
+
+
+def _parts(skill: dict) -> list[str]:
+    """The sentences of a description, each with the skill's name: a request is like one of its uses, seldom like all of them."""
+    whole = skill["description"][:900]
+    parts = [p for p in re.split(r'(?<=[.;])\s+|, (?=")', whole) if len(p) > 12][:12] or [whole]
+    return [f"search_document: {skill['name'].replace('-', ' ')}: {p}" for p in parts]
+
+
+def fitting(text: str, most: int = 3, closer: float = CLOSER) -> list[dict]:
+    """Added skills that suit the request, best first. The model sees their descriptions and decides whether to open one."""
     off = switched_off()
     have = [s for s in added() if s["slug"] not in off and s["description"] and not s["only_by_name"]]
     if not have or len((text or "").split()) < 3:
         return []
     from openpronto.memory import library
 
-    new = [s for s in have if s["description"] not in _vectors]
+    scored = []
     try:
-        if new:
-            got = library.embed([f"search_document: {s['name']}: {s['description'][:900]}" for s in new])
-            if got is None:
-                return []
-            _vectors.update({s["description"]: v for s, v in zip(new, got)})
         asked = library.embed([f"search_query: {text[:900]}"])
+        if asked is None:
+            return []
+        if any((s["name"], s["description"]) not in _vectors for s in have):
+            everyday = library.embed([f"search_query: {x}" for x in _EVERYDAY])
+            for s in have:
+                if (s["name"], s["description"]) in _vectors:
+                    continue
+                parts = library.embed(_parts(s))
+                if everyday is None or parts is None:
+                    return []
+                usual = sum(max(float(p @ e) for p in parts) for e in everyday) / len(everyday)
+                _vectors[(s["name"], s["description"])] = (parts, usual)
+        for s in have:
+            parts, usual = _vectors[(s["name"], s["description"])]
+            scored.append((max(float(p @ asked[0]) for p in parts) - usual, s))
     except Exception as e:
         log.info("skills not compared: %s", e)
         return []
-    if asked is None:
-        return []
-    scored = sorted(((float(_vectors[s["description"]] @ asked[0]), s) for s in have), key=lambda x: -x[0])
-    return [s for score, s in scored if score >= LIKE][:most]
+    return [s for score, s in sorted(scored, key=lambda x: -x[0]) if score >= closer][:most]
 
 
 def tool(offers: list[dict]) -> dict:
@@ -457,11 +487,15 @@ def tool(offers: list[dict]) -> dict:
                                              "parameters": {"type": "object", "properties": {"name": {"type": "string", "enum": [s["name"] for s in offers]}}, "required": ["name"]}}}
 
 
-def guide(skill: dict, room: int = 14_000) -> str:
-    """The instructions of a skill for the model, with where its other files are."""
+def guide(skill: dict, room: int = 14_000, request: str = "") -> str:
+    """The instructions of a skill for the model, with where its other files are. Of a very long one it gets the contents and what fits the request."""
     folder = Path(skill["path"]).parent
     body = skill["body"]
-    if len(body) > room:
+    if len(body) > room and request:
+        from openpronto.chat import recall
+
+        body = recall.fit(body, request, room * 2 // 7, "guide") + f"\n[All of it is in {skill['path']}]"
+    elif len(body) > room:
         body = (body[:room] if (cut := body.rfind("\n", room // 2, room)) < 0 else body[:cut]) + f"\n[The rest is in {skill['path']}; read it if you need it.]"
     others = [p for p in sorted(folder.rglob("*")) if p.is_file() and p.name not in ("SKILL.md", ADDED)]
     files = "\n\nIts other files, to read only when the guide points to them:\n" + "\n".join(str(p) for p in others[:25]) if others else ""

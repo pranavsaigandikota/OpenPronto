@@ -54,6 +54,7 @@ from openpronto.ui.dialogs import Ask, Box, Sheet
 from openpronto.ui import look
 from openpronto.tools import mcp_catalog
 from openpronto.chat import chat_context
+from openpronto.chat import recall
 from openpronto.tools import mcp_client
 from openpronto.tools import mcp_oauth
 from openpronto.ui import motion
@@ -74,7 +75,7 @@ GROUPS_FILE = DATA_DIR / "workspace_groups.json"
 PAGES_DIR = DATA_DIR / "pages"
 ROUTINES_FILE = DATA_DIR / "routines.json"
 CHAT_BACKUPS_FILE = DATA_DIR / "conversation_backups.json"
-MAX_STORED = 300
+MAX_STORED = 20_000
 MAX_RENDERED = 150
 MORE_ROUNDS = 24         # steps a job may take beyond its limit, as long as they get it further
 JARVIS_ID = "jarvis-main"
@@ -1148,6 +1149,7 @@ class WorkspaceWindow(QWidget):
     ollama_state = pyqtSignal(bool)
     activity_now = pyqtSignal(object)
     resource_state = pyqtSignal(object)               # resource_monitor.ResourceSnapshot
+    _save_soon = pyqtSignal()                         # from another thread: save the chats
     skill_checked = pyqtSignal(str, str, str, bool)   # chat, message, what was typed, whether an added skill fits
     approval_requested = pyqtSignal(object)           # {"text", "bot", "event", "allowed"}
     def __init__(self, jarvis_ref=None, parent=None) -> None:
@@ -1210,6 +1212,7 @@ class WorkspaceWindow(QWidget):
 
         self._save_timer = QTimer(self, singleShot=True, interval=500)
         self._save_timer.timeout.connect(self._save_all)
+        self._save_soon.connect(self._save_timer.start)
         self._screen_timer = QTimer(self, interval=1500)
         self._screen_timer.timeout.connect(self._refresh_preview)
         self._health_timer = QTimer(self, interval=10000)
@@ -1240,8 +1243,17 @@ class WorkspaceWindow(QWidget):
         if self.jarvis is not None and getattr(self.jarvis, "client", None) is not None:
             self.jarvis.client.model = pc_tools.chat_model()
         if self.jarvis is not None:
+            if getattr(self.jarvis, "brain", None) is not None:
+                self.jarvis.brain.look_back = self._look_back
             self._sync_brain(JARVIS_KEY, only_if_new=True)      # the first start after an update: go on with the chat on screen
         self._refresh_footer()
+
+    def _look_back(self, text: str, recent: int) -> str:
+        """For Pronto's own chat: what was said before its latest ``recent`` messages and fits this one."""
+        old = self._history(self._conv(JARVIS_KEY), group=False)[:-(recent + 1)]
+        if cloud_brain.active():
+            old = [m for m in old if not m.get("_private")]
+        return recall.earlier(old, text[:2000], 700)[0] if old else ""
 
     def _first_model_chosen(self, model_name: str) -> None:
         """Pronto picked its own first model at start. The other agents would otherwise stay on the tiny default."""
@@ -2947,11 +2959,11 @@ class WorkspaceWindow(QWidget):
                 if data:
                     self.attachments.append({"kind": "image", "name": p.name, "data": data})
             elif suffix in TEXT_SUFFIXES:
-                try:
-                    text = p.read_text(encoding="utf-8", errors="replace")[:20000]
-                except OSError:
+                text = library.text_of(p)
+                if not text.strip():
+                    self._show_hint(f"{p.name} has no text that Pronto can read.")
                     continue
-                self.attachments.append({"kind": "text", "name": p.name, "data": text})
+                self.attachments.append({"kind": "text", "name": p.name, "data": text, "path": str(p)})
         self._fill_chips()
 
     def _toggle_deep(self) -> None:
@@ -3180,12 +3192,18 @@ class WorkspaceWindow(QWidget):
             return
         typed = text
         files = [a for a in self.attachments if a["kind"] == "text"]
+        # A long file stays where it is, and each answer reads what it needs from it. In the chat it would be hundreds of pages.
+        long_files = [a["path"] for a in files if len(a["data"]) > 12_000 and a.get("path")] if (self._conv(key) or {}).get("id") != CODER_ID else []
+        files = [a for a in files if a.get("path") not in long_files]
+        if long_files:
+            text = (text or "Read this file and tell me what is in it.") + "\n\n" + "\n".join(f"\U0001f4ce {Path(f).name}" for f in long_files)
+            typed = typed or "Summarize this file."
         if files:
             text = (text + "\n\n" if text else "") + "\n\n".join(f"{a['name']}:\n```\n{a['data']}\n```" for a in files)
         deep = key in self.deep
         # A typed file job goes to the agent loop, which checks every change on disk; chat, voice and pictures stay with the runtime.
         file_job = key == JARVIS_KEY and bool(typed) and not any(a["kind"] in ("image", "screen") for a in self.attachments) and (pc_tools.is_file_job(
-            typed, after_file_job=self._last_was_file_job) or mcp_client.manager.about(typed) or pc_tools.needs_agent(typed))
+            typed, after_file_job=self._last_was_file_job) or mcp_client.manager.about(typed) or pc_tools.needs_agent(typed) or bool(long_files))
         if key == JARVIS_KEY:
             self._last_was_file_job = file_job
         if key == JARVIS_KEY and not deep and not file_job:
@@ -3209,7 +3227,7 @@ class WorkspaceWindow(QWidget):
                 self.jarvis.send_text(text)  # the runtime echoes it back as a user_text event
                 return
             # Whether one of the user's skills fits is asked of a model, so not in the window's own thread.
-            threading.Thread(target=lambda: self.skill_checked.emit(key, text, typed, bool(skills.fitting(typed))), daemon=True).start()
+            threading.Thread(target=lambda: self.skill_checked.emit(key, text, typed, bool(skills.fitting(typed, closer=skills.CLEARLY))), daemon=True).start()
             return
         images = [a["data"] for a in self.attachments if a["kind"] == "image"]
         wants_screen = any(a["kind"] == "screen" for a in self.attachments)
@@ -3220,7 +3238,7 @@ class WorkspaceWindow(QWidget):
         self.composer.clear()
         self.attachments = []
         self._fill_chips()
-        self._append(key, {"role": "user", "content": shown} | ({"typed": typed, "private": True} if shown != typed else {}))
+        self._append(key, {"role": "user", "content": shown} | ({"typed": typed, "private": True} if shown != typed else {}) | ({"files": long_files} if long_files else {}))
         _typed[shown] = typed  # an attached file can't approve anything
         if key == JARVIS_KEY:
             self._to_remember = text
@@ -3246,13 +3264,14 @@ class WorkspaceWindow(QWidget):
         self._to_remember = text
         threading.Thread(target=self._run_persona, args=(key, text, []), daemon=True).start()
 
-    def _history(self, conv: dict, group: bool, limit: int = 16) -> list[dict]:
-        """The latest messages for a model. What starts with "_" is for Pronto's own code and is not sent."""
+    def _history(self, conv: dict, group: bool, limit: int = 0) -> list[dict]:
+        """The messages for a model, all of them or the latest ``limit``. What starts with "_" is for Pronto's own code and is not sent."""
         out = []
         for m in conv["messages"][-limit:]:
             content = pc_tools.without_footers(m["content"]) if m["role"] == "assistant" else m["content"]
             out.append({"role": "assistant" if group and m["role"] != "user" else m["role"], "content": f"{m.get('sender', '')}: {content}" if group and m["role"] != "user" else content}
-                       | ({"_private": True} if m.get("private") else {}) | ({"_typed": m["typed"]} if "typed" in m else {}))
+                       | ({"_private": True} if m.get("private") else {}) | ({"_typed": m["typed"]} if "typed" in m else {})
+                       | {f"_{k}": m[k] for k in ("files", "ts") if k in m})
         return out
 
     def _stream(self, key: str, bot: dict, system: str, history: list[dict], images: list[str],
@@ -3261,7 +3280,17 @@ class WorkspaceWindow(QWidget):
         from openpronto.chat import agent_profile
 
         profile = agent_profile.active()
-        trust = trust_of(history)           # one for all passes: a later pass also sees what an earlier one wrote
+        # The newest messages go to the model as they are. Of the ones before it gets notes, and the passages that fit this request.
+        everything = history
+        old, history = recall.window(history, recall.room_for(pc_tools.effective_ctx()))
+        said_before, looked_at = "", []
+        if old:
+            wanted = next((str(m.get("_typed", m.get("content")) or "") for m in reversed(history) if m.get("role") == "user"), "")
+            said_before, looked_at = recall.earlier(old, _typed.get(wanted, wanted)[:2000], max(300, pc_tools.effective_ctx() // 16), str(history[-2].get("content") or "") if len(history) > 1 else "")
+            conv = self._conv(key) if key.startswith("group:") else bot
+            bot = {**bot, "_before": {"said": said_before, "notes": recall.notes_text(conv) if recall.noted(conv, everything) else "",
+                                     "all": recall.transcript(old) if recall.about_the_whole_chat(_typed.get(wanted, wanted)) else ""}}
+        trust = trust_of([*looked_at, *history])           # one for all passes: a later pass also sees what an earlier one wrote
         trust.private = trust.private or key in _private
 
         def turn(turn_bot: dict, turn_history: list[dict], label: str | None = None) -> str:
@@ -3323,6 +3352,7 @@ class WorkspaceWindow(QWidget):
         else:
             asked = file_guard.start_request([_typed.get(m.get("content", ""), "") for m in history if m.get("role") == "user"] + [typed], unattended=bool((routine_state or {}).get("routine")))
             asked.looked += [Path(f) for f in (routine_state or {}).get("files", [])]
+            asked.looked += [Path(f) for m in history for f in m.get("_files") or []]        # attached by the user: reading it again needs no question
             if stage is not None:
                 stage["request"] = asked
         use_cloud = cloud_brain.active() and not images
@@ -3418,9 +3448,14 @@ class WorkspaceWindow(QWidget):
         if learned:
             parts.append("From earlier jobs like this one on this PC (background; the request decides what to do):\n" + "\n".join(f"- {one}" for one in learned))
             record.step("check", "Remembered from earlier jobs", "\n".join(learned))
+        before = bot.get("_before") or {}
+        if before.get("notes"):
+            parts.append(before["notes"])
         skill = skill_library.asked_for(typed) if stage is None or not stage["more"] else None
+        if skill is None and stage is None and use_tools and not use_cloud:
+            skill = skill_library.choose(typed, model, eff_ctx)
         if skill:
-            parts.append(skill_library.guide(skill, int(eff_ctx * 1.4)))
+            parts.append(skill_library.guide(skill, int(eff_ctx * 1.4), typed))
             steps.append(f"Using the skill {skill['name']}")
             record.step("check", steps[-1])
         idea = use_tools and pc_tools.is_idea(typed)
@@ -3428,8 +3463,38 @@ class WorkspaceWindow(QWidget):
             parts.append(pc_tools.IDEA_PROMPT)
         parts.append(chat_context.today())
         msgs = [{"role": "system", "content": "\n\n".join(p for p in parts if p)}]
+        text_room = 60_000 if use_cloud else int(eff_ctx * 0.4)
+        wish = typed if len(typed) < 2000 else f"{typed[:600]}\n{typed[-900:]}"        # a long text pasted with the question before or after it
+
+        def ask_once(question: str) -> str:
+            body = {"model": model, "messages": [{"role": "user", "content": question}], "stream": False, "think": False, "options": {"num_ctx": eff_ctx, "num_predict": 900, "temperature": 0}}
+            return "".join(c.get("message", {}).get("content", "") for c in cloud_brain.chat_stream(body, False))
+
+        def in_room(long: str, room: int, now: bool, what: str = "text") -> str:
+            """A text that is too long for the model: read part by part when the request is about all of it, else what fits the request."""
+            if pc_tools.rough_tokens(long) <= room:
+                return long
+            if now and not use_cloud and recall.about_all_of_it(wish):
+                steps.append(f"Reading all of a long {what}")
+
+                def progress(line: str) -> None:
+                    self.stream_chunk.emit(key, f"*{line}\u2026*")
+
+                got = recall.read_through(long, wish, ask_once, int(eff_ctx * 0.6), progress, lambda: key in self.cancel)
+                record.step("check", steps[-1], got)
+                if pc_tools.rough_tokens(got) > room:
+                    got = recall.fit(got, wish, room, "set of notes")
+                return f"[Notes from reading the whole {what} part by part]\n{got}"
+            return recall.fit(long, wish, room, what)
+
         for i, m in enumerate(history):
             entry = {k: v for k, v in m.items() if not k.startswith("_")}
+            newest = i == len(history) - 1
+            if pc_tools.rough_tokens(str(entry.get("content") or "")) > text_room // (1 if newest else 3):
+                entry["content"] = in_room(str(entry["content"]), text_room // (1 if newest else 3), newest, "message")
+            for f in m.get("_files") or []:
+                words_in = library.text_of(Path(f)) or "(This file can't be read: it was moved or deleted, or it has no text in it. Say that to the user. Don't guess what was in it.)"
+                entry["content"] += f"\n\n{Path(f).name} ({f}):\n" + in_room(words_in, max(400, text_room // len(m["_files"]) // (1 if newest else 3)), newest, "file")
             if images and i == len(history) - 1 and m["role"] == "user":
                 entry["images"] = images
             msgs.append(entry)
@@ -3454,6 +3519,15 @@ class WorkspaceWindow(QWidget):
             record.step("tool", "Wikipedia", source or "Nothing found", ok=bool(source))
             where = "\n".join(p for p in (where, known) if p)
         where = "\n".join(p for p in (where, chat_context.the_time(typed)) if p)
+        if before and not before.get("said") and not before.get("all") and chat_context.asks_about_self(typed):
+            where = "\n".join(p for p in (where, chat_context.NEVER_SAID) if p)
+        if before.get("all"):
+            told = in_room(before["all"], int(eff_ctx * 0.3), True, "chat")
+            where = "\n\n".join(p for p in (where, f"(The earlier part of this chat, which you can't see any more:\n{told})") if p)
+        elif before.get("said"):
+            where = "\n\n".join(p for p in (where, f"(Background, word for word from earlier in this chat:\n{before['said']})") if p)
+            if stage is None or not stage["more"]:
+                record.step("check", "Looked back in this chat", before["said"])
         if where and msgs[-1].get("role") == "user":
             msgs[-1] = {**msgs[-1], "content": f"{msgs[-1]['content']}\n\n{where}"}
         long_task = use_tools and not deep and pc_tools.is_long_task(typed)
@@ -3576,7 +3650,7 @@ class WorkspaceWindow(QWidget):
                 if use_cloud:
                     body["_held"] = [kind for kind, there in (("text from files, mail or services", trust.private), ("notes", learned)) if there]
                 else:
-                    pc_tools.keep_request_in_room(msgs, asked, eff_ctx, body.get("tools") or [])
+                    pc_tools.keep_request_in_room(msgs, asked, eff_ctx, body.get("tools") or [], wish)
                 text, thinking, calls, last, done_reason = "", "", [], 0.0, ""
                 try:
                     for chunk in cloud_brain.chat_stream(body, use_cloud):
@@ -3854,6 +3928,10 @@ class WorkspaceWindow(QWidget):
                             used_calculate = used_calculate or name in ("calculate", "run_code")
                             if name == "read_file" and isinstance(args.get("path"), str):
                                 opened.add(pc_tools._path(args["path"]))
+                                if not wants_change and str(result).endswith("]") and "; continue with start_line=" in str(result)[-60:] and str(args.get("start_line") or 1) == "1":
+                                    # The first pages of a long file seldom hold the answer, and small models stop there.
+                                    whole = skill_library.without_private(library.text_of(pc_tools._path(args["path"])))
+                                    result = f"{pc_tools._path(args['path'])}\n{in_room(whole, int(eff_ctx * 0.35), True, 'file')}" if whole else result
                             if pc_tools.service_change(name):
                                 given[len(changes)] = args
                                 changes.append((name, pc_tools.change_in_words(name, args), pc_tools.did_not_work(name, args, str(result))))
@@ -4084,14 +4162,16 @@ class WorkspaceWindow(QWidget):
 
         before = [m for m in bot["messages"][:-1] if m.get("ts", 0) >= bot.get("project_since", 0)][-6:]
         earlier = "\n".join(f"{'User' if m['role'] == 'user' else 'You'}: {' '.join(str(m['content']).split())[:300]}" for m in before)
-        skill = skills.named(text)
+        skill = skills.named(text) or skill_library.choose(text, model, ctx)
+        if skill:
+            say(f"Using the skill {skill['name']}")
         offers = [] if skill else skills.fitting(text)
         skill_library.begin(skill, None, lambda: key in self.cancel)
         shown = "I could not finish that."
         try:
             pc_tools.make_room_for_research(model)
             shown, report = coder.run(text, Path(bot["project"]), model, ctx, ask, lambda: key in self.cancel, say, record, earlier, [skills.tool(offers)] if offers else None,
-                                      skill_library.guide(skill, 8000) if skill else "")
+                                      skill_library.guide(skill, min(12_000, int(ctx * 1.4)), text) if skill else "")
             if report["files"]:
                 bot["last_job"] = record.id
                 shown += "\n\nSay **undo** to take all of it back. The changes are listed line by line under Activity."
@@ -4124,6 +4204,33 @@ class WorkspaceWindow(QWidget):
             self._stream(key, bot, bot.get("instructions", ""), self._history(bot, group=False), images, deep=deep)
         finally:
             self.busy_changed.emit(key, False)
+        self._tend_chat(key)
+
+    def _tend_chat(self, key: str) -> None:
+        """After an answer, while nobody waits: notes and search data for the messages that left the model's window."""
+        conv = self._conv(key)
+        if conv is None or conv.get("id") == CODER_ID or resource_monitor.monitor.paused:
+            return
+        try:
+            history = self._history(conv, group=key.startswith("group:"))
+            old, _new = recall.window(history, recall.room_for(pc_tools.effective_ctx()))
+            if not old:
+                return
+            recall.prepare(old)
+            if cloud_brain.active() or key == JARVIS_KEY:       # Pronto's own chat makes notes itself; a cloud user may have no local model loaded
+                return
+            model, ctx, _note = resource_monitor.monitor.effective_model(conv.get("model") or pc_tools.chat_model())
+
+            async def chat(messages: list[dict], options: dict | None = None, fmt: dict | None = None) -> dict:
+                body = {"model": model, "messages": messages, "stream": False, "think": False, "options": {**(options or {}), "num_ctx": ctx}} | ({"format": fmt} if fmt else {})
+                return {"content": "".join(c.get("message", {}).get("content", "") for c in cloud_brain.chat_stream(body, False))}
+
+            time.sleep(1.5)
+            stopped = lambda: key in self.busy or self._conv(key) is not conv  # noqa: E731
+            if not stopped() and asyncio.run(recall.condense(conv, history, old, chat, stopped)):
+                self._save_soon.emit()
+        except Exception:
+            log.exception("the notes of a chat were not updated; the chat itself is whole")
 
     def _run_group(self, key: str, text: str, images: list[str], deep: bool = False) -> None:
         _private.discard(key)
@@ -4277,6 +4384,8 @@ class WorkspaceWindow(QWidget):
         if self.current_key == JARVIS_KEY and self.jarvis is not None:
             self.jarvis.brain.reset_conversation()
         conv["messages"] = []
+        conv.pop("recall", None)
+        recall.forget()
         self._sync_trust(self.current_key)
         self._save_all()
         self._render()
@@ -4406,6 +4515,7 @@ class WorkspaceWindow(QWidget):
                 g["members"] = [m for m in g["members"] if m != conv["id"]]
         else:
             self.groups.remove(conv)
+        recall.forget()
         self._save_all()
         self._fill_sidebar()
         self.select(JARVIS_KEY)

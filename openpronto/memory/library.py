@@ -350,7 +350,15 @@ def _text(p: Path) -> str:
         if kind == ".docx":
             import docx
 
-            return "\n".join(par.text for par in docx.Document(str(p)).paragraphs)
+            from docx.table import Table
+
+            out = []
+            for block in docx.Document(str(p)).iter_inner_content():        # paragraphs and tables in their order
+                if isinstance(block, Table):
+                    out += [" | ".join(dict.fromkeys(" ".join(cell.text.split()) for cell in row.cells)) for row in block.rows]      # a merged cell comes several times
+                else:
+                    out.append(block.text)
+            return "\n".join(out)
         with p.open("rb") as f:
             raw = f.read(MAX_TEXT)
         if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
@@ -359,6 +367,17 @@ def _text(p: Path) -> str:
     except Exception as e:                  # broken PDFs raise all sorts of things
         log.info("not read for the library: %s (%s)", p, e)
         return ""
+
+
+def text_of(p: Path) -> str:
+    """The words of a file that is attached to a chat, "" when it is gone, locked, damaged or has none."""
+    try:
+        text = _text(p)
+    except Exception as e:                      # the readers for PDF and Word files raise all kinds
+        log.info("could not read %s: %s", p.name, e)
+        return ""
+    # A picture with the ending .txt
+    return "" if sum(c == "\ufffd" or c < " " and c not in "\t\n\r\f" for c in text[:4000]) > len(text[:4000]) * 0.1 else text
 
 
 def _pieces(text: str) -> list[tuple[int, str]]:

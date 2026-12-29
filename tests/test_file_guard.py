@@ -669,4 +669,5 @@ def test_the_end_of_a_long_command_is_not_cut_off_at_the_right():
     command = "echo hello" + " " * 300 + "; Copy-Item secret.txt X:"
     assert "Copy-Item secret.txt X:" in workspace_ui.approval_preview(command)
     assert "[300 spaces]" in workspace_ui.approval_preview(command)
-    assert "more characters are not shown here" in workspace_ui.approval_preview("echo " + "x" * 5000 + "; Copy-Item secret.txt X:")
+    long = workspace_ui.approval_preview("echo " + "x" * 5000 + "; Copy-Item secret.txt X:")
+    assert "more lines here, see Details" in long and long.endswith("Copy-Item secret.txt X:")

@@ -24,7 +24,9 @@ To report a problem, see [SECURITY.md](../SECURITY.md).
 | The model makes up a source | Pronto adds a list of the pages and files it really opened | `pc_tools.py` | It shows what was opened, not that the answer agrees with it. Made-up sources in the text above it stay there. An answer from search results alone has no list. |
 | Code written by the model does harm | It runs in a Windows AppContainer: no network, no access to your files, limits on time and memory. No isolation, no run. | `sandbox.py` | A command you approve in the Coder runs outside the sandbox, with your rights and internet access. See [the Coder guide](CODER.md#what-runs-in-the-sandbox-and-what-asks-first). |
 | Data leaves the PC | Offline mode refuses connections beyond the PC and the hosts you trust | `net_policy.py` | It doesn't control Ollama or other programs. [Details](OFFLINE_AND_ADMIN.md#what-this-does-not-cover) |
-| Someone on the network sends Pronto requests | Pronto opens no port to other devices unless you switch that off. The phone page then needs a token for each device. | `net_policy.py`, `phone_chat.py` | |
+| Someone on the network sends Pronto requests | Pronto opens no port to other devices unless you switch that off. The phone page then needs a token for each device. With a token, the page fetches only files in folders you allowed. | `net_policy.py`, `phone_chat.py` | Someone with your unlocked phone can write to Pronto as you. Remove a lost device in Pronto. |
+| An order hidden in a page or file is remembered and works later | Changes to Pronto's settings and data, startup folders and a project's `.git` folder are refused. A routine never deletes and works only in allowed folders. | `file_guard.py`, `routines.py` | **Not closed:** the model can save a note about you without a question, and can create or change a routine if your request contains an ordinary action word such as "make". It can also write a `PRONTO.md` or `AGENTS.md`, which the Coder reads in later jobs. Look through your memory and routines now and then. |
+| An answer or page contains a picture that calls another computer | The chat, the small panel and Pronto's labels show tags in a text as plain text and load no picture from it | `workspace_ui.py`, `main.py` | The agents' browser shows pages with their pictures, as any browser does. |
 | Saved passwords leak | Encrypted with your Windows account, never given to a model, filled in only on the site they were saved for | `vault.py` | Programs running under your account could decrypt them |
 | A command or local MCP server reads keys from Pronto's environment | Environment variables that look like a key, token or password are left out, unless you name them in `PRONTO_PASS_ENV` | `net_policy.py` | It goes by names and known shapes. The program can still read your files and your Windows account settings. |
 | A sign-in token leaks | Encrypted with your Windows account and sent only to the server it was issued for | `mcp_oauth.py` | Same as above |
@@ -48,11 +50,14 @@ Settings has a page, **What Pronto may do**, with the folders you allowed and th
 
 What this does not hold back:
 
-- **A command you approve** runs with your own rights. Pronto refuses commands it recognises as deleting files, erasing disks, removing backups, switching off protection, hiding what they run, or downloading and running something. It reads the text of the command and can't see what a script or program does after it starts. A command written to get around the check can succeed, so read each one.
+- **A command you approve** runs with your own rights. Pronto refuses commands it recognises as deleting files, erasing disks, removing backups, switching off protection, hiding what they run, or downloading and running something. It reads the text of the command and can't see what a script or program does after it starts. A command written to get around the check can succeed, so read each one. The question shows the start and the end of a long command, long gaps, and characters that can't be seen; **Details** has all of it.
+- **Files that run by themselves** in a project, such as `conftest.py`, a `Makefile` or a `package.json`, run with your rights once you approve a command that uses them. The Coder may have written them. For `package.json` the question shows the scripts; for the others it doesn't show the content.
+- **"Approve once" in the Coder** also covers the same command again, until the Coder changes a file or the job ends.
 - **A local MCP server** is a program with your rights. Pronto checks the paths it hands over, and not what the server does.
-- **The desktop agent** clicks in other programs. It doesn't type into terminals or delete in File Explorer. It can still change files through a program's own menus.
+- **The desktop agent** clicks in other programs. It doesn't type into terminals or delete in File Explorer. It can still change files through a program's own menus. It doesn't recognise a terminal inside an editor, such as the one in VS Code, and can type there. If you asked it to write or type something, it does so without another question.
 - **Programs that you start** can do what they always could.
-- **Undo** keeps files on this PC. It is no backup.
+- **Undo** keeps files on this PC. It is no backup. The store is never emptied by itself, so it grows. When the drive is full, a change that can't be kept for undo isn't made.
+- **Two copies of Pronto**, such as the window and a terminal, don't wait for each other. If both change one file in the same moment, the last one wins. Undo has the version before it.
 
 ## Locked down mode
 

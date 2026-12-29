@@ -682,6 +682,11 @@ class ActionEngine:
         if (args.get("action") in {"read_file", "write_file", "append_file"} and not args.get("path")
                 and re.search(r"[^\\/\s]\.\w{1,8}$", str(args.get("target_app") or ""))):
             args = {**args, "path": args["target_app"]}         # models sometimes put the file name there
+        if name == "pc_automation" and isinstance(args.get("args"), str):       # read once, so that the check, the question and the step see the same
+            try:
+                args = {**args, "args": json.loads(args["args"])}
+            except ValueError:
+                args = {**args, "args": {}}
         if args.get("content"):
             args = {**args, "content": pc_tools.fix_copied_words(str(args["content"]), pc_tools.text_to_copy(args, user_text))}
         import file_guard
@@ -717,6 +722,8 @@ class ActionEngine:
                 verified=False, duration_ms=0.0, result_preview=reason,
             )
             return reason
+        if places and file_guard.plan(step, step_args) != places:
+            return "Not executed: the file changed while the user was asked. Look at it again."
         state.set_status(Status.ACTING, name.replace("_", " "))
         bus.emit("tool", {"name": name, "args": {k: (str(v)[:80]) for k, v in args.items()}})
         t0 = time.perf_counter()

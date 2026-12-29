@@ -210,9 +210,10 @@ _INSTALLS = re.compile(
 
 # A command that deletes, or throws away work: where a command can start, so that "npm run format" or a file called rm.txt doesn't count.
 _DELETES = re.compile(
-    r"(?:^|[;|&(){}\n\"']|\s/[ck]\s|\s-c(?:ommand)?\s|\b(?:sudo|call|exec|xargs|do|then|else)\s)\s*(?:&\s*)?[\"']?(?:[^\s\"';|&]*[\\/])?"
-    r"(?:remove-item\w*|ri|rm|del|erase|rd|rmdir|unlink|shred|sdelete(?:64)?|rimraf|clear-content|clc|clear-recyclebin|format-volume)(?:\.exe)?(?=$|[\s\"';|&(){}/])"
-    r"|\bgit(?:\.exe)?[\"']?\s+(?:-c\s+\S+\s+|--?[\w-]+(?:=\S+)?\s+)*(?:clean\b|rm\b|restore\b|reset\b[^\n;|&]*--hard|checkout\b[^\n;|&]*\s(?:--|-f|--force)(?=\s|$)|(?:stash|worktree)\s+(?:drop|clear|remove)|branch\s+-d)"
+    r"(?:^|[;|&(){}\r\n\"'=]|[;|&(){}\r\n=]\s*\.\s|^\s*\.\s|(?:\s|[\"'])/[ck]\s|\bcmd(?:\.exe)?[\"']?[\s,]*(?:/[a-z:]+[\s,]*)*/[ck]|(?:\s|[\"'])-c(?:ommand)?\s"
+    r"|\b(?:powershell|pwsh)(?:\.exe)?[\"']?(?:\s+-\w+(?:\s+\w+)?)*\s|\b(?:sudo|call|exec|xargs|do|then|else|return|throw)\s)\s*(?:&\s*)?[\"']?(?:[^\s\"';|&]*[\\/])?"
+    r"(?:remove-item\w*|ri|rm|del|erase|rd|rmdir|unlink|shred|sdelete(?:64)?|rimraf|clear-content|clc|clear-recyclebin|format-volume)(?:\.exe)?(?=$|[\s\"';|&(){}/,])"
+    r"|\bgit(?:\.exe)?[\"']?\s+(?:-c\s+\S+\s+|--?[\w-]+(?:=\S+)?\s+)*(?:clean\b|rm\b|restore\b|reset\b[^\n;|&]*--hard|checkout\b[^\n;|&]*\s(?:--|-f|--force|\.)(?=\s|$)|switch\b[^\n;|&]*\s(?:-f|--force|--discard-changes)(?=\s|$)|(?:stash|worktree)\s+(?:drop|clear|remove)|branch\s+-d)"
     r"|\brobocopy\b[^\n;|&]*/(?:mir|purge|mov)|\bfind\b[^\n;|&]*\s-delete\b|(?:\]::|\.)delete(?:file|directory)?\s*\(|\brmtree\b|\bos\.(?:remove|unlink|rmdir|removedirs)\b"
     r"|\.(?:unlink|rmdir|unlinksync|rmsync|rmdirsync)\s*\(|\brimraf\b"
     r"|\s-e(?:c|nc\w*)?\s+[\"']?[a-z0-9+/=]{16,}", re.I)       # an encoded command can hold anything
@@ -247,6 +248,8 @@ def requests_deletion(tool_name: str, args: dict[str, Any] | None = None) -> boo
 _HARMLESS_COMMAND = re.compile(
     r"(?:get-(?:date|process|service|volume|psdrive|computerinfo|location|netipaddress|hotfix)|ipconfig|systeminfo|hostname|whoami|tasklist|ver)"
     r"(?:[ \t]+[\w./:*-]+)*", re.I)
+# These ask another PC, which signs in to it, or cut the connection.
+_NOT_HARMLESS = re.compile(r"\s[/-](?:s|u|c\w*|re(?:lease|new)\w*|flushdns|registerdns|setclassid\w*)(?=\s|$)", re.I)
 _LOOKS_ONLY = frozenset({"status", "list", "read", "read_file", "read_active_file", "read_selection", "read_clipboard", "list_windows", "doctor", "check"})
 
 
@@ -269,7 +272,8 @@ def needs_window_approval(tool_name: str, args: dict[str, Any] | None = None, us
     if requests_installation(tool_name, args):
         return True
     if tool_name == "pc_automation" and args.get("command_type") == "run_shell":
-        return _HARMLESS_COMMAND.fullmatch(str(args.get("target") or "").strip()) is None
+        target = str(args.get("target") or "").strip()
+        return _HARMLESS_COMMAND.fullmatch(target) is None or _NOT_HARMLESS.search(target) is not None
     if tool_name == "pc_automation" and args.get("command_type") == "open_app":
         return re.search(r"[\\/]|^\w:", str(args.get("target") or "")) is not None
     if tool_name == "pc_automation" and args.get("command_type") == "open_url":
@@ -281,6 +285,8 @@ def needs_window_approval(tool_name: str, args: dict[str, Any] | None = None, us
         return _ASKED_TO_TYPE.search(user_text or "") is None
     if tool_name == "pc_automation" and args.get("command_type") == "hotkey":
         keys = set(re.split(r"[+\s]+", str(args.get("target") or "").lower()))
+        if {"alt", "f4"} <= keys and not re.search(r"\b(?:clos|quit|exit)", user_text or "", re.I):
+            return True
         return bool(keys & {"enter", "return", "delete", "del", "backspace"}) and _ASKED_TO_TYPE.search(user_text or "") is None
     if tool_name == "continue_or_edit_work" and args.get("action") in ("write_file", "append_file"):
         import file_guard
@@ -299,8 +305,9 @@ def needs_window_approval(tool_name: str, args: dict[str, Any] | None = None, us
 def _in_words(tool_name: str, args: dict[str, Any], tier: RiskTier) -> str:
     if tool_name == "pc_automation" and args.get("command_type") == "run_shell":
         extra = args.get("args")
-        where = extra.get("cwd") if isinstance(extra, dict) else ""
         import file_guard
+
+        where = extra.get("cwd") if isinstance(extra, dict) else file_guard.as_file_step(tool_name, args)[1].get("cwd") if extra else ""
 
         return file_guard.Ask(f"Run this command{f' in {where}' if where else ''}:\n{args.get('target')}", "command", note=file_guard.command_notes(str(args.get("target") or ""), str(where or "")))
     if tool_name == "pc_automation" and args.get("command_type") in ("open_app", "open_url"):
@@ -516,12 +523,16 @@ class UndoManager:
             op_dir.mkdir(parents=True, exist_ok=True)
             target_backup = op_dir / "backup" / path.name
             target_backup.parent.mkdir()
-            if path.is_dir() and action == "move_path":
-                target_backup = None                    # it is moved, not changed, and a copy of a big folder could fill the drive
-            elif path.is_dir():
-                shutil.copytree(path, target_backup, dirs_exist_ok=True)
-            else:
-                shutil.copy2(path, target_backup)
+            try:
+                if action == "move_path":
+                    target_backup = None                    # it is moved, not changed, and a copy of something big could fill the drive
+                elif path.is_dir():
+                    shutil.copytree(path, target_backup, dirs_exist_ok=True)
+                else:
+                    shutil.copy2(path, target_backup)
+            except OSError:
+                shutil.rmtree(op_dir, ignore_errors=True)       # half a copy is of no use, and the drive may be full
+                raise
             backup_path = str(target_backup or "")
         with self.store._lock, self.store._conn() as con:
             con.execute(
@@ -656,11 +667,23 @@ class UndoManager:
             elif backup and backup.exists():
                 orig.parent.mkdir(parents=True, exist_ok=True)
                 if backup.is_dir():
-                    if orig.exists():
-                        shutil.rmtree(orig)
-                    shutil.copytree(backup, orig)
+                    part = orig.with_name(f"{orig.name[:80]}.{uuid.uuid4().hex[:8]}.tmp")
+                    try:
+                        shutil.copytree(backup, part)
+                        part.rename(orig)
+                    finally:
+                        shutil.rmtree(part, ignore_errors=True)
                 else:
-                    shutil.copy2(backup, orig)
+                    if orig.exists():
+                        file_guard.write_bytes(orig, backup.read_bytes())      # gives the present text back if this fails half way
+                        shutil.copystat(backup, orig)
+                    else:
+                        part = orig.with_name(f"{orig.name[:80]}.{uuid.uuid4().hex[:8]}.tmp")
+                        try:
+                            shutil.copy2(backup, part)
+                            part.rename(orig)
+                        finally:
+                            part.unlink(missing_ok=True)
             else:
                 return f"Undo failed: backup missing for {orig}."
         except Exception as e:

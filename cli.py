@@ -180,7 +180,9 @@ def confirm(question: str) -> bool:
 
 def ask_approval(who: str, action: str, most: int = 30) -> str:
     """"once", "all" or "deny" for one step, after showing exactly what it will do."""
-    lines = clean(action, "\ufffd").split("\n")
+    import file_guard
+
+    lines = file_guard.shown(clean(action, "\ufffd")).split("\n")
     print("\n" + paint(f"{one_line(who)} wants to do this:", "1;33", sys.stderr), file=sys.stderr)
     # Every line is set in, so text inside the step can't pass for a question from Pronto.
     print("\n".join(f"  | {line}" for line in lines[:most]), file=sys.stderr)
@@ -620,6 +622,20 @@ class Session:
             return None
         return here if here in {Path.home() / n for n in HOME_FOLDERS} or not coder.not_a_project(here) else None
 
+    def about_here(self, typed: str) -> str:
+        """What the model needs to know about the terminal's folder. Without it, "my Receipts folder" was looked for in the user folder."""
+        place = self.work_folder()
+        if not place:
+            return ""
+        words = {w.strip(".,;:!?\"'()").rstrip("\\/").lower() for w in typed.split()}
+        try:
+            with os.scandir(place) as entries:
+                named = sorted((e.name, e.is_dir()) for e in entries if e.name.lower() in words)[:10]
+        except OSError:
+            named = []
+        found = "".join(f"\n- {'folder' if folder else 'file'}: {place / name}" for name, folder in named)
+        return f"\n\nThe user's terminal is in the folder {place}. Names without a folder belong there." + (f" The request names these, use the full paths:{found}" if found else "")
+
     def _mine(self) -> Result:
         return getattr(self.mine, "result", self.result)
 
@@ -706,7 +722,7 @@ class Session:
                 if project:
                     host._run_coder(CODER_KEY, bot, text)
                 else:
-                    host._stream(CHAT_KEY, bot, "You are Pronto, a helpful assistant.", host._history(bot, group=False), images or [])
+                    host._stream(CHAT_KEY, bot, "You are Pronto, a helpful assistant." + self.about_here(typed), host._history(bot, group=False), images or [])
             except Exception as e:
                 import logging
 

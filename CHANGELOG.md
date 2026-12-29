@@ -35,6 +35,8 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 
 **Fixed**
 - A new agent used the first model in the list, often the tiny starter model. It now uses the model of your main chat until you choose another one.
+- An answer could say that a file was saved when no file was. Pronto now sends the model back to do it, and says "Not done" if it still didn't.
+- In a terminal, "my Receipts folder" now means the one in the folder you are in.
 - Small models answered jokes and small talk with "I can't assist with that request". Pronto now asks them again for a real answer.
 - Asked to add a line to a short file, a small model could replace the whole file with it. Pronto now refuses that.
 - Words inside an attached text counted as if you had typed them, so a question about a text could start a file job.
@@ -48,6 +50,20 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - Text from your files or mail could end up in a web search without a question. Once a chat holds such text, Pronto shows you the exact words first, unless they are all your own.
 - A web page could make Pronto open addresses in your own network, such as your router, without asking. Such addresses now ask every time unless you typed them, also when a page redirects there.
 - The question about a web address that nobody named was skipped, and the page was read without your answer.
+- A drive that fills up while a file is written no longer costs you the old text. This also goes for the Coder, undo and folders deleted from another drive.
+- When several agents changed one file at the same moment, all but the last change were lost. Now they take turns.
+- If a file changes while Pronto asks whether to replace it, your yes no longer counts, and your newer text stays.
+- A Git project from somebody else could make Pronto show files from any folder, also keys. Such a project is no longer looked at.
+- An answer with a hidden picture could make the small panel connect to another computer without a question. Pronto's windows no longer load such pictures.
+- The question before a step cut long lines, so the end of a command or a path was missing. It now shows the start and the end, long gaps, characters that can't be seen, look-alike letters in web addresses and the folder that files come from.
+- The Coder shows what `npm test` and other `package.json` scripts really run, and refuses the ones that delete outside the project.
+- More ways to write a deleting command are refused. Commands that ask another PC or cut the network connection no longer run without a question.
+- Error messages could name files in folders you had not allowed.
+- Asking whether a program is safe could start it. Programs and scripts named by their path now start without a question only if you say "open" or "run".
+- Nothing is written into a project's `.git` folder, where it could run at your next commit.
+- Pronto's own chat asks before it searches YouTube with words from your files or mail.
+- The model could delete a skill you taught it by a similar name, for good. It now needs the exact name, and the skill is kept in the data folder under `skills_deleted`.
+- The phone page can fetch only files in folders you allowed, and no longer copies them to Google Drive unless asked.
 - Approved commands and local MCP servers no longer get the keys and tokens in Pronto's environment. To pass one on purpose, see [the Coder guide](docs/CODER.md#what-runs-in-the-sandbox-and-what-asks-first).
 
 ## 0.4.2

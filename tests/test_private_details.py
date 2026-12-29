@@ -44,3 +44,28 @@ def test_twice_changes_nothing_more(using):
 
 def test_only_while_such_a_skill_is_in_use():
     assert lib.without_private("a@b.com") == "a@b.com"
+
+
+def test_a_named_skill_brings_the_tool_it_names(monkeypatch):
+    import pc_tools
+
+    names = lambda text: {t["function"]["name"] for t in pc_tools.extra_tools(text)}  # noqa: E731
+    monkeypatch.setattr(pc_tools.skill_library, "asked_for", lambda text: {"body": "Look with git_changes."} if "pull-request-text" in text else None)
+    assert "git_changes" in names("Use the pull-request-text skill on shop")
+    assert "git_changes" not in names("What is on my desktop?")
+
+
+@pytest.mark.parametrize("answer, typed, claims", [
+    ("I've saved the cards in \"C:\\work\\lecture-cards.csv\". There are 5.", "Use the study-cards skill on lecture.txt", True),
+    ("These cards are saved as lecture-cards.csv in the same folder.", "Use the study-cards skill on lecture.txt", True),
+    ("I created a file called notes.txt for you.", "notes please", True),
+    ("The report has been saved to report.docx.", "make it nice", True),
+    ("I'll save these cards as cards.csv once you say yes.", "Use the study-cards skill", False),
+    ("I saved it as notes.txt.", "where did you save it?", False),
+    ("I moved to Berlin in the story, and the sea was grey.", "write a story", False),
+    ("Python was created by Guido van Rossum.", "tell me about python", False),
+])
+def test_a_reported_change_is_noticed(answer, typed, claims):
+    import pc_tools
+
+    assert pc_tools.says_it_changed_files(answer, typed) is claims

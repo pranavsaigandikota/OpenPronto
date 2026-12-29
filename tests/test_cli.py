@@ -546,6 +546,17 @@ def test_a_form_letter_is_only_asked_for_again_once(ollama, place, monkeypatch, 
     assert code == 0 and "can't assist" in said and "never" not in said
 
 
+def test_the_model_hears_where_the_terminal_is(place, monkeypatch):
+    (place / "Receipts").mkdir()
+    (place / "other").mkdir()
+    session = cli.Session.__new__(cli.Session)
+    monkeypatch.setattr(session, "work_folder", lambda: place, raising=False)
+    said = session.about_here("Use the invoice-list skill on my receipts folder.")
+    assert f"folder: {place / 'Receipts'}" in said and "other" not in said
+    monkeypatch.setattr(session, "work_folder", lambda: None, raising=False)
+    assert session.about_here("receipts") == ""
+
+
 def test_window_opens_the_app_and_gives_the_terminal_back(monkeypatch, capsys):
     started = []
     monkeypatch.setattr(subprocess, "Popen", lambda cmd, **kw: started.append((cmd, kw)))

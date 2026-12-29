@@ -344,12 +344,7 @@ def build_app(send_text: Callable[[str], None], ready_check: Callable[[], bool])
 
     @app.get("/api/health")
     async def health():
-        return {
-            "ok": True,
-            "ready": ready_check(),
-            "tailscale_ip": detect_tailscale_ip(),
-            "url": _public_url,
-        }
+        return {"ok": True, "ready": ready_check()}
 
     @app.get("/api/status")
     async def status(
@@ -442,9 +437,11 @@ def build_app(send_text: Callable[[str], None], ready_check: Callable[[], bool])
         no = file_guard.refusal("read_file", {"path": path}) if path else ""      # before anything looks at the path
         if no:
             raise HTTPException(403, no)
+        if path and not file_guard.on_list(file_guard.real(path)):         # a lost phone must not open every file on the PC
+            raise HTTPException(403, "That file is outside the folders you allowed in Pronto. Add the folder under Settings \u2192 What Pronto may do.")
         if not path or not Path(path).is_file():
             raise HTTPException(400, "path required and must exist on PC")
-        return share_with_phone(path, caption=body.get("caption") or "", prefer_drive=bool(body.get("drive", True)))
+        return share_with_phone(path, caption=body.get("caption") or "", prefer_drive=body.get("drive") is True)
 
     @app.get("/api/wol")
     async def wol_get(

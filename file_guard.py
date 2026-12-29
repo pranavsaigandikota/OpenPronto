@@ -15,6 +15,7 @@ command runs with the user's own rights and can't be held here; ``command`` refu
 from __future__ import annotations
 
 import ctypes
+import functools
 import json
 import logging
 import os
@@ -66,6 +67,33 @@ class Ask(str):
         self = super().__new__(cls, "\n\n".join(p for p in (text, note) if p))
         self.kind, self.folder, self.places, self.note = kind, str(folder or ""), tuple(str(p) for p in places), note
         return self
+
+
+# ------------------------------------------------------------------ text that looks different from what it is
+_UNSEEN = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x84\x86-\x9f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff\uffa0\ufff0-\ufffb\U000e0000-\U000e0fff]")
+_JOINS = re.compile("(?<=[^\x00-\x7f])[\u200c\u200d](?=[^\x00-\x7f])")        # part of the spelling in Persian or Hindi, and in emoji
+
+
+def hidden_marks(text: str) -> bool:
+    """Characters that can't be seen, or that turn the text around on the screen."""
+    return _UNSEEN.search(_JOINS.sub("", text)) is not None
+
+
+def _real_host(m: re.Match) -> str:
+    try:
+        host = m.group(1).encode("idna").decode("ascii")
+    except UnicodeError:
+        host = "not a valid name"
+    return m.group(0) if host.lower() == m.group(1).lower() else f"{m.group(0)} [really {host}]"
+
+
+def shown(text: str) -> str:
+    """A text for the user to judge, with what could mislead the eye written out: unseen characters, long gaps, look-alike letters in an address."""
+    joins = {m.start() for m in _JOINS.finditer(text)}
+    text = _UNSEEN.sub(lambda m: m.group(0) if m.start() in joins else f"[U+{ord(m.group(0)):04X}]", text.replace("\r\n", "\n").replace("\r", "\n"))
+    text = re.sub(r"(?<=\S)(?:[^\S\n]{20,}|\t{5,})|(?m:^)[^\S\n]{60,}", lambda m: f"  [{len(m.group(0))} spaces]  ", text)
+    text = re.sub(r"\n(?:[^\S\n]*\n){5,}", lambda m: f"\n[{m.group(0).count(chr(10)) - 1} empty lines]\n", text)
+    return re.sub(r"(?i)\bhttps?://(?:[^\s/@]*@)?([^\s/:?#@]*[^\x00-\x7f][^\s/:?#@]*)", _real_host, text)
 
 
 # ------------------------------------------------------------------ what a path really is
@@ -245,6 +273,8 @@ def never(p: Path, change: bool = True, whole: bool = False) -> str:
                 return f"{p} belongs to {z.what}. Pronto never {'changes' if change else 'opens'} that, even if you say yes."
         elif whole and within(z.path, p) and (z.secret or os.path.exists(z.path)):
             return f"{p} holds {z.what}. Pronto never moves or deletes that, even if you say yes."
+    if change and not whole and ".git" in parts:
+        return f"{p} is Git's own. What is in there can start a program at the next commit. Pronto never changes it, even if you say yes."
     if any(x in _SECRET_ANYWHERE for x in parts) or _SECRET_FILE.fullmatch(p.name):
         return f"{p} holds keys or passwords. Pronto never opens or changes those, even if you say yes."
     if WIN and p.drive and not p.drive.startswith("\\\\"):
@@ -501,6 +531,7 @@ class Plan:
     takes: list[Path] = field(default_factory=list)         # moved or deleted
     fresh: bool = True                                      # nothing that is there now gets replaced
     group: bool = False
+    was: tuple[int, int] = (0, 0)                           # time and size of a file that gets replaced: a yes counts for that version
 
 
 def _raw_paths(name: str, args: dict) -> list[str]:
@@ -539,6 +570,9 @@ def plan(name: str, args: dict) -> Plan:
             p = p.parent
         out.writes = [real(p)]
         out.fresh = not (name == "write_file" and p.is_file())
+        if not out.fresh:
+            st = p.stat()
+            out.was = st.st_mtime_ns, st.st_size
     return out
 
 
@@ -741,7 +775,12 @@ class ApproveAll:
 # ------------------------------------------------------------------ the voice chat, the Coder and the desktop agent
 def as_file_step(name: str, args: dict) -> tuple[str, dict]:
     """The file or command step that a tool of the voice chat stands for, or ("", {})."""
-    kind, extra = str(args.get("action") or args.get("command_type") or ""), args.get("args")
+    kind, extra = str(args.get("command_type" if name == "pc_automation" else "action") or ""), args.get("args")       # the key the tool itself goes by
+    if isinstance(extra, str):
+        try:
+            extra = json.loads(extra)
+        except ValueError:
+            extra = None
     if name == "continue_or_edit_work" and kind in ("read_file", "write_file", "append_file") and args.get("path"):
         return {"append_file": "append_text"}.get(kind, kind), {"path": str(args["path"])}
     if name == "pc_automation" and kind == "run_shell":
@@ -934,10 +973,35 @@ def _parents(q: Path) -> None:
         q.parent.mkdir(exist_ok=True)
 
 
+_changing = threading.RLock()
+
+
+def one_at_a_time(fn: Callable) -> Callable:
+    """Agents work side by side. A change that reads a file first must not miss what another one writes in between."""
+    @functools.wraps(fn)
+    def held(*args, **kwargs):
+        with _changing:
+            return fn(*args, **kwargs)
+    return held
+
+
 def _fill(fd: int, data: bytes) -> None:
-    with os.fdopen(os.dup(fd), "wb") as f:
-        f.truncate(0)
-        f.write(data)
+    """New content for an open file. The old one comes back when it can't be written completely, for example on a full disk."""
+    with os.fdopen(os.dup(fd), "r+b") as f:
+        old = f.read()
+        try:
+            if len(data) > len(old):
+                f.truncate(len(data))       # takes the room first, while the old text is still there
+            f.seek(0)
+            f.write(data)
+            f.truncate(len(data))
+            f.flush()
+        except OSError:
+            f.seek(0)
+            f.write(old)
+            f.truncate(len(old))
+            f.flush()
+            raise
 
 
 def write_bytes(p: str | Path, data: bytes) -> None:
@@ -947,8 +1011,11 @@ def write_bytes(p: str | Path, data: bytes) -> None:
     with holding(q.parent):
         if check(p) != q:
             raise Refused(f"{p} changed while it was being written, so nothing was changed.")
-        if q.exists() and q.stat().st_nlink > 1:
+        fresh = not q.exists()
+        if not fresh and q.stat().st_nlink > 1:
             # The same file under a second name, which can be anywhere on the drive. A new file here leaves the other one as it is.
+            if not os.access(q, os.W_OK):
+                raise PermissionError(13, "The file is write-protected", str(q))
             new = q.with_name(f"{q.name[:80]}.{uuid.uuid4().hex[:8]}.tmp")
             try:
                 new.write_bytes(data)
@@ -957,6 +1024,7 @@ def write_bytes(p: str | Path, data: bytes) -> None:
             finally:
                 new.unlink(missing_ok=True)
             return
+        done = False
         fd = os.open(q, os.O_RDWR | os.O_CREAT | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOINHERIT", 0))
         try:
             if WIN:
@@ -966,8 +1034,11 @@ def write_bytes(p: str | Path, data: bytes) -> None:
                 if at and os.path.normcase(at) != os.path.normcase(str(q)):
                     raise Refused(f"{p} leads to {at} now, so nothing was changed.")
             _fill(fd, data)
+            done = True
         finally:
             os.close(fd)
+            if fresh and not done:
+                q.unlink(missing_ok=True)
 
 
 def move(source: str | Path, destination: str | Path) -> Path:
@@ -1068,6 +1139,21 @@ def recycle(p: Path) -> None:
         raise OSError(f"Windows did not move {p} to the Recycle Bin (code {code})")
 
 
+def _clear(p: Path) -> None:
+    """Remove what is in the undo store already, write-protected files too."""
+    def writable(fn: Callable, path: str, _why: Any) -> None:
+        os.chmod(path, stat.S_IWRITE)
+        fn(path)
+    try:
+        if p.is_dir():
+            shutil.rmtree(p, onerror=writable)
+        else:
+            os.chmod(p, stat.S_IWRITE)
+            p.unlink()
+    except OSError as e:
+        log.warning("%s is in the undo store, and the rest of it could not be removed: %s", p, e)
+
+
 def discard(p: str | Path, action: str = "delete_path") -> str:
     """Take a file or folder away and keep it. Returns the undo entry's id, or "" when it is in the Recycle Bin or was not kept."""
     from safety_gate import gate
@@ -1091,16 +1177,22 @@ def discard(p: str | Path, action: str = "delete_path") -> str:
                 os.rename(q, kept)
             else:
                 before = amount([q], 600)
-                (shutil.copytree if q.is_dir() else shutil.copy2)(q, kept)
-                if amount([kept], 600) != before:
-                    raise OSError(f"{q} could not be copied to the undo store completely, so it was not deleted")
-                shutil.rmtree(q) if q.is_dir() else q.unlink()
+                try:
+                    (shutil.copytree if q.is_dir() else shutil.copy2)(q, kept)
+                    if amount([kept], 600) != before:
+                        raise OSError(f"{q} could not be copied to the undo store completely, so it was not deleted")
+                    going = q.with_name(f"{q.name[:80]}.{op_id}.tmp")
+                    os.rename(q, going)             # all of it or nothing: Windows refuses this while a file in it is in use
+                except OSError:
+                    shutil.rmtree(kept.parent.parent, ignore_errors=True)
+                    raise
             try:
                 gate.undo_mgr.kept(op_id, action, q, kept)
             except Exception:
-                if not q.exists():
-                    shutil.move(str(kept), str(q))      # without its entry nobody would find it again
+                os.rename(kept if how == "move" else going, q)      # without its entry nobody would find it again
                 raise
+            if how == "copy":
+                _clear(going)
             return op_id
         if how == "bin":
             recycle(q)
@@ -1119,10 +1211,11 @@ _BACKUPS = re.compile(r"\bvssadmin\b[^\n]*\b(?:delete|resize)\b|\bshadowcopy\b[^
 _SHIELD = re.compile(r"\b(?:set|add|remove)-mppreference\b|\bmpcmdrun\b[^\n]*-(?:remove|restore)|\b(?:sc(?:\.exe)?|net1?|stop-service|set-service)\b[^\n]*\b(?:windefend|wdnissvc|sense|wscsvc|mpssvc|securityhealthservice)\b|"
                      r"\badvfirewall\b[^\n]*\boff\b|\bset-netfirewallprofile\b|\bdisablerealtimemonitoring\b|\bdisableantispyware\b|\bset-executionpolicy\b|\benablelua\b", re.I)
 _HIDDEN = re.compile(r"\b(?:powershell|pwsh)(?:\.exe)?\b[^\n;|]*?\s[-/\u2013]e(?:c|nc?|nco\w*)?\s+[\"']?[a-z0-9+/=]{8,}|[\s\"'][-/]e(?:c|nc\w*)\s+[\"']?[a-z0-9+/=]{12,}|\bfrombase64string\b|\[(?:system\.)?(?:management\.automation\.)?scriptblock\]|"
-                     r"(?<![\w-])(?:iex|invoke-expression)(?![\w-])|\.invoke(?:script|command)?\s*\(|\bexecutioncontext\b|[&.]\s*\(\s*[\"'(\[$]|(?:^|[;|({\n&])\s*&\s*\$|\[char(?:\[\])?\]\s*[\d(\"']|"
+                     r"(?<![\w-])(?:iex|invoke-expression)(?![\w-])|\.invoke(?:script|command)?\s*\(|\bexecutioncontext\b|[&.]\s*\(\s*(?:[\"'(\[$]|gcm\b|get-command\b|gal\b|get-alias\b)|&\s*\"[^\"\n]*\$\(|(?:^|[;|({\n&])\s*&\s*\$|\[char(?:\[\])?\]\s*[\d(\"']|"
                      r"(?<![\w-])(?:set-alias|new-alias|sal|nal|get-alias)(?![\w-])|\bget-command\s[^\n;|]*[*?\[]|\bgcm\s[^\n;|]*[*?\[]|\bcall\s+%|%\w+:~|\badd-type\b|\bdllimport\b|\bcertutil\b[^\n]*-decode", re.I)
-_DELETES_TOO = re.compile(r"(?:%|\bforeach(?:-object)?)\s+(?:-membername\s+)?[\"']?delete\b|\.delete\w*\s*\(|-methodname\s+[\"']?delete\b|\b(?:wsl|bash|sh|busybox)(?:\.exe)?\s[^\n;|]*\b(?:rm|unlink|shred)\s|"
-                           r"\brclone\s+(?:purge|delete\w*|sync|move)\b", re.I)
+_DELETES_TOO = re.compile(r"(?:%|\bforeach(?:-object)?)\s+(?:-membername\s+)?[\"']?(?:delete\b|(?=[a-z*?]*[*?])[a-z*?]+(?=[\"'\s;|)}]|$))|\.\s*[\"']?delete\w*[\"']?\s*\(|\.rm\s*\(|-methodname\s+[\"']?delete\b|\b(?:wsl|bash|sh|busybox)(?:\.exe)?\s[^\n;|]*\b(?:rm|unlink|shred)\s|"
+                           r"\brclone\s+(?:purge|delete\w*|sync|move)\b|\bfrom\s+(?:os|shutil)\s+import\b[^\n]*(?:\b(?:remove|unlink|rmdir|removedirs|rmtree)\b|\*)|\bwmic\b[^\n]*\sdelete\b|"
+                           r"\bremove-(?:ciminstance|wmiobject)\b|\brsync\b[^\n;|&]*\s--(?:delete|remove-source)|\btar(?:\.exe)?\b[^\n;|&]*\s--remove-files|\b7z\w*(?:\.exe)?\b[^\n;|&]*\s-sdel\b", re.I)
 _BIN = re.compile(r"\bclear-recyclebin\b|\$recycle\.bin|\bshemptyrecyclebin\b|\bnamespace\(\s*(?:10|0xa)\s*\)|\bemptyrecyclebin\b", re.I)
 _STARTS_ALONE = re.compile(r"\bschtasks(?:\.exe)?\b[^\n]*/(?:create|change|delete|run)\b|\b(?:register|set|unregister|start|enable|disable)-scheduled(?:task|job)\b|\bnew-scheduledtask\w*|\bcurrentversion\\(?:run|runonce|policies\\explorer\\run)\b|"
                            r"\bshell:(?:common )?startup\b|\\programs\\startup\b|\$profile\b|\b(?:new|set|remove)-service\b|\bsc(?:\.exe)?\s+(?:create|config|delete)\b|__eventfilter|\bregister-wmievent\b|\bwinlogon\b|"
@@ -1143,8 +1236,13 @@ _ALL_OF_IT = re.compile(r"(?:^|[\s\"'\\/])\.git(?=[\s\"'\\/;|]|$)|(?:^|[\s\"'])(
 _GIT_LOSES = re.compile(r"\bgit(?:\.exe)?\b", re.I)
 
 
+# PowerShell takes these for ordinary quotes, dashes and line breaks.
+_LIKE_PLAIN = str.maketrans({**dict.fromkeys("\u201c\u201d\u201e", '"'), **dict.fromkeys("\u2018\u2019\u201a\u201b", "'"), **dict.fromkeys("\u2013\u2014\u2015", "-"), "\r": "\n", "\u0085": "\n"})
+
+
 def _bare(cmd: str) -> str:
-    """Without the marks PowerShell and cmd ignore inside a word, and without quotes in the middle of one: r`m, d^el and re''move."""
+    """As the shell reads it: without the marks it ignores inside a word, and without quotes in the middle of one: r`m, d^el and re''move."""
+    cmd = cmd.translate(_LIKE_PLAIN)
     cmd = re.sub(r"[`^](?=[\w-])", "", cmd)
     return re.sub(r"(?<=\w)(?:''|\"\")(?=\w)", "", cmd)
 
@@ -1178,6 +1276,8 @@ def command(cmd: str, cwd: str | Path | None = None, project: Path | None = None
     It reads the command, not the programs a command starts, so it lowers the risk of an approved command and does not remove it."""
     if len(cmd) > 20_000:
         return "That command is too long to check. Use shorter steps.", []
+    if hidden_marks(cmd):
+        return "Pronto doesn't run this command. It has characters in it that nobody can see, or that change the order of the text on the screen. Write it without them.", []
     import pc_tools
     from safety_gate import _DELETES
 
@@ -1259,10 +1359,11 @@ def rules() -> list[tuple[str, str]]:
          + ". Replacing a whole file, moving a folder or more than " + f"{MANY} files, and deleting still ask."),
         ("Look without asking", ", ".join(_shown(p) for p in [documents_dir(), *(f["path"] for f in look)]) + ", and any file or folder you name in your request."),
         ("Everywhere else", "Pronto asks first. Your yes counts once, for the place that is shown. If the place changes in between, nothing happens."),
-        ("Never", "Even with your yes, Pronto's file tools don't change: " + "; ".join([*system, *secret]) + "; other accounts on this PC."),
+        ("Never", "Even with your yes, Pronto's file tools don't change: " + "; ".join([*system, *secret]) + "; other accounts on this PC; what is inside a project's .git folder."),
         ("Never opened", "; ".join(secret)[:1].upper() + "; ".join(secret)[1:] + "; files that hold keys, such as id_rsa or .kdbx."),
         ("Deleting", f"Always asks. What is deleted goes to Pronto's undo store, or to the Recycle Bin when it is over {KEEP_COPY // 1_000_000} MB on another drive. If neither works, the question says so."),
         ("Commands", ("Each command asks. Commands that delete files, erase disks, remove backups, switch off protection, hide what they run or start things by themselves are refused. "
+                      "The check reads the text of a command, so a command can be written to get around it. "
                       "An approved command runs with your own rights, and Pronto can't hold it to these folders.") if may else "Switched off while Pronto is offline."),
         ("Code Pronto writes", "Runs in a Windows sandbox without internet and without your files." if sandbox.available() else "Isn't run, because this PC has no sandbox for it."),
         ("Routines", "Work only in the folders on this list, and never delete."),

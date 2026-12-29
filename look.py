@@ -13,6 +13,7 @@ app; the style it sets gets to see every widget and attaches the helpers where t
 """
 from __future__ import annotations
 
+import html
 import os
 import re
 import sys
@@ -40,6 +41,12 @@ HOVER, PRESSED = 0.09, 0.17         # how strongly the button lights up
 _RADIUS = {"suggestion": CARD, "swatch": 12, "pill": 99, "talk": 99, "endCall": 99}
 _ROWS = ("navRow", "suggestion", "option")      # frames that act as buttons
 _style: _Style | None = None        # Qt doesn't keep it alive for Python
+
+
+def plain(text: object) -> str:
+    """For tooltips and message boxes, which take a text with tags in it for HTML and open the pictures it names, also on other computers."""
+    text = str(text)
+    return f"<span style='white-space:pre-wrap'>{html.escape(text)}</span>" if Qt.mightBeRichText(text) else text
 
 
 def _still() -> bool:

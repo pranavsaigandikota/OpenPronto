@@ -380,6 +380,7 @@ class Job:
                 break
         return "\n".join(hits[:60]) + ("\n(more; search for something more exact)" if len(hits) > 60 else "") if hits else f"Nothing in the project matches {query}."
 
+    @file_guard.one_at_a_time
     def write(self, name: str, content: Any) -> str:
         if not name.strip():
             return "Not done: give the path of the file."
@@ -389,6 +390,7 @@ class Job:
         content = _whole(content, p.suffix.lower())
         return self._put(p, content if content.endswith("\n") or not content else content + "\n", "write_file")
 
+    @file_guard.one_at_a_time
     def edit(self, name: str, old: str, new: str) -> str:
         p = self.project.inside(name)
         if not p.is_file():
@@ -574,13 +576,18 @@ class Job:
         if command in self.denied:
             return "The user said no to this command, so don't ask again. Find another way, or say what could not be checked."
         no, notes = file_guard.project_command(command, self.project.root)
+        scripts = self._package_scripts(command)
+        no = no or next((why for text in scripts.values() if (why := file_guard.project_command(text, self.project.root)[0])), "")
         if no:
             return no
-        if command not in self.allowed or requests_installation("run_powershell", {"command": command}):
+        if scripts:
+            notes = "package.json makes it run:\n" + "\n".join(f"  {k}: {v}" for k, v in scripts.items()) + f"\n{notes}"
+        asked = json.dumps([command, scripts])              # a yes ends when the script behind the command changes
+        if asked not in self.allowed or requests_installation("run_powershell", {"command": command}):
             if not self.ask_user(file_guard.Ask(f"Run this in {self.project.root}:\n\n{command}", "repeat", note=f"{why}, so it runs with your own rights and internet access.\n{notes}")):
                 self.denied.add(command)
                 return "The user did not allow this command. Find another way, or say what could not be checked."
-            self.allowed.add(command)
+            self.allowed.add(asked)
         import subprocess
 
         shell = ["powershell", "-NoProfile", "-NonInteractive", "-Command", command]
@@ -599,6 +606,22 @@ class Job:
             return self._ran(command, 1, "it ran longer than 300 seconds", out)
         finally:
             self._changed_by_command(kept)
+
+    def _package_scripts(self, command: str) -> dict[str, str]:
+        """The scripts of package.json that a command starts, with their text: "npm test" alone doesn't say what happens."""
+        have = {k: v for k, v in (self.project.package().get("scripts") or {}).items() if isinstance(v, str)}
+        found: dict[str, str] = {}
+        for m in re.finditer(r"(?<![\w-])(?:npm|yarn|pnpm|bun)(?:\.cmd|\.exe)?(?![\w-])([^;|&\n]*)", command, re.I):
+            words = [w.strip("\"'") for w in m.group(1).split() if not w.startswith("-")]
+            verb = words[0].lower() if words else "install"
+            if verb in ("run", "run-script", "rum", "urn"):
+                names = words[1:2]
+            elif verb in ("install", "i", "in", "add", "ci", "isntall", "clean-install", "install-test", "it", "rebuild", "link", "pack", "publish"):
+                names = ["install", "prepublish", "prepare", "prepack", "postpack", *(["publish", "prepublishOnly"] if verb == "publish" else []), *(["test"] if verb in ("it", "install-test") else [])]
+            else:
+                names = [{"t": "test", "tst": "test"}.get(verb, verb), *(["stop", "start"] if verb == "restart" else [])]
+            found.update({k: have[k] for n in names for k in (f"pre{n}", n, f"post{n}") if k in have})
+        return found
 
     def _keep(self) -> dict[Path, bytes | None] | None:
         """The project's files before a command with the user's rights runs, so what it changes can be undone. None when they are too big to keep."""

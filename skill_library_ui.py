@@ -393,7 +393,7 @@ class SkillsPage(QWidget):
         try:
             seen = lib.look_at(source)
         except OSError as e:
-            QMessageBox.information(self, "Skills", f"That can't be opened: {e}")
+            QMessageBox.information(self, "Skills", look.plain(f"That can't be opened: {e}"))
             return
         if not seen["text"]:                    # a zip, or a folder with several or none
             self._take([source])
@@ -477,7 +477,7 @@ class SkillsPage(QWidget):
         def done(result: Any) -> None:
             if isinstance(result, lib.LibraryError):
                 self.act.setEnabled(True)
-                QMessageBox.information(self, "Skills", str(result))
+                QMessageBox.information(self, "Skills", look.plain(result))
                 return
             self.tab = "mine"
             self._back()
@@ -491,7 +491,7 @@ class SkillsPage(QWidget):
             done += names
             left += why
         if left or not done:
-            QMessageBox.information(self, "Skills", (f"Added: {', '.join(done)}." if done else "Nothing was added.") + ("\n\nLeft out:\n" + "\n".join(left) if left else ""))
+            QMessageBox.information(self, "Skills", look.plain((f"Added: {', '.join(done)}." if done else "Nothing was added.") + ("\n\nLeft out:\n" + "\n".join(left) if left else "")))
         if done:
             self.tab = "mine"
             self._back()

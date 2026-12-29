@@ -25,7 +25,7 @@ Answer in this order:
 
 **Match.** A table with the columns The advert asks for, In the CV, Verdict. The verdict is "shown", "weak" or "missing". Quote a few words of the CV as proof.
 
-**Better lines.** Three to five lines of the CV, before and after. Use the advert's words where they are true for this person. Put the result first, then how.
+**Better lines.** Three to five lines of the CV, before and after. Use the advert's words where they are true for this person. Put the result first, then how. Reword only what the line already says. What the table calls "missing" never goes into an after line, not even as "in progress" or "learning": it belongs under Ask yourself.
 
 **Ask yourself.** Questions about what is missing, such as "The advert wants Excel. Have you used it, and for what?"
 

@@ -13,7 +13,7 @@ examples:
 
 # Pull request description
 
-1. Look at the changes with the git tool. If there are none, say so and stop.
+1. Look at the changes with the tool git_changes and the project's folder. Reading the files alone doesn't show what changed. If there are none, say so and stop.
 2. Open the changed files where the change alone doesn't explain itself.
 3. Find the reason for the change. If the commits or the user don't give one, ask. Don't make one up.
 4. Write:

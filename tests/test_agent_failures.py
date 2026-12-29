@@ -276,7 +276,7 @@ def test_after_a_no_the_model_is_told_so(play, tmp_path, monkeypatch):
     (tmp_path / "bill.txt").write_text("x")
     monkeypatch.setattr(_Host, "_approved", lambda *_a: "")
     _out, bodies = play(f"Delete the file bill.txt in {tmp_path}", [_call("delete_path", path=str(tmp_path / "bill.txt")), _say("Deleted."), _say("You said no, so it is still there.")])
-    assert "I said no to this" in bodies[-1]["messages"][-1]["content"] and "Not done" in play.shown and (tmp_path / "bill.txt").exists()
+    assert "needed my yes and didn't get it" in bodies[-1]["messages"][-1]["content"] and "Not done" in play.shown and (tmp_path / "bill.txt").exists()
 
 
 def test_which_requests_need_a_change():

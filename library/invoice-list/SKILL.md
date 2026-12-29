@@ -18,7 +18,7 @@ examples:
 3. From each one take the date, the shop or company, what it was for in a few words, the total, the tax and the currency. The total is the amount that was paid. A subtotal is not the total.
 4. Save a table called "invoices.csv" in the same folder. The file `columns.csv` that comes with this skill shows the columns and one example line. If "invoices.csv" is there already, use the name "invoices-2.csv".
 5. Add up the totals with the calculate tool, one sum for each currency. Never add in your head, and never add two currencies.
-6. Compare: is there a line for each file from step 1? Open the ones that are missing.
+6. Compare: is there a line for each file from step 1? Open the ones that are missing. Then compare each date and total with the file it came from. A date copied from the line above is the most common mistake.
 
 Rules:
 
@@ -27,4 +27,4 @@ Rules:
 - Pictures and scans without readable text go on a list for the user.
 - If the same receipt is there twice, keep both lines and point it out.
 
-Answer with: the number of files, the number of lines, the total for each currency, where the table is, and the files the user has to check.
+Answer with: the number of files, the number of lines, the total for each currency, where the table is, and the files the user has to check. End with: "Compare the dates and totals with the receipts before you hand this in."

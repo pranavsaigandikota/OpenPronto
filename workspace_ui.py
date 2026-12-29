@@ -424,10 +424,6 @@ def render_md(text: str) -> str:
 
 
 # ---------------------------------------------------------------------------- small widgets
-def _shown_gaps(text: str) -> str:
-    return re.sub(r"[^\S\n]{12,}", lambda m: f" [{len(m[0]):,} spaces] ", text)
-
-
 def approval_preview(action: str, lines: int = 12, width: int = 110) -> str:
     """The start of what is being approved, short enough for the dialog. What an Ask says about it is always shown."""
     note = getattr(action, "note", "")
@@ -436,9 +432,13 @@ def approval_preview(action: str, lines: int = 12, width: int = 110) -> str:
     if action.startswith(pc_tools.SEND_ASK):        # first what goes where, then why Pronto asks
         return f"{approval_preview(action[len(pc_tools.SEND_ASK):].strip(), lines, width)}\n\n{pc_tools.SEND_ASK}"
     # A long line goes on below. Cut off at the right, it could hide what a command really does.
-    shown = [line[i:i + width] for line in _shown_gaps(action).splitlines() for i in range(0, max(len(line), 1), width)]
-    left = sum(map(len, shown[lines:]))
-    return "\n".join(shown[:lines] + ([f"\u2026 {left:,} more characters are not shown here. Open Details and read them before you approve."] if left else []))
+    rows = [line[i:i + width] for line in file_guard.shown(action).splitlines() for i in range(0, max(len(line), 1), width)]
+    if getattr(action, "kind", "") in ("command", "repeat"):
+        lines *= 2                      # all of it counts, so more of it is on the screen at once
+    end = lines // 3                    # the end too, or what matters could be pushed out of sight
+    if len(rows) <= lines:
+        return "\n".join(rows)
+    return "\n".join([*rows[:lines - end], f"\u2026 {len(rows) - lines} more lines here, see Details \u2026", *rows[-end:]])
 
 
 def icon_button(glyph: str, tip: str, size: int = 34, checkable: bool = False) -> QPushButton:
@@ -476,7 +476,9 @@ class TextLabel(QLabel):
 
 
 def label(text: str, name: str = "", wrap: bool = False) -> QLabel:
-    lbl = TextLabel(text) if wrap else QLabel(text)
+    lbl = TextLabel() if wrap else QLabel()
+    lbl.setTextFormat(Qt.TextFormat.PlainText)          # or a text from outside could show pictures, which opens addresses
+    lbl.setText(text)
     if name:
         lbl.setObjectName(name)
     lbl.setWordWrap(wrap)
@@ -3721,8 +3723,17 @@ class WorkspaceWindow(QWidget):
                     told_denied = True
                     msgs.append({"role": "assistant", "content": text})
                     msgs.append({"role": "user", "content": (
-                        "I said no to this, so it did not happen: " + "; ".join(what for _tool, what, _why in denied[:6])
-                        + ". Do not try it again. Tell me in a sentence or two what was done, if anything, and that this was not." + pc_tools.UNSEEN_DRAFT)})
+                        "This needed my yes and didn't get it, so it did not happen: " + "; ".join(what for _tool, what, _why in denied[:6])
+                        + ". Do not try it again. Tell me in a sentence or two what was done, if anything, and that this was not. I didn't ask you to leave it out, so don't say so." + pc_tools.UNSEEN_DRAFT)})
+                    self.stream_chunk.emit(key, shown(""))
+                    continue
+                if may_go_on and not wants_change and not changes and not ran_command and not asked_to_act and pc_tools.says_it_changed_files(text, typed):
+                    # "I've saved the cards in cards.csv", and there was no such step. The request alone, "use the study-cards skill", didn't tell.
+                    asked_to_act = True
+                    msgs.append({"role": "assistant", "content": text})
+                    msgs.append({"role": "user", "content": (
+                        "That is not on my disk: you called no tool for it. Call the tool now, such as write_file with the whole text of the file. Call it first and write the answer after its result. "
+                        "Only if I never asked for a file, give the answer again without saying that one was saved.")})
                     self.stream_chunk.emit(key, shown(""))
                     continue
                 if may_go_on and wants_change and not changes and not ran_command and not asked_to_act:
@@ -3915,8 +3926,9 @@ class WorkspaceWindow(QWidget):
                        + "\n".join(f"- {what}: {why}" for _tool, what, why in left[:6]))
         elif made:
             answer += f"\n\n*Checked on disk: {made} change{'s' if made != 1 else ''} made.*"
-        elif wants_change and use_tools and not changes and not ran_command and key not in self.cancel:
-            answer += "\n\n*Checked: nothing was changed on disk.*"
+        elif (wants_change or pc_tools.says_it_changed_files(answer, typed)) and use_tools and not changes and not ran_command and key not in self.cancel:
+            answer += ("\n\n**Not done.** Nothing was saved or changed on disk for this message, whatever the answer above says. Ask again if you want the file."
+                       if pc_tools.says_it_changed_files(answer, typed) else "\n\n*Checked: nothing was changed on disk for this message.*")
         if key not in self.cancel and not made and not wants_change and not any(not c[2] for c in changes):
             opened_here = pc_tools.sources_line(trust.opened, answer)
             answer += f"\n\n{opened_here}" if opened_here else ""
@@ -3969,7 +3981,7 @@ class WorkspaceWindow(QWidget):
         if shown != req["text"]:
             about.append("Open Details to see all of it.")
         box.setInformativeText(" ".join(about))
-        box.setDetailedText(req["text"])
+        box.setDetailedText(file_guard.shown(req["text"]))
         once = box.addButton("Approve once", QMessageBox.ButtonRole.AcceptRole)
         all_actions = box.addButton("Approve all for this task" if ask.kind in ("change", "send") else "Approve for this job", QMessageBox.ButtonRole.YesRole) if ask.kind in ("change", "send", "repeat") else None
         always = box.addButton("Always for this folder", QMessageBox.ButtonRole.YesRole) if ask.folder else None
@@ -5628,7 +5640,7 @@ class WorkspaceWindow(QWidget):
         try:
             return mcp_oauth.read_client_file(path)
         except mcp_oauth.SignInError as e:
-            QMessageBox.warning(self, f"Connect {srv.name}", str(e))
+            QMessageBox.warning(self, f"Connect {srv.name}", look.plain(e))
             return None
 
     def _sign_in_again(self, entry: dict) -> None:
@@ -5682,7 +5694,7 @@ class WorkspaceWindow(QWidget):
         if self.pages.currentWidget() is self.tools_page:
             self._fill_tools()
         if error:
-            QMessageBox.warning(self, f"{name} connection", f"Pronto could not complete the connection. Check the setup and try again.\n\n{error}")
+            QMessageBox.warning(self, f"{name} connection", look.plain(f"Pronto could not complete the connection. Check the setup and try again.\n\n{error}"))
 
     def _add_mcp_dialog(self) -> None:
         dlg = QDialog(self)

@@ -657,3 +657,16 @@ def test_a_routine_in_the_terminal_has_the_rules_of_a_routine(pc, terminal, monk
         scripted(monkeypatch, ("delete_path", {"path": "mine.txt"}), ("write_file", {"path": str(pc.outside / "b.txt"), "content": "x"}), ("write_file", {"path": "report.txt", "content": "x"}))
         got = session.ask("Scheduled routine: tidy", "Scheduled routine: tidy", [])
     assert got.refused == [] and (pc.ws / "mine.txt").exists() and (pc.ws / "report.txt").exists()
+
+
+def test_the_question_shows_what_is_sent_before_the_reason():
+    asked = f"{pc_tools.SEND_ASK} Search the web for exactly this:\nAcme merger 12 March"
+    shown = workspace_ui.approval_preview(asked)
+    assert shown.startswith("Search the web for exactly this:\nAcme merger 12 March") and shown.endswith(pc_tools.SEND_ASK)
+
+
+def test_the_end_of_a_long_command_is_not_cut_off_at_the_right():
+    command = "echo hello" + " " * 300 + "; Copy-Item secret.txt X:"
+    assert "Copy-Item secret.txt X:" in workspace_ui.approval_preview(command)
+    assert "[300 spaces]" in workspace_ui.approval_preview(command)
+    assert "more characters are not shown here" in workspace_ui.approval_preview("echo " + "x" * 5000 + "; Copy-Item secret.txt X:")

@@ -220,7 +220,6 @@ def dress(window: str, side: str, card: str, field: str, text: str, quiet: str) 
 
 
 BLACK = ("#000000", "#000000", "#0C0C0C", "#141414", "#F5F5F5", "#A1A1A6")
-dress(*BLACK)
 
 
 class _Film(QWidget):
@@ -422,3 +421,6 @@ def colours(app: QApplication, window: str, card: str, text: str) -> None:
     for r in (role.WindowText, role.Text, role.ButtonText):
         p.setColor(QPalette.ColorGroup.Disabled, r, QColor("#6E6E73"))
     app.setPalette(p)
+
+
+dress(*BLACK)         # last, because it also colours an app that is already running

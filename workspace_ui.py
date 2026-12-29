@@ -424,13 +424,21 @@ def render_md(text: str) -> str:
 
 
 # ---------------------------------------------------------------------------- small widgets
+def _shown_gaps(text: str) -> str:
+    return re.sub(r"[^\S\n]{12,}", lambda m: f" [{len(m[0]):,} spaces] ", text)
+
+
 def approval_preview(action: str, lines: int = 12, width: int = 110) -> str:
     """The start of what is being approved, short enough for the dialog. What an Ask says about it is always shown."""
     note = getattr(action, "note", "")
     if note:
         return f"{approval_preview(str(action).removesuffix(note).rstrip(), lines, width)}\n\n{note}"
-    shown = [line if len(line) <= width else line[:width] + " \u2026" for line in action.splitlines()]
-    return "\n".join(shown[:lines] + ([f"\u2026 and {len(shown) - lines} more lines"] if len(shown) > lines else []))
+    if action.startswith(pc_tools.SEND_ASK):        # first what goes where, then why Pronto asks
+        return f"{approval_preview(action[len(pc_tools.SEND_ASK):].strip(), lines, width)}\n\n{pc_tools.SEND_ASK}"
+    # A long line goes on below. Cut off at the right, it could hide what a command really does.
+    shown = [line[i:i + width] for line in _shown_gaps(action).splitlines() for i in range(0, max(len(line), 1), width)]
+    left = sum(map(len, shown[lines:]))
+    return "\n".join(shown[:lines] + ([f"\u2026 {left:,} more characters are not shown here. Open Details and read them before you approve."] if left else []))
 
 
 def icon_button(glyph: str, tip: str, size: int = 34, checkable: bool = False) -> QPushButton:

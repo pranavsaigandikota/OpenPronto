@@ -13,20 +13,19 @@ from PyQt6.QtWidgets import (
     QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget,
 )
 
+import look
+import motion
 import pc_tools
 import skill_library as lib
 import skills
-from workspace_ui import Switch, clear_layout, fade_in, group_label, label, make_card
+from workspace_ui import Switch, clear_layout, group_label, label, make_card
 
 log = logging.getLogger("jarvis.workspace")
 WIDE = 620          # from this width on, two cards fit next to each other
 STYLE = """
-QPushButton, QPushButton#nav, QPushButton#primary { border: 1px solid transparent; padding: 7px 14px; }
-QPushButton:focus, QPushButton#nav:focus, QPushButton#primary:focus { border-color: #0A84FF; }
-QPlainTextEdit { font-size: 10pt; padding: 10px 12px; }
+QPlainTextEdit { padding: 10px 12px; }
 QProgressBar { max-height: 6px; min-height: 6px; border-radius: 3px; }
 QProgressBar::chunk { border-radius: 3px; }
-QLabel#warn { color: #FFD60A; font-size: 9.5pt; }
 """
 
 
@@ -61,7 +60,7 @@ class KeySwitch(Switch):
         if self.hasFocus():
             p = QPainter(self)
             p.setRenderHint(QPainter.RenderHint.Antialiasing)
-            p.setPen(QPen(QColor("#0A84FF"), 2))
+            p.setPen(QPen(QColor(look.css("@ACCENT@")), 2))
             p.drawRoundedRect(QRectF(1, 1, 40, 22), 11, 11)
             p.end()
 
@@ -319,7 +318,7 @@ class SkillsPage(QWidget):
         texts.addWidget(plain(". ".join(f[:1].upper() + f[1:] for f in facts) + "."))
         for true, text in ((r["changed"], "Its files were changed on this PC since you added it."), (r["gone"], "It is no longer in the library. Remove it if you don't know why.")):
             if true:
-                texts.addWidget(plain(text, "warn"))
+                texts.addWidget(plain(text, "warning"))
         row.addLayout(texts, 1)
         right = QHBoxLayout()
         right.setSpacing(6)
@@ -335,7 +334,7 @@ class SkillsPage(QWidget):
     def _show_room(self) -> None:
         text, share, much = lib.room(lib.mine(), pc_tools.effective_ctx())
         self.room_text.setText(text)
-        self.room_text.setObjectName("warn" if much else "caption")
+        self.room_text.setObjectName("warning" if much else "caption")
         self.room_text.style().unpolish(self.room_text)
         self.room_text.style().polish(self.room_text)
         self.room_bar.setValue(share)
@@ -358,17 +357,17 @@ class SkillsPage(QWidget):
         state = lib.library.state(entry)
         if isinstance(got, lib.LibraryError):
             self._details(lib.title(entry["name"]), entry)
-            self.detail.addWidget(plain(str(got), "warn"))
+            self.detail.addWidget(plain(str(got), "warning"))
             self.detail.addStretch(1)
             return
         why = lib.taken(entry["name"])
         act = None if why or state == "added" else ("Update" if state else "Add skill", lambda: self._add(got))
         self._details(lib.title(entry["name"]), entry, act, remove=entry["name"] if state else "")
         if why:
-            self.detail.addWidget(plain(why, "warn"))
+            self.detail.addWidget(plain(why, "warning"))
         if state == "update":
             if got.more_needs:
-                self.detail.addWidget(plain("New in this version, it also wants to: " + "; ".join(lib.NEEDS[n][0] for n in got.more_needs) + ".", "warn"))
+                self.detail.addWidget(plain("New in this version, it also wants to: " + "; ".join(lib.NEEDS[n][0] for n in got.more_needs) + ".", "warning"))
             self.detail.addWidget(group_label(f"What changes from {got.before['version']} to {entry['version']}. Old lines start with -, new ones with +"))
             self.detail.addWidget(self._reader(got.changes or "Only its details, not its text.", 150))
         self._needs(entry["needs"])
@@ -402,9 +401,9 @@ class SkillsPage(QWidget):
         self.job += 1
         safe = skills.scan_skill_content(seen["text"])[0]
         self._details(seen["names"][0], {"description": f"From {source}"}, ("Add skill", lambda: self._take([source])) if safe else None)
-        self.detail.addWidget(plain("Only add skills you trust. Nobody has checked this one for you." if safe else "This text tries to give Pronto harmful orders, so it can't be added.", "warn"))
+        self.detail.addWidget(plain("Only add skills you trust. Nobody has checked this one for you." if safe else "This text tries to give Pronto harmful orders, so it can't be added.", "warning"))
         for note in seen["notes"][:6]:
-            self.detail.addWidget(plain(f"Look at this first. {note}.", "warn"))
+            self.detail.addWidget(plain(f"Look at this first. {note}.", "warning"))
         self._needs(seen["needs"])
         self.detail.addWidget(group_label("The full text"))
         self.detail.addWidget(self._reader(seen["text"]))
@@ -414,7 +413,7 @@ class SkillsPage(QWidget):
     def _show_details(self) -> None:
         self.stack.setCurrentWidget(self.detail_view)
         self.detail_view.verticalScrollBar().setValue(0)
-        fade_in(self.detail_view, 160)
+        motion.page(self.detail_view)
 
     def _details(self, name: str, about: dict, act: tuple[str, Callable[[], None]] | None = None, remove: str = "") -> None:
         clear_layout(self.detail)
@@ -469,7 +468,7 @@ class SkillsPage(QWidget):
         self.stack.setCurrentWidget(self.list_view)
         self.show_tab(self.tab)
         self.setFocus()
-        fade_in(self.list_view, 160)
+        motion.page(self.list_view)
 
     # ------------------------------------------------------------------ adding
     def _add(self, package: lib.Package) -> None:

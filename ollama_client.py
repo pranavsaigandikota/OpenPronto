@@ -379,7 +379,7 @@ class OllamaClient:
         from trace_logger import sample_gpu_watts, traces
 
         self.last_metrics = {}          # an earlier reply's numbers must not be taken for this one's
-        if cloud_brain.active() and not any(m.get("images") for m in messages):
+        if cloud_brain.active() and not any(m.get("images") for m in messages) and not cloud_brain.main_chat_stays(messages):
             started = False
             try:
                 async for chunk in cloud_brain.astream(messages, tools, options):

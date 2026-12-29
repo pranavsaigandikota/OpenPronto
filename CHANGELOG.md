@@ -8,13 +8,30 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - The app is now called OpenPronto. It was called BuddyAI. The assistant in it is Pronto, and the wake phrase is "Hey Pronto". To keep saying "Hey Buddy", set it as your wake phrase in the voice settings.
 - The blue character is now the app icon and logo.
 - Answers start sooner. In our test, the first words came after 2.9 s instead of 20.3 s without a graphics card, and after 0.45 s instead of 0.60 s with one ([details](benchmarks/README.md#speed)).
-- The whole interface is calmer and more even: four text sizes, one accent colour, short fades that follow Windows' animation setting (or **Settings → Animations**), long answers that stay in view while they are written, and windows down to 880×560.
+- The whole interface is calmer and more even: four text sizes, one accent colour, short fades that follow Windows' animation setting (or **Settings → Appearance & replies**), long answers that stay in view while they are written, and windows down to 880×560.
 - An update keeps the old install folder, so chats, settings, sign-ins and models stay where they are. `BUDDY.md` files and `BUDDY_...` settings still work.
 
+**New**
+- `openpronto ask`, `do`, `code` and `chat` work in a terminal without the window, with the same questions before a change ([all commands](docs/TERMINAL.md)).
+- Pronto can look facts up on Wikipedia before it answers. This is off until you switch it on, because the main words of your question are sent there.
+- **Keep private things on this PC**, on by default: if you use a cloud model, chats with text from your files, mail, library, notes or services are answered by the model on your PC, and the chat says so.
+- Activity lists every request to a cloud model: when, to whom, how many characters and what kind of content, never the text.
+- For each connected service you can choose "Read only", "Ask before changes" or "Off", and switch single tools off, under Tools & MCP. Pronto's code enforces it, not the model.
+- Sending, deleting, archiving and bulk changes in a service ask every time, and the question says how many items are affected. "Approve all" doesn't cover them.
+- Answers from web pages, your files or your library end with a short list of what Pronto really opened. It comes from the steps, not from the model.
+
 **Fixed**
+- Asked to add a line to a short file, a small model could replace the whole file with it. Pronto now refuses that.
+- Words inside an attached text counted as if you had typed them, so a question about a text could start a file job.
 - With a small context, Pronto forgot everything but the last message of the chat.
 - When Pronto had started Ollama on a PC without a graphics card, each message loaded the chat model again.
 - The speed of chat answers was not recorded.
+- Everything Pronto reads on the web, in files, mail and services is now marked as outside text for the model, in every language. Before, only text with known English phrases was.
+- When a step in a connected service failed, such as saving a Gmail draft, the answer could say it had worked. Such steps are now listed under **Not done**.
+- Text from your files or mail could end up in a web search without a question. Once a chat holds such text, Pronto shows you the exact words first, unless they are all your own.
+- A web page could make Pronto open addresses in your own network, such as your router, without asking. Such addresses now ask every time unless you typed them, also when a page redirects there.
+- The question about a web address that nobody named was skipped, and the page was read without your answer.
+- Approved commands and local MCP servers no longer get the keys and tokens in Pronto's environment. To pass one on purpose, see [the Coder guide](docs/CODER.md#what-runs-in-the-sandbox-and-what-asks-first).
 
 ## 0.4.2
 

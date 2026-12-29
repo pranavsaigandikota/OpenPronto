@@ -32,12 +32,13 @@ import socket
 import sys
 import threading
 import time
+import unicodedata
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
-from config import DATA_DIR
+from config import DATA_DIR, _env
 
 log = logging.getLogger("jarvis.netpolicy")
 
@@ -289,6 +290,72 @@ def url_allowed(url: str) -> bool:
     return bool(host) and host_allowed(host)
 
 
+# ------------------------------------------------------------------ addresses on this PC and in the home network
+_HOME_NAMES = (".local", ".localhost", ".localdomain", ".internal", ".intranet", ".lan", ".home", ".home.arpa", ".corp", ".private")
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
+
+
+def _inside(ip) -> bool:
+    """True for an address that is not out on the internet: this PC, the home network, link-local, multicast, reserved."""
+    if ip.version == 6:
+        carried = ip.ipv4_mapped or ip.sixtofour or (ip.teredo[1] if ip.teredo else None) or (
+            ipaddress.ip_address(int(ip) & 0xFFFFFFFF) if ip in _NAT64 else None)
+        if carried is not None:
+            return _inside(carried)
+        if ip.is_site_local:
+            return True
+    return not ip.is_global or ip.is_multicast or ip.is_reserved
+
+
+def _numbers(host: str):
+    """The address behind 2130706433, 0x7f.1 or 127.1, which a browser and Windows accept too. None when ``host`` is a name."""
+    parts = host.split(".")
+    if len(parts) > 4 or not all(re.fullmatch(r"0x[0-9a-f]*|[0-9]+", p) for p in parts):
+        return None
+    if any(re.fullmatch(r"0[0-9]+", p) for p in parts):
+        return ipaddress.ip_address(0)              # octal for some programs, decimal for others: never taken for a public one
+    values = [int(p[2:] or "0", 16) if p.startswith("0x") else int(p) for p in parts]
+    room = 256 ** (5 - len(parts))
+    if any(v > 255 for v in values[:-1]) or values[-1] >= room:
+        return ipaddress.ip_address(0)
+    return ipaddress.ip_address(sum(v * 256 ** (3 - i) for i, v in enumerate(values[:-1])) + values[-1])
+
+
+def local_host(host: Any) -> bool:
+    """True when ``host``, however it is spelled, is this PC or something in the user's own network. Looks nothing up."""
+    name = unicodedata.normalize("NFKC", unquote(_host_text(host))).replace("\u3002", ".").strip("[]").split("%")[0].rstrip(".").lower()
+    ip = _address(name) or _numbers(name)
+    if ip is not None:
+        return _inside(ip)
+    return "." not in name or name.endswith(_HOME_NAMES)
+
+
+def local_url(url: str) -> bool:
+    """Same for a web address. One that can't be read, or that programs read in different ways, counts as local."""
+    text = re.sub(r"[\t\r\n]", "", (url or "").strip())
+    for reading in {text, text.replace("\\", "/")}:
+        try:
+            host = urlsplit(reading if "://" in reading else f"//{reading}").hostname
+        except ValueError:
+            return True
+        if not host or local_host(host):
+            return True
+    return False
+
+
+def _lookup(host: str) -> list[str]:
+    return list(dict.fromkeys(str(info[4][0]) for info in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)))
+
+
+def where_it_leads(host: str) -> tuple[list[str], bool]:
+    """The addresses a host name stands for right now, and whether any of them is on this PC or in the user's own network."""
+    try:
+        found = _lookup(_host_text(host))
+    except (OSError, UnicodeError):
+        found = []
+    return found, local_host(host) or any(_inside(ipaddress.ip_address(a.split("%")[0])) for a in found)
+
+
 _WEB_TARGET = re.compile(r"^(?:https?|ftp|wss?|mailto|ms-windows-store)[:]|^www\.", re.I)
 
 
@@ -321,6 +388,30 @@ def refuse_program(what: str) -> str:
     _record("program", what)
     return (f"Blocked: {what} starts a separate program that could reach the network, and Pronto is offline. "
             f"{_current.reason}").strip()
+
+
+# "TOKENIZERS_PARALLELISM", "GIT_AUTHOR_NAME" and "SSH_AUTH_SOCK" are ordinary, so whole parts of a name count, not any few letters in it.
+_SECRET_NAME = re.compile(
+    r"SECRET|PASSW(?:OR)?D|PASSPHRASE|CREDENTIAL|COOKIE|(?:TOKENS?|KEYS?|BEARER|JWT)(?![A-Z])|(?<![A-Z])(?:O?AUTH2?|PASS|PAT)(?![A-Z])|_PWD(?![A-Z])", re.I)
+_ORDINARY = re.compile(r"SSH_AUTH_SOCK|\w*MAX_TOKENS", re.I)
+_SECRET_VALUE = re.compile(r"^(?:sk-|gh[opsur]_|github_pat_|glpat-|hf_|nvapi-|xox[a-z]-|AIza|AKIA)[\w-]{12,}$")
+_LOGIN_IN_ADDRESS = re.compile(r"^[\w+.-]+://[^\s/@]*:[^\s/@]+@")
+
+
+def child_environment() -> dict[str, str]:
+    """The environment for a program that runs with the user's rights: Pronto's own, without what looks like a key, token or password.
+
+    ``PRONTO_PASS_ENV`` names variables to pass on all the same, such as ``GH_TOKEN,NPM_TOKEN``.
+    """
+    wanted = {n.upper() for n in re.split(r"[\s,;]+", _env("PASS_ENV", "")) if n}
+
+    def secret(name: str, value: str) -> bool:
+        if _ORDINARY.fullmatch(name):
+            return False
+        login = _LOGIN_IN_ADDRESS.match(value) and not name.upper().endswith("_PROXY")       # behind a proxy nothing works without it
+        return bool(_SECRET_NAME.search(name) or _SECRET_VALUE.match(value.strip()) or login)
+
+    return {k: v for k, v in os.environ.items() if k.upper() in wanted or not secret(k, v)}
 
 
 def check_model(model: Any) -> None:

@@ -15,6 +15,7 @@ If the `openpronto` command isn't on your PC, run `main.py` in Pronto's folder i
 | Command | What it does |
 | --- | --- |
 | `openpronto` or `openpronto chat` | A conversation. `--continue` goes on with your last one in a terminal. |
+| `openpronto window` | Opens Pronto's window. |
 | `openpronto ask "question"` | One answer. |
 | `openpronto do "task"` | A job with files or your PC. `ask` can do the same. |
 | `openpronto code FOLDER "task"` | The [Coder](CODER.md). It shows the changed lines and the test result. |

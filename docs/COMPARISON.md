@@ -11,6 +11,19 @@ Many good projects run AI models on your own PC. This page is meant to help you 
 - **You want a chat server for a team.** Look at Open WebUI or LibreChat.
 - **You mainly write code with a strong model.** Goose and OpenHands are built for that.
 
+## When a local model is enough
+
+A model on your PC doesn't replace the large cloud models in general. For some jobs it's enough, and we measured which, on one PC with an RTX 4070 Ti SUPER ([method and results](../benchmarks/README.md)):
+
+| Job | Result | What that means |
+| --- | --- | --- |
+| Small coding jobs we had not used while building, Gemma 4 12B | 14 of 15 | Good for small fixes with a test to check them |
+| The same jobs, Qwen3-VL 8B | 0 of 10 | Don't use a model this small for code |
+| Facts from memory, Qwen3-VL 8B | 7 of 20 | Don't trust what a small model remembers |
+| The same facts, with Wikipedia look-ups on | 17 of 20 | Better, but the wrong answers sound just as sure |
+
+Use a cloud model for hard reasoning, large code bases and anything where a mistake is expensive. Use a local one for jobs you can check, for private files, and when you have no connection.
+
 ## Offline use, agents and measurements
 
 | Project (version read) | Offline control | Agents | Published task results on modest hardware |

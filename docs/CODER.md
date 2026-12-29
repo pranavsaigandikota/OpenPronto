@@ -112,14 +112,14 @@ We gave the Coder 12 small jobs, such as fixing bugs, adding commands to a progr
 
 | Model | Practice jobs right | Held-out jobs right | Said it passes, but wrong | Typical time |
 | --- | ---: | ---: | ---: | ---: |
-| Gemma 4 12B | 21 of 21 | 15 of 15 | 0 | 31 s |
+| Gemma 4 12B | 21 of 21 | 14 of 15 | 1 | 24 s |
 | Qwen3.6 35B-A3B | 7 of 7 | 4 of 5 | 1 | 60 s |
 | Qwen3-VL 8B | 6 of 14 | 0 of 10 | 3 | 39 s |
 
 Read these numbers with care:
 
 - We improved the Coder with the 7 practice jobs until they passed. The 5 held-out jobs were not used for that, but they are only five, and small. Real projects are harder.
-- Gemma ran three rounds, the 8B two and the 35B one. Two earlier versions of the Coder got 35 and 34 of 36 with Gemma, so a miss now and then is normal.
+- Gemma ran three rounds, the 8B two and the 35B one. Three earlier versions of the Coder got 34, 35 and 36 of 36 with Gemma, so expect a miss now and then.
 - Everything ran on one PC with an RTX 4070 Ti SUPER (16 GB). The 35B model is larger than that card's memory, which makes it slower.
 
 **So use Gemma 4 12B if it fits, and don't expect much from an 8B model.** To repeat this, see [the benchmark](../benchmarks/README.md#coding).

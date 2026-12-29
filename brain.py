@@ -752,7 +752,7 @@ class Brain:
                     known = "What you know about the user: " + "; ".join(m.fmt() for m in memories[:3]) + "\n\n" if memories else ""
                     user_msg["content"] = known + (directive + "\n\n" if directive else "") + user_text
                     messages = [self.SHORT_SYSTEM, *self.history[-4:], user_msg, *msgs_tail]
-                elif small:
+                elif small and not compact:
                     messages = [{"role": "system", "content": short_instructions()}, *self.history[-2:], *talk, user_msg, *msgs_tail]
                 allow_tools = not just_chat and not compact and tool_calls_used < ANTILOOP.max_tool_calls_per_turn and (caps is None or "tools" in caps)
                 # Action requests: hold speech until we know a tool really ran, so a made-up
@@ -985,7 +985,8 @@ class Brain:
             return
         caps = await self.client.model_capabilities()
         if context_size(self.client) < 7000:       # talking has instructions of its own there; Ollama keeps both
-            await self.client.chat([{"role": "system", "content": chat_context.WHO + "\n\n" + chat_context.TALK + "\n" + chat_context.TYPED},
+            style = chat_context.ALOUD if settings.tts_enabled else chat_context.TYPED
+            await self.client.chat([{"role": "system", "content": chat_context.WHO + "\n\n" + chat_context.TALK + "\n" + style},
                                     {"role": "user", "content": "ping"}], options={"num_predict": 1})
         await self.client.chat(
             [self.SYSTEM if context_size(self.client) >= 7000 else {"role": "system", "content": short_instructions()}, {"role": "user", "content": "ping"}],

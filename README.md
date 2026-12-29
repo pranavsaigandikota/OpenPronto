@@ -109,7 +109,7 @@ Small local models get things wrong. We measured how often, on one fast desktop 
 
 | Model | Jobs right | Said it passes, but wrong | Typical time |
 | --- | ---: | ---: | ---: |
-| Gemma 4 12B | 36 of 36 | 0 | 31 s |
+| Gemma 4 12B | 35 of 36 | 1 | 24 s |
 | Qwen3-VL 8B | 6 of 24 | 3 | 39 s |
 
 **Longer jobs:** on [LRAB](https://github.com/Mingbird/Mingbird-agent), a public benchmark of 18 long file and coding jobs, Pronto scored 0.943 out of 1 with Qwen3.5 4B on a graphics card. That was one run. The published scores of other tools are 0.968 for Mingbird, whose authors made the benchmark, then 0.893, 0.718, 0.632 and 0.150. We did not rerun them.

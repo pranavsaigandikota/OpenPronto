@@ -180,7 +180,9 @@ def confirm(question: str) -> bool:
 
 def ask_approval(who: str, action: str, most: int = 30) -> str:
     """"once", "all" or "deny" for one step, after showing exactly what it will do."""
-    lines = clean(action, "\ufffd").split("\n")
+    import file_guard
+
+    lines = file_guard.shown(clean(action, "\ufffd")).split("\n")
     print("\n" + paint(f"{one_line(who)} wants to do this:", "1;33", sys.stderr), file=sys.stderr)
     # Every line is set in, so text inside the step can't pass for a question from Pronto.
     print("\n".join(f"  | {line}" for line in lines[:most]), file=sys.stderr)

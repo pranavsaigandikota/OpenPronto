@@ -682,6 +682,11 @@ class ActionEngine:
         if (args.get("action") in {"read_file", "write_file", "append_file"} and not args.get("path")
                 and re.search(r"[^\\/\s]\.\w{1,8}$", str(args.get("target_app") or ""))):
             args = {**args, "path": args["target_app"]}         # models sometimes put the file name there
+        if name == "pc_automation" and isinstance(args.get("args"), str):       # read once, so that the check, the question and the step see the same
+            try:
+                args = {**args, "args": json.loads(args["args"])}
+            except ValueError:
+                args = {**args, "args": {}}
         if args.get("content"):
             args = {**args, "content": pc_tools.fix_copied_words(str(args["content"]), pc_tools.text_to_copy(args, user_text))}
         import file_guard

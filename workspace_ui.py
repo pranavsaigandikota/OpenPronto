@@ -532,8 +532,13 @@ def approval_preview(action: str, lines: int = 12, width: int = 110) -> str:
     note = getattr(action, "note", "")
     if note:
         return f"{approval_preview(str(action).removesuffix(note).rstrip(), lines, width)}\n\n{note}"
-    shown = [line if len(line) <= width else line[:width] + " \u2026" for line in action.splitlines()]
-    return "\n".join(shown[:lines] + ([f"\u2026 and {len(shown) - lines} more lines"] if len(shown) > lines else []))
+    rows = [line[i:i + width] for line in file_guard.shown(action).splitlines() for i in range(0, max(len(line), 1), width)]
+    if getattr(action, "kind", "") in ("command", "repeat"):
+        lines *= 2                      # all of it counts, so more of it is on the screen at once
+    end = lines // 3                    # the end too, or what matters could be pushed out of sight
+    if len(rows) <= lines:
+        return "\n".join(rows)
+    return "\n".join([*rows[:lines - end], f"\u2026 {len(rows) - lines} more lines here, see Details \u2026", *rows[-end:]])
 
 
 def icon_button(glyph: str, tip: str, size: int = 34, checkable: bool = False) -> QPushButton:
@@ -3943,7 +3948,7 @@ class WorkspaceWindow(QWidget):
         if shown != req["text"]:
             about.append("Open Details to see all of it.")
         box.setInformativeText(" ".join(about))
-        box.setDetailedText(req["text"])
+        box.setDetailedText(file_guard.shown(req["text"]))
         once = box.addButton("Approve once", QMessageBox.ButtonRole.AcceptRole)
         all_actions = box.addButton("Approve all for this task" if ask.kind in ("change", "send") else "Approve for this job", QMessageBox.ButtonRole.YesRole) if ask.kind in ("change", "send", "repeat") else None
         always = box.addButton("Always for this folder", QMessageBox.ButtonRole.YesRole) if ask.folder else None

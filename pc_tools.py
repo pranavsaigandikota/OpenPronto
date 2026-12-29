@@ -34,6 +34,7 @@ import library
 import mcp_client
 import net_policy
 import sandbox
+import skill_library
 import skills
 from config import DATA_DIR, LLM, shell_folder
 
@@ -584,7 +585,7 @@ def extra_tools(text: str) -> list[dict]:
 
 def needs_agent(text: str) -> bool:
     """A typed request in Pronto's own chat that only the agent loop has the tools for: running code, or the user's own documents."""
-    return wants_code_run(text) or library.asks_library(text) or git_info.about_project(text) or skills.named(text) is not None
+    return wants_code_run(text) or library.asks_library(text) or git_info.about_project(text) or skill_library.asked_for(text) is not None
 
 
 def all_tools() -> list[dict]:
@@ -623,6 +624,7 @@ def describe(name: str, args: dict) -> str:
         "read_webpage": f"Reading {site}",
         "run_code": "Running code in the sandbox",
         "use_skill": f"Opening the skill {args.get('name', '')}",
+        "make_film": f"FilmasticAI: {args.get('action', '').replace('_', ' ')}",
         "search_library": f"Searching your library for \u201c{args.get('query', '')}\u201d",
         "git_changes": f"Looking at the changes in {short}",
     }.get(name, name)
@@ -1696,7 +1698,7 @@ _RUN = {
     "audit_website": audit_website, "verify_backend": verify_backend,
     "plan_fullstack_app": plan_fullstack_app, "build_comment": build_comment,
     "check_build_iteration": check_build_iteration,
-    "run_code": run_code, "search_library": search_library, "git_changes": git_changes, "use_skill": skills.use,
+    "run_code": run_code, "search_library": search_library, "git_changes": git_changes, "use_skill": skill_library.open_skill, "make_film": skill_library.make_film,
 }
 
 
@@ -2321,6 +2323,8 @@ def _what_it_does(name: str, args: dict, user_text: str = "", trust: Trust | Non
         return f"{SEND_ASK} Open this address, which neither you nor a search named:\n{url}" if private else f"Open this web address, which neither you nor a search named:\n{url}"
     if name in _READ_ONLY or (name.startswith("mcp__") and mcp_client.manager.looks_only(name)):
         return ""
+    if name == "make_film":
+        return skill_library.film_question(args)
     if name == "delete_path":
         raw = str((args or {}).get("path") or ".")
         p = _path(raw)
@@ -2379,6 +2383,8 @@ def run(
     t0 = time.perf_counter()
     if name.startswith("mcp__") and (refused := mcp_client.manager.refusal(name)):
         return refused
+    if why := skill_library.refusal(name, args):
+        return why                                          # outside of what the skill in use may do. It only narrows: everything else still applies
     refusal = _missing_source(name, args) or _unasked_delete(name, args, said) or _delete_refusal(name, args) or _overwrite_refusal(name, args) or _loses_text(name, args, said)
     if refusal:
         return refusal                                      # before asking the user to approve it
@@ -2387,7 +2393,8 @@ def run(
     if action and approve is None:
         return "Action withheld. User approval is required."
 
-    cached = gate.check_duplicate(name, args, idempotency_key=idempotency_key)
+    # A skill is opened each time, because opening it also sets its limits for this request.
+    cached = None if name == "use_skill" else gate.check_duplicate(name, args, idempotency_key=idempotency_key)
     if cached is not None:
         gate.store.log_run(
             turn_id=turn_id, tool=name, args=args, risk_tier=tier,

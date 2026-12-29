@@ -61,6 +61,7 @@ import net_policy
 import pc_tools
 import resource_monitor
 import sandbox
+import skill_library
 import skills
 import vault
 from activity import Turn, activity
@@ -101,7 +102,7 @@ G = {
     "add": "\ue710", "search": "\ue721", "mic": "\ue720", "stop": "\ue71a", "screen": "\ue7f4", "copy": "\ue8c8",
     "info": "\ue946", "routines": "\ue823", "pages": "\ue8a5", "compose": "\ue70f", "people": "\ue716",
     "globe": "\ue774", "calendar": "\ue787", "robot": "\ue99a", "play": "\ue768", "chat": "\ue8bd",
-    "attach": "\ue723", "close": "\ue711", "shuffle": "\ue8b1", "voice": "\ue767", "study": "\ue82d",
+    "attach": "\ue723", "close": "\ue711", "shuffle": "\ue8b1", "voice": "\ue767", "study": "\ue82d", "skills": "\uecaa",
     "shield": "\uea18", "folder": "\ue8b7", "memory": "\ue7c3", "clock": "\ue81c", "code": "\ue943", "settings": "\ue713",
     "database": "\ue964", "mail": "\ue715", "terminal": "\ue756", "browser": "\ue774", "github": "\ue943",
 }
@@ -1882,16 +1883,18 @@ class WorkspaceWindow(QWidget):
 
         self.pages = QStackedWidget()
         self.chat_page = self._build_chat_page()
+        from skill_library_ui import SkillsPage
         from study_ui import StudyPage
 
         self.routines_page, self.routines_body = self._page_shell("Routines", self._routine_header_buttons())
         self.computer_page, self.computer_body = self._page_shell("Computer", [])
         self.study_page = StudyPage()
+        self.skills_page = SkillsPage()
         self.tools_page, self.tools_body = self._page_shell("Tools & MCP", self._tools_header_buttons())
         self.activity_page, self.activity_body = self._page_shell("Activity", self._activity_header_buttons())
         self.settings_page, self.settings_body = self._page_shell("Settings", [])
         self.pages_page, self.pages_body = self._page_shell("Pages", self._pages_header_buttons())
-        for w in (self.chat_page, self.routines_page, self.computer_page, self.study_page, self.tools_page, self.settings_page, self.pages_page, self.activity_page):
+        for w in (self.chat_page, self.routines_page, self.computer_page, self.study_page, self.skills_page, self.tools_page, self.settings_page, self.pages_page, self.activity_page):
             self.pages.addWidget(w)
         main = QWidget()
         main.setObjectName("main")
@@ -2017,7 +2020,7 @@ class WorkspaceWindow(QWidget):
 
         self.nav: dict[str, QPushButton] = {}
         for key, glyph, text in (("routines", "routines", "Routines"), ("computer", "screen", "Computer"),
-                                 ("study", "study", "Study"), ("tools", "robot", "Tools && MCP"),
+                                 ("study", "study", "Study"), ("skills", "skills", "Skills"), ("tools", "robot", "Tools && MCP"),
                                  ("activity", "clock", "Activity"), ("pages", "pages", "Pages")):
             self.nav[key] = self._nav_button(key, glyph, text)
             hv.addWidget(self.nav[key])
@@ -2317,7 +2320,7 @@ class WorkspaceWindow(QWidget):
 
     # ------------------------------------------------------------------ navigation
     def show_page(self, name: str) -> None:
-        target = {"routines": self.routines_page, "computer": self.computer_page, "study": self.study_page,
+        target = {"routines": self.routines_page, "computer": self.computer_page, "study": self.study_page, "skills": self.skills_page,
                   "tools": self.tools_page, "settings": self.settings_page, "pages": self.pages_page, "activity": self.activity_page}[name]
         self.pages.setCurrentWidget(target)
         for k, b in self.nav.items():
@@ -2327,7 +2330,7 @@ class WorkspaceWindow(QWidget):
         self._fit_header()
         self._mark_selection()
         self._screen_timer.stop()
-        {"routines": self._fill_routines, "computer": self._fill_computer, "study": self.study_page.refresh,
+        {"routines": self._fill_routines, "computer": self._fill_computer, "study": self.study_page.refresh, "skills": self.skills_page.refresh,
          "tools": self._fill_tools, "settings": self._fill_settings, "pages": self._fill_pages, "activity": self._fill_activity}[name]()
         motion.page(target)
 
@@ -3031,6 +3034,7 @@ class WorkspaceWindow(QWidget):
             (glyph_icon(G["routines"]), "Routines", lambda: self.show_page("routines")),
             (glyph_icon(G["screen"]), "Computer", lambda: self.show_page("computer")),
             (glyph_icon(G["study"]), "Study", lambda: self.show_page("study")),
+            (glyph_icon(G["skills"]), "Skill library", lambda: self.show_page("skills")),
             (glyph_icon(G["robot"]), "Tools & MCP", lambda: self.show_page("tools")),
             (glyph_icon(G["pages"]), "Pages", lambda: self.show_page("pages")),
             (glyph_icon(G["add"]), "New agent", self._create_agent),
@@ -3433,9 +3437,9 @@ class WorkspaceWindow(QWidget):
         if learned:
             parts.append("From earlier jobs like this one on this PC (background; the request decides what to do):\n" + "\n".join(f"- {one}" for one in learned))
             record.step("check", "Remembered from earlier jobs", "\n".join(learned))
-        skill = skills.named(typed) if stage is None or not stage["more"] else None
+        skill = skill_library.asked_for(typed) if stage is None or not stage["more"] else None
         if skill:
-            parts.append(skills.guide(skill, int(eff_ctx * 1.4)))
+            parts.append(skill_library.guide(skill, int(eff_ctx * 1.4)))
             steps.append(f"Using the skill {skill['name']}")
             record.step("check", steps[-1])
         msgs = [{"role": "system", "content": "\n\n".join(p for p in parts if p)}]
@@ -3510,6 +3514,7 @@ class WorkspaceWindow(QWidget):
 
         noted = len(msgs)
         used: list[str] = []            # the tools of this turn, in order
+        skill_library.begin(skill, stage, lambda: key in self.cancel)       # from here on, only what the skill in use may do
 
         given: dict[int, dict] = {}     # what each change in a connected service was called with
 
@@ -3571,8 +3576,8 @@ class WorkspaceWindow(QWidget):
                     if not detail:
                         body["options"]["num_predict"] = 1024
                 if use_tools and round_no < budget and not recovering:
-                    body["tools"] = tools
-                    if self.jarvis is not None and allowed is None:
+                    body["tools"] = skill_library.offered(tools, allowed)
+                    if self.jarvis is not None and allowed is None and not skill_library.refusal("computer_task"):
                         body["tools"] = list(body["tools"]) + [pc_tools._fn(
                             "computer_task", "Start a visible desktop task using Pronto's shared computer operator. The task runs in the background.",
                             {"goal": {"type": "string"}}, ["goal"])]
@@ -3779,6 +3784,8 @@ class WorkspaceWindow(QWidget):
                     needs_ok = pc_tools.needs_approval(name, args, trust.typed, trust)
                     if allowed is not None and name not in allowed:
                         result = f"{name} is not available to this agent."
+                    elif refused := skill_library.refusal(name, args):
+                        result = refused
                     elif needs_ok and operation in attempted_actions:
                         result = "Repeated action withheld. Verify the earlier result before trying again."
                     else:
@@ -3862,6 +3869,7 @@ class WorkspaceWindow(QWidget):
                 routine_state["failed"] = True
             full = (full + "\n\n" if full else "") + f"\u26a0 {model}: {e}"
         finally:
+            skill_library.end()
             if should_offload:
                 pc_tools.unload(model)
         if trust.private:
@@ -4039,11 +4047,12 @@ class WorkspaceWindow(QWidget):
         earlier = "\n".join(f"{'User' if m['role'] == 'user' else 'You'}: {' '.join(str(m['content']).split())[:300]}" for m in before)
         skill = skills.named(text)
         offers = [] if skill else skills.fitting(text)
+        skill_library.begin(skill, None, lambda: key in self.cancel)
         shown = "I could not finish that."
         try:
             pc_tools.make_room_for_research(model)
             shown, report = coder.run(text, Path(bot["project"]), model, ctx, ask, lambda: key in self.cancel, say, record, earlier, [skills.tool(offers)] if offers else None,
-                                      skills.guide(skill, 8000) if skill else "")
+                                      skill_library.guide(skill, 8000) if skill else "")
             if report["files"]:
                 bot["last_job"] = record.id
                 shown += "\n\nSay **undo** to take all of it back. The changes are listed line by line under Activity."
@@ -4054,6 +4063,7 @@ class WorkspaceWindow(QWidget):
                 bot["last_job"] = record.id
                 shown += "\n\nWhat I changed so far is still there. Say **undo** to take it back."
         finally:
+            skill_library.end()
             record.step("answer", shown)
             activity().save(record, "stopped" if key in self.cancel else "done")
             self.stream_finished.emit(key, bot["id"], bot["name"], shown)
@@ -5053,56 +5063,11 @@ class WorkspaceWindow(QWidget):
     def _skills_card(self) -> None:
         self.tools_body.addWidget(group_label("Skills"))
         card, content = make_card()
-        have, found, off = skills.added(), skills.found_on_pc(), skills.switched_off()
-
-        def take(sources: list) -> None:
-            done, left = [], []
-            for one in sources:
-                names, why = skills.add(one)
-                done += names
-                left += why
-            text = (f"Added: {', '.join(done)}." if done else "Nothing was added.") + ("\n\nLeft out:\n" + "\n".join(left) if left else "")
-            QMessageBox.information(self, "Skills", text)
-            self._fill_tools()
-
-        def add_folder() -> None:
-            folder = QFileDialog.getExistingDirectory(self, "Choose a skill folder, or a folder with several", str(Path.home()))
-            if folder:
-                take([folder])
-
-        def add_zip() -> None:
-            files, _ = QFileDialog.getOpenFileNames(self, "Choose skill files", str(Path.home() / "Downloads"), "Skills (*.zip *.skill SKILL.md)")
-            if files:
-                take(files)
-
-        box = QWidget()
-        row = QHBoxLayout(box)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(6)
-        for text, act in (("Add folder", add_folder), ("Add zip", add_zip)):
-            b = QPushButton(text)
-            b.clicked.connect(lambda _c=False, a=act: a())
-            row.addWidget(b)
-        card_row(content, "Guides that teach Pronto a kind of task", box, glyph="study",
-                 sub="Any folder with a SKILL.md file works. A skill is opened only when a request needs it, or when you name it, for example \u201cuse the humanizer skill\u201d.")
-        if found:
-            b = QPushButton(f"Add {len(found)}" if len(found) > 1 else "Add")
-            b.clicked.connect(lambda _c=False: take(found))
-            names = ", ".join(p.name for p in found[:6]) + (f" and {len(found) - 6} more" if len(found) > 6 else "")
-            card_row(content, "Skills already on this PC", b, sub=f"{names}. Pronto copies them, and the originals stay as they are.")
-        for s in have:
-            box = QWidget()
-            row = QHBoxLayout(box)
-            row.setContentsMargins(0, 0, 0, 0)
-            row.setSpacing(8)
-            on = Switch(s["slug"] not in off)
-            on.toggled.connect(lambda state, n=s["slug"]: skills.switch(n, state))
-            drop = QPushButton("Remove")
-            drop.clicked.connect(lambda _c=False, n=s["slug"]: (skills.remove(n), self._fill_tools()))
-            row.addWidget(on)
-            row.addWidget(drop)
-            about = " ".join(s["description"].split())
-            card_row(content, s["name"], box, sub=(about[:150] + ("\u2026" if len(about) > 150 else "")) + (" Used only when you name it." if s["only_by_name"] else ""))
+        b = QPushButton("Open the skill library")
+        b.clicked.connect(lambda _c=False: self.show_page("skills"))
+        on = sum(s["slug"] not in skills.switched_off() for s in skills.added())
+        card_row(content, "Guides that teach Pronto a kind of task", b, glyph="study",
+                 sub=f"{on or 'No'} skill{'' if on == 1 else 's'} on. Pronto opens one when a request needs it, or when you name it, for example \u201cuse the study-cards skill\u201d.")
         self.tools_body.addWidget(card)
 
     def _phone_connect_card(self) -> None:

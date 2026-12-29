@@ -1,0 +1,235 @@
+{
+ "format": 1,
+ "skills": [
+  {
+   "name": "bug-report",
+   "version": "1.0.0",
+   "description": "Turns an error log or a crash message into a bug report that a developer can work with, with private details taken out. Use when something crashed or failed and needs reporting.",
+   "category": "Developers",
+   "author": "Pranavsai Gandikota",
+   "licence": "MIT",
+   "needs": [
+    "read files"
+   ],
+   "examples": [
+    "Use the bug-report skill on app.log",
+    "Use the bug-report skill on this stack trace"
+   ],
+   "files": [
+    {
+     "path": "SKILL.md",
+     "size": 1737,
+     "sha256": "5eb5ae993af65de96f0d317394e25d9245eff38be5c40626e8829bb0b4df28cf"
+    }
+   ]
+  },
+  {
+   "name": "cv-check",
+   "version": "1.0.0",
+   "description": "Compares a CV with a job advert, shows what matches and what is missing, and suggests better lines without inventing anything. Use when the user applies for a job.",
+   "category": "Work",
+   "author": "Pranavsai Gandikota",
+   "licence": "MIT",
+   "needs": [
+    "read files"
+   ],
+   "examples": [
+    "Use the cv-check skill on my-cv.pdf and job.txt",
+    "Use the cv-check skill. My CV is cv.docx, and I paste the advert here"
+   ],
+   "files": [
+    {
+     "path": "SKILL.md",
+     "size": 1806,
+     "sha256": "342dca23050d6794d282382c8a330085c869525b9811245ea5fe9193157b81e4"
+    }
+   ]
+  },
+  {
+   "name": "invoice-list",
+   "version": "1.0.0",
+   "description": "Reads the receipts and invoices in a folder and makes one table of them with date, shop, amount and tax, plus a total. Use for expenses, taxes or a claim.",
+   "category": "Work",
+   "author": "Pranavsai Gandikota",
+   "licence": "MIT",
+   "needs": [
+    "read files",
+    "change files"
+   ],
+   "examples": [
+    "Use the invoice-list skill on my Receipts folder",
+    "Use the invoice-list skill on D:\\Taxes\\2026"
+   ],
+   "files": [
+    {
+     "path": "SKILL.md",
+     "size": 1764,
+     "sha256": "d2873a7157f1f65dfd97e44abb3c938aea5533f170905378718171c0d04360c1"
+    },
+    {
+     "path": "columns.csv",
+     "size": 113,
+     "sha256": "feeb75dfe9694a425043e44c253a90c932478ae819963904c9bef9b7baf1fc80"
+    }
+   ]
+  },
+  {
+   "name": "make-a-film",
+   "version": "1.0.0",
+   "description": "Makes a short film with voices from a story idea, with the free program FilmasticAI on this PC. Use when the user wants a film, a movie or a video made from a story.",
+   "category": "Creative",
+   "author": "Pranavsai Gandikota",
+   "licence": "MIT",
+   "needs": [
+    "FilmasticAI"
+   ],
+   "examples": [
+    "Use the make-a-film skill: a woman says her toaster is haunted, the repairman disagrees",
+    "Use the make-a-film skill: two neighbours argue about a parrot, one minute long",
+    "How far is my film?"
+   ],
+   "files": [
+    {
+     "path": "SKILL.md",
+     "size": 2186,
+     "sha256": "4fed1b7ab2bde5637a67fca16934100a16d9862f87e17ed9fa6d34e834f0f91e"
+    }
+   ]
+  },
+  {
+   "name": "meeting-actions",
+   "version": "1.0.0",
+   "description": "Turns rough meeting notes into a short summary, the decisions, and a list of who does what by when. Use when the user pastes or names notes from a meeting or a call.",
+   "category": "Work",
+   "author": "Pranavsai Gandikota",
+   "licence": "MIT",
+   "needs": [
+    "read files"
+   ],
+   "examples": [
+    "Use the meeting-actions skill on notes-monday.txt",
+    "Use the meeting-actions skill: Ana and Tom, blue design it is, Ana sends prices Friday, budget still open"
+   ],
+   "files": [
+    {
+     "path": "SKILL.md",
+     "size": 1577,
+     "sha256": "a45a671c6f1bdb1dc3528c759b8cf06d268eec6c85543e41e70f7ae2ce042b52"
+    }
+   ]
+  },
+  {
+   "name": "plain-letter",
+   "version": "1.0.0",
+   "description": "Explains an official letter in plain words, with what to do and by when, and drafts a short reply. Use for letters from an office, landlord, bank, insurer or school.",
+   "category": "Everyday",
+   "author": "Pranavsai Gandikota",
+   "licence": "MIT",
+   "needs": [
+    "read files"
+   ],
+   "examples": [
+    "Use the plain-letter skill on letter-from-landlord.pdf",
+    "Use the plain-letter skill on this text from my insurer"
+   ],
+   "files": [
+    {
+     "path": "SKILL.md",
+     "size": 1821,
+     "sha256": "2af38f5166ffaef1602c33cce6e21faa3ceb46166b7915f981f83c21a885db8a"
+    }
+   ]
+  },
+  {
+   "name": "pull-request-text",
+   "version": "1.0.0",
+   "description": "Writes the title and description of a pull request from the changes in a git project, with what to test and what to look at closely. Use before opening or updating a pull request.",
+   "category": "Developers",
+   "author": "Pranavsai Gandikota",
+   "licence": "MIT",
+   "needs": [
+    "read files"
+   ],
+   "examples": [
+    "Use the pull-request-text skill on C:\\code\\shop",
+    "Use the pull-request-text skill for the changes in this project"
+   ],
+   "files": [
+    {
+     "path": "SKILL.md",
+     "size": 1631,
+     "sha256": "b60375b069fa49bff0a87edf53de7ad37806c7e823d636b16f175e402ffe29b3"
+    }
+   ]
+  },
+  {
+   "name": "study-cards",
+   "version": "1.0.0",
+   "description": "Makes question-and-answer cards from a PDF, a chapter or lecture notes, and saves them as a table that Anki and Quizlet can import. Use when the user wants flashcards or study cards.",
+   "category": "Study",
+   "author": "Pranavsai Gandikota",
+   "licence": "MIT",
+   "needs": [
+    "read files",
+    "change files"
+   ],
+   "examples": [
+    "Use the study-cards skill on biology-chapter-3.pdf",
+    "Use the study-cards skill on lecture-notes.txt, 20 cards"
+   ],
+   "files": [
+    {
+     "path": "SKILL.md",
+     "size": 1796,
+     "sha256": "a6766a7706dd6adab4ad55032afcf83aa45894f07733676bcc690b3a21c0b1b6"
+    }
+   ]
+  },
+  {
+   "name": "tidy-downloads",
+   "version": "1.0.0",
+   "description": "Sorts the loose files of a full folder, such as Downloads, into a few clear subfolders. Use when the user wants a folder tidied, sorted or cleaned up.",
+   "category": "Everyday",
+   "author": "Pranavsai Gandikota",
+   "licence": "MIT",
+   "needs": [
+    "read files",
+    "change files"
+   ],
+   "examples": [
+    "Use the tidy-downloads skill on my Downloads folder",
+    "Use the tidy-downloads skill on C:\\Photos\\Unsorted"
+   ],
+   "files": [
+    {
+     "path": "SKILL.md",
+     "size": 1731,
+     "sha256": "1483ab8aee54d97f948e09daf25a8fd7f3c54966596b1ea9b18c89aee3a0fce5"
+    }
+   ]
+  },
+  {
+   "name": "weekly-review",
+   "version": "1.0.0",
+   "description": "Leads through a short look back at the week and a plan for the next one, from the user's notes or by asking. Use on Fridays or Sundays, or when the user feels behind.",
+   "category": "Everyday",
+   "author": "Pranavsai Gandikota",
+   "licence": "MIT",
+   "needs": [
+    "read files",
+    "change files"
+   ],
+   "examples": [
+    "Use the weekly-review skill",
+    "Use the weekly-review skill with my notes in week-14.md"
+   ],
+   "files": [
+    {
+     "path": "SKILL.md",
+     "size": 1650,
+     "sha256": "1d58d65bf945a2b151e275467631f789d03bf2617099b53773fce896b8aa0942"
+    }
+   ]
+  }
+ ]
+}

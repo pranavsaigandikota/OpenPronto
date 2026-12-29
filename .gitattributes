@@ -1,0 +1,3 @@
+# Checksums of library skills count the bytes, so these files have the same line ends on every PC.
+library/** text eol=lf
+site/skills/** text eol=lf

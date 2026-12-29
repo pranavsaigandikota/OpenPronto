@@ -1,0 +1,38 @@
+name: Check skills
+
+# Runs for pull requests from forks too. It gets no secrets, can only read, and never runs anything from a skill.
+# The second step uses the check of the main version, so a pull request can't quietly loosen the rules for itself.
+on:
+  pull_request:
+    paths: ["library/**", "site/skills/**", "scripts/build_library.py", "skill_library.py", "skills.py", ".github/workflows/check-skills.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-skills-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Format, limits, scan, list and page
+        run: |
+          git show HEAD^1:library/index.json > "$RUNNER_TEMP/before.json" || true
+          python scripts/build_library.py --check --against "$RUNNER_TEMP/before.json"
+      - name: The same skills with the rules of the main version
+        run: |
+          if git cat-file -e HEAD^1:scripts/build_library.py; then
+            mkdir "$RUNNER_TEMP/main" && git archive HEAD^1 | tar -x -C "$RUNNER_TEMP/main"
+            rm -rf "$RUNNER_TEMP/main/library" && cp -rP library "$RUNNER_TEMP/main/library"
+            cd "$RUNNER_TEMP/main" && python scripts/build_library.py
+          fi

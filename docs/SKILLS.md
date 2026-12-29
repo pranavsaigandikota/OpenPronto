@@ -6,19 +6,34 @@ A skill is a folder with a file called `SKILL.md`. This is an open format, so a 
 
 A skill adds instructions, not abilities. If it needs a tool Pronto doesn't have, Pronto uses the closest one it has, and that may not be enough.
 
-## Add a skill
+## The skill library
 
-Open **Tools & MCP → Skills**:
+Open **Skills** in the sidebar. The library has free skills that people wrote and shared. Choose one, read its text and what it needs, and press **Add skill**. You can also look at them [on the website](https://pranavsaig.dev/OpenPronto/skills/), or use a terminal:
 
-- **Add folder:** choose a skill's folder, or a folder with several skills in it.
-- **Add zip:** choose a `.zip` or `.skill` file. Pronto unpacks it.
-- **Skills already on this PC:** this row appears when Pronto finds skills of other assistants in your user folder. It looks in folders such as `.agents\skills`. The button adds all of them.
+```
+openpronto skills search letter
+openpronto skills show plain-letter
+openpronto skills add plain-letter
+```
 
-In the zip box you can also pick a single `SKILL.md`. Then only that file is added.
+- **Needs.** Each skill of the library says what it uses, for example "read files". While it is in use, Pronto refuses everything else, even if the skill or the model asks for it. One request uses one skill.
+- **Updates.** Pronto never updates a skill by itself. The card says "Update ready". You see which lines change and whether it needs more than before, and decide.
+- **Internet.** Pronto gets the list when you open the page, and a skill when you open its details. Never in the background, and not in offline mode. Skills you have keep working offline.
+- **Films.** `make-a-film` makes films with [FilmasticAI](https://github.com/pranavsaigandikota/FilmasticAI), a separate program for this PC. It needs an NVIDIA graphics card and about 130 GB. Pronto shows you the plan and the time before it starts, and is slow while a film is made.
+
+## Add a skill from a file
+
+Press **Add from a file** on the Skills page, or drop the file there:
+
+- **A `.md` file:** one skill in one file.
+- **A folder:** a skill's folder, or one with several skills in it.
+- **A `.zip` or `.skill` file:** Pronto unpacks it.
+
+Under **Your skills**, the row **Skills already on this PC** appears when Pronto finds skills of other assistants in your user folder. It looks in folders such as `.agents\skills`. The button adds all of them.
 
 Pronto copies the files, so the originals stay as they are. If you change the original later, add it again to replace Pronto's copy. A skill can have up to 400 files and 20 MB. Files over 2 MB and folders called `backup` are left out.
 
-Afterwards Pronto lists what it added, and what it left out and why.
+Pronto tells you what it left out and why. A skill that doesn't say what it needs can use all of Pronto's tools, with the usual questions.
 
 ## How Pronto uses skills
 
@@ -37,9 +52,11 @@ The [Coder](CODER.md) uses skills in the same way. It can read the skill's other
 
 ## Switch off or remove
 
-Each skill you added has a switch and a **Remove** button under **Tools & MCP → Skills**. Switched off, a skill stays in the list, but Pronto's chat and the Coder don't open it, even when you name it. **Remove** deletes Pronto's copy at once. The original is not touched.
+Each skill you added has a switch and a **Remove** button under **Skills → Your skills**. The bar there shows how much of the model's memory for a chat the longest one takes, and warns when it is a lot for your PC. Switched off, a skill stays in the list, but Pronto's chat and the Coder don't open it, even when you name it. **Remove** deletes Pronto's copy at once. The original is not touched.
 
 ## Write your own
+
+The short way is below. [Make a skill](MAKE_A_SKILL.md) has the full template and shows how to share one.
 
 1. Make a folder, for example `meeting-notes`.
 2. In it, make a text file called `SKILL.md` with this text:
@@ -63,7 +80,7 @@ description: Turn rough meeting notes into a short summary with decisions and to
 Example of a to-do line: "Ana: send the price list, by Friday".
 ```
 
-3. Press **Add folder** and choose `meeting-notes`.
+3. Press **Add from a file** and choose the folder `meeting-notes`.
 4. Try it: "Use the meeting-notes skill: we met Ana and Tom, going with the blue design, Ana sends prices Friday."
 
 Tips:
@@ -78,6 +95,8 @@ Tips:
 **Only add skills you trust.** A skill is a set of instructions for an assistant that can work on your PC. Read its `SKILL.md` first; it is plain text.
 
 - **Pronto scans a skill when you add it.** It refuses one with known bad signs, such as "ignore previous instructions", hidden PowerShell commands, a download piped straight into a shell, or a command that wipes a drive. It checks `SKILL.md` again each time it loads the skill.
+- **Skills of the library are checked more strictly**, by the same rules on the website and in the app: text files only, no program code, no hidden characters, no known tricks in several languages. A person reads each one before it is published. Each file is compared with a checksum when you add it.
+- **A skill never reaches Pronto's own files**, such as settings, chats and other skills.
 - **The scanner is simple.** It looks for a few fixed patterns in text and common script files. A harmful skill in other words gets through, and a harmless one can be refused, for example a security guide that quotes such a command. "Added" doesn't mean "safe".
 - **Adding a skill runs nothing.** Scripts in its folder are only copied.
 - **The usual approval still applies.** Steps that ask you first still ask when a skill suggested them. Read the question as carefully as ever, and choose **Deny** if you don't recognise the step.

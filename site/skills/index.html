@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Made by scripts/build_library.py from library/. Change it there. -->
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="canonical" href="https://pranavsaig.dev/OpenPronto/skills/">
+  <title>Skill library | OpenPronto</title>
+  <meta name="author" content="Pranavsai Gandikota">
+  <meta name="description" content="Free skills for OpenPronto, the AI assistant on your own PC. Each one is a short text you can read before you add it.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="OpenPronto">
+  <meta property="og:url" content="https://pranavsaig.dev/OpenPronto/skills/">
+  <meta property="og:title" content="OpenPronto skill library">
+  <meta property="og:description" content="Free skills for OpenPronto, the AI assistant on your own PC. Each one is a short text you can read before you add it.">
+  <link rel="icon" href="../openpronto.ico">
+  <link rel="stylesheet" href="../board.css?v=5">
+  <link rel="stylesheet" href="./skills.css">
+  <script src="./skills.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead wrap">
+    <a class="brand" href="../" aria-label="OpenPronto home"><img src="../openpronto.ico" alt="" width="34" height="34">OpenPronto</a>
+    <nav aria-label="Main navigation"><a href="#skills">Skills</a><a href="#add">Add</a><a href="#make">Make one</a><a href="#safety">Safety</a><a href="https://github.com/pranavsaigandikota/OpenPronto">GitHub</a></nav>
+  </header>
+  <main id="main" class="wrap">
+    <section class="hero skill-hero">
+      <h1>Teach Pronto a new job.</h1>
+      <p class="intro">A skill is a short text that tells Pronto how to do one kind of task. Add the ones you need, switch them on and off, or write your own.</p>
+    </section>
+    <section id="skills" aria-label="Skills">
+      <div class="skill-search" hidden><label for="find">Search skills</label><input id="find" type="search" placeholder="Try study, letter or git" autocomplete="off"><p id="count" role="status"></p></div>
+      <div class="skill-grid">
+      <article class="skill" id="bug-report" data-words="bug-report bug report turns an error log or a crash message into a bug report that a developer can work with, with private details taken out. use when something crashed or failed and needs reporting. developers use the bug-report skill on app.log use the bug-report skill on this stack trace read files">
+        <p class="skill-kind">Developers</p>
+        <h2>Bug report</h2>
+        <p>Turns an error log or a crash message into a bug report that a developer can work with, with private details taken out.</p>
+        <p class="skill-needs">Needs: read files</p>
+        <p class="skill-ask">“Use the bug-report skill on app.log”</p>
+        <code>openpronto skills add bug-report</code>
+        <details><summary>Read</summary><pre tabindex="0">---
+name: bug-report
+version: 1.0.0
+description: Turns an error log or a crash message into a bug report that a developer can work with, with private details taken out. Use when something crashed or failed and needs reporting.
+category: Developers
+author: Pranavsai Gandikota
+licence: MIT
+needs: read files
+examples:
+  - Use the bug-report skill on app.log
+  - Use the bug-report skill on this stack trace
+---
+
+# Bug report from a log
+
+1. Read the log. For a large file, search it for &quot;error&quot;, &quot;exception&quot;, &quot;fatal&quot;, &quot;failed&quot; and &quot;traceback&quot; first, then read the lines around the hits.
+2. Find the first thing that went wrong. Later errors often follow from it. In a stack trace, look for the deepest line in the project&#x27;s own code.
+3. Write the report in this form:
+
+```text
+Title: [what fails] when [doing what]
+
+What happened
+[one or two sentences]
+
+What should have happened
+[one sentence]
+
+Steps to repeat it
+1. [step]
+
+First error in the log
+[at most 15 lines, copied exactly]
+
+Where
+[file and line, if the log shows them]
+
+System
+[version, operating system, as far as the log shows them]
+```
+
+4. Under the report, write &quot;My guess&quot; with the most likely cause and how sure you are. Keep it apart from the facts.
+
+Rules:
+
+- Copy log lines exactly. Don&#x27;t tidy them up.
+- Take out what is private. Replace user names in paths, mail addresses, IP addresses and anything that looks like a sign-in secret by [removed], and say what you replaced.
+- If the log doesn&#x27;t show the steps, write &quot;not known&quot; and ask the user what they did just before.
+- If there are several separate problems, write one report for each, at most three, the worst first.
+- If the log has no error in it, say so. A report about nothing costs somebody an afternoon.</pre></details>
+        <p class="skill-more"><a href="./bug-report.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
+      </article>
+      <article class="skill" id="cv-check" data-words="cv-check cv check compares a cv with a job advert, shows what matches and what is missing, and suggests better lines without inventing anything. use when the user applies for a job. work use the cv-check skill on my-cv.pdf and job.txt use the cv-check skill. my cv is cv.docx, and i paste the advert here read files">
+        <p class="skill-kind">Work</p>
+        <h2>CV check</h2>
+        <p>Compares a CV with a job advert, shows what matches and what is missing, and suggests better lines without inventing anything.</p>
+        <p class="skill-needs">Needs: read files</p>
+        <p class="skill-ask">“Use the cv-check skill on my-cv.pdf and job.txt”</p>
+        <code>openpronto skills add cv-check</code>
+        <details><summary>Read</summary><pre tabindex="0">---
+name: cv-check
+version: 1.0.0
+description: Compares a CV with a job advert, shows what matches and what is missing, and suggests better lines without inventing anything. Use when the user applies for a job.
+category: Work
+author: Pranavsai Gandikota
+licence: MIT
+needs: read files
+examples:
+  - Use the cv-check skill on my-cv.pdf and job.txt
+  - Use the cv-check skill. My CV is cv.docx, and I paste the advert here
+---
+
+# CV against a job advert
+
+You need both texts: the CV and the advert. If one is missing, ask for it and stop.
+
+1. Read the advert. Write down what it asks for: the must-haves first, then the nice-to-haves. Ignore the company&#x27;s text about itself.
+2. Read the CV from start to end.
+3. For each thing the advert asks for, look for proof in the CV. A job, a project, a number or a certificate is proof. A word in a list of skills is weak proof.
+
+Answer in this order:
+
+**In short.** Two sentences: how well it fits, and the one change that would help most.
+
+**Match.** A table with the columns The advert asks for, In the CV, Verdict. The verdict is &quot;shown&quot;, &quot;weak&quot; or &quot;missing&quot;. Quote a few words of the CV as proof.
+
+**Better lines.** Three to five lines of the CV, before and after. Use the advert&#x27;s words where they are true for this person. Put the result first, then how.
+
+**Ask yourself.** Questions about what is missing, such as &quot;The advert wants Excel. Have you used it, and for what?&quot;
+
+Rules:
+
+- Never invent a job, a number, a skill or a date. Where a number would help, write [how many?].
+- Don&#x27;t give a score out of 100. Nobody can know how an employer counts.
+- Don&#x27;t comment on age, name, photo, family or nationality.
+- If a must-have such as a licence or a degree is missing, say so plainly.
+- A gap between jobs is not a mistake. Mention it only if the user asks.</pre></details>
+        <p class="skill-more"><a href="./cv-check.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
+      </article>
+      <article class="skill" id="invoice-list" data-words="invoice-list invoice list reads the receipts and invoices in a folder and makes one table of them with date, shop, amount and tax, plus a total. use for expenses, taxes or a claim. work use the invoice-list skill on my receipts folder use the invoice-list skill on d:\taxes\2026 read files change files">
+        <p class="skill-kind">Work</p>
+        <h2>Invoice list</h2>
+        <p>Reads the receipts and invoices in a folder and makes one table of them with date, shop, amount and tax, plus a total.</p>
+        <p class="skill-needs">Needs: read files, change files</p>
+        <p class="skill-ask">“Use the invoice-list skill on my Receipts folder”</p>
+        <code>openpronto skills add invoice-list</code>
+        <details><summary>Read</summary><pre tabindex="0">---
+name: invoice-list
+version: 1.0.0
+description: Reads the receipts and invoices in a folder and makes one table of them with date, shop, amount and tax, plus a total. Use for expenses, taxes or a claim.
+category: Work
+author: Pranavsai Gandikota
+licence: MIT
+needs: read files, change files
+examples:
+  - Use the invoice-list skill on my Receipts folder
+  - Use the invoice-list skill on D:\Taxes\2026
+---
+
+# Invoice list from receipts
+
+1. List the folder. Write down how many files there are, of every kind.
+2. Open each file, one after the other: PDF, Word and text files. Don&#x27;t stop after the first few. Don&#x27;t judge a file by its name.
+3. From each one take the date, the shop or company, what it was for in a few words, the total, the tax and the currency. The total is the amount that was paid. A subtotal is not the total.
+4. Save a table called &quot;invoices.csv&quot; in the same folder. The file `columns.csv` that comes with this skill shows the columns and one example line. If &quot;invoices.csv&quot; is there already, use the name &quot;invoices-2.csv&quot;.
+5. Add up the totals with the calculate tool, one sum for each currency. Never add in your head, and never add two currencies.
+6. Compare: is there a line for each file from step 1? Open the ones that are missing.
+
+Rules:
+
+- Write dates as year-month-day, such as 2026-03-09. If 03/09 could be March or September, leave the date empty and name the file.
+- If something can&#x27;t be read, leave that cell empty. Never estimate an amount.
+- Pictures and scans without readable text go on a list for the user.
+- If the same receipt is there twice, keep both lines and point it out.
+
+Answer with: the number of files, the number of lines, the total for each currency, where the table is, and the files the user has to check.</pre></details>
+        <p class="skill-more"><a href="./invoice-list.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p><p class="skill-files">It comes with 1 more file. Add it in the app or with the command to get all of them.</p>
+      </article>
+      <article class="skill" id="make-a-film" data-words="make-a-film make a film makes a short film with voices from a story idea, with the free program filmasticai on this pc. use when the user wants a film, a movie or a video made from a story. creative use the make-a-film skill: a woman says her toaster is haunted, the repairman disagrees use the make-a-film skill: two neighbours argue about a parrot, one minute long how far is my film? filmasticai">
+        <p class="skill-kind">Creative</p>
+        <h2>Make a film</h2>
+        <p>Makes a short film with voices from a story idea, with the free program FilmasticAI on this PC.</p>
+        <p class="skill-needs">Needs: FilmasticAI</p>
+        <p class="skill-ask">“Use the make-a-film skill: a woman says her toaster is haunted, the repairman disagrees”</p>
+        <code>openpronto skills add make-a-film</code>
+        <details><summary>Read</summary><pre tabindex="0">---
+name: make-a-film
+version: 1.0.0
+description: Makes a short film with voices from a story idea, with the free program FilmasticAI on this PC. Use when the user wants a film, a movie or a video made from a story.
+category: Creative
+author: Pranavsai Gandikota
+licence: MIT
+needs: FilmasticAI
+examples:
+  - &quot;Use the make-a-film skill: a woman says her toaster is haunted, the repairman disagrees&quot;
+  - &quot;Use the make-a-film skill: two neighbours argue about a parrot, one minute long&quot;
+  - How far is my film?
+---
+
+# Make a film
+
+FilmasticAI is a separate program that makes the film. You use it through the tool make_film. It needs an NVIDIA graphics card and about 130 GB, and it is free: https://github.com/pranavsaigandikota/FilmasticAI
+
+Do these steps in order:
+
+1. **Idea.** You need a story in a sentence or two: who, where, and what happens. If the user only said &quot;make a film&quot;, ask for the story and stop.
+2. **Ready?** Use make_film with the action check.
+   - Not installed: tell the user what it needs and give the link. Stop there.
+   - Installed but not running: use open_app. The user is asked first. Then check again.
+   - Busy with another film: say so and stop.
+3. **Plan.** Use the action plan with the idea in the user&#x27;s own words. Take 20 seconds and draft unless the user wants something else. This takes a few minutes.
+4. **Start.** Use the action start. The user then sees the plan and the time it takes, and decides. If the answer is no, ask what to change and plan again with the new idea.
+5. **Tell.** Say that the film is being made, about how long it takes, and that Pronto is slow meanwhile, because both use the graphics card. Then finish. Don&#x27;t wait for the film.
+
+Later:
+
+- &quot;How far is my film?&quot;: use the action status and say what it says.
+- &quot;Show me the film&quot;: use the action open.
+- &quot;Stop the film&quot;: use the action stop.
+
+Rules:
+
+- A draft first, so that the user sees whether the story works before the long version.
+- Never say that a film is finished unless status says so.
+- If the idea copies a real person or a film that exists, suggest invented people instead.
+- If make_film reports a problem, give the user that text. Don&#x27;t try another tool.</pre></details>
+        <p class="skill-more"><a href="./make-a-film.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
+      </article>
+      <article class="skill" id="meeting-actions" data-words="meeting-actions meeting actions turns rough meeting notes into a short summary, the decisions, and a list of who does what by when. use when the user pastes or names notes from a meeting or a call. work use the meeting-actions skill on notes-monday.txt use the meeting-actions skill: ana and tom, blue design it is, ana sends prices friday, budget still open read files">
+        <p class="skill-kind">Work</p>
+        <h2>Meeting actions</h2>
+        <p>Turns rough meeting notes into a short summary, the decisions, and a list of who does what by when.</p>
+        <p class="skill-needs">Needs: read files</p>
+        <p class="skill-ask">“Use the meeting-actions skill on notes-monday.txt”</p>
+        <code>openpronto skills add meeting-actions</code>
+        <details><summary>Read</summary><pre tabindex="0">---
+name: meeting-actions
+version: 1.0.0
+description: Turns rough meeting notes into a short summary, the decisions, and a list of who does what by when. Use when the user pastes or names notes from a meeting or a call.
+category: Work
+author: Pranavsai Gandikota
+licence: MIT
+needs: read files
+examples:
+  - Use the meeting-actions skill on notes-monday.txt
+  - &quot;Use the meeting-actions skill: Ana and Tom, blue design it is, Ana sends prices Friday, budget still open&quot;
+---
+
+# Meeting notes to actions
+
+1. Read all of the notes first. If the user named a file, open it.
+2. Write four parts, in this order:
+
+**Summary.** Two or three sentences: what the meeting was about and what came out of it.
+
+**Decisions.** One line each. Only what was really decided. &quot;We could&quot; and &quot;maybe&quot; are not decisions.
+
+**To do.** A table with the columns Who, What, By when. Start each task with a verb.
+
+**Open questions.** What was raised and not settled.
+
+Rules:
+
+- If the notes don&#x27;t say who or by when, write &quot;not said&quot;. Never fill it in from what seems likely.
+- Keep names, numbers and dates exactly as they are in the notes. If &quot;Friday&quot; could mean two dates, keep &quot;Friday&quot;.
+- If two notes contradict each other, put that under Open questions with both versions.
+- Leave a part out if it would be empty. Don&#x27;t write &quot;none&quot;.
+
+Example of the table:
+
+| Who | What | By when |
+| --- | --- | --- |
+| Ana | Send the price list to Tom | Friday |
+| not said | Book the room for the demo | not said |
+
+End with one line that says how many tasks have no person or no date, so that the user can ask.</pre></details>
+        <p class="skill-more"><a href="./meeting-actions.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
+      </article>
+      <article class="skill" id="plain-letter" data-words="plain-letter plain letter explains an official letter in plain words, with what to do and by when, and drafts a short reply. use for letters from an office, landlord, bank, insurer or school. everyday use the plain-letter skill on letter-from-landlord.pdf use the plain-letter skill on this text from my insurer read files">
+        <p class="skill-kind">Everyday</p>
+        <h2>Plain letter</h2>
+        <p>Explains an official letter in plain words, with what to do and by when, and drafts a short reply.</p>
+        <p class="skill-needs">Needs: read files</p>
+        <p class="skill-ask">“Use the plain-letter skill on letter-from-landlord.pdf”</p>
+        <code>openpronto skills add plain-letter</code>
+        <details><summary>Read</summary><pre tabindex="0">---
+name: plain-letter
+version: 1.0.0
+description: Explains an official letter in plain words, with what to do and by when, and drafts a short reply. Use for letters from an office, landlord, bank, insurer or school.
+category: Everyday
+author: Pranavsai Gandikota
+licence: MIT
+needs: read files
+examples:
+  - Use the plain-letter skill on letter-from-landlord.pdf
+  - Use the plain-letter skill on this text from my insurer
+---
+
+# Plain-language letter
+
+The reader may be worried and may have little time. Say the important thing first.
+
+1. Read the whole letter, also the small print and the back.
+2. Answer in this order:
+
+**What it is.** One sentence: who writes, and what they want.
+
+**What you have to do.** Short steps. If nothing has to be done, say that first.
+
+**By when.** The date in the letter. If the letter counts in days, such as &quot;within 14 days of receipt&quot;, give the rule and ask when it arrived. Don&#x27;t work out a date from a guess.
+
+**What happens otherwise.** Only what the letter itself says.
+
+**Words explained.** At most five difficult words, each in a few plain words.
+
+3. Offer a reply. Write it only if the user wants one: polite, at most 120 words, with the reference number from the letter, one clear request, and [your name] at the end.
+
+Rules:
+
+- Short sentences. Everyday words. Write in the language the user writes in.
+- Keep amounts, dates and numbers exactly as they are.
+- Say where the letter is unclear or contradicts itself.
+- Say what the letter says, not whether it is legally right. If it is about a court, an eviction, a visa, a debt or a dismissal, add that a free advice centre or a lawyer should look at it before the date runs out.
+- If it asks for money or bank details in a hurry, point out that it could be a fraud, and to call the office on a number from its own website.</pre></details>
+        <p class="skill-more"><a href="./plain-letter.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
+      </article>
+      <article class="skill" id="pull-request-text" data-words="pull-request-text pull request text writes the title and description of a pull request from the changes in a git project, with what to test and what to look at closely. use before opening or updating a pull request. developers use the pull-request-text skill on c:\code\shop use the pull-request-text skill for the changes in this project read files">
+        <p class="skill-kind">Developers</p>
+        <h2>Pull request text</h2>
+        <p>Writes the title and description of a pull request from the changes in a git project, with what to test and what to look at closely.</p>
+        <p class="skill-needs">Needs: read files</p>
+        <p class="skill-ask">“Use the pull-request-text skill on C:\code\shop”</p>
+        <code>openpronto skills add pull-request-text</code>
+        <details><summary>Read</summary><pre tabindex="0">---
+name: pull-request-text
+version: 1.0.0
+description: Writes the title and description of a pull request from the changes in a git project, with what to test and what to look at closely. Use before opening or updating a pull request.
+category: Developers
+author: Pranavsai Gandikota
+licence: MIT
+needs: read files
+examples:
+  - Use the pull-request-text skill on C:\code\shop
+  - Use the pull-request-text skill for the changes in this project
+---
+
+# Pull request description
+
+1. Look at the changes with the git tool. If there are none, say so and stop.
+2. Open the changed files where the change alone doesn&#x27;t explain itself.
+3. Find the reason for the change. If the commits or the user don&#x27;t give one, ask. Don&#x27;t make one up.
+4. Write:
+
+```text
+[Title: a verb, what changes, at most 70 characters]
+
+Why
+[the problem, in one to three sentences]
+
+What
+- [one line for each change a reviewer has to understand]
+
+How to test
+1. [a step and what should be seen]
+
+Look closely at
+- [a risky place, with file name]
+```
+
+Rules:
+
+- Describe what the code does now. Leave out how you got there.
+- One line for each idea, not for each file. Group renames and formatting into one line.
+- Name anything that breaks: a changed setting, a new dependency, a database change, a removed option.
+- Don&#x27;t say that tests pass unless you saw them pass. Write &quot;not run&quot; instead.
+- If the changes do two unrelated things, say so and suggest how to split them.
+- No praise and no filler such as &quot;various improvements&quot;.
+- If you see something in the changes that should not be published, such as a sign-in secret or a customer&#x27;s name, put that first.</pre></details>
+        <p class="skill-more"><a href="./pull-request-text.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
+      </article>
+      <article class="skill" id="study-cards" data-words="study-cards study cards makes question-and-answer cards from a pdf, a chapter or lecture notes, and saves them as a table that anki and quizlet can import. use when the user wants flashcards or study cards. study use the study-cards skill on biology-chapter-3.pdf use the study-cards skill on lecture-notes.txt, 20 cards read files change files">
+        <p class="skill-kind">Study</p>
+        <h2>Study cards</h2>
+        <p>Makes question-and-answer cards from a PDF, a chapter or lecture notes, and saves them as a table that Anki and Quizlet can import.</p>
+        <p class="skill-needs">Needs: read files, change files</p>
+        <p class="skill-ask">“Use the study-cards skill on biology-chapter-3.pdf”</p>
+        <code>openpronto skills add study-cards</code>
+        <details><summary>Read</summary><pre tabindex="0">---
+name: study-cards
+version: 1.0.0
+description: Makes question-and-answer cards from a PDF, a chapter or lecture notes, and saves them as a table that Anki and Quizlet can import. Use when the user wants flashcards or study cards.
+category: Study
+author: Pranavsai Gandikota
+licence: MIT
+needs: read files, change files
+examples:
+  - Use the study-cards skill on biology-chapter-3.pdf
+  - Use the study-cards skill on lecture-notes.txt, 20 cards
+---
+
+# Study cards
+
+1. Read the whole text. If it is long, go through it part by part, in order.
+2. Pick what is worth remembering: definitions, causes, steps in order, differences between two things that are easy to mix up, formulas, and dates that matter. Leave out examples and small talk.
+3. Make 15 cards unless the user names a number. If the text only gives 8 good ones, make 8 and say so.
+
+A good card:
+
+- asks one thing
+- can be answered in one sentence or a few words
+- makes sense without the text next to it
+- asks why or how, not only what
+
+| Weak | Good |
+| --- | --- |
+| What does the chapter say about osmosis? | Which way does water move in osmosis? |
+| List everything about mitosis | What happens to the chromosomes in anaphase? |
+
+4. Only use what the text says. If something in it looks wrong, make no card of it and tell the user.
+5. Save the cards next to the text, as the name of the text plus &quot;-cards.csv&quot;. Two columns, question and answer, no heading line. Put each question and each answer in double quotes. Write a double quote inside them twice.
+
+One line of the file looks like this:
+
+```csv
+&quot;Which way does water move in osmosis?&quot;,&quot;From the side with less dissolved salt to the side with more&quot;
+```
+
+6. In the chat, show the first five cards, say how many there are and where the file is. Then offer to quiz the user.</pre></details>
+        <p class="skill-more"><a href="./study-cards.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
+      </article>
+      <article class="skill" id="tidy-downloads" data-words="tidy-downloads tidy downloads sorts the loose files of a full folder, such as downloads, into a few clear subfolders. use when the user wants a folder tidied, sorted or cleaned up. everyday use the tidy-downloads skill on my downloads folder use the tidy-downloads skill on c:\photos\unsorted read files change files">
+        <p class="skill-kind">Everyday</p>
+        <h2>Tidy downloads</h2>
+        <p>Sorts the loose files of a full folder, such as Downloads, into a few clear subfolders.</p>
+        <p class="skill-needs">Needs: read files, change files</p>
+        <p class="skill-ask">“Use the tidy-downloads skill on my Downloads folder”</p>
+        <code>openpronto skills add tidy-downloads</code>
+        <details><summary>Read</summary><pre tabindex="0">---
+name: tidy-downloads
+version: 1.0.0
+description: Sorts the loose files of a full folder, such as Downloads, into a few clear subfolders. Use when the user wants a folder tidied, sorted or cleaned up.
+category: Everyday
+author: Pranavsai Gandikota
+licence: MIT
+needs: read files, change files
+examples:
+  - Use the tidy-downloads skill on my Downloads folder
+  - Use the tidy-downloads skill on C:\Photos\Unsorted
+---
+
+# Tidy downloads
+
+Move loose files into a few subfolders. Nothing is deleted and nothing is renamed.
+
+1. List the folder. Look only at the files directly in it. Leave existing subfolders and what is in them alone.
+2. Sort the files by kind:
+
+| Subfolder | What goes in |
+| --- | --- |
+| Pictures | jpg, jpeg, png, gif, webp, heic, svg |
+| Documents | pdf, doc, docx, txt, md, rtf, ppt, pptx |
+| Tables | xls, xlsx, csv |
+| Installers | exe, msi, msix |
+| Archives | zip, 7z, rar |
+| Sound and video | mp3, wav, m4a, mp4, mov, mkv |
+
+3. If the folder already has a subfolder for one of these kinds, for example &quot;Images&quot;, use that one.
+4. Make only the subfolders you need. For one or two files of a kind, no new subfolder: leave them and say so.
+5. Move all files of one kind in one step, for example source `C:\Folder\*.pdf`. If a move fails, go on with the next kind.
+6. Leave files that end in crdownload, part or tmp. They may still be downloading.
+7. Leave files you can&#x27;t place. Don&#x27;t guess.
+8. List the folder again and compare.
+
+Then answer in this form:
+
+- **Moved:** how many files into which subfolder, one line each.
+- **Left where they were:** the names, and why.
+- **Worth a look:** old installers or files that seem to be there twice, such as &quot;report (1).pdf&quot;. Only name them. The user decides.</pre></details>
+        <p class="skill-more"><a href="./tidy-downloads.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
+      </article>
+      <article class="skill" id="weekly-review" data-words="weekly-review weekly review leads through a short look back at the week and a plan for the next one, from the user&#x27;s notes or by asking. use on fridays or sundays, or when the user feels behind. everyday use the weekly-review skill use the weekly-review skill with my notes in week-14.md read files change files">
+        <p class="skill-kind">Everyday</p>
+        <h2>Weekly review</h2>
+        <p>Leads through a short look back at the week and a plan for the next one, from the user&#x27;s notes or by asking.</p>
+        <p class="skill-needs">Needs: read files, change files</p>
+        <p class="skill-ask">“Use the weekly-review skill”</p>
+        <code>openpronto skills add weekly-review</code>
+        <details><summary>Read</summary><pre tabindex="0">---
+name: weekly-review
+version: 1.0.0
+description: Leads through a short look back at the week and a plan for the next one, from the user&#x27;s notes or by asking. Use on Fridays or Sundays, or when the user feels behind.
+category: Everyday
+author: Pranavsai Gandikota
+licence: MIT
+needs: read files, change files
+examples:
+  - Use the weekly-review skill
+  - Use the weekly-review skill with my notes in week-14.md
+---
+
+# Weekly review
+
+This takes ten minutes. Be brief and kind, and don&#x27;t lecture.
+
+If the user named notes, read them first and only ask about what is not in them. If there are none, ask these questions one at a time, and wait for each answer:
+
+1. What got done this week that you are glad about?
+2. What did not get done, and what was in the way?
+3. What has a fixed date in the next two weeks?
+4. What is one thing you could drop, hand over or do smaller?
+
+Then write the review:
+
+**Done.** Three to six short lines, in the user&#x27;s words.
+
+**Carried over.** Each open thing with one of these: do it, move it to a date, hand it over, drop it. Suggest one and let the user change it.
+
+**Next week.** At most three main things. For each one, the first small step, short enough for half an hour.
+
+**Fixed dates.** In order, with the day of the week.
+
+Rules:
+
+- Three main things is the limit. If the user has more, ask which three matter most.
+- Don&#x27;t judge a bad week. Look for what was in the way, not who.
+- Never invent a task or a date.
+
+At the end, offer to save the review. If the user says yes, save it as a text file with the date in the name, such as &quot;review-2026-04-10.md&quot;, next to their notes or in Pronto&#x27;s workspace folder.</pre></details>
+        <p class="skill-more"><a href="./weekly-review.md" download>Download .md</a><span>Version 1.0.0, MIT, by Pranavsai Gandikota</span></p>
+      </article>
+      </div>
+    </section>
+    <section id="add" class="section"><h2>Add one.</h2>
+      <ol class="guide">
+        <li><strong>In the app:</strong> open <strong>Skills</strong>, choose one, read its text and press <strong>Add skill</strong>.</li>
+        <li><strong>In a terminal:</strong> use the command on the card. It shows the text and what the skill may do, and asks you.</li>
+        <li><strong>From a file:</strong> download the .md file and drop it on the Skills page.</li>
+      </ol>
+      <p class="soft">Skills are part of OpenPronto 0.5.0. <a href="../#install">Get OpenPronto</a></p>
+    </section>
+    <section id="make" class="section"><h2>Make one.</h2>
+      <p>If you can write a note to a colleague, you can write a skill. It is one text file, <strong>SKILL.md</strong>: a few lines about it, then the steps in plain words.</p>
+      <ol class="guide">
+        <li>Copy the <a href="https://github.com/pranavsaigandikota/OpenPronto/blob/main/docs/MAKE_A_SKILL.md#a-template-to-copy">template</a> and fill it in.</li>
+        <li>Try it on your PC with <strong>Add from a file</strong>.</li>
+        <li>To share it here, open a pull request with your folder in <strong>library/</strong>. A program checks the format, and a person reads the text before it is published.</li>
+      </ol>
+      <p class="links"><a href="https://github.com/pranavsaigandikota/OpenPronto/blob/main/docs/MAKE_A_SKILL.md">How to write a good skill</a><a href="https://github.com/pranavsaigandikota/OpenPronto/tree/main/library">All skills on GitHub</a></p>
+    </section>
+    <section id="safety" class="section"><h2>What a skill can and can’t do.</h2>
+      <p>A skill from this library is text only: no programs, no scripts. Adding one runs nothing. Each skill says what it needs, and Pronto refuses everything else while the skill is in use:</p>
+      <ul class="guide">
+        <li><strong>read files:</strong> look into files and folders.</li>
+        <li><strong>change files:</strong> create, change, move and delete files, with the usual question.</li>
+        <li><strong>web:</strong> search the web and read pages.</li>
+        <li><strong>mail and services:</strong> use services you connected, such as Gmail.</li>
+        <li><strong>run code in the sandbox:</strong> run code that can&#x27;t reach your files or the internet.</li>
+        <li><strong>FilmasticAI:</strong> make films with FilmasticAI on this PC.</li>
+      </ul>
+      <p class="guide">A skill can’t skip Pronto’s questions, change its settings, or touch other skills. An update never installs itself: you see what changed and decide.</p>
+      <p class="guide soft">The check finds known tricks, not all of them. A skill that may read files and use the web could still be written to mislead the model. So read the text, and read what Pronto asks.</p>
+    </section>
+  </main>
+  <footer class="wrap"><span>OpenPronto, a free AI assistant for your own PC. Created by Pranavsai Gandikota.</span><a href="https://github.com/pranavsaigandikota/OpenPronto">Source on GitHub</a></footer>
+</body>
+</html>

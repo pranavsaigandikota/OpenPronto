@@ -1,13 +1,17 @@
 """One-click catalog of popular MCP servers, plus installing the runtime (Node.js or uv) they need."""
 from __future__ import annotations
 
+import ipaddress
 import os
+import re
 import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 from openpronto.tools import mcp_client
+from openpronto.tools import mcp_oauth
 from openpronto.safety import net_policy
 
 
@@ -22,7 +26,7 @@ class CatalogServer:
     args: tuple[str, ...] = ()            # "{input}" is replaced with what the user gives
     url: str = ""
     headers: dict = field(default_factory=dict)
-    ask: str = ""                         # "folder", "token", "sign_in" or "client_file": what the user must supply
+    ask: str = ""                         # "folder", "token", "address_token", "sign_in" or "client_file": what the user must supply
     ask_label: str = ""
     setup_url: str = ""
     scopes: tuple[str, ...] = ()          # what to ask for when signing in; empty for what the server suggests
@@ -30,6 +34,16 @@ class CatalogServer:
     hide: tuple[str, ...] = ()            # inputs a small model does better without
     about: str = ""                       # requests this service is for; empty to always offer its tools
     trust_read_only: bool = False         # the provider marks its reading tools, so those need no click
+    group: str = "Tools"                  # the heading it is shown under
+
+
+GROUPS = ("Mail, calendar and files", "Notes and tasks", "Meetings", "Design and media", "Code and websites", "Home and automation", "Look things up", "Tools")
+_GOOGLE_SETUP = "https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp&clientType=desktop&isAgent=true"
+
+
+def _site(sid: str, name: str, blurb: str, glyph: str, url: str, group: str, about: str, scopes: tuple[str, ...] = ()) -> CatalogServer:
+    """A service with its own sign-in page that lets a new app such as Pronto register itself."""
+    return CatalogServer(sid, name, blurb, glyph, url=url, ask="sign_in", group=group, about=about, scopes=scopes)
 
 
 CATALOG: tuple[CatalogServer, ...] = (
@@ -48,19 +62,19 @@ CATALOG: tuple[CatalogServer, ...] = (
                   "npx", ("-y", "@modelcontextprotocol/server-sequential-thinking")),
     CatalogServer("git", "Git", "Reads history, diffs and branches of a Git repository.", "code",
                   "uvx", ("mcp-server-git", "--repository", "{input}"),
-                  ask="folder", ask_label="Git repository folder"),
+                  ask="folder", ask_label="Git repository folder", group="Code and websites"),
     CatalogServer("supabase", "Supabase", "Connect a Supabase project with a scoped access token. Database SQL is read-only by default.", "database",
                   url="https://mcp.supabase.com/mcp?read_only=true", headers={"Authorization": "Bearer {input}"},
-                  ask="token", ask_label="Supabase personal access token", setup_url="https://supabase.com/docs/guides/ai-tools/mcp"),
+                  ask="token", ask_label="Supabase personal access token", group="Code and websites", setup_url="https://supabase.com/docs/guides/ai-tools/mcp"),
     CatalogServer("vercel", "Vercel", "Deployments, projects and logs. You sign in on Vercel's own page.", "globe",
-                  url="https://mcp.vercel.com", ask="sign_in", about=r"\bvercel\b|\bdeploy|\bproduction\b|\bbuild logs?\b"),
+                  url="https://mcp.vercel.com", ask="sign_in", group="Code and websites", about=r"\bvercel\b|\bdeploy|\bproduction\b|\bbuild logs?\b"),
     CatalogServer("notion", "Notion", "Search, read and write your Notion pages. You sign in on Notion's own page.", "pages",
-                  url="https://mcp.notion.com/mcp", ask="sign_in", about=r"\bnotion\b"),
+                  url="https://mcp.notion.com/mcp", ask="sign_in", group="Notes and tasks", about=r"\bnotion\b"),
     CatalogServer("linear", "Linear", "Issues and projects in Linear. You sign in on Linear's own page.", "code",
-                  url="https://mcp.linear.app/mcp", ask="sign_in", about=r"\blinear\b|\b(?:issue|ticket)s?\b"),
+                  url="https://mcp.linear.app/mcp", ask="sign_in", group="Notes and tasks", about=r"\blinear\b|\b(?:issue|ticket)s?\b"),
     CatalogServer("gmail", "Gmail", "Search and read your mail, sort it and write drafts. Pronto can't send: you press Send in Gmail.", "globe",
                   url="https://gmailmcp.googleapis.com/mcp/v1self", ask="client_file",
-                  setup_url="https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp&clientType=desktop&isAgent=true",
+                  setup_url=_GOOGLE_SETUP, group="Mail, calendar and files",
                   scopes=("https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.compose",
                           "https://www.googleapis.com/auth/gmail.modify"),
                   about=r"\b(?:g?mails?|e-?mails?|inbox|drafts?|newsletters?|unread|repl(?:y|ies)|senders?|subject line|wrote (?:to )?me)\b",
@@ -80,13 +94,80 @@ CATALOG: tuple[CatalogServer, ...] = (
                       "unlabel_thread": "Remove labels from an email thread. Removing INBOX archives it; removing UNREAD marks it as read.",
                       "trash_thread": "Move an email thread to Trash. It can be restored for 30 days.",
                   }),
-    CatalogServer("google_calendar", "Google Calendar", "Calendar access requires Google OAuth setup.", "calendar",
-                  ask="guide", setup_url="https://developers.google.com/workspace/guides/configure-mcp-servers/"),
-    CatalogServer("google_drive", "Google Drive", "Drive access requires Google OAuth setup.", "folder",
-                  ask="guide", setup_url="https://developers.google.com/workspace/guides/configure-mcp-servers/"),
+    CatalogServer("google_calendar", "Google Calendar", "See your events, find free time, and add or move events. Each change asks you first.", "calendar",
+                  url="https://calendarmcp.googleapis.com/mcp/v1self", ask="client_file", setup_url=_GOOGLE_SETUP, group="Mail, calendar and files",
+                  scopes=("https://www.googleapis.com/auth/calendar.calendarlist.readonly", "https://www.googleapis.com/auth/calendar.events.freebusy",
+                          "https://www.googleapis.com/auth/calendar.events"),
+                  about=r"\b(?:calendars?|events?|meetings?|appointments?|schedules?|agenda|free time|busy|time ?blocks?|book(?:ed|ing)?|reschedule|today|tomorrow|tonight|this week|next week|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b",
+                  hide=("pageToken", "colorId", "eventType", "eventTypeFilter", "guestPermissions", "workingLocationProperties", "googleMeetUrl", "attachments", "attendees", "visibility",
+                        "addedAttachments", "addedAttendees", "removedAttachmentFileUrls", "notificationLevel", "overrideReminders", "useDefaultReminders"),
+                  trust_read_only=True, keep={
+                      "list_events": "List events between startTime and endTime, such as 2026-05-04T00:00:00 and 2026-05-05T00:00:00 for one day. Without them: the next 7 days. Use orderBy startTime.",
+                      "search_events": "Find events by what they are about.",
+                      "get_event": "Read one event by its eventId.",
+                      "list_calendars": "List the user's calendars with their ids.",
+                      "suggest_time": "Find times when everybody in attendeeEmails is free, between startTime and endTime.",
+                      "create_event": "Add an event: summary, startTime and endTime as 2026-05-04T15:00:00 in the user's own time zone. Look with list_events first, so that nothing overlaps. "
+                                      "Only add attendeeEmails the user gave: Google may write to them.",
+                      "update_event": "Change or move an event by its eventId from list_events. Say only what changes.",
+                      "respond_to_event": "Answer an invitation: responseStatus accepted, declined or tentative.",
+                  }),
+    CatalogServer("google_drive", "Google Drive", "Find and read files in your Drive, and add new ones. Each change asks you first.", "folder",
+                  url="https://drivemcp.googleapis.com/mcp/v1self", ask="client_file", setup_url=_GOOGLE_SETUP, group="Mail, calendar and files",
+                  scopes=("https://www.googleapis.com/auth/drive.readonly", "https://www.googleapis.com/auth/drive.file"),
+                  about=r"\b(?:google )?drive\b|\bgoogle (?:docs?|sheets?|slides?)\b|\bshared (?:file|doc|folder)s?\b",
+                  hide=("pageToken", "pregeneratedId", "includeExternalityState", "snippetVerbosity", "excludeContentSnippets", "includeRichMetadata", "addAppProperties", "base64Content", "inheritedPermissionsDisabled"),
+                  trust_read_only=True, keep={
+                      "search_files": "Find Drive files. query looks like: title contains 'budget', or fullText contains 'lease'. Returns names and ids.",
+                      "list_recent_files": "List the files used last.",
+                      "read_file_content": "Read a Drive file as text by its fileId from search_files.",
+                      "create_file": "Make a new file in Drive: title and textContent. contentMimeType text/plain or text/markdown.",
+                      "copy_file": "Copy a Drive file by its fileId.",
+                      "trash_file": "Move a Drive file to the trash by its fileId.",
+                  }),
+    _site("dropbox", "Dropbox", "Find, read and share your Dropbox files.", "folder", "https://mcp.dropbox.com/mcp", "Mail, calendar and files", r"\bdropbox\b"),
+    _site("todoist", "Todoist", "See, add and sort your tasks.", "pages", "https://ai.todoist.net/mcp", "Notes and tasks", r"\btodoist\b|\b(?:tasks?|to-?dos?|due|overdue|priorit\w+)\b"),
+    _site("ticktick", "TickTick", "See, add and finish your tasks.", "pages", "https://mcp.ticktick.com", "Notes and tasks", r"\btick ?tick\b|\b(?:tasks?|to-?dos?|due|overdue)\b"),
+    _site("airtable", "Airtable", "Read and change the tables in your bases.", "database", "https://mcp.airtable.com/mcp", "Notes and tasks", r"\bairtable\b"),
+    _site("clickup", "ClickUp", "Tasks, lists and documents in ClickUp.", "pages", "https://mcp.clickup.com/mcp", "Notes and tasks", r"\bclick ?up\b"),
+    _site("monday", "monday.com", "Boards and items in monday.com.", "pages", "https://mcp.monday.com/mcp", "Notes and tasks", r"\bmonday(?:\.com| boards?| items?)"),
+    _site("atlassian", "Jira and Confluence", "Tickets in Jira and pages in Confluence.", "code", "https://mcp.atlassian.com/v1/mcp", "Notes and tasks", r"\b(?:jira|confluence|atlassian)\b|\b[A-Z]{2,8}-\d+\b"),
+    _site("readwise", "Readwise", "Your highlights from books and articles, and your reading list.", "study", "https://mcp2.readwise.io/mcp", "Notes and tasks",
+          r"\breadwise\b|\b(?:highlights?|reading list|quotes?)\b"),
+    _site("granola", "Granola", "Your meeting notes.", "mic", "https://mcp.granola.ai/mcp", "Meetings", r"\bgranola\b|\bmeetings?\b"),
+    _site("fireflies", "Fireflies", "Transcripts and summaries of your meetings.", "mic", "https://api.fireflies.ai/mcp", "Meetings", r"\bfireflies\b|\b(?:meetings?|transcripts?)\b"),
+    _site("calcom", "Cal.com", "Bookings and free times in Cal.com.", "calendar", "https://mcp.cal.com/mcp", "Meetings", r"\bcal\.com\b|\bbookings?\b"),
+    _site("calendly", "Calendly", "Meetings people booked with you, and your booking pages.", "calendar", "https://mcp.calendly.com", "Meetings", r"\bcalendly\b|\bbookings?\b"),
+    _site("canva", "Canva", "Find, make and export your Canva designs.", "pages", "https://mcp.canva.com/mcp", "Design and media", r"\bcanva\b"),
+    _site("miro", "Miro", "Read and draw on your Miro boards.", "pages", "https://mcp.miro.com", "Design and media", r"\bmiro\b"),
+    _site("gamma", "Gamma", "Make presentations and pages in Gamma.", "pages", "https://mcp.gamma.app/mcp", "Design and media", r"\bgamma\b"),
+    _site("cloudinary", "Cloudinary", "Find and change your pictures and videos in Cloudinary.", "camera", "https://asset-management.mcp.cloudinary.com/mcp", "Design and media", r"\bcloudinary\b"),
+    _site("webflow", "Webflow", "Pages and content of your Webflow sites.", "globe", "https://mcp.webflow.com/mcp", "Code and websites", r"\bwebflow\b"),
+    _site("wix", "Wix", "Your Wix sites, shop and bookings.", "globe", "https://mcp.wix.com/mcp", "Code and websites", r"\bwix\b"),
+    _site("netlify", "Netlify", "Your Netlify sites and deploys.", "globe", "https://netlify-mcp.netlify.app/mcp", "Code and websites", r"\bnetlify\b", ("offline_access", "read", "write")),
+    _site("cloudflare", "Cloudflare logs", "Logs and errors of your Cloudflare Workers.", "globe", "https://observability.mcp.cloudflare.com/mcp", "Code and websites", r"\bcloudflare\b|\bworkers?\b"),
+    _site("sentry", "Sentry", "Errors in your apps, and where they come from.", "code", "https://mcp.sentry.dev/mcp", "Code and websites", r"\bsentry\b|\b(?:crash(?:es)?|stack traces?|error reports?)\b"),
+    _site("neon", "Neon", "Your Neon Postgres databases.", "database", "https://mcp.neon.tech/mcp", "Code and websites", r"\bneon\b"),
+    _site("posthog", "PostHog", "Numbers about how your product is used.", "database", "https://mcp.posthog.com/mcp", "Code and websites", r"\bpost ?hog\b"),
+    _site("gitlab", "GitLab", "Issues and merge requests on GitLab.", "code", "https://gitlab.com/api/v4/mcp", "Code and websites", r"\bgit ?lab\b|\bmerge requests?\b"),
+    _site("zapier", "Zapier", "Reach the apps you connected in Zapier, such as Slack or Google Sheets.", "routines", "https://mcp.zapier.com/api/v1/connect", "Home and automation",
+          r"\bzapier\b|\bzaps?\b"),
+    _site("ifttt", "IFTTT", "Start the applets you made in IFTTT, such as lights and music.", "routines", "https://ifttt.com/mcp", "Home and automation", r"\bifttt\b|\bapplets?\b"),
+    CatalogServer("home_assistant", "Home Assistant", "Lights, heating and sensors in your home. Turn on its Model Context Protocol Server integration first.", "globe",
+                  url="{address}/api/mcp", headers={"Authorization": "Bearer {input}"}, ask="address_token", ask_label="Long-lived access token from your Home Assistant profile",
+                  setup_url="https://www.home-assistant.io/integrations/mcp_server/", group="Home and automation",
+                  about=r"\b(?:home assistant|lights?|lamps?|heating|thermostat|temperature|sensors?|blinds|switch (?:on|off)|turn (?:on|off)|scenes?|vacuum)\b"),
+    CatalogServer("context7", "Library docs", "Up-to-date documentation of programming libraries. No sign-in.", "study", url="https://mcp.context7.com/mcp", group="Look things up",
+                  about=r"\b(?:docs?|documentation|librar(?:y|ies)|api|sdk|framework|package|npm|pip)\b"),
+    CatalogServer("microsoft_learn", "Microsoft Learn", "Microsoft's own guides for Windows, Office and Azure. No sign-in.", "study", url="https://learn.microsoft.com/api/mcp", group="Look things up",
+                  about=r"\b(?:microsoft|windows|azure|office|excel|power ?(?:shell|bi|point)|\.net|c#)\b"),
+    CatalogServer("deepwiki", "GitHub explained", "Asks DeepWiki how a public GitHub project works. No sign-in.", "code", url="https://mcp.deepwiki.com/mcp", group="Look things up",
+                  about=r"\bgithub\b|\brepo(?:sitor(?:y|ies))?s?\b|\bdeepwiki\b"),
+    CatalogServer("hugging_face", "Hugging Face", "Finds open models, datasets and papers. No sign-in.", "robot", url="https://huggingface.co/mcp", group="Look things up",
+                  about=r"\bhugging ?face\b|\b(?:open|local) models?\b|\bdatasets?\b|\bpapers?\b"),
     CatalogServer("github", "GitHub", "Issues, pull requests and code on GitHub.", "code",
                   url="https://api.githubcopilot.com/mcp/", headers={"Authorization": "Bearer {input}"},
-                  ask="token", ask_label="GitHub personal access token"),
+                  ask="token", ask_label="GitHub personal access token", group="Code and websites"),
 )
 
 RUNTIMES = {
@@ -148,16 +229,52 @@ def install_runtime(server: CatalogServer) -> str:
     return "" if shutil.which(server.command) else f"{name} didn't finish installing. Restart Pronto and try again."
 
 
-def add(server: CatalogServer, user_input: str = "") -> dict:
-    fill = lambda s: s.replace("{input}", user_input)  # noqa: E731
+def home_address(text: str) -> str:
+    """The address of a server at home, such as "homeassistant.local:8123", as a full one without a path. Raises ValueError."""
+    text = text.strip()
+    parts = urlsplit(text if "://" in text else f"http://{text}")
+    try:
+        port = parts.port
+    except ValueError:
+        port = -1
+    if parts.scheme not in ("http", "https") or not parts.hostname or parts.username or port == -1 or not re.fullmatch(r"[\w.:-]+", parts.hostname):
+        raise ValueError("That is not an address. It looks like http://homeassistant.local:8123.")
+    if parts.scheme == "http" and not _at_home(parts.hostname):
+        raise ValueError("Without https the token would cross the internet for anyone to read. Use the https address, or the one inside your home.")
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def _at_home(host: str) -> bool:
+    if host == "localhost" or host.endswith((".local", ".lan", ".home.arpa", ".internal")) or "." not in host and ":" not in host:
+        return True
+    try:
+        return ipaddress.ip_address(host).is_private
+    except ValueError:
+        return False
+
+
+def google_client() -> dict[str, str] | None:
+    """The client file the user gave for another Google service. One is enough for Gmail, Calendar and Drive."""
+    ids = {s.id for s in CATALOG if s.ask == "client_file"}
+    for cfg in mcp_client.manager.list_servers():
+        own = (mcp_oauth.load(cfg["id"]) or {}).get("own_client") if cfg.get("catalog") in ids else None
+        if own and own[0]:
+            return {"client_id": own[0], "client_secret": own[1]}
+    return None
+
+
+def add(server: CatalogServer, user_input: str = "", address: str = "") -> dict:
+    fill = lambda s: s.replace("{input}", user_input).replace("{address}", address)  # noqa: E731
     if server.ask == "guide":
         raise ValueError("Pronto can't connect to this service yet. Open its setup guide instead.")
-    if server.ask == "token" and not user_input.strip():
+    if server.ask == "address_token":
+        address = home_address(address)
+    if server.ask in ("token", "address_token") and not user_input.strip():
         raise ValueError("An access token is required.")
     if server.ask in ("sign_in", "client_file"):
         cfg = {"transport": "http", "url": server.url, "auth": "oauth"}
     elif server.url:
-        cfg = {"transport": "http", "url": server.url, "headers": {k: fill(v) for k, v in server.headers.items()}}
+        cfg = {"transport": "http", "url": fill(server.url), "headers": {k: fill(v) for k, v in server.headers.items()}}
     else:
         cfg = {"transport": "stdio", "command": server.command, "args": [fill(a) for a in server.args]}
     return mcp_client.manager.add_server({"id": server.id, "name": server.name, "catalog": server.id, **cfg})

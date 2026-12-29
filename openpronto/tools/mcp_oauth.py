@@ -148,6 +148,8 @@ def discover(server_url: str, client: httpx.Client | None = None) -> dict[str, A
         pass
     places += [f"{root}/.well-known/oauth-protected-resource{path}", f"{root}/.well-known/oauth-protected-resource"]
     resource = next((d for d in (_get_json(client, p) for p in dict.fromkeys(places)) if d and d.get("authorization_servers")), None)
+    if not resource and (_get_json(client, f"{root}/.well-known/oauth-authorization-server") or {}).get("issuer", "").rstrip("/") == root:
+        resource = {"authorization_servers": [root]}        # the older way: the server itself is the sign-in service, as with Jira
     if not resource:
         raise SignInError("This server does not say how to sign in, so Pronto can't connect to it this way.")
     named = str(resource.get("resource") or server_url)

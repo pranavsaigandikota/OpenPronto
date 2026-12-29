@@ -1,5 +1,6 @@
 """What agents see of connected services, and what needs the user's click."""
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -75,6 +76,45 @@ def test_a_server_with_many_tools_leaves_room_for_the_chat(servers, monkeypatch)
     servers.manager._tools[entry["id"]] = [_tool(f"thing_{i}", True, a="string", b="string", c="string") for i in range(60)] + [_tool("list_invoices", True, month="string")]
     offered = servers.manager.ollama_tools("Which invoices are open?")
     assert len(json.dumps(offered)) <= mcp_client.TOOL_ROOM + 200 and "mcp__big__list_invoices" in [t["function"]["name"] for t in offered]
+
+
+def test_every_entry_of_the_list_is_complete():
+    ids = [s.id for s in mcp_catalog.CATALOG]
+    assert len(ids) == len(set(ids)) and {s.group for s in mcp_catalog.CATALOG} <= set(mcp_catalog.GROUPS)
+    for s in mcp_catalog.CATALOG:
+        assert s.command or s.url.startswith("https://") or s.ask == "address_token", s.id
+        assert s.blurb.endswith(".") and (s.command or s.about or s.id in ("supabase", "github")), s.id
+        re.compile(s.about)
+
+
+def test_a_service_is_offered_only_for_its_own_kind_of_request(servers):
+    servers("dropbox", [_tool("search", True, query="string")])
+    servers("google_calendar", [_tool("list_events", True, startTime="string"), _tool("delete_everything", False, a="string")])
+    names = lambda text: [t["function"]["name"] for t in servers.manager.ollama_tools(text)]  # noqa: E731
+    assert names("What is on my calendar tomorrow?") == ["mcp__google_calendar__list_events"]
+    assert names("Find the contract in Dropbox") == ["mcp__dropbox__search"] and not names("Tell me a joke")
+    assert pc_tools.needs_approval("mcp__google_calendar__list_events", {}) == ""
+
+
+@pytest.mark.parametrize("typed, full", [("homeassistant.local:8123", "http://homeassistant.local:8123"), ("http://192.168.1.20:8123/lovelace", "http://192.168.1.20:8123"),
+                                         ("https://home.example.com", "https://home.example.com")])
+def test_the_address_of_a_home_server(servers, typed, full):
+    entry = mcp_catalog.add(next(s for s in mcp_catalog.CATALOG if s.id == "home_assistant"), "secret", typed)
+    assert entry["url"] == f"{full}/api/mcp" and entry["headers"] == {"Authorization": "Bearer secret"}
+
+
+@pytest.mark.parametrize("typed", ["", "http://home.example.com:8123", "http://8.8.8.8", "ftp://homeassistant.local", "http://me:pw@homeassistant.local", "home.local:port"])
+def test_a_token_is_not_sent_over_the_open_internet(servers, typed):
+    with pytest.raises(ValueError):
+        mcp_catalog.add(next(s for s in mcp_catalog.CATALOG if s.id == "home_assistant"), "secret", typed)
+
+
+def test_one_google_file_is_enough_for_all_google_services(servers, monkeypatch):
+    assert mcp_catalog.google_client() is None
+    sid = servers("gmail", GMAIL)["id"]
+    assert mcp_catalog.google_client() is None
+    monkeypatch.setattr(mcp_oauth, "load", lambda s: {"own_client": ["id", "secret"]} if s == sid else None)
+    assert mcp_catalog.google_client() == {"client_id": "id", "client_secret": "secret"}
 
 
 def test_the_token_is_sent_and_renewed_once(servers, monkeypatch):

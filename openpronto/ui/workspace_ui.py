@@ -5332,14 +5332,18 @@ class WorkspaceWindow(QWidget):
             picker.currentTextChanged.connect(lambda val, k=key: pc_tools.set_routing_setting(k, val))
             card_row(cv_r, title, picker, glyph=glyph, sub=sub)
 
-        self.tools_body.addWidget(group_label("Add a tool"))
-        card_c, cv_c = make_card()
-        have = mcp_catalog.installed_ids()
-        for srv in mcp_catalog.CATALOG:
+        have, shown_group = mcp_catalog.installed_ids(), ""
+        for srv in sorted(mcp_catalog.CATALOG, key=lambda s: mcp_catalog.GROUPS.index(s.group)):
+            if srv.group != shown_group:
+                if shown_group:
+                    self.tools_body.addWidget(card_c)
+                shown_group = srv.group
+                self.tools_body.addWidget(group_label(f"Connect: {shown_group[0].lower()}{shown_group[1:]}"))
+                card_c, cv_c = make_card()
             if srv.id in have:
                 right = label("Added", "caption")
             else:
-                right = QPushButton("Setup guide" if srv.ask == "guide" else "Connect" if srv.ask in ("sign_in", "client_file") else "Add")
+                right = QPushButton("Setup guide" if srv.ask == "guide" else "Connect" if srv.ask in ("sign_in", "client_file", "address_token") else "Add")
                 right.clicked.connect(lambda _c=False, s=srv: self._add_catalog_server(s))
             card_row(cv_c, srv.name, right, sub=srv.blurb, glyph=srv.glyph)
         self.tools_body.addWidget(card_c)
@@ -5583,7 +5587,7 @@ class WorkspaceWindow(QWidget):
         threading.Thread(target=go, daemon=True).start()
 
     def _add_catalog_server(self, srv: mcp_catalog.CatalogServer) -> None:
-        value = ""
+        value = address = ""
         if srv.ask == "guide":
             QMessageBox.information(self, f"{srv.name} setup", "Pronto can\u2019t connect to this service yet. Its official guide will open in your browser.")
             webbrowser.open(srv.setup_url)
@@ -5595,7 +5599,16 @@ class WorkspaceWindow(QWidget):
             value = QFileDialog.getExistingDirectory(self, srv.ask_label, str(Path.home()))
             if not value:
                 return
-        elif srv.ask == "token":
+        elif srv.ask in ("token", "address_token"):
+            if srv.ask == "address_token":
+                address, ok = QInputDialog.getText(self, f"Connect {srv.name}", f"Address of {srv.name}, for example http://homeassistant.local:8123")
+                if not ok or not address.strip():
+                    return
+                try:
+                    address = mcp_catalog.home_address(address)
+                except ValueError as e:
+                    QMessageBox.warning(self, f"Connect {srv.name}", str(e))
+                    return
             if QMessageBox.question(self, f"Connect {srv.name}",
                                     "Use a narrowly scoped token. Pronto stores it in its local MCP configuration file and sends it to this service. Continue?",
                                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
@@ -5617,7 +5630,7 @@ class WorkspaceWindow(QWidget):
                 if err:
                     self.mcp_catalog_finished.emit(srv.name, err)
                     return
-                entry = mcp_catalog.add(srv, value)
+                entry = mcp_catalog.add(srv, value, address)
                 _, err = mcp_client.manager.refresh(entry["id"])
                 self.mcp_catalog_finished.emit(srv.name, err)
             except Exception as exc:
@@ -5633,15 +5646,16 @@ class WorkspaceWindow(QWidget):
             return
         box = QMessageBox(self)
         box.setWindowTitle(f"Connect {srv.name}")
-        if srv.ask == "client_file":
+        known = mcp_catalog.google_client() if srv.ask == "client_file" else None       # one file is enough for all of Google's services
+        if srv.ask == "client_file" and known is None:
             box.setText(f"Connect {srv.name}")
             box.setInformativeText(
                 "Google asks you to do this once, and it is free:\n\n"
-                "1. Open Google\u2019s setup page and sign in with the account whose mail you want.\n"
+                "1. Open Google\u2019s setup page and sign in with the account you want to connect.\n"
                 "2. Keep \u201cDesktop app\u201d, accept Google\u2019s terms and press Continue.\n"
                 "3. Download the client file (it ends in .json).\n"
                 "4. Come back here and choose that file. Your browser then opens Google\u2019s sign-in page.\n\n"
-                "Pronto never sees your password. Pronto keeps an encrypted copy of the file, so you can delete the download afterwards. Anything that changes your mail asks you first.")
+                "Pronto never sees your password. Pronto keeps an encrypted copy of the file, so you can delete the download afterwards. Anything that changes something in your account asks you first.")
             page = box.addButton("Open Google\u2019s setup page", QMessageBox.ButtonRole.ActionRole)
             page.clicked.disconnect()           # keeps this window open while the user is on the page
             page.clicked.connect(lambda: webbrowser.open(srv.setup_url))
@@ -5656,7 +5670,7 @@ class WorkspaceWindow(QWidget):
         if box.clickedButton() is not go_on:
             return
         if srv.ask == "client_file":
-            chosen = self._client_file(srv)
+            chosen = known or self._client_file(srv)
             if chosen is None:
                 return
             client = chosen

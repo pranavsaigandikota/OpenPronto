@@ -2,7 +2,7 @@
 
 **An open-source AI assistant that runs on your own Windows PC.** Talk or type to a local model, ask about your screen, let it work on your files and code, or give it a task on your desktop. No account, no telemetry.
 
-The app is OpenPronto. The assistant you talk to in it is Pronto.
+**Previously Buddy AI.** The app got its new name in version 0.5.0. If you had Buddy, updating keeps your chats, settings and models. The assistant you talk to is now called Pronto.
 
 [![Build](https://github.com/pranavsaigandikota/OpenPronto/actions/workflows/build-installer.yml/badge.svg?branch=main)](https://github.com/pranavsaigandikota/OpenPronto/actions/workflows/build-installer.yml)
 [![Release](https://img.shields.io/github/v/release/pranavsaigandikota/OpenPronto)](https://github.com/pranavsaigandikota/OpenPronto/releases/latest)

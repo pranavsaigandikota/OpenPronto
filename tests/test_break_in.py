@@ -542,3 +542,18 @@ def test_the_small_panel_draws_no_picture_from_an_answer(picture, monkeypatch):
     finally:
         hud.hide()
         hud.deleteLater()
+
+
+def test_a_write_protected_file_with_a_second_name_leaves_no_copies_behind(pc):
+    f = pc.ws / "r.txt"
+    f.write_text("one\n", encoding="utf-8")
+    os.link(f, pc.ws / "r2.txt")
+    os.chmod(f, 0o444)
+    assert "failed" in attack("append_text", {"path": "r.txt", "text": "x"}) and f.read_text(encoding="utf-8") == "one\n"
+    os.chmod(f, 0o666)
+    assert sorted(p.name for p in pc.ws.iterdir()) == ["r.txt", "r2.txt"]
+
+
+def test_the_settings_page_says_what_a_command_can_still_do():
+    said = dict(fg.rules())
+    assert ".git" in said["Never"] and "get around" in said["Commands"]

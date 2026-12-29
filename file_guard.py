@@ -1014,6 +1014,8 @@ def write_bytes(p: str | Path, data: bytes) -> None:
         fresh = not q.exists()
         if not fresh and q.stat().st_nlink > 1:
             # The same file under a second name, which can be anywhere on the drive. A new file here leaves the other one as it is.
+            if not os.access(q, os.W_OK):
+                raise PermissionError(13, "The file is write-protected", str(q))
             new = q.with_name(f"{q.name[:80]}.{uuid.uuid4().hex[:8]}.tmp")
             try:
                 new.write_bytes(data)
@@ -1357,10 +1359,11 @@ def rules() -> list[tuple[str, str]]:
          + ". Replacing a whole file, moving a folder or more than " + f"{MANY} files, and deleting still ask."),
         ("Look without asking", ", ".join(_shown(p) for p in [documents_dir(), *(f["path"] for f in look)]) + ", and any file or folder you name in your request."),
         ("Everywhere else", "Pronto asks first. Your yes counts once, for the place that is shown. If the place changes in between, nothing happens."),
-        ("Never", "Even with your yes, Pronto's file tools don't change: " + "; ".join([*system, *secret]) + "; other accounts on this PC."),
+        ("Never", "Even with your yes, Pronto's file tools don't change: " + "; ".join([*system, *secret]) + "; other accounts on this PC; what is inside a project's .git folder."),
         ("Never opened", "; ".join(secret)[:1].upper() + "; ".join(secret)[1:] + "; files that hold keys, such as id_rsa or .kdbx."),
         ("Deleting", f"Always asks. What is deleted goes to Pronto's undo store, or to the Recycle Bin when it is over {KEEP_COPY // 1_000_000} MB on another drive. If neither works, the question says so."),
         ("Commands", ("Each command asks. Commands that delete files, erase disks, remove backups, switch off protection, hide what they run or start things by themselves are refused. "
+                      "The check reads the text of a command, so a command can be written to get around it. "
                       "An approved command runs with your own rights, and Pronto can't hold it to these folders.") if may else "Switched off while Pronto is offline."),
         ("Code Pronto writes", "Runs in a Windows sandbox without internet and without your files." if sandbox.available() else "Isn't run, because this PC has no sandbox for it."),
         ("Routines", "Work only in the folders on this list, and never delete."),

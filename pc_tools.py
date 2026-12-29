@@ -1994,12 +1994,14 @@ def run(
 
     tainted = None
     if name.startswith("mcp__"):
+        if name == "mcp__gmail__search_threads" and isinstance((args or {}).get("query"), str) and re.search(r"\b(?:from|to):", args["query"], re.I):
+            args = {**args, "query": mcp_client.manager.real_senders(args["query"], user_text)}
         out = mcp_client.manager.call_tool(name, args or {}, user_text=user_text, _via_gate=True)
         mcp_client.manager.remember_names(name.split("__", 2)[1], out)
         tainted = gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_TOOL, name)
         if "search" in name and re.sub(r"\s", "", out) in ("{}", "[]", '{"threads":[]}', '{"results":[]}', '{"messages":[]}'):
             out = ("Nothing found. Every word has to match, so search again with only one or two plain words (for example: bill), without quotes or "
-                   "subject:, and pick the right one from the results.")
+                   "subject:, and pick the right one from the results. If the user didn't name a sender or topic, search for in:inbox and look through it.")
     else:
         fn = _RUN.get(name)
         if fn is None:

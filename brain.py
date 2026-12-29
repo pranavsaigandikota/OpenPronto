@@ -16,15 +16,17 @@ import subprocess
 import threading
 import time
 
-from config import ANTILOOP, ASSISTANT_NAME, LLM, PERCEPTION
-from actions_mcp import TOOL_FAILED, explicit_action_request
+from config import ANTILOOP, ASSISTANT_NAME, DATA_DIR, LLM, PERCEPTION
+from actions_mcp import TOOL_FAILED, asks_how, explicit_action_request
 from core import Status, bus, settings, state, wake_phrase
 from safety_gate import gate
+import chat_context
 import hw_setup
 import instant
 from ollama_client import OllamaClient
 
 log = logging.getLogger("jarvis.brain")
+CHAT_STATE = DATA_DIR / "open_chat.json"
 
 SYSTEM_PROMPT = f"""You are {ASSISTANT_NAME}, the user's local AI co-pilot running on their Windows PC. You hear them, see their screen and (when it's on) their webcam, remember what matters, and can act on the PC with tools.
 
@@ -79,6 +81,37 @@ def tools_for(messages: list[dict], schemas: list[dict]) -> list[dict]:
     if VIDEO_TALK.search(said):
         return schemas
     return [s for s in schemas if (s.get("function") or {}).get("name") != "local_video"]
+
+
+_SHORT_SET = ("You are ", "You can interpret", "Before typing", "Voice:", "Grounding:", "Helping with work:", "Only act on the PC", "Screen control:", "Routines:", "Hard rule", "Tools:")
+
+
+def context_size(client) -> int:
+    ctx = getattr(client, "num_ctx", 8192)
+    return ctx if isinstance(ctx, int) else 8192
+
+
+def short_instructions() -> str:
+    """The instructions that matter for everyday PC commands, for a context window too small for all of them."""
+    return "\n".join(line for line in SYSTEM_PROMPT.splitlines() if line.startswith(_SHORT_SET))
+
+
+def tools_that_fit(schemas: list[dict], request: str, room: int = 5200) -> list[dict]:
+    """The tools closest to the request, in as much room (characters) as a small context window has."""
+    words = {w[:5] for w in re.findall(r"[a-z]{3,}", request.lower())}
+
+    def score(tool: dict) -> int:
+        fn = tool["function"]
+        basic = {"pc_automation": 100, "continue_or_edit_work": 2, "computer_task": 1}.get(fn["name"], 0)
+        return basic + len(words & {w[:5] for w in re.findall(r"[a-z]{3,}", (fn["name"] + " " + fn["description"]).lower())})
+
+    kept: list[str] = []
+    for tool in sorted(schemas, key=score, reverse=True):
+        length = len(json.dumps(tool))
+        if length <= room:
+            room -= length
+            kept.append(tool["function"]["name"])
+    return [t for t in schemas if t["function"]["name"] in kept]
 
 
 VIDEO_APPROVAL = re.compile(r"(?:please )?(?:approve (?:the )?video|yes|go ahead|do it|looks good|render it)(?: please)?[.!]*", re.I)
@@ -199,7 +232,7 @@ LONG_FORM = re.compile(
     r"(whole|entire|full) (thing|text|email|article|report|story|list|document|page)|"
     r"in (full|detail|depth)|detailed (explanation|walkthrough|breakdown|overview)|"
     r"walk me through|step[- ]by[- ]step|"
-    r"explain (this|that|it|how|why|what)|explain .{0,40}\b(fully|thoroughly|everything|in detail)|"
+    r"explain (this|that|it)|explain .{0,40}\b(fully|thoroughly|everything|in detail)|"
     r"what does (this|that|it) say|go on|keep going|don'?t stop)\b",
     re.I,
 )
@@ -270,7 +303,11 @@ class Brain:
         self.actions = actions
         self.speaker = speaker
         self.history: list[dict] = []
-        self.session_notes: list[str] = []  # one line per older turn, not the chat itself
+        self.session_notes: list[str] = []  # what the older part of this chat was about
+        self._leaving: list[list[dict]] = []    # parts of ended chats that still need notes
+        self._condensing: asyncio.Task | None = None
+        self._forgets = 0
+        self._load_chat()
         self.recent_replies: list[str] = []
         self.idle = asyncio.Event()
         self.idle.set()
@@ -302,8 +339,12 @@ class Brain:
                 t.cancel()
 
     def reset_conversation(self) -> None:
+        if settings.remember_chats and self.history:
+            self._leaving.append(list(self.history))
         self.history.clear()
         self.session_notes.clear()
+        self._save_chat()
+        self._condense_soon()
         self.actions.pending_video = None
         self._desktop_pending = ""
         self.recent_replies.clear()
@@ -361,9 +402,10 @@ class Brain:
     def _context_block(self, ws_text: str, memories: list, directive: str = "") -> str:
         parts = ["<context>", "Live workspace:\n" + ws_text]
         if self.session_notes:
-            parts.append("Earlier this session, compressed:\n" + "\n".join(f"- {note}" for note in self.session_notes))
+            parts.append("Notes from earlier in this chat:\n" + "\n".join(f"- {note}" for note in self.session_notes))
+        memories = [m for m in memories if m.text not in self.session_notes]
         if memories:
-            parts.append("Possibly relevant memories (background only):\n" + "\n".join(f"- {m.fmt()}" for m in memories))
+            parts.append("From earlier chats and what you know about the user (background, use it only if it fits):\n" + "\n".join(f"- {m.fmt()}" for m in memories))
         if not settings.camera_enabled:
             parts.append("The user turned the camera off; don't ask to see them.")
         if self.pending_alerts:
@@ -430,6 +472,8 @@ class Brain:
     async def _turn(self, text: str, source: str) -> None:
         self.idle.clear()
         self.memory.preempt()
+        if self.condensing():
+            self._condensing.cancel()
         gate.new_turn()
         state.last_interaction = time.time()
         state.set_status(Status.THINKING)
@@ -500,7 +544,7 @@ class Brain:
                 return
             ws = self.perception.snapshot()
             try:
-                memories = await asyncio.wait_for(self.memory.retrieve(text), timeout=2.0)
+                memories = await asyncio.wait_for(self._recall(text), timeout=2.0)
             except Exception as e:
                 log.warning("memory retrieval skipped: %s", e)
                 memories = []
@@ -655,8 +699,29 @@ class Brain:
             long_form = wants_detail(text, settings.reply_style)
             directive = ("The user wants something long: give the COMPLETE story/text/explanation, as long as it needs, "
                          "in the requested format, including complete code when asked. Avoid filler." if long_form else "")
+            talk: list[dict] = []
+            if not long_form and (source == "camera" or not explicit_action_request(text)):
+                # Only for talking, and not in the system prompt: there it cost PC commands their accuracy (14 of 28 done, against 22),
+                # with "Notepad's open" said and nothing opened.
+                talk = [{"role": "system", "content": chat_context.TALK + "\n" + (
+                    chat_context.ALOUD if source != "text" or settings.tts_enabled else chat_context.TYPED)}]
+            if asks_how(text):
+                directive += "\nThey want to know how, so answer in words. Don't open or run anything."
+            if chat_context.asks_about_before(text):
+                directive += "\n" + chat_context.FROM_NOTES
+                if re.search(r"\bjust (?:ask|say|tell|talk)", text, re.I) and self.history:
+                    asked = next((m["content"] for m in reversed(self.history) if m["role"] == "user"), "")
+                    directive += f"\nRight before this they wrote: {asked[:200]!r}"
+                known = "\n".join([m["content"] for m in self.history if m["role"] == "user"] + self.session_notes + [m.text for m in memories])
+                absent = chat_context.not_mentioned(text, known)
+                if absent:
+                    directive += (f"\nThe word {' or '.join(repr(w) for w in absent[:4])} is nowhere in it. Unless something there clearly means the same, your whole answer is "
+                                  "that they haven't told you, or that you don't have it.")
             just_chat = (hw_setup.is_tiny_model(self.client.model) and not images and not explicit_action_request(text)
                          and not self.pending_alerts)
+            # The full instructions and tools take about 6,000 tokens. Where that doesn't fit, talking gets a short set of its own.
+            small = context_size(self.client) < 7000 and not just_chat
+            compact = small and bool(talk) and not images
             tool_calls_used = 0
             resamples = 0
             continuations = 0
@@ -671,12 +736,16 @@ class Brain:
                 user_msg: dict = {"role": "user", "content": self._context_block(ws.to_prompt(), memories, directive) + "\n\n" + user_text + nudge}
                 if images:
                     user_msg["images"] = images
-                messages = [self.SYSTEM, *self.history, user_msg, *msgs_tail]
+                messages = [self.SYSTEM, *self.history, *talk, user_msg, *msgs_tail]
+                if compact:
+                    messages = [{"role": "system", "content": chat_context.WHO + "\n\n" + talk[0]["content"]}, *self.history, user_msg, *msgs_tail]
                 if just_chat:
                     known = "What you know about the user: " + "; ".join(m.fmt() for m in memories[:3]) + "\n\n" if memories else ""
                     user_msg["content"] = known + (directive + "\n\n" if directive else "") + user_text
                     messages = [self.SHORT_SYSTEM, *self.history[-4:], user_msg, *msgs_tail]
-                allow_tools = not just_chat and tool_calls_used < ANTILOOP.max_tool_calls_per_turn and (caps is None or "tools" in caps)
+                elif small:
+                    messages = [{"role": "system", "content": short_instructions()}, *self.history[-2:], *talk, user_msg, *msgs_tail]
+                allow_tools = not just_chat and not compact and tool_calls_used < ANTILOOP.max_tool_calls_per_turn and (caps is None or "tools" in caps)
                 # Action requests: hold speech until we know a tool really ran, so a made-up
                 # "Done, volume's at 40" is never spoken.
                 hold = (source != "camera" and tool_calls_used == 0 and explicit_action_request(text)
@@ -687,8 +756,9 @@ class Brain:
                 content, calls, repeated = await self._generate(
                     messages, allow_tools, turn_id,
                     gate=(not msgs_tail and not hold and resamples < ANTILOOP.max_resamples), t0=t0, hold=hold,
-                    temperature=0.1 if forced else 0.2 if hold else None,    # doing things needs accuracy: at 0.7 it wrote "eegs" into a file
+                    temperature=0.1 if forced else 0.2 if hold or chat_context.asks_about_before(text) else None,    # doing things needs accuracy: at 0.7 it wrote "eegs" into a file
                     long_form=long_form,
+                    chatting=not long_form and not hold and not msgs_tail,
                 )
                 if hold and not calls:
                     if claims_action(content) and not forced:
@@ -704,7 +774,7 @@ class Brain:
                 if repeated:
                     resamples += 1
                     log.info("anti-loop: first sentence too similar to a previous reply; re-sampling")
-                    directive = (
+                    directive += "\n" + (
                         "Your draft repeated an earlier reply. Say something different: rephrase, add new information, "
                         "or ask what specifically they need."
                     )
@@ -802,7 +872,7 @@ class Brain:
                 self.speaker.say(p, turn_id)
 
     async def _generate(self, messages, allow_tools, turn_id, gate, t0, hold=False, temperature=None,
-                        long_form=False) -> tuple[str, list, bool]:
+                        long_form=False, chatting=False) -> tuple[str, list, bool]:
         streamer = SentenceStreamer()
         continuing = self._cut_carry is not None  # messages end with the unfinished reply; Ollama resumes it mid-sentence
         if continuing:
@@ -812,11 +882,17 @@ class Brain:
         calls: list = []
         first_emitted = continuing
         done_reason = ""
+        shown = 0
         tools = tools_for(messages, self.actions.schemas) if allow_tools and not continuing else None
+        if tools and context_size(self.client) < 7000:
+            tools = tools_that_fit(tools, str(next((m.get("content") for m in reversed(messages) if m.get("role") == "user"), "")).rpartition("</context>")[2])
         resampling = any("repeated an earlier" in (m.get("content") or "") for m in messages[-3:])
         options = {"temperature": temperature if temperature is not None else min(1.0, LLM.temperature + (0.15 if resampling else 0.0))}
         if long_form or continuing:
             options["num_predict"] = LONG_FORM_TOKENS
+        if chatting:
+            # With the stronger default penalties small talk ran to 90 words of ever odder phrases, because plain words were used up.
+            options = {"temperature": 0.95 if resampling else temperature or 0.8, "repeat_penalty": 1.05, "frequency_penalty": 0.2}
         if hold or long_form or continuing or any(m.get("role") == "tool" for m in messages):
             # The penalties stop rambling in small talk, but they also punish copying: "eggs" was saved as "eegs".
             options |= {"repeat_penalty": 1.0, "frequency_penalty": 0.0}
@@ -826,7 +902,7 @@ class Brain:
             if hold:
                 return False
             for p in pieces:
-                if MEMORY_NOTE.match(p):
+                if MEMORY_NOTE.match(p) or (chatting and first_emitted and not chat_context.trim_offers("Yes. " + p).removeprefix("Yes.").strip()):
                     continue
                 if not first_emitted:
                     if gate and any(similarity(p, r[: len(p) + 20]) > ANTILOOP.similarity_threshold for r in self.recent_replies) and len(p) > 20:
@@ -843,7 +919,10 @@ class Brain:
             delta = msg.get("content") or ""
             if delta:
                 content += delta
-                bus.emit("reply_delta", delta)
+                visible = chat_context.trim_offers(content, still_writing=True) if chatting else content
+                if len(visible) > shown:
+                    bus.emit("reply_delta", visible[shown:])
+                    shown = len(visible)
                 if emit(streamer.feed(delta)):
                     bus.emit("reply_reset", None)
                     return "", [], True
@@ -861,6 +940,8 @@ class Brain:
         if emit(streamer.flush()):
             bus.emit("reply_reset", None)
             return "", [], True
+        if chatting and not calls:
+            content = chat_context.trim_offers(content)
         if not calls and gate and not continuing and self.recent_replies and similarity(content, self.recent_replies[-1]) > ANTILOOP.similarity_threshold:
             self._repeat_note = "Note: your last reply closely repeated an earlier one; vary your wording and move the conversation forward."
         return content.strip(), calls, False
@@ -872,9 +953,9 @@ class Brain:
             return
         caps = await self.client.model_capabilities()
         await self.client.chat(
-            [self.SYSTEM, {"role": "user", "content": "ping"}],
+            [self.SYSTEM if context_size(self.client) >= 7000 else {"role": "system", "content": short_instructions()}, {"role": "user", "content": "ping"}],
             options={"num_predict": 1},
-            tools=tools_for([], self.actions.schemas) if caps is None or "tools" in caps else None,
+            tools=tools_for([], self.actions.schemas) if context_size(self.client) >= 7000 and (caps is None or "tools" in caps) else None,
         )
 
     def announce(self, text: str) -> None:
@@ -943,30 +1024,144 @@ class Brain:
             if self.agent and self.agent.running:
                 self.agent._publish()  # other jobs are still working
 
-    def _remember_exchange(self, user: str, assistant: str) -> None:
-        """Keep a few recent turns verbatim and fold the rest into one-line notes."""
+    def _remember_exchange(self, user: str, assistant: str, outside: bool = False) -> None:
+        """Keep the chat word for word while there is room. The oldest part becomes notes in the background."""
         self.history += [
-            {"role": "user", "content": clip_context(user, 420)},
-            {"role": "assistant", "content": clip_context(assistant, 320)},
+            {"role": "user", "content": clip_context(user, 1500)},
+            {"role": "assistant", "content": clip_context(assistant, 1200)} | ({"_outside": True} if outside else {}),
         ]
-        keep = 2 * ANTILOOP.history_turns
-        if len(self.history) <= keep:
+        room = self._room()
+        if chat_context.size(self.history) > 1.6 * room:
+            # The notes could not be made in time, for example because the user kept talking. One line each is better than a full prompt.
+            old, self.history = chat_context.split(self.history, room)
+            self._leaving.append(old)
+            self._fold_notes(old)
+        self._save_chat()
+        self._condense_soon()
+
+    def _room(self) -> int:
+        return chat_context.room_for_chat(context_size(self.client))
+
+    async def _recall(self, text: str) -> list:
+        """What fits this message from earlier chats. "What did we talk about last time?" matches no note, so then the latest ones are given."""
+        hits = await self.memory.retrieve(text, k=6) if chat_context.asks_about_before(text) else await self.memory.retrieve(text)
+        if chat_context.asks_about_whole_chat(text):
+            known = {h.text for h in hits}
+            hits = [h for h in self.memory.recent_chats(8) if h.text not in known] + hits
+        return hits if settings.remember_chats else [h for h in hits if h.kind == "fact"]
+
+    # ---------------------------------------------------------------- keeping the chat
+    def condensing(self) -> bool:
+        return bool(self._condensing and not self._condensing.done())
+
+    def _condense_soon(self) -> None:
+        if self.loop is None or self.condensing() or not (self._leaving or chat_context.size(self.history) > self._room()):
             return
-        self._fold_notes(self.history[:-keep])
-        self.history = self.history[-keep:]
+        try:
+            on_loop = asyncio.get_running_loop() is self.loop
+        except RuntimeError:
+            on_loop = False
+        if on_loop:
+            self._condensing = self.loop.create_task(self._condense())
+        else:
+            self.loop.call_soon_threadsafe(self._condense_soon)
+
+    async def _condense(self) -> None:
+        """Turn the oldest part of the chat into notes while nobody is waiting. Stops when the user speaks and goes on after the answer."""
+        try:
+            await self.idle.wait()
+            await asyncio.sleep(1.0)
+            while self.idle.is_set():
+                ended = bool(self._leaving)
+                old = self._leaving[0] if ended else chat_context.split(self.history, self._room())[0]
+                if not old:
+                    return
+                old = chat_context.parts(old)[0]
+                notes = await chat_context.make_notes(old, self.client.chat)
+                await asyncio.shield(self._keep_notes(old, notes, ended))     # the user speaking must not lose half of them
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            log.warning("could not make notes of the chat, so it stays as it is: %s", e)
+
+    async def _keep_notes(self, old: list[dict], notes: list[str], ended: bool) -> None:
+        turns = self._leaving[0] if ended and self._leaving else self.history
+        if turns[:len(old)] != old:
+            return                      # the chat was cleared or rewound meanwhile
+        if ended:
+            self._leaving[0] = turns[len(old):]
+            self._leaving = [part for part in self._leaving if part]
+            stopgap = {chat_context.own_words(u["content"]) or self._one_line(u["content"], "" if a.get("_outside") else a["content"]) for u, a in zip(old, old[1:]) if u["role"] == "user" and a["role"] == "assistant"}
+            if stopgap & set(self.session_notes):       # still the open chat: real notes replace the one-liners
+                rest = [n for n in self.session_notes if n not in stopgap]
+                self.session_notes = (notes + [n for n in rest if n not in notes])[-chat_context.notes_kept(context_size(self.client)):]
+        else:
+            self.history = turns[len(old):]
+            self.session_notes = (self.session_notes + [n for n in notes if n not in self.session_notes])[-chat_context.notes_kept(context_size(self.client)):]
+        self._save_chat()
+        if settings.remember_chats:
+            forgets = self._forgets
+            for note in notes:
+                if self._forgets == forgets:        # "Forget past chats" pressed right now wins
+                    await self.memory.add_episode(note, "chat")
+
+    def _save_chat(self) -> None:
+        try:
+            draft = CHAT_STATE.with_suffix(".tmp")
+            draft.write_text(json.dumps({"notes": self.session_notes, "history": self.history, "leaving": self._leaving}, ensure_ascii=False), encoding="utf-8")
+            draft.replace(CHAT_STATE)
+        except OSError as e:
+            log.warning("could not save the chat for the next start: %s", e)
+
+    def _load_chat(self) -> None:
+        """Go on where the chat stopped when Buddy was closed."""
+        try:
+            saved = json.loads(CHAT_STATE.read_text(encoding="utf-8"))
+            fine = lambda turns: [m for m in turns if m["role"] in ("user", "assistant") and isinstance(m["content"], str)]  # noqa: E731
+            self.history, self.session_notes = fine(saved["history"]), [str(n) for n in saved["notes"]]
+            self._leaving = [fine(part) for part in saved.get("leaving", [])]
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+
+    def take_over(self, messages: list[dict], only_if_new: bool = False) -> None:
+        """Use the chat as the window shows it, after a rewind or an edit, or the first time after an update."""
+        if only_if_new and (self.history or self.session_notes or CHAT_STATE.exists()):
+            return
+        self.history = [{"role": m["role"], "content": clip_context(str(m.get("content") or ""), 1500 if m["role"] == "user" else 1200)}
+                        | ({} if m["role"] == "user" else {"_outside": True})      # the window doesn't say which answers came from mail or files
+                        for m in messages[-60:] if m.get("role") in ("user", "assistant") and m.get("content")]
+        self.session_notes = []
+        self._save_chat()
+        self._condense_soon()
+
+    async def background(self, text: str) -> str:
+        """What the agent loop should know of this chat and of earlier ones, for a request that needs it."""
+        found = [m.fmt() for m in await self._recall(text) if m.text not in self.session_notes]
+        return "\n".join(f"- {note}" for note in [*self.session_notes, *found])
+
+    def forget_chats(self) -> int:
+        """Delete the notes of every earlier chat. The open chat stays on screen, but Buddy starts it afresh."""
+        self._forgets += 1
+        self._leaving.clear()
+        self.history.clear()
+        self.session_notes.clear()
+        self._save_chat()
+        return self.memory.forget_chats()
 
     def _fold_notes(self, dropped: list[dict]) -> None:
         for index in range(0, len(dropped), 2):
             pair = dropped[index:index + 2]
             user = next((item["content"] for item in pair if item["role"] == "user"), "")
-            reply = next((item["content"] for item in pair if item["role"] == "assistant"), "")
+            reply = next((item["content"] for item in pair if item["role"] == "assistant" and not item.get("_outside")), "")
             if not user and not reply:
                 continue
-            note = clip_context(user, 90)
-            if reply:
-                note += " → " + clip_context(reply, 90)
-            self.session_notes.append(note)
-        self.session_notes = self.session_notes[-6:]
+            self.session_notes.append(chat_context.own_words(user) or self._one_line(user, reply))
+        self.session_notes = self.session_notes[-chat_context.notes_kept(context_size(self.client)):]
+
+    @staticmethod
+    def _one_line(user: str, assistant: str) -> str:
+        user, assistant = clip_context(user, 90), clip_context(assistant, 90)
+        return f"{user} → {assistant}" if assistant else user
 
     def _remember_reply(self, reply: str) -> None:
         self.recent_replies = (self.recent_replies + [reply])[-3:]

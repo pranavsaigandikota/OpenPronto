@@ -65,7 +65,8 @@ CATALOG: tuple[CatalogServer, ...] = (
                   about=r"\b(?:g?mails?|e-?mails?|inbox|drafts?|newsletters?|unread|repl(?:y|ies)|senders?|subject line|wrote (?:to )?me)\b",
                   hide=("attachments", "htmlBody", "includeSignature", "pageToken", "includeTrash", "view", "messageFormat", "bcc"),
                   trust_read_only=True, keep={
-                      "search_threads": "Find email threads. query is one or two plain words, since every word has to match, or is:unread, from:name, newer_than:7d, has:attachment. "
+                      "search_threads": "Find email threads. For a general question (what's new, who wrote, did a real person write) use the query in:inbox and look through the senders and snippets yourself. "
+                                        "To find something, use one or two plain words the user gave, since every word has to match, or is:unread, from:name, newer_than:7d, has:attachment. Never make up a name or address. "
                                         "Ask for 10 or fewer with pageSize. Returns ids, senders, dates, subjects and a snippet.",
                       "get_thread": "Read a whole email conversation by its threadId from search_threads.",
                       "get_message": "Read one email by its messageId.",

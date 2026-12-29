@@ -8,6 +8,7 @@ BuddyAI is free, open-source, local-first desktop AI software. You do not need a
 - BuddyAI does **not** require registration, email, or login.
 - BuddyAI does **not** collect, sell, or upload analytics, telemetry, crash reports, or usage metrics.
 - All chats, memories (`data/memory.db`), routines, settings, and downloaded models stay on your own computer.
+- Buddy keeps short notes of what you told it, partly in your own words, so that it can use them in later chats (`data/memory.db`), and a copy of the open chat (`data/open_chat.json`). What it read in your mail or files is left out of these notes. Under **Settings** you can switch off **Remember past chats** or press **Forget past chats**. If you turned on a cloud model, notes that fit your message are sent to it along with the message.
 
 ## 2. Optional Cloud Features (Your Choice)
 - In **Open**, **Custom**, and **Developer** modes, you may optionally connect external APIs or MCP servers (for example, OpenAI, Anthropic, or Google). When you do, only the prompts/context you send to those providers leave your device under their respective privacy policies.

@@ -336,6 +336,9 @@ def _fitting(tools: list[dict], request: str) -> list[dict]:
     return [t for i, t in enumerate(tools) if i in kept]
 
 
+_NOBODY = {"or", "and", "real", "person", "people", "human", "someone", "anyone", "somebody", "contact", "info", "mail", "email", "gmail", "inbox", "unread", "new", "the", "my", "user", "sender"}
+
+
 class McpManager:
     """Manages all configured MCP servers, caches their tool lists, and routes tool calls."""
 
@@ -481,6 +484,22 @@ class McpManager:
             return
         while len(self._names) > 2000:
             self._names.pop(next(iter(self._names)))
+
+    def real_senders(self, query: str, asked: str) -> str:
+        """A mail search without senders the model made up. For "did a real person write?" it searched from:real.person@example.com."""
+        known = (asked + " " + " ".join(self._names.values())).lower()
+
+        def check(m: re.Match) -> str:
+            value = m.group(2).strip("\"'()").lower()
+            if value in ("me", "myself"):
+                return m.group(0) if m.group(1).lower() != "from" or re.search(r"\b(?:sent|send|i (?:wrote|replied|answered|emailed)|did i|my own)\b", asked, re.I) else ""
+            if "@" in value and value in known:
+                return m.group(0)
+            name = next((w for w in re.findall(r"[^\W_]{2,}", value.split("@")[0]) if w not in _NOBODY and re.search(rf"\b{re.escape(w)}", known)), "")
+            return (f"{m.group(1)}:{name}" if "@" in value else m.group(0)) if name else ""     # tom@example.com, when all that is known is "Tom"
+
+        kept = " ".join(re.sub(r"(?<!\S)-?\b(from|to):(\"[^\"]*\"|\([^)]*\)|\S+)", check, query, flags=re.I).split())
+        return kept if re.search(r"\w", re.sub(r"\b(?:or|and)\b", "", kept, flags=re.I)) else "in:inbox"
 
     def name_of(self, sid: str, value: Any) -> str:
         return self._names.get(f"{sid}/{value}", "") if isinstance(value, str) else ""

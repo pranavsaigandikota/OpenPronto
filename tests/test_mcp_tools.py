@@ -152,3 +152,17 @@ def test_invisible_filler_in_mail_is_removed_and_a_cut_is_said(servers, monkeypa
     assert "\u0928\u094d\u200d\u092f" in out, "a joiner inside a word belongs there"
     assert len(out) < 14300 and "Shortened" in out[-200:]
     assert "Deal 299" in servers.manager.name_of(entry["id"], "t299"), "names are kept from the whole answer, not the cut one"
+
+
+def test_a_mail_search_has_no_made_up_senders():
+    manager = mcp_client.McpManager()
+    manager._names["gmail/t1"] = "from Ana Brandt <ana@example.com>: “Lunch”"
+    for query, asked, wanted in (
+        ("from:real.person@example.com", "any mail from a real person?", "in:inbox"),
+        ("from:contact@domain.com is:unread", "anything new?", "is:unread"),
+        ("from:me", "did somebody write to me?", "in:inbox"),
+        ("from:me to:tom", "what did i send to Tom?", "from:me to:tom"),
+        ("from:tom@example.com", "what did Tom want?", "from:tom"),
+        ("from:ana@example.com lunch", "when does she want to meet?", "from:ana@example.com lunch"),
+        ('from:"City Power" bill', "how much is my City Power bill?", 'from:"City Power" bill')):
+        assert manager.real_senders(query, asked) == wanted

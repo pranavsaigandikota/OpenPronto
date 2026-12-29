@@ -44,6 +44,7 @@ import cloud_brain
 import fit
 import instant
 import mcp_catalog
+import chat_context
 import mcp_client
 import mcp_oauth
 import work_loop
@@ -1210,6 +1211,8 @@ class WorkspaceWindow(QWidget):
         self._connect_bot_routines()
         if self.jarvis is not None and getattr(self.jarvis, "client", None) is not None:
             self.jarvis.client.model = pc_tools.chat_model()
+        if self.jarvis is not None:
+            self._sync_brain(JARVIS_KEY, only_if_new=True)      # the first start after an update: go on with the chat on screen
         self._refresh_footer()
 
     def _first_model_chosen(self, model_name: str) -> None:
@@ -2674,6 +2677,7 @@ class WorkspaceWindow(QWidget):
             message["content"] = value
             message["edited"] = True
             self._save_all()
+            self._sync_brain(key)
             self._render()
         except (OSError, ValueError) as exc:
             QMessageBox.warning(self, "Edit message", f"Could not save a backup: {exc}")
@@ -2696,6 +2700,7 @@ class WorkspaceWindow(QWidget):
             self._archive_chat(key, conv, "Before chat rewind")
             conv["messages"] = conv["messages"][:index + 1]
             self._save_all()
+            self._sync_brain(key)
             self._render()
         except (OSError, ValueError) as exc:
             QMessageBox.warning(self, "Rewind conversation", f"Could not save a backup: {exc}")
@@ -2727,6 +2732,7 @@ class WorkspaceWindow(QWidget):
             self._archive_chat(key, conv, "Before backup restore")
             conv["messages"] = choices[labels.index(selected)]["messages"]
             self._save_all()
+            self._sync_brain(key)
             self._render()
         except (OSError, ValueError) as exc:
             QMessageBox.warning(self, "Restore conversation", str(exc))
@@ -3206,7 +3212,14 @@ class WorkspaceWindow(QWidget):
                 parts.append(pc_tools.DEEP_RESEARCH_PROMPT)
         from brain import wants_detail
         detail = wants_detail(last_user, settings.reply_style)
-        parts.append("Answer completely with runnable code and explanation when requested. Avoid filler." if detail else "Keep everyday replies concise. Use Markdown when it helps.")
+        # The way of talking is for talking. With it in a job, the model wrote mail replies into the chat instead of saving drafts (15 of 20 done, against 20 of 20).
+        job = use_tools and ((key == JARVIS_KEY and not deep) or pc_tools.is_file_job(typed) or bool(mcp_client.manager.about(typed)))
+        parts.append("Answer completely with runnable code and explanation when requested. Avoid filler." if detail else
+                     "Keep everyday replies concise. Use Markdown when it helps." if job else chat_context.TALK_IN_CHAT)
+        if key == JARVIS_KEY and (deep or chat_context.asks_about_before(typed)):
+            known = self._chat_background(typed)
+            if known:
+                parts.append("From earlier in this chat and from past chats (background, use it only if it fits):\n" + known)
         msgs = [{"role": "system", "content": "\n\n".join(p for p in parts if p)}]
         for i, m in enumerate(history):
             entry = dict(m)
@@ -3630,6 +3643,25 @@ class WorkspaceWindow(QWidget):
         req["decision"] = "all" if box.clickedButton() is all_actions else "once" if box.clickedButton() is once else "deny"
         req["event"].set()
 
+    def _chat_background(self, text: str) -> str:
+        brain, loop = getattr(self.jarvis, "brain", None), getattr(self.jarvis, "loop", None)
+        if brain is None or loop is None or not loop.is_running():
+            return ""
+        import asyncio
+
+        asking = asyncio.run_coroutine_threadsafe(brain.background(text), loop)
+        try:
+            return asking.result(timeout=2.5)
+        except Exception:
+            asking.cancel()
+            return ""
+
+    def _sync_brain(self, key: str, only_if_new: bool = False) -> None:
+        """Buddy's chat brain keeps its own copy of the chat. Tell it when the chat on screen was edited, rewound or restored."""
+        brain, loop = getattr(self.jarvis, "brain", None), getattr(self.jarvis, "loop", None)
+        if key == JARVIS_KEY and brain is not None and loop is not None:
+            loop.call_soon_threadsafe(brain.take_over, [dict(m) for m in self._conv(key)["messages"]], only_if_new)
+
     def _run_persona(self, key: str, text: str, images: list[str], deep: bool = False) -> None:
         self.busy_changed.emit(key, True)
         try:
@@ -3712,7 +3744,7 @@ class WorkspaceWindow(QWidget):
                 asked, self._to_remember = self._to_remember, ""
                 brain, loop = getattr(self.jarvis, "brain", None), getattr(self.jarvis, "loop", None)
                 if brain is not None and loop is not None:
-                    loop.call_soon_threadsafe(brain._remember_exchange, asked, pc_tools.without_footers(text))
+                    loop.call_soon_threadsafe(brain._remember_exchange, asked, pc_tools.without_footers(text), True)
             conv["messages"].append(msg)
             self._save_timer.start()
             if key == self.current_key and self.pages.currentWidget() is self.chat_page and self.live_row is None:
@@ -3800,6 +3832,16 @@ class WorkspaceWindow(QWidget):
         conv["messages"] = []
         self._save_all()
         self._render()
+
+    def _forget_past_chats(self, button) -> None:
+        brain = getattr(self.jarvis, "brain", None)
+        if brain is None:
+            self._show_hint("Buddy isn't running. Open it from its shortcut.")
+            return
+        if QMessageBox.question(self, "Forget past chats", "Delete Buddy's notes from all your chats? This can't be undone.") != QMessageBox.StandardButton.Yes:
+            return
+        self.jarvis.loop.call_soon_threadsafe(brain.forget_chats)
+        button.setText("Forgotten")
 
     def _create_agent(self) -> None:
         name, ok = QInputDialog.getText(self, "New agent", "Name")
@@ -4373,6 +4415,12 @@ class WorkspaceWindow(QWidget):
         reply.setCurrentIndex(max(0, reply.findData(settings.reply_style)))
         reply.currentIndexChanged.connect(lambda _: settings.set("reply_style", reply.currentData()))
         card_row(content, "Reply length", reply, glyph="pages")
+        remember = Switch(settings.remember_chats)
+        remember.toggled.connect(lambda on: settings.set("remember_chats", on))
+        card_row(content, "Remember past chats", remember, sub="Buddy keeps short notes of what you told it and uses them in later chats. They stay on this PC unless you turn on a cloud model.")
+        forget_chats = QPushButton("Forget past chats")
+        forget_chats.clicked.connect(lambda: self._forget_past_chats(forget_chats))
+        card_row(content, "Notes from past chats", forget_chats, sub="Deletes the notes. The chat on screen and the facts Buddy knows about you stay.")
         from mascot import COLOR_MIXES
         buddy = self._conv(JARVIS_KEY)
         creature = Mascot(ident(buddy), buddy["color"], 62)

@@ -32,6 +32,7 @@ def test_tools_and_mcp_page_opens_and_refreshes():
                 app.processEvents()
             next(button for button in window.findChildren(QPushButton) if button.text() == "Settings").click()
             assert window.pages.currentWidget() is window.settings_page
+            assert any(button.text() == "Forget past chats" for button in window.settings_page.findChildren(QPushButton))
             choices = window.settings_page.findChildren(QComboBox)
             assert any(box.findData("detailed") >= 0 for box in choices)
             assert any(box.count() >= 8 for box in choices)

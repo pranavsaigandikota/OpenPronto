@@ -301,7 +301,7 @@ class MemoryEngine:
                     score = sim + 0.05 * conf
                 else:
                     row = self.db.execute("SELECT text, kind, created_at FROM episodes WHERE id=?", (rid,)).fetchone()
-                    if not row or now - row[2] < 600 or chat_log(row[0]):
+                    if not row or (row[1] != "chat" and now - row[2] < 600) or chat_log(row[0]):
                         continue
                     text, cat, t = row
                     score = sim
@@ -396,6 +396,25 @@ class MemoryEngine:
                 if txt:
                     parts.append(f"[{label}]\n{txt[:max_chars // 2]}")
         return "\n\n".join(parts)
+
+    def recent_chats(self, limit: int = 8) -> list[MemoryHit]:
+        """The newest notes from earlier chats, oldest first."""
+        with self.lock:
+            rows = self.db.execute("SELECT id, text, kind, created_at FROM episodes WHERE kind='chat' ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [MemoryHit(i, "episode", text, cat, 1.0, t) for i, text, cat, t in reversed(rows)]
+
+    def forget_chats(self) -> int:
+        """Delete everything kept from chats, except facts about the user. Returns how many notes there were."""
+        with self.lock:
+            count = self.db.execute("DELETE FROM episodes").rowcount
+            for table in ("session_fts", "session_turns"):
+                try:
+                    self.db.execute(f"DELETE FROM {table}")
+                except sqlite3.OperationalError:
+                    pass
+            self.db.commit()
+            self._reload_index()
+        return count
 
     def known_facts(self, limit: int = 40) -> list[tuple[int, str, str]]:
         with self.lock:

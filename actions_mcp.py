@@ -444,6 +444,7 @@ _ACTION_WORDS = re.compile(
     r"note|send|do it|go ahead|yes|yeah|yep|sure|please|confirm|proceed|find|check|look for|navigate|show me|"
     r"download|upload|fill|set( up)?|enable|disable|turn (on|off)|sign (in|out)|log (in|out)|reply|schedule|"
     r"book|organi[sz]e|sort|move|take (over|control)|dim|brighten|lights?|lamp|bulb|(can|could|would|will) you|i (want|need) you to|"
+    r"remind|wake me|alarm|timer|alert me|notify me|(let me know|tell me) (when|if)|"
     r"subagent|agents?)\b",
     re.I,
 )
@@ -471,6 +472,18 @@ def is_side_effect(name: str, args: dict) -> bool:
     return name == "computer_task"
 
 
+_ASKS_HOW = re.compile(
+    r"^\W*(?:(?:hey|hi|ok(?:ay)?|so|and|but|buddy|btw|quick question)\b\W*)*"
+    r"(?:how (?:do|can|should|would|could|does|did) (?:i|we|you|one|people|it|this|that)\b|how to\b|(?:any|got any|have any|do you have any) (?:idea|ideas|tips?|advice|thoughts)\b"
+    r"|what(?:'s| is|s) (?:the|a) (?:best|good|easiest|fastest|right|quickest) way\b|do you know how\b|why (?:do|does|is|are|did|won't|can't|doesn't|isn't)\b)", re.I)
+_AND_DO_IT = re.compile(r"\b(?:for me|please|do it|go ahead|show me|take (?:over|control)|and (?:open|run|do|fix|start|play|launch|then))\b", re.I)
+
+
+def asks_how(text: str) -> bool:
+    """ "How do I free up disk space?" wants an answer. It is not an order to open programs."""
+    return bool(_ASKS_HOW.match(text or "") and not _AND_DO_IT.search(text))
+
+
 def explicit_action_request(user_text: str) -> bool:
     """Side-effect tools need a real instruction, not a stray half-heard phrase or a camera event."""
     text = re.sub(r"\[Attached:.*?\]", "", user_text or "").strip()
@@ -478,7 +491,7 @@ def explicit_action_request(user_text: str) -> bool:
         return False
     if re.fullmatch(r"(yes|yeah|yep|sure|ok(ay)?|do it|go ahead|confirm|proceed)( please)?[.!]*", text, re.I):
         return True  # confirming something Buddy just proposed
-    return len(text.split()) >= 2 and bool(_ACTION_WORDS.search(text))
+    return len(text.split()) >= 2 and bool(_ACTION_WORDS.search(text)) and not asks_how(text)
 
 
 # ------------------------------------------------------------------ win32 helpers

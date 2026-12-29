@@ -75,6 +75,7 @@ class Settings:
     tts_enabled: bool = True
     wake_word_required: bool = True
     reply_style: str = "balanced"
+    remember_chats: bool = True             # notes from one chat may be used in a later one
     app_palette: str = "olive"
     wake_phrase: str = ""
     microphone: str = ""          # "" = automatic; otherwise a name from microphones.available()

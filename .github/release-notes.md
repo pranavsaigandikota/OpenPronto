@@ -1,24 +1,23 @@
-Buddy is a free assistant that runs on your own Windows PC. This version plans a job before it starts, checks the result against your request, and can connect to Gmail.
+Buddy is a free assistant that runs on your own Windows PC. This version talks like a person, remembers what you told it, and works on PCs with less graphics memory.
 
-**Plans first, checks after**
-- For a file job with several steps, Buddy makes a plan, does the work, then compares the folder with what you asked. If something is missing it tries again, twice at most, then stops and tells you what is not done.
-- If you press Deny, it doesn't try again.
-- Prefer speed? Switch it off under **Tools & MCP → Plan first and check the result**.
+**A real conversation**
+- Buddy answers first, keeps it short, has opinions, and stops. No more "Would you like me to...?" at the end of every reply.
+- It keeps the whole recent chat in view, not just your last three messages. When a chat gets long, the oldest part becomes short notes, and what you said about yourself stays in your own words.
+- It remembers earlier chats. Ask "what did we talk about last time?" or simply carry on. Closing Buddy no longer makes it forget the open chat.
+- If you ask about something you never told it, it says so more reliably instead of making something up.
+- The notes stay on your PC, unless you turn on a cloud model. Turn this off with **Settings → Remember past chats**, or delete them with **Forget past chats**.
 
-**Connects to your services**
-- **Gmail, Notion, Linear and Vercel:** under **Tools & MCP**, press **Connect** and sign in on their own page. Buddy asks before it changes anything.
-- **In Gmail** it can search and read mail and write drafts. It can't send: you press Send. Google makes you register your own copy first, which takes a few minutes. [Step by step](https://github.com/pranavsaigandikota/BuddyAI#connect-gmail)
-- You can also add any other MCP server by its address or command.
-
-**Smaller fixes**
-- After it edits a list, Buddy reads the real number of lines instead of guessing.
-- Approval windows show empty values, and put long text last so the important part comes first.
+**Fixes**
+- **PCs with a small graphics card or none:** with a model bigger than about 1B, every chat message could fail with "the prompt is longer than the context length". Chat and PC commands work there now.
+- **Mail:** with a full inbox, Buddy could lose your question and answer "It seems you've shared a list of emails". Fixed.
+- **Mail:** "Is there anything from a real person?" now looks through your inbox. Before, Buddy searched for addresses it had made up.
+- "How do I free up disk space?" gets an answer. Buddy no longer opens programs when you only ask how.
 
 **Install:** download and run `BuddySetup.exe`. You need Windows 10 or 11, internet for setup and about 8 GB of memory. To update, run it over the old version. Your chats and settings stay.
 
 **Good to know**
-- A passed check is not a guarantee. On six kinds of job kept back for testing, Qwen3-VL 8B passed 25 of 30 runs. In 4 of 26 runs where every check passed, the result was still wrong. The checks repaired nothing there and add a few seconds per job. On a weaker model they mostly help Buddy admit that a job isn't complete. [All numbers](https://github.com/pranavsaigandikota/BuddyAI/blob/main/benchmarks/README.md#plan-check-do-verify)
-- Signing in was tested with a stand-in service, and mail jobs with an invented mailbox, not yet with a real Gmail, Notion, Linear or Vercel account. If it fails for you, please [open an issue](https://github.com/pranavsaigandikota/BuddyAI/issues).
+- In our tests with Qwen3-VL 8B, Buddy answered all 5 questions about facts from early in a long chat, in each of four runs. The old version answered none of 5. The chats were invented and short, so expect misses in real life. Smaller models forget and make things up more often.
+- Signing in to Gmail and reading mail has worked with one real account. Notion, Linear and Vercel are still untested with real accounts. If one fails for you, please [open an issue](https://github.com/pranavsaigandikota/BuddyAI/issues).
 - Turning a mix of text and PDF receipts into a spreadsheet can still go wrong.
-- The installer is not signed yet, so Windows may warn about an unknown publisher.
-- Not tested on a low-end PC yet. Read each approval before you accept it.
+- The installer is not signed yet, so Windows may warn about an unknown publisher. Norton may run it in a sandbox first: [what to do](https://github.com/pranavsaigandikota/BuddyAI#troubleshooting).
+- Not tested on a real low-end PC yet. We only limited the memory on a fast one. Read each approval before you accept it.

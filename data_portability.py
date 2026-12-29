@@ -24,6 +24,7 @@ EXPORTABLE_FILES = (
     "workspace_bots.json",
     "workspace_groups.json",
     "memory.db",
+    "open_chat.json",
     "mode_config.json",
 )
 

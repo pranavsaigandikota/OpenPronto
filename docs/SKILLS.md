@@ -21,6 +21,27 @@ openpronto skills add plain-letter
 - **Internet.** Pronto gets the list when you open the page, and a skill when you open its details. Never in the background, and not in offline mode. Skills you have keep working offline.
 - **Films.** `make-a-film` makes films with [FilmasticAI](https://github.com/pranavsaigandikota/FilmasticAI), a separate program for this PC. It needs an NVIDIA graphics card and about 130 GB. Pronto shows you the plan and the time before it starts, and is slow while a film is made.
 
+## Skills from ClawHub
+
+[ClawHub](https://clawhub.ai) is a public website with skills that anyone can publish, mostly for an assistant called OpenClaw. Search it under **Skills → Online**, or in a terminal:
+
+```
+openpronto skills search --online meeting notes
+openpronto skills show steipete/weather
+openpronto skills add steipete/weather --allow web
+```
+
+Strangers write these skills, and nobody at Pronto reads them first. So they get tighter limits than the skills of the library:
+
+- **You see everything before you add one:** who wrote it, its downloads, its licence, the full text, what is left out, and sentences that deserve a second look.
+- **You choose what it may do.** Without a tick it can only write in the chat. You can allow it to read files, change files, use the web, or run code in the sandbox. It can never get your mail, other services you connected, or commands. Think twice before you allow both the web and your files.
+- **Only text is kept.** Scripts, programs and pictures are left out and named, and so are files more than one folder deep. A skill that needs them may not work fully.
+- **Some can't be added:** those ClawHub's checks call suspicious or malicious or have not finished, and those with hidden characters or orders to get round you. Pronto's check is strict, so it also stops some harmless ones.
+- **Many need OpenClaw.** Pronto tells you when a skill wants programs, commands or keys that it doesn't give to a skill. Such a skill may still help as a guide, or not at all.
+- **Internet.** Pronto asks clawhub.ai only when you search or open a skill. It sends the words you search for and the name of the skill, and like every website ClawHub sees your internet address. Nothing is sent in offline mode. Skills that the author keeps on another website can't be added.
+
+To update a skill or change what it may do, open its **Details** under **Your skills** and press **Look for a new version, or change what it may do**.
+
 ## Add a skill from a file
 
 Press **Add from a file** on the Skills page, or drop the file there:

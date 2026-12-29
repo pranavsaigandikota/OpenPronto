@@ -45,6 +45,7 @@ from openpronto.config import AGENT, DATA_DIR, documents_dir
 from openpronto.core import Status, bus, settings, state
 from openpronto.system import platform_utils
 from openpronto.agents.perception import to_b64_jpeg
+from openpronto.chat.chat_context import today
 
 log = logging.getLogger("jarvis.swarm")
 
@@ -1262,7 +1263,7 @@ class Swarm:
             parallel=AGENT.max_parallel_tasks, plan_limit=AGENT.max_plan_tasks, apps=apps.plan_lines(), skills=f"\nTaught routines (assign one with skill):\n{taught}\n" if taught else ""
         )
         msg = await self.client.chat(
-            [{"role": "system", "content": system}, {"role": "user", "content": f"Request: {goal}"}],
+            [{"role": "system", "content": f"{system}\n\n{today()}"}, {"role": "user", "content": f"Request: {goal}"}],
             options={"temperature": 0.2, "num_predict": 1600, "repeat_penalty": 1.05, "frequency_penalty": 0.0},
             fmt=PLAN_SCHEMA,
         )
@@ -1410,7 +1411,7 @@ class Swarm:
         if prev and feedback:
             user += f"\n\nYour previous draft:\n{prev['text']}\n\nReviewer's fixes to make:\n{feedback}\nWrite the corrected document."
         msg = await self.client.chat(
-            [{"role": "system", "content": DRAFT_PROMPT.format(doc_type=t.doc_type)}, {"role": "user", "content": user[:14000]}],
+            [{"role": "system", "content": f"{DRAFT_PROMPT.format(doc_type=t.doc_type)}\n\n{today()}"}, {"role": "user", "content": user[:14000]}],
             options={"temperature": 0.4, "num_predict": 1400},
         )
         text = (msg.get("content") or "").strip()

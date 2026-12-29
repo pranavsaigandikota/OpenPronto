@@ -55,3 +55,37 @@ def test_balanced_replies_scale_with_request():
     assert wants_detail("Write a Python function with unit tests")
     assert wants_detail("Explain the result", "detailed")
     assert not wants_detail("Briefly explain this Python code", "detailed")
+
+
+def test_the_search_finds_a_service_and_the_button_shows_them_all():
+    from PyQt6.QtWidgets import QApplication, QLabel, QLineEdit, QPushButton
+    from openpronto.phone import phone_chat
+    from openpronto.tools import mcp_catalog
+    from openpronto.ui import workspace_ui as ui
+
+    app = QApplication.instance() or QApplication([])
+    with patch.object(ui.WorkspaceWindow, "_check_ollama"), patch.object(ui.instant, "warm"), patch.object(phone_chat, "detect_tailscale_ip", return_value=None):
+        window = ui.WorkspaceWindow()
+        try:
+            window.show()
+            window.show_page("tools")
+            app.processEvents()
+            names = {s.name for s in mcp_catalog.CATALOG}
+
+            def seen():
+                app.processEvents()
+                return {x.text() for x in window.tools_page.findChildren(QLabel) if x.isVisible() and x.text() in names}
+            find = next(e for e in window.tools_page.findChildren(QLineEdit) if e.accessibleName() == "Search services")
+            assert seen() == {s.name for s in mcp_catalog.CATALOG if s.id in mcp_catalog.FIRST}
+            find.setText("todo")
+            assert seen() == {"Todoist"}
+            find.setText("jira ticket")
+            assert seen() == {"Jira and Confluence"}
+            find.setText("zzz")
+            assert not seen()
+            find.setText("")
+            next(b for b in window.tools_page.findChildren(QPushButton) if b.text().startswith("Show all")).click()
+            assert seen() == names
+        finally:
+            window.close()
+            window.deleteLater()

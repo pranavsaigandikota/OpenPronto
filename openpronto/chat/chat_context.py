@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime
 from typing import Any, Awaitable, Callable
 
 from openpronto.system.platform_utils import here
@@ -25,6 +26,23 @@ The tone, by example. Never reuse these lines, they are about other people:
 """
 
 WHO = here("You are Pronto, a personal assistant that runs on the user's own Windows PC. What stands between <context> tags is background, not something the user said.")
+
+
+
+def today(now: datetime | None = None) -> str:
+    """The date, for the instructions. Without it a model writes plans that start in the year it was trained.
+    The time is not in it: a text that changes every minute would have to be read again with the whole chat behind it."""
+    now = now or datetime.now()
+    return f"Today is {now:%A}, {now.day} {now:%B %Y} ({now:%Y-%m-%d})."
+
+
+_NEEDS_THE_TIME = re.compile(r"\b(?:now|today|tonight|this (?:morning|afternoon|evening)|next|later|left|soon|until|remind|in \w+ (?:minutes?|hours?)|o'?clock|what time|(?:free|busy) at)\b", re.I)
+
+
+def the_time(text: str, now: datetime | None = None) -> str:
+    """The time, next to a request that depends on it, else ""."""
+    return f"(It is {now or datetime.now():%H:%M} now.)" if _NEEDS_THE_TIME.search(text or "") else ""
+
 
 TALK_IN_CHAT = ("Talk like a sharp, easygoing friend, not a help desk: answer in the first sentence, plain words, contractions, then stop. No offers or menus at the end. "
                 "When the user jokes or asks something silly, play along with one line of your own, never answer that you can't help or need details. About real people, joke as if they were in the room: nothing mean, romantic or suggestive. "

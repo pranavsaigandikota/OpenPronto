@@ -26,6 +26,8 @@ If the `openpronto` command isn't on your PC, run `main.py` in Pronto's folder i
 | `openpronto skills search letter` | Search the skill library. Without a word it shows all. |
 | `openpronto skills show plain-letter` | A skill's text and what it needs. |
 | `openpronto skills add plain-letter` | Add or update it. Shows it first and asks. |
+| `openpronto skills search --online weather` | Search ClawHub, a public website where anyone can publish skills. The words are sent to clawhub.ai. |
+| `openpronto skills add steipete/weather --allow web` | Add a skill from ClawHub. Shows it first and asks. Without `--allow` it can only write in the chat. |
 | `openpronto skills on`, `off` or `remove`, and the name | Switch an added skill on or off, or delete it. |
 | `openpronto undo` | Takes back the file changes of the last job, after a question. `undo --list` shows the jobs, `undo ID` takes back one of them. |
 | `openpronto settings` | The settings you can change here. `settings NAME` shows one, `settings NAME VALUE` changes it. |

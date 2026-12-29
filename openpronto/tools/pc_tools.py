@@ -36,6 +36,7 @@ from openpronto.safety import net_policy
 from openpronto.coder import sandbox
 from openpronto.tools import skill_library
 from openpronto.tools import skills
+from openpronto.tools import weather
 from openpronto.config import DATA_DIR, LLM, shell_folder
 from openpronto.system import platform_utils
 
@@ -288,7 +289,7 @@ TOOLS = [
     _fn("biggest_items", "The largest files and subfolders inside a folder, with sizes. Use it to find what is taking up space.",
         {"folder": _S}, ["folder"]),
     _fn("open_app_or_url", "Open a file, folder, Windows app, or URL on this PC.", {"target": _S}, ["target"]),
-    _fn("web_search", "Search the web. Returns result titles, links and snippets.", {"query": _S}, ["query"]),
+    _fn("web_search", "Search the web. Returns result titles, links and snippets. For weather and a town, returns the forecast itself.", {"query": _S}, ["query"]),
     _fn("read_webpage", "Read the text of a web page.", {"url": _S}, ["url"]),
     _fn("audit_website", "Score a website folder out of 24 for AI-slop tells (gradients, emoji tiles, dead links, missing viewport) and return fixes.", {"path": _S}, ["path"]),
     _fn("verify_backend", "Verify a Python or Node backend compiles cleanly and exposes real API route handlers.", {"path": _S}, ["path"]),
@@ -1615,6 +1616,13 @@ def web_search(query: str) -> str:
         return net_policy.refuse("web search", always=True)
     async def go() -> str:
         async with _client() as c:
+            try:
+                sky = await weather.forecast(c, query)
+            except Exception as e:          # without it, the links to weather pages are still there
+                howto.log.info("The weather service did not answer: %s", type(e).__name__)
+                sky = ""
+            if sky:
+                return f"{sky}\n\nLinks:\n{weather.SOURCE}"
             urls, snippets = await howto._search(c, query)
             try:
                 more, article = await howto.wikipedia(c, query)
@@ -2078,6 +2086,58 @@ def sources_line(opened: list[tuple[str, str, str]], answer: str) -> str:
             shown.append(f"{path.name} in `{path.parent}`".replace("*", ""))
     more = f" and {len(shown) - MAX_SOURCES} more" if len(shown) > MAX_SOURCES else ""
     return "*Sources: " + " \u00b7 ".join(shown[:MAX_SOURCES]) + more + "*" if missing else ""
+
+
+_IDEA = re.compile(r"^\W*(?:new |business |app )?idea\s*[:\u2013\u2014-]\s*\S", re.I)
+IDEA_TOOLS = frozenset({"web_search", "read_webpage", "calculate", "search_library"})
+IDEA_PROMPT = """The user is noting down an idea. Don't build it and don't make files. Find out whether it is worth doing:
+1. Search the web two to four times: who does this already, what people complain about, what it would need. Open the best pages.
+2. Answer with these headings: Who does it already (names with links and what they charge, if you found it), What is still missing, What it takes to build, What could go wrong, My take (one clear opinion), First step this week.
+Every fact from the web gets its link. Say what you could not find out. Don't make up numbers."""
+
+
+def is_idea(text: str) -> bool:
+    """A message such as "idea: an app that ..." asks for a look at the idea, not for the app."""
+    return bool(_IDEA.match(text or ""))
+
+
+_WANTS_SOURCES = re.compile(r"\b(?:with|and|your|the|name|give|show|list|include|cite|add)\b[^.\n]{0,40}\b(?:sources?|references|links?)\b|\bwhere you found\b", re.I)
+_LINK = re.compile(r"https?://[^\s<>\"'\])|]+")
+
+
+def sources_left_out(request: str, name: str, args: dict, used: list[str], results: list[str]) -> str:
+    """What the model hears instead of saving, when the user wants sources and the text has no link. Small models write "Company website" as a source."""
+    text = str(args.get("text") or args.get("content") or "")
+    if name != "write_file" or not {"web_search", "read_webpage"} & set(used) or len(text) < 300 or not _WANTS_SOURCES.search(request or "") or _LINK.search(text):
+        return ""
+    found = list(dict.fromkeys(u.rstrip(".,;:") for r in results for u in _LINK.findall(r)))[:12]
+    if not found:
+        return ""
+    return ("Not saved yet. My request asks for sources, and this text has no link. These pages came up in your searches:\n" + "\n".join(found)
+            + "\n\nCall write_file again with the same text and the links of the pages you used. Use only links from this list, and leave out any source you did not open or find here.")
+
+
+_WANTS_ALL_POINTS = re.compile(r"\b(?:review|summar\w+|minutes|recap|what is (?:still )?open|still open|action items|deadlines|who has to)\b", re.I)
+_DAY = re.compile(r"\b(?:\d{4}-\d{2}-\d{2}|(?:the )?\d{1,2}(?:st|nd|rd|th)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,2}|\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\b", re.I)
+
+
+def points_left_out(request: str, name: str, args: dict, read: list[str]) -> str:
+    """What the model hears instead of saving, when a review or summary misses a date that was in the files. Small models drop a point from a long call."""
+    text = str(args.get("text") or args.get("content") or "")
+    if name != "write_file" or len(text) < 200 or not _WANTS_ALL_POINTS.search(request or ""):
+        return ""
+    written = {n for d in _DAY.findall(text) for n in re.findall(r"\d+", d)[-1:]}
+    missing = []
+    for one in read:
+        for sentence in re.split(r"(?<=[.!?])\s+|\n+", one):
+            days = [re.findall(r"\d+", d)[-1] for d in _DAY.findall(sentence)]
+            if days and not any(d in written or d.lstrip("0") in written for d in days) and len(sentence) < 400:
+                missing.append(" ".join(sentence.split()))
+    missing = list(dict.fromkeys(missing))
+    if not missing or len(missing) > 12:            # with many dates the file is a table or a log, and leaving most of them out is right
+        return ""
+    return ("Not saved yet. These sentences with a date are in the files, and your text does not have that date:\n" + "\n".join(f"- {m}" for m in missing)
+            + "\n\nCheck each one. Add what belongs in the text, then call write_file again with the whole text. Leave out what really does not matter.")
 
 
 _FOOTER_RE = re.compile(r"^[ \t]*\*(?:Sources: .*|Answered on this PC: this chat holds .*)\*[ \t]*$\n?|^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not (?:finished|checked)\.\*\* (?:Pronto|Buddy) (?:ran out of steps|did not open).*$\n?", re.M)

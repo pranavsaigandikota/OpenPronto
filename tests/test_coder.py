@@ -576,6 +576,27 @@ def test_a_command_lost_in_an_edit_is_noticed(root, monkeypatch):
     assert "no longer" not in said and not job.lost_cases()
 
 
+@pytest.mark.parametrize("request_, wants", [
+    ("Add top_customers(db, n), and write tests for it.", True), ("Fix it and add a test", True), ("Build a parser with unit tests", True), ("Write one unit test for add", True),
+    ("Fix the failing test", False), ("Make the tests pass", False), ("make all tests pass", False), ("Add a test page", False), ("Add subtract. No tests, please, only write the code", False), ("Fix the bug and run tests", False)])
+def test_whether_the_user_asked_for_tests(root, request_, wants):
+    put(root, calc=GOOD)
+    job = make_job(root)
+    job.use("write_file", {"path": "calc.py", "text": GOOD + "\n\ndef sub(a, b):\n    return a - b\n"})
+    assert coder.tests_missing(job, request_) is wants
+
+
+def test_tests_count_only_when_they_are_on_disk(root):
+    put(root, calc=GOOD, test_calc=TEST)
+    job = make_job(root)
+    job.use("edit_file", {"path": "calc.py", "old_text": "a + b", "new_text": "b + a"})
+    assert coder.tests_missing(job, "Add tests for add")
+    job.use("edit_file", {"path": "test_calc.py", "old_text": "add(2, 3), 5)\n", "new_text": "add(2, 3), 5)\n\n    def test_zero(self):\n        self.assertEqual(add(0, 0), 0)\n"})
+    assert not coder.tests_missing(job, "Add tests for add")
+    said = coder.footer({"files": [("calc.py", 1, 0, "changed")], "proof": "`x` passes", "passed": True, "fixes": 0, "question": False, "tests_missing": True})
+    assert "none was added" in said and "Not done" in said
+
+
 def test_cases_in_other_ways_of_writing_them():
     assert coder.cases('match x:\n    case "a":\n        pass\n', ".py") == {"a"} and coder.cases('p.add_parser("b")\nif x in ("c", "d"): pass\n', ".py") == {"b", "c", "d"}
     assert coder.cases("switch (x) { case 'a': break }\nif (y === \"b\") {}", ".js") == {"a", "b"} and coder.cases("def (", ".py") == set() and coder.cases(None, ".py") == set()

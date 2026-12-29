@@ -1,6 +1,6 @@
 # OpenPronto
 
-**Give it a job. It checks its own work.** Most assistants say "done" and leave the checking to you. Pronto looks at what is really on your disk before it answers, and says **Not done** when a step failed. It asks before risky changes, many of them can be undone, and it does this with a small model on your own Windows PC. Open source, no account, no telemetry.
+**Give it a job. It checks its own work.** Many assistants say "done" and leave the checking to you. Pronto looks at what is really on your disk before it answers, and says **Not done** when a step failed. It asks before risky changes, many of them can be undone, and it does this with a small model on your own Windows PC. Open source, no account, no telemetry.
 
 **Previously Buddy AI.** The app got its new name in version 0.5.0. If you had Buddy, updating keeps your chats, settings and models. The assistant you talk to is now called Pronto.
 
@@ -24,8 +24,8 @@
 - **Your own documents.** Add folders under **Tools & MCP → Your library** and ask what your notes say.
 - **Desktop and web.** It can use your apps with its own cursor, and send browser agents to research something after you add the browser module: tick **Browser & Desktop Agents** in **Settings → Module preferences** and run OpenProntoSetup.exe again.
 - **Logins.** "Remember my GitHub login" saves it encrypted on your PC. The model never sees the password.
-- **Mail and other services.** Connect [Gmail](docs/GMAIL.md), Notion, Linear, Vercel or any MCP server. In Gmail it writes drafts, and you press Send.
-- **[Skills](docs/SKILLS.md) and routines.** Add guides for kinds of tasks from the [library](https://pranavsaig.dev/OpenPronto/skills/) or [write your own](docs/MAKE_A_SKILL.md), or let Pronto act on a schedule or when a file arrives.
+- **46 ready-made connections,** from [Gmail](docs/GMAIL.md) and Google Calendar to Todoist, Jira and Home Assistant, plus any other MCP server. In Gmail it writes drafts, and you press Send. Gmail is well used; [most of the others are new and untried](docs/CONNECTIONS.md#what-we-really-tried).
+- **[Skills](docs/SKILLS.md) and routines.** Add guides for kinds of tasks from the [library](https://pranavsaig.dev/OpenPronto/skills/), from [ClawHub](docs/SKILLS.md), or [write your own](docs/MAKE_A_SKILL.md). Or let Pronto act on a schedule or when a file arrives.
 - **Code in a sandbox.** Small programs Pronto writes run without internet and without access to your files, except copies of the ones they need.
 - **Activity and undo.** See every step, tool call and changed line. Many file changes can be undone under **History**.
 
@@ -90,6 +90,7 @@ With a local model, your chats, files and voice stay on your PC. Pronto connects
 | Your messages, matching notes and tool results, to a cloud model | Only if you add a key and switch one on. Chats with text from your files, mail, notes or services stay on this PC unless you change that. Pictures and the background description of your screen are never sent. |
 | Search words and page visits, to search engines and websites | When you ask for something from the web, or an agent looks up how to do its step |
 | The main words of a question about the world, to Wikipedia | Only if you switch on **Settings → Look facts up on Wikipedia** |
+| The name of a town, to Open-Meteo | When you ask about the weather there |
 | Search words for picture references, to Google Images | At most three per video job, if you set up video |
 | Downloads of models, voices and Python packages | At setup, or when you add something |
 | What you ask of a connected service or MCP server | Only for servers you add |

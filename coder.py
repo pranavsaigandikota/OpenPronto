@@ -1424,6 +1424,7 @@ def run(request: str, root: Path, model_name: str, ctx: int, ask_user: Callable[
         tests = job.project.test_command()
         failures: list[str] = []
         reviews, broken, looked_at = 0, 0, {}
+        finished, open_points = "", []
         passing: dict[Path, str | None] | None = None       # the files as they were when everything passed, before the review
         while not stopped() and job.before:
             say(f"{label}: checking")

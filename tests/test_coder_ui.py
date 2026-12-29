@@ -279,6 +279,7 @@ def test_messages_about_another_folder_are_left_out(window, boxes, bot, tmp_path
     ask(window, "about the shop")
     boxes.folder = str(tmp_path / "other")
     Path(boxes.folder).mkdir()
+    time.sleep(0.05)                    # the clock of some Windows PCs moves in steps of 16 ms
     assert window._choose_project()
     ask(window, "first here")
     ask(window, "second here")

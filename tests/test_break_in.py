@@ -557,3 +557,9 @@ def test_a_write_protected_file_with_a_second_name_leaves_no_copies_behind(pc):
 def test_the_settings_page_says_what_a_command_can_still_do():
     said = dict(fg.rules())
     assert ".git" in said["Never"] and "get around" in said["Commands"]
+
+
+def test_the_address_of_a_study_source_draws_no_picture(picture):
+    import study_ui
+    q = {"question": "x", "kind": "online", "source": f"https://a.example/'>{picture}<a href='", "options": ["a", "b"], "answer": 0}
+    assert pictures(study_ui.QuestionCard("d", q, compact=True)) < 3000

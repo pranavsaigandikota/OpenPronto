@@ -1,6 +1,7 @@
 """Study page: exams listed like chats; each exam has a tutor chat, complete study notes, quizzes and progress."""
 from __future__ import annotations
 
+import html
 import re
 import threading
 import time
@@ -124,7 +125,7 @@ class QuestionCard(QFrame):
         if compact:
             src = q.get("source", "")
             if q.get("kind") == "online" and src.startswith("http"):
-                v.addWidget(rich(f"<a style='color:#459FFE; text-decoration:none' href='{src}'>From {host(src)}</a>", "8.5pt"))
+                v.addWidget(rich(f"<a style='color:#459FFE; text-decoration:none' href='{html.escape(src)}'>From {html.escape(host(src))}</a>", "8.5pt"))
             else:
                 v.addWidget(label("Practice question written by Pronto", "caption"))
 
@@ -900,8 +901,8 @@ class StudyPage(QWidget):
                if c.get("kind") == "online" and c.get("source", "").startswith("http")]))
         if sources:
             self.progress_body.addWidget(group_label("Where the material came from"))
-            links = "<br>".join(f"<a style='color:#459FFE; text-decoration:none' href='{u}'>{host(u)}</a>"
-                                f" <span style='color:#6E6E6E'>{u[len(host(u)) + 8:][:70]}</span>" for u in sources[:30])
+            links = "<br>".join(f"<a style='color:#459FFE; text-decoration:none' href='{html.escape(u)}'>{html.escape(host(u))}</a>"
+                                f" <span style='color:#6E6E6E'>{html.escape(u[len(host(u)) + 8:][:70])}</span>" for u in sources[:30])
             box, bv = make_card()
             lbl = rich(links, "9.5pt")
             lbl.setContentsMargins(14, 10, 14, 10)

@@ -23,16 +23,23 @@ jobs:
         run: |
           sleep 15
           screencapture -x desktop.png || true
-          pgrep -fl "main.py --workspace"
+          if ! pgrep -fl "main.py --workspace"; then
+            echo "Not running. Started again from here, to see why:"
+            /Applications/Pronto.app/Contents/MacOS/Pronto & sleep 20
+            kill $! 2>/dev/null && echo "It runs when started from here."
+            exit 1
+          fi
           osascript -e 'quit app "Pronto"' || true
           pkill -f "main.py --workspace" || true
 
       - name: Tests for the Mac
+        if: always()
         run: |
           uv pip install pytest --python .venv/bin/python
           .venv/bin/python -m pytest -q tests/test_mac.py tests/test_file_guard.py tests/test_today.py tests/test_skill_library.py tests/test_skills_online.py
 
       - name: Open every page and have a short chat
+        if: always()
         run: |
           ollama pull qwen3:1.7b
           .venv/bin/python scripts/open_and_check.py pictures qwen3:1.7b

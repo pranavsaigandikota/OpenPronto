@@ -204,6 +204,45 @@ What the failures were, and what changed:
 
 Read these numbers with care. We kept changing Pronto until most of these jobs passed, and rounds on nearly the same code gave 27 to 28 of 30, so they show the fixes work, not how Pronto does on jobs it has not seen; the held-out file tasks above are the fairer test, and they have not been rerun on this code. It is one model on one fast PC, three runs each. Two failures are in this table. Once the model left the two PDF receipts out of the spreadsheet and gave a total that was too low; it did say they were missing. In three rounds just before, that job failed twice, so expect it to go wrong about half the time. Once it put the passport scan, a picture, with the documents and still said the folder was "perfectly organized". The checks cost one or two extra model replies on a job that changes files.
 
+## Speed
+
+How long until the first words of an answer appear? [speed.py](speed.py) sends six short chat messages through the app's own conversation code and times everything the app does, not only the model.
+
+```powershell
+.venv\Scripts\python.exe benchmarks\speed.py --model qwen3-vl:8b-instruct
+```
+
+Measured on 2026-12-29 with Qwen3-VL 8B, which had already been loaded. The graphics card figures come from two runs of each version, taken in turn. The processor figures come from one run each.
+
+| PC | Version 0.4.2 | Version 0.5.0 |
+| --- | ---: | ---: |
+| RTX 4070 Ti SUPER | 0.60 s | 0.45 s |
+| No graphics card, 6 processor threads | 20.3 s | 2.9 s |
+
+What made the difference without a graphics card:
+
+- **The chat model stays loaded.** The small model that looks up memories pushed it out on every message. This happened only when Pronto had started Ollama itself. Without that problem, the old version would have taken about 8 s.
+- **Fixed instructions come first.** Ollama can then reuse them, and reads only what is new. Before, a mistake put them after the chat.
+- **The whole chat fits.** The same mistake left only the last message and answer, so Pronto forgot what you had said two messages earlier.
+
+It also looks at your hardware once every ten minutes and not on each message. In a voice chat, it writes down what you said while it waits to see if you go on.
+
+**Engine settings we tried** on the same graphics card, in tokens per second:
+
+| Model and setting | Reads | Writes | Gives back an edited file |
+| --- | ---: | ---: | ---: |
+| Qwen3-VL 8B, Ollama's defaults | 4,682 | 109 | 105 |
+| Qwen3-VL 8B, guessing ahead from the text (`ngram-mod`) | 4,883 | 108 | 1,195 |
+| Gemma 4 12B, Ollama's defaults (built-in multi-token prediction) | 3,237 | 124 | 165 |
+| Qwen3.6 35B-A3B, Ollama's defaults | 1,139 to 1,369 | 95 to 103 | 116 to 121 |
+| Qwen3.6 35B-A3B, graphics memory as a cache for experts | 708 to 792 | 127 to 128 | 151 to 157 |
+| Qwen3.6 35B-A3B, all experts in normal memory | 644 | 58 | 68 |
+
+- Pronto uses `ngram-mod` with Ollama 0.40 or newer. The model still checks each guess.
+- Ollama already divides a large mixture-of-experts model well, and setting `--n-cpu-moe` by hand was no better.
+- We leave the expert cache off, because answers would start later. If you mostly let the 35B model write long texts, set `LLAMA_ARG_MOE_CACHE_FIT=1` for Ollama.
+- With all experts in normal memory, the 35B model used 4.7 GB of graphics memory.
+
 ## Coding
 
 `coding.py` gives [the Coder](../docs/CODER.md) 12 small jobs in empty folders and checks each result with code the model never saw. Commands that would leave the sandbox are refused.

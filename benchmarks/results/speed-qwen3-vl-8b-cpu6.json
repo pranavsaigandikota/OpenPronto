@@ -1,0 +1,70 @@
+{
+ "model": "qwen3-vl:8b-instruct",
+ "context": 4096,
+ "start_s": 18.1,
+ "turns": [
+  {
+   "round": 0,
+   "text": "Hey, how is your day going?",
+   "first_s": 1.72,
+   "done_s": 3.362,
+   "read": 547,
+   "cached": 506,
+   "load_ms": 5.8,
+   "reply": "Still got that coffee in me, thanks for asking. You look like you’ve been through the ringer—want to vent or just chill?"
+  },
+  {
+   "round": 0,
+   "text": "I have a job interview on Friday and I'm a bit nervous.",
+   "first_s": 2.686,
+   "done_s": 8.109,
+   "read": 600,
+   "cached": 506,
+   "load_ms": 8.8,
+   "reply": "Friday’s comin’ up quick—nerves are normal, especially when you’ve got a good job to chase. Just breathe deep, prep your stories, and remember: you’re not just "
+  },
+  {
+   "round": 0,
+   "text": "What is a good way to calm down before it starts?",
+   "first_s": 3.201,
+   "done_s": 5.552,
+   "read": 698,
+   "cached": 553,
+   "load_ms": 8.0,
+   "reply": "Take five deep breaths—slow inhale, hold, then exhale. Or just walk around the room for a minute, let your body move while your mind resets. You’ve got this."
+  },
+  {
+   "round": 0,
+   "text": "What's the difference between a virus and a bacterium?",
+   "first_s": 3.012,
+   "done_s": 9.428,
+   "read": 742,
+   "cached": 635,
+   "load_ms": 9.3,
+   "reply": "Viruses are tiny, sneaky guests—they hijack your cells to make more of themselves. Bacteria? They’re full-on freeloaders, living on their own (and sometimes eve"
+  },
+  {
+   "round": 0,
+   "text": "Thanks! What should I cook tonight if I only have rice and eggs?",
+   "first_s": 3.273,
+   "done_s": 7.803,
+   "read": 851,
+   "cached": 697,
+   "load_ms": 8.9,
+   "reply": "Fried rice with scrambled eggs—quick, tasty, and totally doable. Just toss in some garlic, onion, soy sauce, maybe a splash of sesame oil, and you’ve got dinner"
+  },
+  {
+   "round": 0,
+   "text": "Which day was my interview again?",
+   "first_s": 2.301,
+   "done_s": 3.865,
+   "read": 1001,
+   "cached": 803,
+   "load_ms": 9.5,
+   "reply": "Friday. You said so yourself—nerves and all. Got that interview on Friday."
+  }
+ ],
+ "first_words_median_s": 2.85,
+ "first_words_worst_s": 3.273,
+ "very_first_s": 1.72
+}

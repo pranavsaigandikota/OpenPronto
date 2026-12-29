@@ -3,6 +3,7 @@
 Agents call this when they don't know how to do part of a task, instead of stopping to ask the user.
 No browser window, no focus change, no mouse. Google answers scripted requests with a JavaScript wall,
 so the search goes through DuckDuckGo's plain-HTML results (Bing as a fallback).
+When a search page asks whether we are human, we leave it alone for an hour. Facts come from Wikipedia's official interface.
 Answers are cached on disk, so the same question never costs a second search.
 """
 from __future__ import annotations
@@ -91,7 +92,13 @@ def _bing_url(href: str) -> str:
         return ""
 
 
+_asked_if_human = 0.0       # when DuckDuckGo last asked for proof that a person is searching
+HUMAN_CHECK_REST_S = 3600
+
+
 async def _search(c: httpx.AsyncClient, q: str) -> tuple[list[str], str]:
+    if time.time() - _asked_if_human < HUMAN_CHECK_REST_S:
+        return await _bing(c, q)
     try:
         urls, snippets = await _ddg(c, q)
         if urls:
@@ -102,7 +109,12 @@ async def _search(c: httpx.AsyncClient, q: str) -> tuple[list[str], str]:
 
 
 async def _ddg(c: httpx.AsyncClient, q: str) -> tuple[list[str], str]:
+    global _asked_if_human
     r = await c.post("https://lite.duckduckgo.com/lite/", data={"q": q, "kl": "us-en"})
+    if "result-link" not in r.text and re.search(r"confirm this search was made by a human|anomaly", r.text):
+        _asked_if_human = time.time()
+        log.info("DuckDuckGo asked for proof that a person is searching; not using it for an hour")
+        return [], ""
     urls, snippets = [], []
     links = re.findall(r"""(?is)<a[^>]+href="(https?://[^"]+)"[^>]*class=['"]result-link['"][^>]*>(.*?)</a>""", r.text)
     snips = [_text("<p>" + s) for s in re.findall(r"""(?is)<td class=['"]result-snippet['"]>(.*?)</td>""", r.text)]
@@ -129,6 +141,59 @@ async def _bing(c: httpx.AsyncClient, q: str) -> tuple[list[str], str]:
             snip = _text(block)[:300]
             snippets.append(f"- {html.unescape(re.sub(r'<[^>]+>', '', m.group(2)))}: {snip}")
     return urls, "\n".join(snippets[:6])
+
+
+WIKIPEDIA = "https://en.wikipedia.org/w/api.php"
+WIKIPEDIA_UA = "OpenPronto (open-source desktop assistant)"     # their rules ask programs to say what they are
+_wikipedia_rest_until = 0.0
+_SMALL_WORDS = frozenset("a an and are at by did do does first for from how in is it of on or that the there to was were what when where "
+                         "which who whom whose why with year".split())
+
+
+def _words(text: str) -> list[str]:
+    return [w.strip(".'") for w in re.findall(r"[\w'.]+", text.lower()) if w.strip(".'") and w not in _SMALL_WORDS]
+
+
+def best_passages(article: str, question: str, room: int) -> str:
+    """The article's opening and the paragraphs that share most words with the question, in their original order."""
+    parts = [p.strip() for p in article.split("\n") if len(p.strip()) > 40]
+    if not parts:
+        return ""
+    wanted = set(_words(question))
+    ranked = sorted(range(1, len(parts)), key=lambda i: -len(wanted & set(_words(parts[i]))))
+    chosen, used = [0], len(parts[0][:700])
+    for i in ranked:
+        if used >= room or not wanted & set(_words(parts[i])):
+            break
+        chosen.append(i)
+        used += len(parts[i][:700])
+    return "\n".join(parts[i][:700] for i in sorted(chosen))[:room]
+
+
+async def wikipedia(c: httpx.AsyncClient, question: str, room: int = 3000) -> tuple[list[str], str]:
+    """Addresses and fitting passages of the articles that match ``question``. Nothing while Wikipedia asks us to wait."""
+    global _wikipedia_rest_until
+    if time.time() < _wikipedia_rest_until:
+        return [], ""
+
+    async def ask(**params) -> dict:
+        global _wikipedia_rest_until
+        r = await c.get(WIKIPEDIA, params={"action": "query", "format": "json", **params}, headers={"User-Agent": WIKIPEDIA_UA})
+        if r.status_code == 429:
+            wait = r.headers.get("retry-after", "")
+            _wikipedia_rest_until = time.time() + (min(int(wait), 3600) if wait.isdigit() else 60)
+        r.raise_for_status()
+        return r.json().get("query") or {}
+
+    found = (await ask(list="search", srsearch=" ".join(_words(question)), srlimit=3)).get("search") or []
+    urls, passages = [], []
+    for hit in found[:2]:
+        page = next(iter((await ask(prop="extracts", explaintext=1, pageids=hit["pageid"])).get("pages", {}).values()), {})
+        text = best_passages(page.get("extract") or "", question, room // 2)
+        if text:
+            urls.append(f"https://en.wikipedia.org/?curid={hit['pageid']}")
+            passages.append(f"{hit['title']} (Wikipedia):\n{text}")
+    return urls, "\n\n".join(passages)
 
 
 async def _fetch(c: httpx.AsyncClient, url: str) -> str:

@@ -1,0 +1,70 @@
+{
+ "model": "qwen3-vl:8b-instruct",
+ "context": 12288,
+ "start_s": 1.61,
+ "turns": [
+  {
+   "round": 0,
+   "text": "Hey, how is your day going?",
+   "first_s": 0.512,
+   "done_s": 0.591,
+   "read": null,
+   "cached": null,
+   "load_ms": null,
+   "reply": "Not bad, just waiting for you to ask something interesting. What’s on your mind?"
+  },
+  {
+   "round": 0,
+   "text": "I have a job interview on Friday and I'm a bit nervous.",
+   "first_s": 0.423,
+   "done_s": 0.632,
+   "read": null,
+   "cached": null,
+   "load_ms": null,
+   "reply": "Interview nerves are normal—just breathe through them. You’ve got this."
+  },
+  {
+   "round": 0,
+   "text": "What is a good way to calm down before it starts?",
+   "first_s": 0.559,
+   "done_s": 0.807,
+   "read": null,
+   "cached": null,
+   "load_ms": null,
+   "reply": "Deep breaths and a quick walk help more than coffee. If you’re stuck, just stare at your ceiling for five minutes—your brain will thank you later."
+  },
+  {
+   "round": 0,
+   "text": "What's the difference between a virus and a bacterium?",
+   "first_s": 0.772,
+   "done_s": 1.661,
+   "read": null,
+   "cached": null,
+   "load_ms": null,
+   "reply": "Viruses are tiny parasites that need a host to reproduce—like a hacker needing a computer. Bacteria are single-celled organisms that can live on their own, like"
+  },
+  {
+   "round": 0,
+   "text": "Thanks! What should I cook tonight if I only have rice and eggs?",
+   "first_s": 0.605,
+   "done_s": 1.074,
+   "read": null,
+   "cached": null,
+   "load_ms": null,
+   "reply": "Fried rice with scrambled eggs is quick and tasty. Add garlic, soy sauce, and maybe a splash of oil for flavor. Or make a simple omelette—just beat the eggs, fr"
+  },
+  {
+   "round": 0,
+   "text": "Which day was my interview again?",
+   "first_s": 0.418,
+   "done_s": 0.543,
+   "read": null,
+   "cached": null,
+   "load_ms": null,
+   "reply": "Friday. You said so yourself—nerves and all."
+  }
+ ],
+ "first_words_median_s": 0.54,
+ "first_words_worst_s": 0.772,
+ "very_first_s": 0.512
+}

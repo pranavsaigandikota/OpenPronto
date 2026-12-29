@@ -1,0 +1,70 @@
+{
+ "model": "qwen3-vl:8b-instruct",
+ "context": 12288,
+ "start_s": 0.45,
+ "turns": [
+  {
+   "round": 0,
+   "text": "Hey, how is your day going?",
+   "first_s": 0.554,
+   "done_s": 0.887,
+   "read": 6035,
+   "cached": 5523,
+   "load_ms": 8.5,
+   "reply": "Sitting here, waiting for you to say what you need. Coffee’s still warm, the screen’s bright, and I’m ready when you are. What’s up?"
+  },
+  {
+   "round": 0,
+   "text": "I have a job interview on Friday and I'm a bit nervous.",
+   "first_s": 0.437,
+   "done_s": 1.158,
+   "read": 6094,
+   "cached": 5523,
+   "load_ms": 9.0,
+   "reply": "You’re not alone—everyone’s nervous before interviews, even the ones who’ve done it ten times. Breathe through it, prep like you mean it, and remember: they’re "
+  },
+  {
+   "round": 0,
+   "text": "What is a good way to calm down before it starts?",
+   "first_s": 0.45,
+   "done_s": 1.069,
+   "read": 6195,
+   "cached": 5576,
+   "load_ms": 8.9,
+   "reply": "Breathe like you’re holding your breath for 10 seconds, then let it out slow. Do that five times. It’s not magic, but it resets your nervous system faster than "
+  },
+  {
+   "round": 0,
+   "text": "What's the difference between a virus and a bacterium?",
+   "first_s": 0.435,
+   "done_s": 1.003,
+   "read": 6263,
+   "cached": 5661,
+   "load_ms": 11.6,
+   "reply": "Viruses are tiny, not living, and need to hijack cells to replicate. Bacteria are single-celled organisms that can live on their own, reproduce, and sometimes c"
+  },
+  {
+   "round": 0,
+   "text": "Thanks! What should I cook tonight if I only have rice and eggs?",
+   "first_s": 0.415,
+   "done_s": 0.867,
+   "read": 6348,
+   "cached": 5747,
+   "load_ms": 8.5,
+   "reply": "Fried rice with scrambled eggs is quick, cheap, and delicious. Add onion or garlic if you’ve got it—nope, not mandatory. Just heat oil, scramble the eggs, toss "
+  },
+  {
+   "round": 0,
+   "text": "Which day was my interview again?",
+   "first_s": 0.266,
+   "done_s": 0.578,
+   "read": 6480,
+   "cached": 5829,
+   "load_ms": 8.4,
+   "reply": "Friday. You said so yourself—“I have a job interview on Friday.” That’s the one."
+  }
+ ],
+ "first_words_median_s": 0.44,
+ "first_words_worst_s": 0.554,
+ "very_first_s": 0.554
+}

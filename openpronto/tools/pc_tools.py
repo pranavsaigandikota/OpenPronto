@@ -36,6 +36,7 @@ from openpronto.safety import net_policy
 from openpronto.coder import sandbox
 from openpronto.tools import skill_library
 from openpronto.tools import skills
+from openpronto.tools import weather
 from openpronto.config import DATA_DIR, LLM, shell_folder
 
 RESEARCH_FILE = DATA_DIR / "research.json"
@@ -276,7 +277,7 @@ TOOLS = [
     _fn("biggest_items", "The largest files and subfolders inside a folder, with sizes. Use it to find what is taking up space.",
         {"folder": _S}, ["folder"]),
     _fn("open_app_or_url", "Open a file, folder, Windows app, or URL on this PC.", {"target": _S}, ["target"]),
-    _fn("web_search", "Search the web. Returns result titles, links and snippets.", {"query": _S}, ["query"]),
+    _fn("web_search", "Search the web. Returns result titles, links and snippets. For weather and a town, returns the forecast itself.", {"query": _S}, ["query"]),
     _fn("read_webpage", "Read the text of a web page.", {"url": _S}, ["url"]),
     _fn("audit_website", "Score a website folder out of 24 for AI-slop tells (gradients, emoji tiles, dead links, missing viewport) and return fixes.", {"path": _S}, ["path"]),
     _fn("verify_backend", "Verify a Python or Node backend compiles cleanly and exposes real API route handlers.", {"path": _S}, ["path"]),
@@ -1589,6 +1590,13 @@ def web_search(query: str) -> str:
         return net_policy.refuse("web search", always=True)
     async def go() -> str:
         async with _client() as c:
+            try:
+                sky = await weather.forecast(c, query)
+            except Exception as e:          # without it, the links to weather pages are still there
+                howto.log.info("The weather service did not answer: %s", type(e).__name__)
+                sky = ""
+            if sky:
+                return f"{sky}\n\nLinks:\n{weather.SOURCE}"
             urls, snippets = await howto._search(c, query)
             try:
                 more, article = await howto.wikipedia(c, query)

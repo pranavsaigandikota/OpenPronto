@@ -90,6 +90,7 @@ With a local model, your chats, files and voice stay on your PC. Pronto connects
 | Your messages, matching notes and tool results, to a cloud model | Only if you add a key and switch one on. Chats with text from your files, mail, notes or services stay on this PC unless you change that. Pictures and the background description of your screen are never sent. |
 | Search words and page visits, to search engines and websites | When you ask for something from the web, or an agent looks up how to do its step |
 | The main words of a question about the world, to Wikipedia | Only if you switch on **Settings → Look facts up on Wikipedia** |
+| The name of a town, to Open-Meteo | When you ask about the weather there |
 | Search words for picture references, to Google Images | At most three per video job, if you set up video |
 | Downloads of models, voices and Python packages | At setup, or when you add something |
 | What you ask of a connected service or MCP server | Only for servers you add |

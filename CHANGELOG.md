@@ -9,11 +9,22 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - The blue character is now the app icon and logo.
 - Answers start sooner. In our test, the first words came after 2.9 s instead of 20.3 s without a graphics card, and after 0.45 s instead of 0.60 s with one ([details](benchmarks/README.md#speed)).
 - An update keeps the old install folder, so chats, settings, sign-ins and models stay where they are. `BUDDY.md` files and `BUDDY_...` settings still work.
+- Pronto's file tools now work only in its workspace and in folders you allowed. Name a folder in your request and it may look there. Other places ask, once or always for that folder. Your Coder project, library folders and the folders your routines watch are taken over; library and routine folders for looking only.
+- Windows, installed programs, other accounts, browser profiles, keys and Pronto's own data stay closed to the file tools, even if you say yes.
+- Deleted files and folders go to the undo store or the Recycle Bin. If neither can keep them, the question says so.
+- Deleting or moving a folder, or more than 20 files, shows how many files and how big they are.
+- "Approve all" covers only more file changes in the same folder. Deleting, commands and connected tools ask every time. In the Coder it covers one exact command.
+- PowerShell commands that delete files, erase disks, remove backups, switch off protection or hide what they run are refused. Other commands say in plain words what they do. An approved command still runs with your rights ([what is not covered](docs/THREAT_MODEL_AND_CONTROLS.md#your-files)).
+- Routines work only in allowed folders and never delete.
+- Settings has a new page, "What Pronto may do".
 
 **Fixed**
 - With a small context, Pronto forgot everything but the last message of the chat.
 - When Pronto had started Ollama on a PC without a graphics card, each message loaded the chat model again.
 - The speed of chat answers was not recorded.
+- A question about a read-only step was never shown, and the step ran.
+- The voice chat could write a new file in Documents, Desktop or Downloads without asking, and didn't show which open file it would change.
+- Checking a Python backend left `__pycache__` folders in it.
 
 ## 0.4.2
 

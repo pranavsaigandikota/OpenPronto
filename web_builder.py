@@ -10,8 +10,6 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
-import sys
 import threading
 import time
 import uuid
@@ -161,14 +159,12 @@ def verify_backend(root_dir: str | Path, *, require_auth: bool = False) -> dict[
     all_ok = True
 
     for py in py_files[:30]:
-        proc = subprocess.run(
-            [sys.executable, "-m", "py_compile", str(py)],
-            capture_output=True, text=True, check=False,
-        )
-        ok = proc.returncode == 0
-        if not ok:
-            all_ok = False
-        checks.append({"file": str(py), "check": "py_compile", "ok": ok, "error": proc.stderr.strip()[:300]})
+        error = ""
+        try:
+            compile(py.read_bytes(), str(py), "exec", dont_inherit=True)       # py_compile would leave __pycache__ folders behind
+        except (SyntaxError, ValueError, OSError) as e:
+            error, all_ok = f"{type(e).__name__}: {e}"[:300], False
+        checks.append({"file": str(py), "check": "py_compile", "ok": not error, "error": error})
 
     has_routes = False
     has_validation = False

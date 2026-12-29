@@ -650,7 +650,7 @@ def tutor_chat(deck_id: str, user_text: str, current_question: dict | None = Non
             else:
                 if on_status:
                     on_status(pc_tools.describe(name, args))
-                out = pc_tools.run(name, args)
+                out = pc_tools.run(name, args, user_text="\n".join(str(m["content"]) for m in history if m["role"] == "user"))
                 if name in ("web_search", "read_webpage", "read_file"):
                     gathered += "\n\n" + out[:2500]
             msgs.append({"role": "tool", "tool_name": name, "content": out})

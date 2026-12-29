@@ -33,6 +33,7 @@ import win32con
 import win32gui
 from PIL import Image
 
+import file_guard
 import howto
 from config import AGENT
 from core import Status, bus, settings, state
@@ -562,6 +563,9 @@ class ComputerAgent:
 
         if kind == "type":
             text = a.get("text") or ""
+            no = file_guard.typing_refused(self._target_hwnd)
+            if no:
+                return no
             _focus(self._target_hwnd)
             if "x" in a and self._single_line_field(*mon.to_px(a["x"], a["y"])):
                 pyautogui.hotkey("ctrl", "a")
@@ -580,6 +584,9 @@ class ComputerAgent:
                 return "refused: that shortcut can close or lock things; ask the user instead"
             if {"ctrl", "s"} <= set(keys) and not re.search(r"\bsav", self.goal, re.I):
                 return "refused: saving isn't part of the goal"
+            no = file_guard.keys_refused(keys, self._target_hwnd)
+            if no:
+                return no
             _focus(self._target_hwnd)
             pyautogui.hotkey(*keys)
             self._last_inject = time.time()
@@ -609,7 +616,7 @@ class ComputerAgent:
                 if not ctrl:
                     break
                 name = (ctrl.Name or "").strip()
-                if name and len(name) <= 60 and SEND_BUY_LABEL.search(name):
+                if name and len(name) <= 60 and (SEND_BUY_LABEL.search(name) or file_guard.DELETE_LABEL.match(name)):
                     log.warning("blocked click on %r (%s)", name, ctrl.ControlTypeName)
                     return True
                 if ctrl.ControlTypeName in {"ButtonControl", "HyperlinkControl", "MenuItemControl", "SplitButtonControl"}:

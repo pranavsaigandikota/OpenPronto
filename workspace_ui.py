@@ -44,6 +44,7 @@ from core import Status, bus, settings, wake_phrase
 import activity as activity_module
 import cloud_brain
 import coder
+import file_guard
 import fit
 import git_info
 import howto
@@ -522,7 +523,10 @@ def render_md(text: str) -> str:
 
 # ---------------------------------------------------------------------------- small widgets
 def approval_preview(action: str, lines: int = 12, width: int = 110) -> str:
-    """The start of what is being approved, short enough for the dialog."""
+    """The start of what is being approved, short enough for the dialog. What an Ask says about it is always shown."""
+    note = getattr(action, "note", "")
+    if note:
+        return f"{approval_preview(str(action).removesuffix(note).rstrip(), lines, width)}\n\n{note}"
     shown = [line if len(line) <= width else line[:width] + " \u2026" for line in action.splitlines()]
     return "\n".join(shown[:lines] + ([f"\u2026 and {len(shown) - lines} more lines"] if len(shown) > lines else []))
 
@@ -3314,6 +3318,13 @@ class WorkspaceWindow(QWidget):
         from safety_gate import gate
 
         gate.new_turn()
+        if stage is not None and stage.get("request"):
+            stage["request"].resume()
+        else:
+            asked = file_guard.start_request([_typed.get(m.get("content", ""), "") for m in history if m.get("role") == "user"] + [typed], unattended=routine_state is not None)
+            asked.looked += [Path(f) for f in (routine_state or {}).get("files", [])]
+            if stage is not None:
+                stage["request"] = asked
         use_cloud = cloud_brain.active() and not images
         if use_cloud:
             model, task_label, should_offload = default_model, "", False
@@ -3462,7 +3473,7 @@ class WorkspaceWindow(QWidget):
         outcomes: dict[tuple, int] = {}
         misses: dict[str, int] = {}    # searches of one folder that found nothing
         ran_out = False
-        approve_all = bool(stage and stage.get("approve_all"))
+        approve_all = (stage or {}).get("approve_all") or file_guard.ApproveAll()
         changes: list[tuple[str, str, str]] = []     # every step meant to change something: (tool, what, why it failed or "")
         checked_claims = False
         asked_new = pc_tools.files_to_create(last_user) if use_tools and not long_task and not deep else []
@@ -3730,15 +3741,13 @@ class WorkspaceWindow(QWidget):
                             # A different action changes the situation, so an earlier one may be worth repeating.
                             attempted_actions = {operation}
                         def approve_action(action):
-                            nonlocal approve_all
                             if key in self.cancel:
                                 return False
-                            from safety_gate import requests_deletion, requests_installation
-                            deletes = name != "delete_path" and requests_deletion(name, args)        # a single deleted file can be undone
-                            if approve_all and not deletes and not requests_installation(name, args) and not pc_tools.deletes_folder(name, args):
+                            if approve_all.covers(action):
                                 return True
                             decision = self._approved(bot.get("name", "Pronto"), action, key)
-                            approve_all = decision == "all"
+                            if decision == "all":
+                                approve_all.add(action)
                             return decision in {"once", "all"} and key not in self.cancel
 
                         # The refusal does not repeat the numbers, or the model would take them from there.
@@ -3849,6 +3858,9 @@ class WorkspaceWindow(QWidget):
         while not req["event"].wait(0.2):
             if key in self.cancel:
                 return "deny"
+        if req["decision"] == "always":
+            file_guard.allow(action.folder, change=action.kind == "change")
+            return "once"
         return req["decision"]
 
     def _ask_approval(self, req: dict) -> None:
@@ -3860,15 +3872,26 @@ class WorkspaceWindow(QWidget):
         box.setWindowTitle("Pronto needs your approval")
         shown = approval_preview(req["text"])
         box.setText(f"{req['bot']} wants to do this:\n\n{shown}")
-        more = " Open Details to see all of it." if shown != req["text"] else ""
-        box.setInformativeText("Approve all applies only to this task, including commands and connected tools. Deleting a whole folder always asks." + more)
+        ask = req["text"] if isinstance(req["text"], file_guard.Ask) else file_guard.Ask(req["text"])
+        about = ["Approve once counts for exactly this."]
+        if ask.kind == "change":
+            about.append("Approve all covers more changes to files in the same folder until this task ends. Deleting, commands and other folders still ask.")
+        if ask.kind == "repeat":
+            about.append("Approve for this job lets the Coder run exactly this command again until the job ends.")
+        if ask.folder:
+            about.append(f"Always lets Pronto {'change files' if ask.kind == 'change' else 'look'} in {ask.folder} from now on. You can take that back under Settings \u2192 What Pronto may do.")
+        if shown != req["text"]:
+            about.append("Open Details to see all of it.")
+        box.setInformativeText(" ".join(about))
         box.setDetailedText(req["text"])
         once = box.addButton("Approve once", QMessageBox.ButtonRole.AcceptRole)
-        all_actions = box.addButton("Approve all for this task", QMessageBox.ButtonRole.YesRole)
+        all_actions = box.addButton("Approve all for this task" if ask.kind == "change" else "Approve for this job", QMessageBox.ButtonRole.YesRole) if ask.kind in ("change", "repeat") else None
+        always = box.addButton("Always for this folder", QMessageBox.ButtonRole.YesRole) if ask.folder else None
         deny = box.addButton("Deny", QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(deny)
         box.exec()
-        req["decision"] = "all" if box.clickedButton() is all_actions else "once" if box.clickedButton() is once else "deny"
+        clicked = box.clickedButton()
+        req["decision"] = "deny" if clicked is None else "all" if clicked is all_actions else "always" if clicked is always else "once" if clicked is once else "deny"
         req["event"].set()
 
     def _chat_background(self, text: str) -> str:
@@ -3903,6 +3926,7 @@ class WorkspaceWindow(QWidget):
         if why:
             QMessageBox.information(self, "Choose a project", why)
             return False
+        file_guard.allow(folder, why="your Coder project")
         if str(Path(folder)) != bot.get("project"):
             bot["project"], bot["project_since"] = str(Path(folder)), time.time()
         self._save_all()
@@ -3911,8 +3935,9 @@ class WorkspaceWindow(QWidget):
         return True
 
     def _run_coder(self, key: str, bot: dict, text: str) -> None:
-        from safety_gate import gate, requests_deletion, requests_installation
+        from safety_gate import gate
 
+        file_guard.start_request(text)
         self.stream_started.emit(key, bot["id"], bot["name"])
         if re.fullmatch(r"\W*(?:please )?(?:undo|roll ?back|revert)(?: (?:that|it|this|everything|all(?: of it)?|(?:all )?(?:the |your )?(?:last )?(?:job|changes?|one)))*(?: please)?\W*", text, re.I):
             if not bot.get("last_job"):
@@ -3928,19 +3953,18 @@ class WorkspaceWindow(QWidget):
         model, ctx = coder.pick_model(bot.get("model") if bot.get("model_picked") else "")
         record = Turn(bot["name"], vault.masked(text) if vault.holds_password(text) else text, model)
         lines: list[str] = []
-        everything = False
+        repeat: set[str] = set()
 
         def say(line: str) -> None:
             lines.append(line)
             self.stream_chunk.emit(key, "\n".join(f"*{one}\u2026*" for one in lines[-6:]))
 
         def ask(action: str) -> bool:
-            nonlocal everything
-            shell = {"command": action}
-            if everything and not action.startswith("Delete") and not requests_installation("run_powershell", shell) and not requests_deletion("run_powershell", shell):
+            if action in repeat:
                 return True
             decision = self._approved(bot["name"], action, key)
-            everything = everything or decision == "all"
+            if decision == "all" and getattr(action, "kind", "") == "repeat":
+                repeat.add(action)
             return decision in ("once", "all")
 
         before = [m for m in bot["messages"][:-1] if m.get("ts", 0) >= bot.get("project_since", 0)][-6:]
@@ -4314,7 +4338,7 @@ class WorkspaceWindow(QWidget):
 
         def run() -> None:
             try:
-                state = {}
+                state = {"files": req.get("files") or []}
                 text = self._stream(key, bot, bot.get("instructions", ""), history, [], routine_state=state)
                 status = ("failed" if key in self.cancel or state.get("failed") or text.startswith("⚠") or text.startswith("The model returned no final answer")
                           else "desktop job started" if state.get("desktop_pending") else "completed")
@@ -4361,6 +4385,7 @@ class WorkspaceWindow(QWidget):
             scheduler = self.jarvis.routines
             bot_id = owner.currentData() or ""
             def save() -> None:
+                file_guard.start_request(f"{task}\n{timing}")
                 message = scheduler.create(n, task, timing, kind="task", bot_id=bot_id)
                 bus.emit("hint", message)
             self.jarvis.loop.call_soon_threadsafe(save)
@@ -4457,6 +4482,7 @@ class WorkspaceWindow(QWidget):
                  sub="Nothing on your network or the internet can send Pronto a request. Turn it off only to use Pronto from your own phone.")
         self.settings_body.addWidget(mcard)
         self._logins_card()
+        self._allowed_card()
 
         self.settings_body.addWidget(group_label("Privacy, legal & data portability (no account needed)"))
         pcard, pcv = make_card()
@@ -4862,6 +4888,39 @@ class WorkspaceWindow(QWidget):
                 sub += (" \u00b7 the switch lets Pronto's web agents sign in here without asking" if importlib.util.find_spec("playwright")
                         else " \u00b7 to let Pronto sign in here, install Browser & Desktop Agents under Tools & MCP")
             card_row(content, login["site"], box, sub=sub)
+        self.settings_body.addWidget(card)
+
+    def _allowed_card(self) -> None:
+        """The folders Pronto may use, and its rules in words. ``file_guard`` writes the sentences from what it checks."""
+        self.settings_body.addWidget(group_label("What Pronto may do"))
+        card, content = make_card()
+        again = lambda: QTimer.singleShot(0, self._fill_settings)       # noqa: E731
+        add = QPushButton("Add folder")
+
+        def do_add() -> None:
+            folder = QFileDialog.getExistingDirectory(self, "Choose a folder Pronto may use", str(Path.home() / "Documents"))
+            why = file_guard.allow(folder, change=False) if folder else ""
+            if why:
+                QMessageBox.information(self, "What Pronto may do", why)
+            again()
+
+        add.clicked.connect(do_add)
+        rows = file_guard.folders()
+        card_row(content, "Folders you allowed", add, glyph="folder", sub=file_guard.problem or "A new folder starts with looking only. Turn its switch on to let Pronto change files in it without asking.")
+        for f in rows:
+            box = QWidget()
+            line = QHBoxLayout(box)
+            line.setContentsMargins(0, 0, 0, 0)
+            change = Switch(f["change"])
+            change.setToolTip("May change files here without asking")
+            change.toggled.connect(lambda on, p=f["path"]: (file_guard.set_change(p, on), again()))
+            drop = QPushButton("Remove")
+            drop.clicked.connect(lambda _c=False, p=f["path"]: (file_guard.forget(p), again()))
+            line.addWidget(change)
+            line.addWidget(drop)
+            card_row(content, Path(f["path"]).name, box, sub=f"{f['path']} \u00b7 {'may change files' if f['change'] else 'may look'}" + (f" \u00b7 {f['why']}" if f["why"] else ""))
+        for title, words in file_guard.rules():
+            card_row(content, title, sub=words)
         self.settings_body.addWidget(card)
 
     def _library_card(self) -> None:

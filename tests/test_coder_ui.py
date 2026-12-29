@@ -18,6 +18,7 @@ if sys.platform != "win32":
 from PyQt6.QtWidgets import QApplication, QFileDialog, QLabel, QMessageBox, QPushButton, QTextBrowser  # noqa: E402
 
 import coder  # noqa: E402
+import file_guard  # noqa: E402
 import library  # noqa: E402
 import phone_chat  # noqa: E402
 import skills  # noqa: E402
@@ -381,16 +382,16 @@ def test_yes_to_all_does_not_cover_installing(window, bot, monkeypatch):
     monkeypatch.setattr(window, "_approved", lambda _n, action, _k: (asked.append(action), "all")[-1])
     monkeypatch.setattr(coder, "run", lambda *a: ([a[4](x) for x in ("npm test", "npm run build", "npm install left-pad")], ("Done.", report()))[-1])
     ask(window, "tidy up")
-    assert asked == ["npm test", "npm install left-pad"]
+    assert asked == ["npm test", "npm run build", "npm install left-pad"]
 
 
 def test_yes_to_all_does_not_cover_deleting(window, bot, monkeypatch):
-    asked, answers = [], iter(["all", "deny", "once"])
+    asked, answers = [], iter(["all", "once", "deny", "once"])
     monkeypatch.setattr(window, "_approved", lambda _n, action, _k: (asked.append(action), next(answers))[-1])
     got = []
-    monkeypatch.setattr(coder, "run", lambda *a: (got.extend(a[4](x) for x in ("Run npm test", "Run npm build", "Delete a.py", "Delete b.py")), ("Done.", report()))[-1])
+    monkeypatch.setattr(coder, "run", lambda *a: (got.extend(a[4](x) for x in (file_guard.Ask("Run npm test", "repeat"), file_guard.Ask("Run npm test", "repeat"), "Run npm build", "Delete a.py", "Delete b.py")), ("Done.", report()))[-1])
     ask(window, "tidy up")
-    assert got == [True, True, False, True] and asked == ["Run npm test", "Delete a.py", "Delete b.py"]
+    assert got == [True, True, True, False, True] and asked == ["Run npm test", "Run npm build", "Delete a.py", "Delete b.py"]
 
 
 # ------------------------------------------------------------------ skills

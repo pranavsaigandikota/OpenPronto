@@ -74,7 +74,7 @@ def test_run_code_works_on_copies_and_reports_failures(tmp_path, monkeypatch):
     data = tmp_path / "sales.csv"
     data.write_text("a\n2\n3\n", encoding="utf-8")
     out = pc_tools.run("run_code", {"code": "rows = open('sales.csv').read().split()\nprint(sum(map(int, rows[1:])))\nopen('sales.csv', 'w').write('gone')", "files": [str(data)]},
-                       user_text="run a python script that sums sales.csv")
+                       user_text=f"run a python script that sums {data}")
     assert "ran without an error" in out and "\n5" in out
     assert data.read_text(encoding="utf-8") == "a\n2\n3\n"         # only the copy changed
     assert "The code failed" in pc_tools.run_code("1/0") and "ZeroDivisionError" in pc_tools.run_code("1/0")

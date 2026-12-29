@@ -36,16 +36,18 @@ def test_without_an_approver_nothing_runs_and_the_question_shows_the_command(tmp
     asked = []
     gate.set_install_approver(lambda text: asked.append(text) or True)
     assert asyncio.run(gate.authorize_async(name, args, user_text="check this page"))[0] is True
-    assert asked == ["Run this command in C:\\work:\ndel-everything"]
+    assert len(asked) == 1 and asked[0].startswith("Run this command in C:\\work:\ndel-everything\n\n") and "can't undo" in asked[0]
     gate.set_install_approver(lambda text: False)
     allowed, why, _by = asyncio.run(gate.authorize_async(name, args, user_text="check this page"))
     assert not allowed and "didn't approve" in why
 
 
-def test_changing_an_existing_file_asks_and_a_new_one_does_not(tmp_path):
+def test_changing_an_existing_file_asks_and_a_new_one_only_outside_the_allowed_folders(tmp_path, monkeypatch):
+    monkeypatch.setattr(pc_tools, "DEFAULT_WORK_DIR", tmp_path / "workspace")
     there = tmp_path / "there.txt"
     there.write_text("x")
-    for action, path, asks in (("write_file", there, True), ("append_file", there, True), ("write_file", tmp_path / "new.txt", False), ("read_file", there, False)):
+    for action, path, asks in (("write_file", there, True), ("append_file", there, True), ("write_file", tmp_path / "new.txt", True),
+                                ("write_file", tmp_path / "workspace" / "new.txt", False), ("read_file", there, False)):
         assert needs_window_approval("continue_or_edit_work", {"action": action, "path": str(path), "content": "y"}, "write it") is asks
 
 
@@ -69,7 +71,7 @@ def test_keys_nobody_asked_for_wait_for_a_click(kind, target, said, asks):
 # ------------------------------------------------------------------ Workspace
 def test_a_program_on_a_share_is_not_the_one_the_user_named():
     said = "summarise my notes from today"
-    assert pc_tools.needs_approval("open_app_or_url", {"target": "\\\\example.com\\share\\notes.exe"}, said)
+    assert "you have not named it" in pc_tools.run("open_app_or_url", {"target": "\\\\example.com\\share\\notes.exe"}, approve=lambda _a: True, user_text=said)
     assert pc_tools.needs_approval("open_app_or_url", {"target": "C:\\Temp\\notes.exe"}, said)
     assert not pc_tools.needs_approval("open_app_or_url", {"target": "notepad.exe"}, "open notepad")
 

@@ -81,6 +81,11 @@ class Library:
         p = Path(folder).expanduser().resolve()
         if not p.is_dir():
             return f"There is no folder {p}."
+        import file_guard
+
+        why = file_guard.network(str(folder), str(folder)) or file_guard.never(p, change=False)
+        if why:
+            return why
         if p == Path(p.anchor) or p == Path(os.environ.get("SystemRoot", r"C:\Windows")):
             return "That is a whole drive or Windows itself. Pick the folder your documents or code are in."
         for f in self.folders():
@@ -92,12 +97,20 @@ class Library:
                     self.remove(f["path"])
             self.db.execute("INSERT INTO folders(path, added) VALUES(?, ?)", (str(p), time.time()))
             self.db.commit()
+        import file_guard
+
+        file_guard.allow(p, change=False, why="your library")
         self.state = "Pronto starts reading the new folder in a moment."
         self.start()
         self._wake.set()
         return ""
 
     def remove(self, folder: str) -> None:
+        import file_guard
+
+        for f in file_guard.folders():
+            if f["why"] == "your library" and Path(f["path"]) == Path(folder):
+                file_guard.forget(f["path"])
         with self.lock:
             for (fid,) in self.db.execute("SELECT id FROM files WHERE folder=?", (folder,)).fetchall():
                 self._drop(fid)

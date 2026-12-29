@@ -2,8 +2,7 @@
 
 Design rules:
 * Every tool returns a short plain-text result the model can speak from.
-* Anything that edits files makes a ``.jarvis.bak`` backup and only writes under
-  ``ACTIONS.write_roots``. Shell commands pass a destructive-command blocklist.
+* Files are written with ``pc_tools``, so ``file_guard`` checks the place and the old version is kept for undo. Shell commands pass a destructive-command blocklist.
 * Typing/pasting goes to the user's *work window* (last focused non-Pronto window),
   so talking to the HUD never redirects edits into the HUD itself.
 
@@ -12,6 +11,7 @@ Design rules:
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import os
@@ -413,14 +413,6 @@ def shell_block_reason(cmd: str) -> str | None:
     return None
 
 
-def _is_writable(path: Path) -> bool:
-    try:
-        rp = path.resolve()
-    except OSError:
-        return False
-    return any(rp.is_relative_to(root.resolve()) for root in ACTIONS.write_roots if root.exists())
-
-
 # How our tools say that they did not do it.
 TOOL_FAILED = re.compile(r"(?:(?:tool )?error\b|not executed|failed\b|couldn't|could not|can't|cannot|which file\?|file not found|not found|verification failed|unknown (?:tool|action)"
                          r"|blocked|refused|denied|not allowed)|[^\n]{0,300}\b(?:isn't allowed|nothing was saved|doesn't exist)\b", re.I)
@@ -692,10 +684,26 @@ class ActionEngine:
             import pc_tools
 
             args = {**args, "content": pc_tools.fix_copied_words(str(args["content"]), pc_tools.text_to_copy(args, user_text))}
+        import file_guard
+
+        file_guard.start_request(user_text)
+        if name == "continue_or_edit_work" and args.get("action") in {"write_file", "append_file"} and not args.get("path"):
+            found = await asyncio.to_thread(self._active_file)
+            args = {**args, "path": str(found)} if found else args          # the question shows which file it is
         tier = classify_risk(name, args)
+        no = file_guard.app_refusal(name, args, user_text)
+        if no:
+            gate.store.log_run(turn_id="", tool=name, args=args, risk_tier=tier, decision="blocked", approved_by="file_guard", status="blocked", verified=False,
+                               duration_ms=0.0, result_preview=no)
+            return f"Not executed: {no}"
+        look = file_guard.look_question(name, args, user_text)
+        if look and not await asyncio.to_thread(gate.ask_user, look):
+            return "Not executed: the user has not named that file and did not allow opening it."
         cached = gate.check_duplicate(name, args)
         if cached is not None:
             return cached
+        step, step_args = file_guard.as_file_step(name, args)
+        places = file_guard.plan(step, step_args) if step in file_guard.CHANGES else None       # before the question, so a yes counts for these
         allowed, reason, approved_by = await gate.authorize_async(
             name, args, user_text=user_text, provenance=Provenance.TRUSTED_USER, source="jarvis"
         )
@@ -710,7 +718,8 @@ class ActionEngine:
         bus.emit("tool", {"name": name, "args": {k: (str(v)[:80]) for k, v in args.items()}})
         t0 = time.perf_counter()
         try:
-            result = await handler(args)
+            with file_guard.permit(places) if places else contextlib.nullcontext():
+                result = await handler(args)
         except Exception as e:
             log.exception("tool %s failed", name)
             result = f"Tool error: {e}"
@@ -956,7 +965,12 @@ class ActionEngine:
             return f"Copied {len(content)} chars to the clipboard."
 
         if action in {"read_selection", "insert_text"}:
+            import file_guard
+
             hwnd = self._target_hwnd(target)
+            no = file_guard.typing_refused(hwnd) if action == "insert_text" else ""
+            if no:
+                return no
             if not hwnd:
                 return "I couldn't find the window to work in."
 
@@ -991,6 +1005,7 @@ class ActionEngine:
             action = "read_file"
 
         if action in {"read_file", "write_file", "append_file"}:
+            import file_guard
             import pc_tools
 
             raw = a.get("path") or ""
@@ -999,21 +1014,18 @@ class ActionEngine:
             if not path:
                 return "Which file? I couldn't work it out from the active window."
             if action == "read_file":
+                no = file_guard.never(file_guard.real(path), change=False)
+                if no:
+                    return f"Not executed: {no}"
                 if not path.is_file():
                     return f"{path} doesn't exist."
                 text = path.read_text(encoding="utf-8", errors="replace")
                 tail = "" if len(text) <= READ_LIMIT else f"\n... [truncated, {len(text)} chars total]"
                 return f"{path} ({len(text.splitlines())} lines):\n{text[:READ_LIMIT]}{tail}"
-            if not _is_writable(path):
-                return f"Writing to {path} isn't allowed, so nothing was saved. Use just the file name to save it in {pc_tools.DEFAULT_WORK_DIR}."
-            path.parent.mkdir(parents=True, exist_ok=True)
-            if path.exists():
-                backup = path.with_name(path.name + ".jarvis.bak")
-                backup.write_bytes(path.read_bytes())
-            with open(path, "a" if action == "append_file" else "w", encoding="utf-8", newline="") as f:
-                f.write(content)
-            verb = "Appended to" if action == "append_file" else "Wrote"
-            return f"{verb} {path} ({len(content)} chars). Backup saved as .jarvis.bak."
+            try:
+                return pc_tools.append_text(str(path), content) if action == "append_file" and path.is_file() else pc_tools.write_file(str(path), content)
+            except file_guard.Refused as e:
+                return f"Writing to {path} isn't allowed, so nothing was saved. {e}"
         return f"Unknown action '{action}'."
 
     async def inspect_screen_region(self, a: dict) -> str:
@@ -1134,12 +1146,22 @@ class ActionEngine:
             if ("win" in keys and "l" in keys) or ("alt" in keys and "f4" in keys and not extra.get("confirmed")):
                 return "That hotkey could close or lock things; ask the user to confirm first."
             hwnd = _find_window(extra["window"]) if extra.get("window") else self.perception.work_window.hwnd
+            import file_guard
+
+            no = file_guard.keys_refused(keys, hwnd)
+            if no:
+                return no
             if hwnd:
                 _focus(hwnd)
             pyautogui.hotkey(*keys)
             return f"Pressed {'+'.join(keys)}. What that did was not checked: say which keys you pressed, not that it worked."
         if kind == "type_text":
+            import file_guard
+
             hwnd = self.perception.work_window.hwnd
+            no = file_guard.typing_refused(hwnd)
+            if no:
+                return no
             if hwnd and not _focus(hwnd):
                 return "Couldn't focus the work window."
             pyautogui.write(target, interval=0.005)

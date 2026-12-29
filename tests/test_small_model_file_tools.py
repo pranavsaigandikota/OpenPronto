@@ -65,8 +65,8 @@ def test_empty_text_reaches_the_tool(tmp_path):
 
 def test_errors_show_what_is_there(tmp_path):
     _files(tmp_path, "mailer.ini")
-    assert "mailer.ini" in pc_tools.run("read_file", {"path": str(tmp_path / "mailer.yml")})
-    assert "mailer.ini" in pc_tools.run("find_files", {"name": "settings.json", "folder": str(tmp_path)})
+    assert "mailer.ini" in pc_tools.run("read_file", {"path": str(tmp_path / "mailer.yml")}, user_text=f"look in {tmp_path}")
+    assert "mailer.ini" in pc_tools.run("find_files", {"name": "settings.json", "folder": str(tmp_path)}, user_text=f"look in {tmp_path}")
     for old in ("", "port"):
         out = pc_tools.run("edit_file", {"path": str(tmp_path / "mailer.ini"), "old_text": old, "new_text": "x"}, **YES)
         assert "The file contains:\nmailer.ini" in out
@@ -97,9 +97,12 @@ def test_set_value_changes_one_setting_and_keeps_the_formatting(tmp_path):
     assert "Found 2" in pc_tools.run("set_value", {"path": str(i), "key": "port", "value": "3"}, **YES) and "= 3" not in i.read_text()
 
 
-def test_set_value_needs_approval():
-    assert pc_tools.needs_approval("set_value", {"path": "a.json", "key": "x", "value": "1"})
-    assert "withheld" in pc_tools.run("set_value", {"path": "a.json", "key": "x", "value": "1"})
+def test_set_value_needs_approval(tmp_path):
+    (tmp_path / "a.json").write_text('{"x": 0}', encoding="utf-8")
+    change = {"path": str(tmp_path / "a.json"), "key": "x", "value": "1"}
+    assert pc_tools.needs_approval("set_value", change)
+    assert "withheld" in pc_tools.run("set_value", change)
+    assert not pc_tools.needs_approval("set_value", {**change, "path": "a.json"})        # in Pronto's own workspace
 
 
 def test_an_edit_may_not_break_json(tmp_path):
@@ -123,11 +126,11 @@ def test_replacing_in_a_folder_lists_the_files_first_and_skips_the_rest(tmp_path
 
 def test_search_accepts_patterns_loose_words_and_single_files(tmp_path):
     (tmp_path / "n.txt").write_text("Mail bo@example.com\nThe alarm code for the warehouse is 77.\n", encoding="utf-8")
-    find = lambda q, where=tmp_path: pc_tools.run("search_text", {"query": q, "folder": str(where)})  # noqa: E731
+    find = lambda q, where=tmp_path: pc_tools.run("search_text", {"query": q, "folder": str(where)}, user_text=f"search {tmp_path}")  # noqa: E731
     assert "bo@example.com" in find(r"[\w.]+@[\w.]+") and "77" in find("warehouse alarm code") and "77" in find("alarm", tmp_path / "n.txt")
     assert "No matches" in find("(unclosed") and "No matches" in find(r"(\w+\s?)*!")
-    assert "is 77" in pc_tools.run("find_files", {"name": "warehouse alarm code", "folder": str(tmp_path)})
-    assert "n.txt" in pc_tools.run("find_files", {"name": r"\.txt$", "folder": str(tmp_path)})
+    assert "is 77" in pc_tools.run("find_files", {"name": "warehouse alarm code", "folder": str(tmp_path)}, user_text=f"search {tmp_path}")
+    assert "n.txt" in pc_tools.run("find_files", {"name": r"\.txt$", "folder": str(tmp_path)}, user_text=f"search {tmp_path}")
 
 
 def test_tool_calls_written_as_text():
@@ -151,7 +154,7 @@ def test_adding_a_line_keeps_the_rest_and_can_be_undone(tmp_path):
     assert "not found" in pc_tools.append_text(str(tmp_path / "nope.txt"), "c")
     (tmp_path / "a.json").write_text('{"a": 1}')
     assert "nothing was changed" in pc_tools.append_text(str(tmp_path / "a.json"), '"b": 2') and (tmp_path / "a.json").read_text() == '{"a": 1}'
-    assert pc_tools.needs_approval("append_text", {"path": "a.txt", "text": "x"})
+    assert pc_tools.needs_approval("append_text", {"path": str(f), "text": "x"}) and not pc_tools.needs_approval("append_text", {"path": "a.txt", "text": "x"})
 
 
 def test_replacing_a_whole_file_with_one_line_is_refused_once(tmp_path):
@@ -262,7 +265,7 @@ def test_biggest_items_ranks_folders_and_files(tmp_path):
     (tmp_path / "videos").mkdir()
     (tmp_path / "videos" / "trip.mp4").write_bytes(b"x" * 50_000)
     (tmp_path / "note.txt").write_bytes(b"x" * 100)
-    lines = pc_tools.run("biggest_items", {"folder": str(tmp_path)}).splitlines()
+    lines = pc_tools.run("biggest_items", {"folder": str(tmp_path)}, user_text=f"what is big in {tmp_path}").splitlines()
     assert lines[2].strip().startswith("videos\\") and "trip.mp4" in lines[lines.index("Largest single files:") + 1]
 
 

@@ -13,6 +13,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import file_guard
 from config import DATA_DIR, LLM
 import net_policy
 from orchestrator.ledger_core import IRREVERSIBLE, READ, REVERSIBLE, Ledger, Tool
@@ -186,6 +187,7 @@ def _file_fp(args: dict, root: Path | None = None) -> str:
 
 def _stage_write(args: dict, root: Path | None = None) -> dict:
     target = _resolve_path(args["path"], root)
+    file_guard.inside_only(target, root)
     LEDGER_STAGE_DIR.mkdir(parents=True, exist_ok=True)
     staged_file = LEDGER_STAGE_DIR / f"{uuid.uuid4().hex}.tmp"
     staged_file.write_text(args["content"], encoding="utf-8")
@@ -193,13 +195,13 @@ def _stage_write(args: dict, root: Path | None = None) -> dict:
     if target.is_file():
         backup_file = str(LEDGER_STAGE_DIR / f"{uuid.uuid4().hex}.bak")
         shutil.copy2(target, backup_file)
-    return {"staged": str(staged_file), "target": str(target), "backup": backup_file}
+    return {"staged": str(staged_file), "target": str(target), "backup": backup_file, "root": str(root or "")}
 
 
 def _commit_write(handle: dict) -> None:
-    target = Path(handle["target"])
-    target.parent.mkdir(parents=True, exist_ok=True)
-    os.replace(handle["staged"], target)
+    staged = Path(handle["staged"])
+    file_guard.write_bytes(file_guard.inside_only(handle["target"], handle.get("root")), staged.read_bytes())
+    staged.unlink(missing_ok=True)
 
 
 def _discard_write(handle: dict) -> None:
@@ -209,12 +211,13 @@ def _discard_write(handle: dict) -> None:
     backup = handle.get("backup")
     target = Path(handle["target"])
     if backup and Path(backup).exists():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(backup, target)
+        file_guard.write_bytes(file_guard.inside_only(target, handle.get("root")), Path(backup).read_bytes())
+        Path(backup).unlink(missing_ok=True)
 
 
 def _stage_edit(args: dict, root: Path | None = None) -> dict:
     target = _resolve_path(args["path"], root)
+    file_guard.inside_only(target, root)
     if not target.is_file():
         raise FileNotFoundError(f"File not found: {target}")
     orig = target.read_text(encoding="utf-8")
@@ -227,28 +230,31 @@ def _stage_edit(args: dict, root: Path | None = None) -> dict:
     staged_file.write_text(updated, encoding="utf-8")
     backup_file = LEDGER_STAGE_DIR / f"{uuid.uuid4().hex}.bak"
     shutil.copy2(target, backup_file)
-    return {"staged": str(staged_file), "target": str(target), "backup": str(backup_file)}
+    return {"staged": str(staged_file), "target": str(target), "backup": str(backup_file), "root": str(root or "")}
 
 
 def _stage_move(args: dict, root: Path | None = None) -> dict:
     src = _resolve_path(args["source"], root)
     dst = _resolve_path(args["destination"], root)
+    for place in (src, dst):
+        file_guard.inside_only(place, root)
     if not src.exists():
         raise FileNotFoundError(f"Source not found: {src}")
-    return {"source": str(src), "destination": str(dst)}
+    return {"source": str(src), "destination": str(dst), "root": str(root or "")}
 
 
 def _commit_move(handle: dict) -> None:
-    dst = Path(handle["destination"])
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(handle["source"], str(dst))
+    for place in (handle["source"], handle["destination"]):
+        file_guard.inside_only(place, handle.get("root"))
+    file_guard.move(handle["source"], handle["destination"])
 
 
 def _discard_move(handle: dict) -> None:
     src, dst = Path(handle["source"]), Path(handle["destination"])
     if dst.exists() and not src.exists():
-        src.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(dst), str(src))
+        for place in (src, dst):
+            file_guard.inside_only(place, handle.get("root"))
+        file_guard.move(dst, src)
 
 
 def build_pronto_ledger_tools(work_root: Path | None = None) -> list[Tool]:

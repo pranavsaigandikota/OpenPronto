@@ -45,7 +45,11 @@ def _refuse(root: Path) -> str:
         name, _, value = setting.partition("\n")
         if scope in ("local", "worktree") and _RUNS_PROGRAMS.fullmatch(name) and not (name.lower().startswith("filter.") and _GIT_LFS.fullmatch(value)):
             odd.append(f"{name}={value}")
-    return f"This project's own Git settings start a program ({odd[0][:80]}), so Pronto did not look at it." if odd else ""
+    if odd:
+        return f"This project's own Git settings start a program ({odd[0][:80]}), so Pronto did not look at it."
+    # core.worktree makes any folder look like the project's files, so "what changed" would show what is in it.
+    top = _git(root, "rev-parse", "--show-toplevel").strip()
+    return "" if os.path.normcase(os.path.realpath(top)) == os.path.normcase(os.path.realpath(root)) else f"This project's own Git settings point to another folder ({top}), so Pronto did not look at it."
 
 
 def changes(folder: str) -> str:

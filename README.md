@@ -64,6 +64,7 @@ With a local model, your chats, files and voice stay on your PC. Pronto connects
 | --- | --- |
 | Your messages, matching notes and tool results, to a cloud model | Only if you add a key and switch one on. Pictures and the background description of your screen are never sent. |
 | Search words and page visits, to search engines and websites | When you ask for something from the web, or an agent looks up how to do its step |
+| The main words of a question about the world, to Wikipedia | Only if you switch on **Settings → Look facts up on Wikipedia** |
 | Search words for picture references, to Google Images | At most three per video job, if you set up video |
 | Downloads of models, voices and Python packages | At setup, or when you add something |
 | What you ask of a connected service or MCP server | Only for servers you add |
@@ -71,7 +72,7 @@ With a local model, your chats, files and voice stay on your PC. Pronto connects
 | Signals to Govee lights and to wake a PC, on your home network | Pronto looks for lights unless you turn that off in the tray menu |
 | Whatever a command does | Only after you approve it |
 
-Nothing on your network or the internet can send Pronto a request, unless you turn off **Settings → Requests from this PC only**. The [privacy policy](docs/PRIVACY_POLICY.md) has the full list and says what is stored.
+By default Pronto accepts requests from your own PC only. To use the phone page, you turn off **Settings → Requests from this PC only**. The [privacy policy](docs/PRIVACY_POLICY.md) has the full list and says what is stored.
 
 ## Keep it offline, and check that it is
 
@@ -107,12 +108,12 @@ Small local models get things wrong. We measured how often, on one fast desktop 
 
 **12 small coding jobs** with [the Coder](docs/CODER.md#what-we-measured), checked by a test the model never saw. Five of them were not used while we built it:
 
-| Model | Jobs right | Said it passes, but wrong | Typical time |
-| --- | ---: | ---: | ---: |
-| Gemma 4 12B | 35 of 36 | 1 | 24 s |
-| Qwen3-VL 8B | 6 of 24 | 3 | 39 s |
+| Model | The five unseen jobs | All jobs right | Said it passes, but wrong | Typical time |
+| --- | ---: | ---: | ---: | ---: |
+| Gemma 4 12B | 14 of 15 | 35 of 36 | 1 | 24 s |
+| Qwen3-VL 8B | 0 of 10 | 6 of 24 | 3 | 39 s |
 
-**Longer jobs:** on [LRAB](https://github.com/Mingbird/Mingbird-agent), a public benchmark of 18 long file and coding jobs, Pronto scored 0.943 out of 1 with Qwen3.5 4B on a graphics card. That was one run. The published scores of other tools are 0.968 for Mingbird, whose authors made the benchmark, then 0.893, 0.718, 0.632 and 0.150. We did not rerun them.
+**Longer jobs:** on [LRAB](https://github.com/Mingbird/Mingbird-agent), a public benchmark of 18 long file and coding jobs, Pronto scored 0.943 out of 1 with Qwen3.5 4B on a graphics card. That was one run. The published scores of other tools are 0.968 for Mingbird, whose authors made the benchmark, then 0.893, 0.718, 0.632 and 0.150. We did not rerun them, and they used a different model and PC, so this is not a ranking.
 
 Browser agents, voice and desktop control are not measured. [Method, raw results and how to run it on your PC](benchmarks/README.md)
 
@@ -131,7 +132,7 @@ Browser agents, voice and desktop control are not measured. [Method, raw results
 
 ## Status
 
-Pronto is young and has one maintainer. It has been used day to day on one PC, and every build is installed and opened on a clean Windows machine. It has not been tested on a real low-end PC, and nobody independent has reviewed its security. The [threat model](docs/THREAT_MODEL_AND_CONTROLS.md) says what it guards against and what it doesn't. [What changed](CHANGELOG.md)
+Pronto is young and has one maintainer. It has been used day to day on one PC, and every build is installed and opened on a fresh Windows machine at GitHub. It has not been tested on a real low-end PC, and nobody independent has reviewed its security. The [threat model](docs/THREAT_MODEL_AND_CONTROLS.md) says what it guards against and what it doesn't. [What changed](CHANGELOG.md)
 
 ## Help out
 

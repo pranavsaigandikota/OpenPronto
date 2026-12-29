@@ -20,11 +20,10 @@ TRACES_DB = DATA_DIR / "traces.db"
 
 
 def estimate_energy_wh(duration_s: float, power_watts: float | None = None) -> float:
-    """Estimate energy consumption in Watt-hours from duration and GPU/system power."""
-    if duration_s <= 0:
+    """Watt-hours the graphics card used in this time. 0 when its power is not known: nothing is made up."""
+    if duration_s <= 0 or not power_watts or power_watts <= 0:
         return 0.0
-    watts = power_watts if (power_watts is not None and power_watts > 0) else 65.0
-    return round((watts * duration_s) / 3600.0, 6)
+    return round((power_watts * duration_s) / 3600.0, 6)
 
 
 def sample_gpu_watts() -> float | None:
@@ -79,7 +78,7 @@ class TraceLogger:
                     load_ms REAL NOT NULL DEFAULT 0.0,
                     prompt_eval_ms REAL NOT NULL DEFAULT 0.0,
                     tokens_out INTEGER NOT NULL DEFAULT 0,
-                    power_watts REAL NOT NULL DEFAULT 65.0,
+                    power_watts REAL NOT NULL DEFAULT 0.0,
                     energy_wh REAL NOT NULL DEFAULT 0.0,
                     cause_hint TEXT NOT NULL DEFAULT ''
                 );
@@ -106,7 +105,7 @@ class TraceLogger:
     ) -> str:
         """Save one request. Returns its trace id."""
         tid = uuid.uuid4().hex[:12]
-        watts = power_watts if (power_watts is not None and power_watts > 0) else 65.0
+        watts = power_watts if power_watts and power_watts > 0 else 0.0       # 0 = not measured
         energy = estimate_energy_wh(total_ms / 1000.0, watts)
         with self._lock, self._conn() as con:
             con.execute(

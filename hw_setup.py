@@ -394,7 +394,7 @@ def run_install_benchmark(model_name: str | None = None, *, save: bool = True) -
     else:
         measured_tier = "Lite"
 
-    watts = sample_gpu_watts() or (180.0 if specs.has_nvidia else 45.0)
+    watts = sample_gpu_watts() or 0.0
     result = {
         "mode": mode,
         "measured_tier": measured_tier,

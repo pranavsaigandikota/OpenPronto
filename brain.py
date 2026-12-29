@@ -24,6 +24,7 @@ from core import Status, bus, settings, state, wake_phrase
 from safety_gate import gate
 import chat_context
 import cloud_brain
+import howto
 import hw_setup
 import instant
 import vault
@@ -723,6 +724,10 @@ class Brain:
                 if absent:
                     directive += (f"\nThe word {' or '.join(repr(w) for w in absent[:4])} is nowhere in it. Unless something there clearly means the same, your whole answer is "
                                   "that they haven't told you, or that you don't have it.")
+            if settings.look_up_facts and not images and not explicit_action_request(text) and howto.fact_question(text) and howto.may_look_up():
+                known, article = await howto.facts_for(text)
+                directive += "\n" + known
+                record.step("tool", "Wikipedia", article or "Nothing found", ok=bool(article))
             just_chat = (hw_setup.is_tiny_model(self.client.model) and not images and not explicit_action_request(text)
                          and not self.pending_alerts)
             # The full instructions and tools take about 6,000 tokens. Where that doesn't fit, talking gets a short set of its own.

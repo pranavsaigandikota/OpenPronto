@@ -33,7 +33,7 @@ Many good projects run AI models on your own PC. This page is meant to help you 
 | Gives the graphics card back when another program needs it | Yes | Not found |
 | Controls Windows apps with mouse and keyboard, using a local model | Yes, but we have not measured how well | [Open Interpreter](https://www.openinterpreter.com/), [Agent S](https://github.com/simular-ai/Agent-S) |
 | Tool servers (MCP), scheduled work, phone access | Yes | Common |
-| Picks a model for your hardware | By running real tasks on your PC | [llmfit](https://github.com/AlexsJones/llmfit) recommends from hardware data |
+| Picks a model for your hardware | From a table for your graphics card, plus a short speed test. [fit_check.py](SELF_FITTING.md) tests models on real tasks, but only from the command line. | [llmfit](https://github.com/AlexsJones/llmfit) recommends from hardware data |
 
 We also read the pages of Msty, GPT4All, Cherry Studio, LibreChat, Clippy, UI-TARS Desktop, Screenpipe, Khoj, Leon, the Ollama app, OpenClaw, Hermes Agent and NVIDIA G-Assist.
 

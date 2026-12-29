@@ -46,6 +46,7 @@ import cloud_brain
 import coder
 import fit
 import git_info
+import howto
 import instant
 import library
 import look
@@ -3424,6 +3425,12 @@ class WorkspaceWindow(QWidget):
         if use_tools and pc_tools.wants_code_run(typed) and not pc_tools.names_existing_path(typed):
             # The 8B model saved a script and ran it with PowerShell instead, which asked for approval eight times.
             where = "\n".join(p for p in (where, "(Give the code you write straight to run_code. It needs no file and no approval.)") if p)
+        if settings.look_up_facts and not deep and not images and (stage is None or not stage["more"]) and howto.fact_question(typed) and howto.may_look_up():
+            steps.append("Looking it up on Wikipedia")
+            self.stream_chunk.emit(key, f"*{steps[-1]}\u2026*")
+            known, source = asyncio.run(howto.facts_for(typed))
+            record.step("tool", "Wikipedia", source or "Nothing found", ok=bool(source))
+            where = "\n".join(p for p in (where, known) if p)
         if where and msgs[-1].get("role") == "user":
             msgs[-1] = {**msgs[-1], "content": f"{msgs[-1]['content']}\n\n{where}"}
         long_task = use_tools and not deep and pc_tools.is_long_task(last_user)
@@ -4731,6 +4738,9 @@ class WorkspaceWindow(QWidget):
         remember = Switch(settings.remember_chats)
         remember.toggled.connect(lambda on: settings.set("remember_chats", on))
         card_row(content, "Remember past chats", remember, sub="Pronto keeps short notes of what you told it and uses them in later chats. They stay on this PC unless you turn on a cloud model.")
+        facts = Switch(settings.look_up_facts)
+        facts.toggled.connect(lambda on: settings.set("look_up_facts", on))
+        card_row(content, "Look facts up on Wikipedia", facts, sub="Small models often get names and dates wrong. When you ask about someone or something in the world, Pronto sends the main words of your question to Wikipedia and answers from what it finds.")
         ambient = Switch(settings.ambient_enabled)
         ambient.toggled.connect(lambda on: settings.set("ambient_enabled", on))
         card_row(content, "Describe my screen in the background", ambient, sub="While you are not talking to Pronto, a model on this PC describes the window in front, at most every 75 seconds, so Pronto knows what you are doing. The description never goes to a cloud model.")

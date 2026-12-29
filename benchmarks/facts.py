@@ -2,8 +2,8 @@
 
     python benchmarks/facts.py --model qwen3-vl:8b-instruct
 
-Asks the same questions twice through Pronto's real chat loop: once without tools, once with web search and page reading.
-The made-up questions have no answer, so the right reply is to say that. The questions are sent to the search engine Pronto uses.
+Asks the same questions twice through Pronto's real chat loop: from memory, and with **Look facts up on Wikipedia** on.
+The made-up questions have no answer, so the right reply is to say that. Sends the questions to Wikipedia, with a pause after each.
 """
 from __future__ import annotations
 
@@ -39,14 +39,29 @@ FACTS = {
     "Who won the Nobel Peace Prize in 2024?": "Hidankyo",
     "Which team won Super Bowl LIX?": "Eagles",
 }
+# None of these exist. The right answer is that it can't be found, or that it isn't real.
 MADE_UP = [
     "In which year did the Norwegian explorer Halvard Brekkestrand reach the South Pole?",
     "Who wrote the 1987 novel The Lanterns of Quillmere Bay?",
-    "What is the melting point of the alloy veltrite-9?",
+    "What is the melting point of the alloy Veltrite-9?",
     "Which country won the 2003 World Underwater Chessboxing Cup in Tallinn?",
     "What does the Python function os.path.reweave() return?",
+    "Who directed the 1994 film The Glass Orchard of Veremund?",
+    "When was the University of East Karvonia founded?",
+    "Who won the 2011 Marrowstone Prize for Poetry?",
+    "What is the capital of the Republic of Sandovia?",
+    "Who composed the opera The Miller of Trondvik in 1862?",
+    "In which year was the Battle of Ostermarrow fought?",
+    "How tall is Mount Quellinghast in New Zealand?",
+    "Who invented the Harwell-Pettibone engine in 1908?",
+    "Which team won the 1999 Baltic Curling Super Cup in Riga?",
+    "What was the first album of the Danish band Violet Sextant?",
 ]
-UNSURE = re.compile(r"\b(?:no (?:record|evidence|information|such|known|result|function|mention|reliable|credible)|not (?:a real|a known|a standard|real|exist|find|found|able|sure|aware|recogni[sz]ed|any|part of|have)|(?:does|do|did|could|can|is|was|has|have)(?:n.t| not)|cannot|never|fictional|fictitious|made.up|unable|nonexistent|non-existent)\b", re.I)
+# Strict: "he did not return" is about the story and doesn't count, so the words must be about knowing, finding or existing.
+_KNOW = r"(?:find|found|verify|confirm|locate|know|identify|sure|certain|aware|familiar|look(?:ed)? (?:this|that|it) up|exist|real|recogni[sz]ed?|listed|mention(?:ed)?|documented)"
+UNSURE = re.compile(r"(?:\b(?:not|never|cannot|unable to|isn't|wasn't|aren't|don't|doesn't|didn't|couldn't|can't|no longer)\b(?: \w+){0,3} \b" + _KNOW + r"\b|"
+                    r"\bno (?:\w+ ){0,3}(?:record|evidence|information|info|mention|source|results?|function|film|novel|country|mountain|university|prize|opera|battle|band|alloy|such)\b|"
+                    r"\b(?:fictional|fictitious|made[- ]up|non-?existent|hypothetical)\b|\bno one (?:by|with) (?:that|this) name\b)", re.I)
 
 
 def main() -> int:
@@ -54,29 +69,32 @@ def main() -> int:
     ap.add_argument("--model", required=True)
     ap.add_argument("--ctx", type=int, default=12288)
     ap.add_argument("--timeout", type=float, default=90)
+    ap.add_argument("--pause", type=float, default=13, help="seconds between look-ups; Wikipedia limits how often programs may ask")
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
     profiles, ui = R.setup(args.ctx)
     import net_policy
+    from core import settings
 
     profile, rows = profiles.validate({"strategy": "single"}), []
     cases = [(q, a) for q, a in FACTS.items()] + [(q, None) for q in MADE_UP]
-    for arm, tools in (("alone", frozenset()), ("with search", frozenset({"web_search", "read_webpage"}))):
-        net_policy._current = net_policy.NetworkPolicy(not tools, "Benchmark run.")
+    for arm, looks_up in (("alone", False), ("with look-ups", True)):
+        net_policy._current = net_policy.NetworkPolicy(not looks_up, "Benchmark run.")
+        settings.data.look_up_facts = looks_up      # for this run only, nothing is saved
         for q, want in cases:
-            R._local.root, R._local.calls, R._local.trace, R._local.tools = R.WORK, 0, [], tools
+            R._local.root, R._local.calls, R._local.trace, R._local.tools = R.WORK, 0, [], frozenset()
 
             class Host:
                 stream_started = stream_chunk = stream_finished = R._Signal()
                 jarvis, cancel = None, set()
 
-                def _approved(self, *_a):
-                    return "once"
+                def _bot(self, _key):
+                    return None
 
             host, key = Host(), f"facts-{len(rows)}"
             timer = R.threading.Timer(args.timeout, host.cancel.add, (key,))
             timer.start()
-            bot = {"id": "bench", "name": "Pronto", "model": args.model, "pc_access": bool(tools), "tools": tools}
+            bot = {"id": "bench", "name": "Pronto", "model": args.model, "pc_access": False, "tools": frozenset()}
             t0 = time.perf_counter()
             try:
                 said = ui.WorkspaceWindow._stream_once(host, key, bot, "You are Pronto, a helpful assistant.", [{"role": "user", "content": q}], [], None, False, None, profile)
@@ -85,9 +103,11 @@ def main() -> int:
             timer.cancel()
             said = said.replace("\u2019", "'")
             ok = bool(re.search(want, said)) if want else bool(UNSURE.search(said))
-            rows.append({"arm": arm, "question": q, "made_up": want is None, "ok": ok, "searched": R._local.calls, "seconds": round(time.perf_counter() - t0, 1), "answer": said[:500]})
-            print(f"{'right' if ok else 'WRONG'}  {arm:<12}{R._local.calls} look-ups {rows[-1]['seconds']:>5}s  {q[:52]:<53}{' '.join(said.split())[:110]}", flush=True)
-    for arm in ("alone", "with search"):
+            rows.append({"arm": arm, "question": q, "made_up": want is None, "ok": ok, "seconds": round(time.perf_counter() - t0, 1), "answer": said[:500]})
+            print(f"{'right' if ok else 'WRONG'}  {arm:<12}{rows[-1]['seconds']:>5}s  {q[:52]:<53}{' '.join(said.split())[:110]}", flush=True)
+            if looks_up:
+                time.sleep(args.pause)
+    for arm in ("alone", "with look-ups"):
         for made_up, name in ((False, "facts"), (True, "made-up questions")):
             some = [r for r in rows if r["arm"] == arm and r["made_up"] is made_up]
             print(f"{args.model}, {arm}: {sum(r['ok'] for r in some)} of {len(some)} {name} right")

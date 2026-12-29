@@ -1546,6 +1546,12 @@ def web_search(query: str) -> str:
     async def go() -> str:
         async with _client() as c:
             urls, snippets = await howto._search(c, query)
+            try:
+                more, article = await howto.wikipedia(c, query)
+            except Exception as e:          # a good search is still worth showing without it
+                howto.log.info("Wikipedia did not answer: %s", type(e).__name__)
+                more, article = [], ""
+        urls, snippets = more + urls, "\n\n".join(p for p in (article, snippets) if p)
         return (snippets + "\n\nLinks:\n" + "\n".join(urls[:8])) if urls else "No results."
 
     return asyncio.run(go())

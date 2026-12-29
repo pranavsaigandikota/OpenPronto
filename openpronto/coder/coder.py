@@ -276,6 +276,25 @@ def symbols(text: str, suffix: str) -> list[str]:
 
 
 # ------------------------------------------------------------------ one job
+_IMPORTS_FROM = (re.compile(r"^(?P<a>from\s+[\w.]+\s+import\s+)(?P<names>[\w ,]+?)(?P<z>)\s*$"),                                      # Python
+                 re.compile(r"^(?P<a>(?:import|const|let|var)\s*\{)(?P<names>[\w\s,$:]+)(?P<z>\}\s*(?:from\s*|=\s*require\().+?)\s*$"))     # JavaScript
+
+
+def _with_longer_imports(was: str, text: str) -> str:
+    """``was`` with the import lines that ``text`` only adds names to. A new test needs a new name; that changes no old test."""
+    def parts(line: str):
+        m = next((m for one in _IMPORTS_FROM if (m := one.match(line))), None)
+        return ((" ".join(m["a"].split()), " ".join(m["z"].split())), {" ".join(n.split()) for n in m["names"].split(",") if n.strip()}) if m else None
+
+    now = [(line, found) for line in text.splitlines() if (found := parts(line))]
+    out = []
+    for line in was.splitlines():
+        old = parts(line)
+        longer = [new for new, (place, names) in now if old and place == old[0] and names > old[1]]
+        out.append(longer[0] if longer else line)
+    return "\n".join(out) + ("\n" if was.endswith("\n") else "")
+
+
 @dataclass
 class Job:
     """One request in one project, with its plan, its changes and what the checks showed."""
@@ -449,7 +468,7 @@ class Job:
         if p not in self.old_tests or _CHANGE_TESTS.search(_WANTS_PASS.sub(" ", self.request)):
             return
         was = self.before.get(p, was)           # what this job added itself may be changed again
-        if was is not None and text is not None and _count(was, text)[1] == 0 and len(_SKIPS.findall(text)) <= len(_SKIPS.findall(was)):
+        if was is not None and text is not None and _count(_with_longer_imports(was, text), text)[1] == 0 and len(_SKIPS.findall(text)) <= len(_SKIPS.findall(was)):
             return
         raise Refused(f"{self.project.name(p)} is a test that was there before. It shows what the code must do, so change the code and not the test. "
                       "You may add new tests to it. If a test itself is wrong, say so in your answer.")

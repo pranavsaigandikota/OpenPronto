@@ -582,7 +582,7 @@ def test_a_command_lost_in_an_edit_is_noticed(root, monkeypatch):
 def test_whether_the_user_asked_for_tests(root, request_, wants):
     put(root, calc=GOOD)
     job = make_job(root)
-    job.use("write_file", {"path": "calc.py", "text": GOOD + "\n\ndef sub(a, b):\n    return a - b\n"})
+    job.use("write_file", {"path": "calc.py", "content": GOOD + "\n\ndef sub(a, b):\n    return a - b\n"})
     assert coder.tests_missing(job, request_) is wants
 
 
@@ -1002,3 +1002,25 @@ def test_missing_tests_get_a_round_of_their_own(root, monkeypatch, expected, sta
     problem, _seen = coder._add_tests(job, None, "Add tests for add", lambda extra="": [], [], job.project.test_command(), True, ("", "before"))
     assert not problem and ("test_zero" in (root / "test_calc.py").read_text()) is stays      # a wrong test is taken out again
     assert "b + a" in (root / "calc.py").read_text()
+
+
+@pytest.mark.parametrize("old, new, fine", [
+    ("from calc import add", "from calc import add, sub", True), ("from calc import add", "from calc import sub, add", True),
+    ("from calc import add", "from calc import sub", False), ("from calc import add", "from fake import add, sub", False),
+    ("from calc import add", "from calc import sub as add, sub", False),
+    ("import { add } from './calc.js'", "import { add, sub } from './calc.js'", True), ("import { add } from './calc.js'", "import { add, sub } from './fake.js'", False),
+    ("const { add } = require('./calc')", "const { add, sub } = require('./calc')", True),
+])
+def test_an_import_in_an_old_test_may_only_get_longer(old, new, fine):
+    was, text = f"{old}\ncheck(add(2, 3), 5)\n", f"{new}\ncheck(add(2, 3), 5)\ncheck(sub(3, 2), 1)\n"
+    assert (coder._count(coder._with_longer_imports(was, text), text)[1] == 0) is fine
+
+
+def test_a_new_test_can_import_what_it_tests(root):
+    put(root, calc=GOOD, test_calc=TEST)
+    job = make_job(root)
+    job.use("write_file", {"path": "calc.py", "content": GOOD + "\n\ndef sub(a, b):\n    return a - b\n"})
+    longer = TEST.replace("import add", "import add, sub").replace("add(2, 3), 5)\n", "add(2, 3), 5)\n\n    def test_sub(self):\n        self.assertEqual(sub(3, 2), 1)\n")
+    assert "Not done" not in job.use("write_file", {"path": "test_calc.py", "content": longer})
+    assert "test_sub" in (root / "test_calc.py").read_text()
+    assert "is a test that was there" in job.use("edit_file", {"path": "test_calc.py", "old_text": "add(2, 3), 5)", "new_text": "add(2, 3), 6)"})

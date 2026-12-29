@@ -21,6 +21,11 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - Settings has a new page, "What Pronto may do".
 
 **New**
+- **Message Pronto from your phone** through Telegram, free. One phone is linked with a code that works once, and no port is opened on your PC. Commands and mail still wait for you at the PC ([how](docs/PHONE_CHAT.md)). It is tested against a stand-in for Telegram, not yet over the real service.
+- **46 ready-made connections**, up from a handful, with a search box under Tools & MCP. We tried only a few of them with a real account ([which ones](docs/CONNECTIONS.md#what-we-really-tried)).
+- **Skills from ClawHub.** Search them under **Skills → Online**. Pronto shows each one, asks for its limits and leaves its scripts out.
+- Start a message with "idea:" and Pronto looks into it: who has done it, what speaks against it and a first step.
+- Ask for the weather in a town. The forecast comes from Open-Meteo.
 - **Skill library.** Open **Skills** to find small guides for tasks such as sorting a folder, study cards or a plain-language letter. You read each one and see what it needs before you add it. While a skill is in use, Pronto refuses everything it didn't ask for ([guide](docs/SKILLS.md)).
 - You can add a skill from a single `.md` file, write your own and share it ([how](docs/MAKE_A_SKILL.md)). `openpronto skills` has `search`, `show`, `add`, `remove`, `on` and `off`.
 - The skill `make-a-film` makes films with FilmasticAI, if you have it on this PC.
@@ -46,6 +51,9 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - Words inside an attached text counted as if you had typed them, so a question about a text could start a file job.
 - With a small context, Pronto forgot everything but the last message of the chat.
 - When Pronto had started Ollama on a PC without a graphics card, each message loaded the chat model again.
+- Pronto didn't know today's date, so plans and "next Friday" could be wrong.
+- The Coder could not add a test for a new function to an existing test file, because it counted the longer import line as a change to the old tests. If tests you asked for are still missing, it now tries once more and otherwise says "Not done".
+- A review of your files could leave out a dated point. Pronto now names what is missing to the model before the file is saved.
 - The speed of chat answers was not recorded.
 - The voice chat could write a new file in Documents, Desktop or Downloads without asking, and didn't show which open file it would change.
 - Checking a Python backend left `__pycache__` folders in it.

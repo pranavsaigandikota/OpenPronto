@@ -2050,6 +2050,22 @@ def sources_line(opened: list[tuple[str, str, str]], answer: str) -> str:
     return "*Sources: " + " \u00b7 ".join(shown[:MAX_SOURCES]) + more + "*" if missing else ""
 
 
+_WANTS_SOURCES = re.compile(r"\b(?:with|and|your|the|name|give|show|list|include|cite|add)\b[^.\n]{0,40}\b(?:sources?|references|links?)\b|\bwhere you found\b", re.I)
+_LINK = re.compile(r"https?://[^\s<>\"'\])|]+")
+
+
+def sources_left_out(request: str, name: str, args: dict, used: list[str], results: list[str]) -> str:
+    """What the model hears instead of saving, when the user wants sources and the text has no link. Small models write "Company website" as a source."""
+    text = str(args.get("text") or args.get("content") or "")
+    if name != "write_file" or not {"web_search", "read_webpage"} & set(used) or len(text) < 300 or not _WANTS_SOURCES.search(request or "") or _LINK.search(text):
+        return ""
+    found = list(dict.fromkeys(u.rstrip(".,;:") for r in results for u in _LINK.findall(r)))[:12]
+    if not found:
+        return ""
+    return ("Not saved yet. My request asks for sources, and this text has no link. These pages came up in your searches:\n" + "\n".join(found)
+            + "\n\nCall write_file again with the same text and the links of the pages you used. Use only links from this list, and leave out any source you did not open or find here.")
+
+
 _FOOTER_RE = re.compile(r"^[ \t]*\*(?:Sources: .*|Answered on this PC: this chat holds .*)\*[ \t]*$\n?|^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not (?:finished|checked)\.\*\* (?:Pronto|Buddy) (?:ran out of steps|did not open).*$\n?", re.M)
 
 

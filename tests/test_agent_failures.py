@@ -393,3 +393,21 @@ def test_files_that_should_be_gone_are_noticed(tmp_path):
     assert names(f"In {tmp_path} delete the .tmp and .log files") == ["run.log"]
     assert names(f"In {tmp_path} delete all .tmp files in subfolders but keep the .log files") == ["cache.tmp"]
     assert names(f"What is in {tmp_path}? Any .log files?") == []
+
+
+def test_a_researched_file_without_links_is_not_saved_yet(play, tmp_path, monkeypatch):
+    plan, body = tmp_path / "plan.md", "What to do first. " * 30
+    monkeypatch.setitem(pc_tools._RUN, "web_search", lambda query: "- Permits\n\nLinks:\nhttps://comptroller.texas.gov/taxes/permit/")
+    out, bodies = play(f"Look up what a shop needs and save it as {plan} with your sources",
+                       [_call("web_search", query="texas sales tax permit"), _call("write_file", path=str(plan), content=body + "Source: the state"),
+                        _call("write_file", path=str(plan), content=body + "https://comptroller.texas.gov/taxes/permit/"), _say("Saved it.")])
+    told = str(bodies[2]["messages"][-1]["content"])
+    assert "Not saved yet" in told and "https://comptroller.texas.gov/taxes/permit/" in told
+
+
+def test_when_a_text_needs_links():
+    long, web = {"content": "word " * 100}, ["web_search"]
+    ask = lambda request, args=long, used=web, found=("https://a.example/x",): pc_tools.sources_left_out(request, "write_file", args, used, list(found))  # noqa: E731
+    assert "https://a.example/x" in ask("Write a briefing and give your sources")
+    assert not ask("Write a story") and not ask("with sources", used=["read_file"]) and not ask("with sources", found=("nothing",))
+    assert not ask("with sources", {"content": "word " * 100 + "https://b.example"}) and not ask("with sources", {"content": "short"})

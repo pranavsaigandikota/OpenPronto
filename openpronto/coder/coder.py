@@ -1365,6 +1365,19 @@ def _review(job: Job, model: Model, request: str, seen: str) -> list[str]:
     return open_points
 
 
+_WANTS_TESTS = re.compile(r"\b(?:write|add|create|make|include|with)\b[^.\n?]{0,40}?(?<!the )(?<!these )(?<!those )(?<!all )\b(?:tests|(?:a|one|another|unit) (?:unit |new )?test)\b"
+                          r"(?! (?:pass|run|work|fail|green|data|server|page|form|file|user|project|button|folder))", re.I)
+_NO_TESTS = re.compile(r"\b(?:no|without|don't|do not|not)\b[^.\n]{0,25}\btests?\b", re.I)
+_ONE_TEST = re.compile(r"^\s*(?:async )?def test\w*|\b(?:it|test)(?:\.\w+)?\s*\(\s*['\"`]|^\s*func Test\w+|#\[test\]|@Test\b", re.M)
+
+
+def tests_missing(job: Job, request: str) -> bool:
+    """The user asked for tests, and no file has more of them than before. Small models say they wrote some when they didn't."""
+    if not _WANTS_TESTS.search(request) or _NO_TESTS.search(request):
+        return False
+    return not any(p.is_file() and len(_ONE_TEST.findall(job.project.read(p))) > len(_ONE_TEST.findall(was or "")) for p, was in job.before.items())
+
+
 def _mentions(job: Job) -> str:
     """Where names that are gone from the code still stand in the project."""
     gone: set[str] = set()
@@ -1492,6 +1505,8 @@ def run(request: str, root: Path, model_name: str, ctx: int, ask_user: Callable[
                 reviews, broken, looked_at = reviews + 1, 0, _state(job)
                 say("Reviewing the result")
                 open_points = _review(job, model, request, seen)
+                if tests_missing(job, request):
+                    open_points.insert(0, "Tests: the user asked for tests, and no test was added. Write them in the test file now")
                 if open_points and not stopped():
                     report["fixes"] += 1
                     job.made.clear()
@@ -1526,7 +1541,8 @@ def run(request: str, root: Path, model_name: str, ctx: int, ask_user: Callable[
         seen = ""                           # stopped after more changes, so the last check says nothing about them
     problem = problem or unproven           # what was let through half-way still counts when the work ends there
     files = job.summary()
-    report |= {"files": files, "proof": seen, "passed": not problem if seen and not seen.endswith(_NOT_PROVEN) else None, "tests": tests, "changed": bool(files), "problem": problem}
+    report |= {"files": files, "proof": seen, "passed": not problem if seen and not seen.endswith(_NOT_PROVEN) else None, "tests": tests, "changed": bool(files), "problem": problem,
+               "tests_missing": bool(files) and tests_missing(job, request)}
     answer = _closing(job, model, request, notes, files, seen, problem)
     return answer + footer(report, stopped()), report
 
@@ -1557,6 +1573,8 @@ def footer(report: dict, stopped: bool = False) -> str:
         out.append(f"**Not finished:** {report['proof']}.")
     elif report["files"] and not stopped:
         out.append("**Not checked by a test.** The project has none, so try it yourself.")
+    if report.get("tests_missing"):
+        out.append("**Not done:** you asked for tests, and none was added. Ask me again for just the tests.")
     if not report["files"] and not report["question"]:
         out.append("No files were changed.")
     return "\n\n" + "\n\n".join(out) if out else ""

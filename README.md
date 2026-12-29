@@ -24,7 +24,7 @@
 - **Your own documents.** Add folders under **Tools & MCP → Your library** and ask what your notes say.
 - **Desktop and web.** It can use your apps with its own cursor, and send browser agents to research something after you add the browser module: tick **Browser & Desktop Agents** in **Settings → Module preferences** and run OpenProntoSetup.exe again.
 - **Logins.** "Remember my GitHub login" saves it encrypted on your PC. The model never sees the password.
-- **46 services to connect,** from [Gmail](docs/GMAIL.md) and Google Calendar to Todoist, Jira and Home Assistant, plus any other MCP server. In Gmail it writes drafts, and you press Send. Gmail is well used; [most of the others are new and untried](docs/CONNECTIONS.md#what-we-really-tried).
+- **46 ready-made connections,** from [Gmail](docs/GMAIL.md) and Google Calendar to Todoist, Jira and Home Assistant, plus any other MCP server. In Gmail it writes drafts, and you press Send. Gmail is well used; [most of the others are new and untried](docs/CONNECTIONS.md#what-we-really-tried).
 - **[Skills](docs/SKILLS.md) and routines.** Add guides for kinds of tasks from the [library](https://pranavsaig.dev/OpenPronto/skills/) or [write your own](docs/MAKE_A_SKILL.md), or let Pronto act on a schedule or when a file arrives.
 - **Code in a sandbox.** Small programs Pronto writes run without internet and without access to your files, except copies of the ones they need.
 - **Activity and undo.** See every step, tool call and changed line. Many file changes can be undone under **History**.

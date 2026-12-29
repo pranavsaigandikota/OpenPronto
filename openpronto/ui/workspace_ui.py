@@ -3458,6 +3458,7 @@ class WorkspaceWindow(QWidget):
             parts.append(skill_library.guide(skill, int(eff_ctx * 1.4)))
             steps.append(f"Using the skill {skill['name']}")
             record.step("check", steps[-1])
+        parts.append(chat_context.today())
         msgs = [{"role": "system", "content": "\n\n".join(p for p in parts if p)}]
         for i, m in enumerate(history):
             entry = {k: v for k, v in m.items() if not k.startswith("_")}
@@ -3484,6 +3485,7 @@ class WorkspaceWindow(QWidget):
             known, source = asyncio.run(howto.facts_for(typed))
             record.step("tool", "Wikipedia", source or "Nothing found", ok=bool(source))
             where = "\n".join(p for p in (where, known) if p)
+        where = "\n".join(p for p in (where, chat_context.the_time(typed)) if p)
         if where and msgs[-1].get("role") == "user":
             msgs[-1] = {**msgs[-1], "content": f"{msgs[-1]['content']}\n\n{where}"}
         long_task = use_tools and not deep and pc_tools.is_long_task(typed)
@@ -3494,6 +3496,7 @@ class WorkspaceWindow(QWidget):
         msgs += stage["more"] if repairing else []
         sent_to_read = did_read = stiff_told = left_told = False
         budget = 40 if deep else pc_tools.LONG_TASK_ROUNDS if long_task else profile["max_rounds"]
+        web_results: list[str] = []
         reminders, still_missing, prompt_tokens, reply_errors, length_reminders = 0, None, 0, 0, 0
         allowed = bot.get("tools")         # a bot can be limited to some tools; None means all
         recent = "\n".join(str(m.get("content") or "")[:300] for m in [m for m in history if m.get("role") == "user"][-3:-1])
@@ -3524,7 +3527,7 @@ class WorkspaceWindow(QWidget):
         went_quiet = 0                # empty replies in the middle of a job
         places: list[Path] = []        # where this turn changed something
         opened: set[Path] = set()      # files this turn read
-        looked_back = sum_checked = used_calculate = ran_command = told_denied = False
+        links_asked = looked_back = sum_checked = used_calculate = ran_command = told_denied = False
         asked_to_act = repairing        # a repair may find that nothing is wrong after all
         looks, seen_at_look = 0, (0, 0)
         gone: set[Path] = set()        # moved or deleted this turn, so missing there is right
@@ -3835,6 +3838,8 @@ class WorkspaceWindow(QWidget):
                         result = f"{name} is not available to this agent."
                     elif refused := skill_library.refusal(name, args):
                         result = refused
+                    elif not links_asked and (no_links := pc_tools.sources_left_out(typed, name, args, used, web_results)):
+                        result, links_asked = no_links, True
                     elif needs_ok and operation in attempted_actions:
                         result = "Repeated action withheld. Verify the earlier result before trying again."
                     else:
@@ -3896,6 +3901,8 @@ class WorkspaceWindow(QWidget):
                     record.step("tool", steps[-1], f"{name} {json.dumps(args, ensure_ascii=False, default=str)[:1500]}\n\n{result}", (time.perf_counter() - began) * 1000,
                                 not pc_tools.did_not_work(name, args, str(result)))
                     seen_text.append(str(result))
+                    if name in ("web_search", "read_webpage"):
+                        web_results.append(f"{args.get('url') or ''}\n{result}")
                     did_read = did_read or name in ("run_code", "search_library", "git_changes", "read_file", "search_text", "run_powershell", "pc_status", "biggest_items") or name.startswith("mcp__")
                     # The same step with the same outcome for the third time is a loop, even when other steps come in between.
                     outcome = (*operation, str(result).removeprefix("[Cached receipt: already completed] "))

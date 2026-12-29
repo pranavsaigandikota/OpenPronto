@@ -33,6 +33,7 @@ from PyQt6.QtWidgets import (
 )
 
 import look
+import motion
 from config import AUDIO, VOICE, documents_dir
 from core import Status, bus, settings, setup_logging, wake_phrase
 
@@ -59,32 +60,31 @@ STARTUP_TEXT = (
     "Mention \u201cthis error\u201d, \u201cmy screen\u201d or \u201cwhat am I holding\u201d and I'll look."
 )
 
-ICON_FONT = "Segoe Fluent Icons"
+ICON_FONT = look.ICON_FONTS[0]
 GLYPHS = {"mic": "\ue720", "camera": "\ue722", "screen": "\ue7f4", "voice": "\ue767", "stop": "\ue71a",
           "collapse": "\ue70d", "expand": "\ue70e", "close": "\ue711", "send": "\ue724", "workspace": "\ue74c"}
 
-CSS = """
-QWidget { color: #F5F5F5; font-size: 10pt; }
-QLabel#title { font-family: 'Segoe UI Variable Display', 'Segoe UI'; font-weight: 600; font-size: 11.5pt; letter-spacing: 0.5px; }
-QLabel#status { color: rgba(245,245,245,0.58); font-size: 9pt; }
-QLabel#muted { color: rgba(245,245,245,0.48); font-size: 9pt; }
-QLabel#you { color: rgba(245,245,245,0.68); }
-QLabel#reply { color: #FFFFFF; }
-QLabel#ticker { color: rgba(245,245,245,0.55); font-size: 9pt; }
-QLabel#hint { color: #FFD60A; font-size: 9pt; }
-QLabel#preview { background: #000000; border: 1px solid rgba(245,245,245,0.08); border-radius: 12px; }
-QLineEdit {
-    background: #141414; color: #F5F5F5; border: 1px solid rgba(245,245,245,0.10);
-    border-radius: 14px; padding: 7px 12px; selection-background-color: #0A84FF;
-}
-QLineEdit:focus { border-color: #0A84FF; }
-QPushButton { background: transparent; border: none; border-radius: 10px; padding: 0; }
-QPushButton#seg { font-size: 8.5pt; padding: 3px 10px; color: rgba(245,245,245,0.58); border-radius: 8px; }
-QPushButton#seg:checked { background: rgba(245,245,245,0.12); color: #FFFFFF; }
-QScrollArea { background: transparent; border: none; }
-QScrollBar:vertical { width: 6px; background: transparent; }
-QScrollBar::handle:vertical { background: rgba(245,245,245,0.18); border-radius: 3px; }
-QToolTip { color: #F5F5F5; background: #141414; border: 1px solid rgba(245,245,245,0.12); border-radius: 6px; padding: 4px 8px; }
+# The panel is black in every look, because it lies on top of other programs. Sizes, corners and lines are those of look.py.
+CSS = f"""
+QWidget {{ color: #F5F5F5; font-size: {look.BODY}pt; }}
+QLabel#title {{ font-family: 'Segoe UI Variable Display', 'Segoe UI'; font-weight: 600; }}
+QLabel#status, QLabel#muted, QLabel#ticker {{ color: #A1A1A6; font-size: {look.SMALL}pt; }}
+QLabel#you {{ color: #A1A1A6; }}
+QLabel#hint {{ color: #FFD60A; font-size: {look.SMALL}pt; }}
+QLabel#preview {{ background: #000000; border: 1px solid rgba(245,245,245,0.12); border-radius: {look.CORNER}px; }}
+QLineEdit {{ background: #141414; border: 1px solid rgba(245,245,245,0.12); border-radius: {look.CORNER}px; padding: 6px 10px; selection-background-color: rgba(10,132,255,0.45); }}
+QLineEdit:focus {{ border-color: {look.ACCENT}; }}
+QPushButton {{ background: transparent; border: none; border-radius: {look.CORNER}px; padding: 0; }}
+QPushButton#seg {{ font-size: {look.SMALL}pt; padding: 4px 10px; color: #A1A1A6; }}
+QPushButton#seg:checked {{ background: rgba(245,245,245,0.11); color: #F5F5F5; }}
+QPushButton#pill {{ font-size: {look.SMALL}pt; font-weight: 600; border-radius: 15px; background: rgba(245,245,245,0.09); }}
+QPushButton#pill:!checked {{ background: rgba(10,132,255,0.26); }}
+QPushButton#talk {{ font-size: {look.SMALL}pt; font-weight: 600; border-radius: 15px; background: rgba(245,245,245,0.09); }}
+QScrollArea {{ background: transparent; border: none; }}
+QScrollBar:vertical {{ width: 6px; background: transparent; }}
+QScrollBar::handle:vertical {{ background: rgba(245,245,245,0.18); border-radius: 3px; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
+QToolTip {{ color: #F5F5F5; background: #141414; border: 1px solid rgba(245,245,245,0.12); border-radius: {look.CORNER}px; padding: 6px 10px; font-size: {look.SMALL}pt; }}
 """
 
 
@@ -211,6 +211,7 @@ class IconToggle(QPushButton):
         super().__init__(glyph)
         self.setFixedSize(size, size)
         self.setToolTip(tip)
+        self.setAccessibleName(tip)
         self.setCheckable(toggle)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -232,7 +233,7 @@ class IconToggle(QPushButton):
             p.setRenderHint(QPainter.RenderHint.Antialiasing)
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QColor(255, 80, 80, 40))
-            p.drawRoundedRect(QRectF(self.rect()), 10, 10)
+            p.drawRoundedRect(QRectF(self.rect()), look.CORNER, look.CORNER)
 
 
 def exclude_from_capture(widget: QWidget, excluded: bool = True) -> None:
@@ -473,6 +474,8 @@ class Hud(QWidget):
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setStyleSheet(CSS)
+        self.setProperty("dark", True)      # for the light under the pointer, see look.py
+        motion.fade_window(self)
         self._build()
         self._apply_settings()
 
@@ -497,24 +500,26 @@ class Hud(QWidget):
     # ------------------------------------------------------------------ layout
     def _build(self) -> None:
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(12, 10, 12, 10)
+        outer.setContentsMargins(12, 12, 12, 12)
         outer.setSpacing(8)
 
         header = QHBoxLayout()
-        header.setSpacing(6)
+        header.setSpacing(4)
         self.orb = make_hud_character()
         title = QLabel("Pronto")
         title.setObjectName("title")
         self.status_lbl = QLabel("Starting up")
         self.status_lbl.setObjectName("status")
-        self.btn_workspace = IconToggle(GLYPHS["workspace"], "Open OpenPronto Workspace (Bots, Computers, Routines, Apps, Pages)", toggle=False, size=26)
+        self.btn_workspace = IconToggle(GLYPHS["workspace"], "Open OpenPronto Workspace (Bots, Computers, Routines, Apps, Pages)", toggle=False, size=look.SMALL_CONTROL)
         self.btn_workspace.clicked.connect(self.open_workspace_window)
-        self.btn_collapse = IconToggle(GLYPHS["collapse"], "Collapse / expand", toggle=False, size=26)
+        self.btn_collapse = IconToggle(GLYPHS["collapse"], "Collapse / expand", toggle=False, size=look.SMALL_CONTROL)
         self.btn_collapse.clicked.connect(self.toggle_collapsed)
-        self.btn_close = IconToggle(GLYPHS["close"], "Hide (keeps running in the tray; Ctrl+Alt+J to reopen)", toggle=False, size=26)
+        self.btn_close = IconToggle(GLYPHS["close"], "Hide (keeps running in the tray; Ctrl+Alt+J to reopen)", toggle=False, size=look.SMALL_CONTROL)
         self.btn_close.clicked.connect(lambda: settings.set("hud_visible", False))
         header.addWidget(self.orb)
+        header.addSpacing(4)
         header.addWidget(title)
+        header.addSpacing(4)
         header.addWidget(self.status_lbl, 1)
         header.addWidget(self.btn_workspace)
         header.addWidget(self.btn_collapse)
@@ -525,7 +530,7 @@ class Hud(QWidget):
         self.body = QWidget()
         body = QVBoxLayout(self.body)
         body.setContentsMargins(0, 0, 0, 0)
-        body.setSpacing(6)
+        body.setSpacing(8)
 
         self.boot_lbl = QLabel("Booting...")
         self.boot_lbl.setObjectName("muted")
@@ -602,7 +607,7 @@ class Hud(QWidget):
             "QLineEdit{background:transparent;border:none;padding:4px 2px;}"
         )
         row = QHBoxLayout(pill)
-        row.setContentsMargins(6, 4, 4, 4)
+        row.setContentsMargins(5, 5, 5, 5)
         row.setSpacing(4)
         self.btn_hud_plus = CircleButton("plus", "Open Pronto", 30)
         self.btn_hud_plus.clicked.connect(self.open_workspace_window)
@@ -641,20 +646,19 @@ class Hud(QWidget):
         self.btn_voice = IconToggle(GLYPHS["voice"], "Spoken replies on/off")
         self.btn_wake = QPushButton("Wake")
         self.btn_wake.setCheckable(True)
-        self.btn_wake.setFixedSize(52, 34)
+        self.btn_wake.setObjectName("pill")
+        self.btn_wake.setFixedSize(56, 30)
         self.btn_wake.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_wake.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_wake.setToolTip(
             f"Wake word mode: '{WAKE_LABEL}' required. Click for open mic (always listening)."
         )
         self.btn_talk = QPushButton("Talk")
-        self.btn_talk.setFixedSize(48, 30)
+        self.btn_talk.setObjectName("talk")
+        self.btn_talk.setFixedSize(56, 30)
         self.btn_talk.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_talk.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_talk.setToolTip("Talk now (no wake word needed)")
-        self.btn_talk.setStyleSheet(
-            "QPushButton{font-size:8.5pt;font-weight:600;color:#121212;background:#F5F5F5;border-radius:15px;}"
-        )
         self.btn_stop = IconToggle(GLYPHS["stop"], "Stop speaking / cancel", toggle=False)
         self.btn_stop.danger = True
 
@@ -685,10 +689,6 @@ class Hud(QWidget):
         self.btn_voice.setChecked(settings.tts_enabled)
         self.btn_wake.setChecked(settings.wake_word_required)
         self.btn_wake.setText("Wake" if settings.wake_word_required else "Voice")
-        self.btn_wake.setStyleSheet(
-            "QPushButton{font-size:8.5pt;font-weight:600;border-radius:15px;color:%s;background:%s;}"
-            % (("rgba(245,245,245,0.7)", "rgba(245,245,245,0.08)") if settings.wake_word_required else ("#0B0B0C", "#30D158"))
-        )
         for k, b in self.seg_btns.items():
             b.setChecked(settings.preview == k)
         self.preview.setVisible(settings.preview != "off")
@@ -721,8 +721,8 @@ class Hud(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setBrush(QColor("#000000"))
-        p.setPen(QPen(QColor(245, 245, 245, 26), 1))
-        p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 18, 18)
+        p.setPen(QPen(QColor(245, 245, 245, 31), 1))
+        p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), look.CARD, look.CARD)
 
     def mousePressEvent(self, e) -> None:
         if e.button() == Qt.MouseButton.LeftButton:

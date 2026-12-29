@@ -8,6 +8,7 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - The app is now called OpenPronto. It was called BuddyAI. The assistant in it is Pronto, and the wake phrase is "Hey Pronto". To keep saying "Hey Buddy", set it as your wake phrase in the voice settings.
 - The blue character is now the app icon and logo.
 - Answers start sooner. In our test, the first words came after 2.9 s instead of 20.3 s without a graphics card, and after 0.45 s instead of 0.60 s with one ([details](benchmarks/README.md#speed)).
+- The whole interface is calmer and more even: four text sizes, one accent colour, short fades that follow Windows' animation setting (or **Settings → Appearance & replies**), long answers that stay in view while they are written, and windows down to 880×560.
 - An update keeps the old install folder, so chats, settings, sign-ins and models stay where they are. `BUDDY.md` files and `BUDDY_...` settings still work.
 - Pronto's file tools now work only in its workspace and in folders you allowed. Name a folder in your request and it may look there. Other places ask, once or always for that folder. Your Coder project, library folders and the folders your routines watch are taken over; library and routine folders for looking only.
 - Windows, installed programs, other accounts, browser profiles, keys and Pronto's own data stay closed to the file tools, even if you say yes.

@@ -2,7 +2,7 @@
 
 **An AI team for the PC you already have.** Tell Pronto what you need in plain words. It compares contracts, turns receipts into a spreadsheet, sorts your files, fixes code, and sends out up to six helpers that research at the same time, each with its own cursor. It's free, it needs no account, and with a local model your files stay on your PC.
 
-**Fast without an expensive PC.** On a PC without a graphics card, we cut the wait for the first words from 20 seconds to 3, with the same model. A 35-billion-parameter model ran with only 4.7 GB of graphics memory, with the rest of it in normal memory. [How we measured](benchmarks/README.md#speed)
+**Fast answers, and right ones.** Without a graphics card, we cut the wait for the first words from 20 seconds to 3, with the same model. Pronto now gets 29 of 30 everyday jobs right, up from 14, also with the same model, and 14 of 15 coding jobs it had never seen with a slightly larger one. [How we measured, misses included](benchmarks/README.md)
 
 **It doesn't just say "done".** Pronto looks at your disk after a job and tells you when a step failed. It asks before risky changes, and many can be undone.
 

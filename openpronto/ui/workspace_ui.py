@@ -4647,7 +4647,7 @@ class WorkspaceWindow(QWidget):
 
         only_sw.toggled.connect(_set_pc_only)
         card_row(mcv, "Requests from this PC only", only_sw, glyph="shield",
-                 sub="Nothing on your network or the internet can send Pronto a request. Turn it off only to use Pronto from your own phone.")
+                 sub="Nothing on your network or the internet can open a connection to Pronto. A phone you link through Telegram works with this on. Turn it off only for the phone page.")
         self.settings_body.addWidget(mcard)
         self._logins_card()
         self._allowed_card()
@@ -5220,12 +5220,15 @@ class WorkspaceWindow(QWidget):
             card_row(content, "1. Make a bot of your own, free", button("Open BotFather", lambda: webbrowser.open("https://t.me/BotFather")), glyph="chat",
                      sub="In Telegram, send /newbot to @BotFather and choose a name. It answers with a token.")
             row = QHBoxLayout()
+            row.setContentsMargins(16, 4, 16, 8)
+            row.setSpacing(8)
             row.addWidget(line, 1)
             row.addWidget(button("2. Link", connect))
             content.addLayout(row)
         note = label("Only the phone you link can write to Pronto, and no port is opened on this PC. File changes ask on your phone. Commands, mail and deleting outside "
                      "your allowed folders ask at the PC only. Telegram carries the messages and can read them, so keep secrets out of this chat.", "caption")
         note.setWordWrap(True)
+        note.setContentsMargins(16, 4, 16, 12)
         content.addWidget(note)
 
     def _phone_connect_card(self) -> None:

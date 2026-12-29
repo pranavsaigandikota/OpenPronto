@@ -36,6 +36,9 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 **Fixed**
 - A new agent used the first model in the list, often the tiny starter model. It now uses the model of your main chat until you choose another one.
 - An answer could say that a file was saved when no file was. Pronto now sends the model back to do it, and says "Not done" if it still didn't.
+- After "delete the .tmp and .log files" Pronto looks which ones are left, deletes them too, or names them under "Not done".
+- File search skipped folders named `build`, `dist` and `target` everywhere. Now it does so only inside code projects.
+- Small models tried to read PDFs with PowerShell and then left them out. They are now sent to the tool that can read them.
 - In a terminal, "my Receipts folder" now means the one in the folder you are in.
 - Small models answered jokes and small talk with "I can't assist with that request". Pronto now asks them again for a real answer.
 - Asked to add a line to a short file, a small model could replace the whole file with it. Pronto now refuses that.

@@ -752,7 +752,9 @@ def list_folder(path: str) -> str:
             rows.append(f"[folder] {e.name}" if e.is_dir() else f"{e.name}  ({e.stat().st_size:,} bytes)")
         except OSError:
             continue
-    return f"{p}\n" + "\n".join(rows) if rows else f"{p} is empty"
+    # Said where the model sees the names: it read the .txt receipts, took the PDFs for unreadable and left them out of the total
+    also = "\n(read_file opens the PDF and Word files here too.)" if any(re.search(r"\.(?:pdf|docx)  \(", r, re.I) for r in rows) else ""
+    return f"{p}\n" + "\n".join(rows) + also if rows else f"{p} is empty"
 
 
 def read_file(path: str, start_line: int = 1) -> str:
@@ -2220,7 +2222,7 @@ def result_on_disk(places: list[Path], opened: set[Path] | None = None) -> str:
         here = {f.resolve() for f in opened if f.parent.resolve() == folder.resolve()}
         unread = [n for n in loose if (folder / n).resolve() not in here and (folder / n) not in files]
         if here and unread:
-            text += "You opened some files here but not these: " + ", ".join(unread[:20]) + "\n"
+            text += "You opened some files here but not these: " + ", ".join(unread[:20]) + ". If I asked about all of them, read these too (read_file also opens PDF and Word files).\n"
         parts.append(text.rstrip())
     # Several files read from one folder, and others there never opened: "read every receipt" often stops at the .txt ones.
     for folder in sorted({f.parent for f in opened} - {p.resolve() for p in folders})[:2]:

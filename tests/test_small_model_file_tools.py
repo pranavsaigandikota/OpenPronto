@@ -233,7 +233,7 @@ def test_a_failed_change_is_named_and_a_denied_one_is_not_retried(tmp_path):
 def test_wildcard_says_what_it_left_in_subfolders_and_two_stars_reach_them(tmp_path):
     # Seen with an 8B model: asked to clean subfolders too, it deleted the top level and reported all of it done.
     _files(tmp_path, "a.tmp", "keep.txt", "build/b.tmp", "build/deep/c.tmp", "build/app.py")
-    out = pc_tools.run("delete_path", {"path": str(tmp_path / "*.tmp")}, **YES)
+    out = pc_tools.run("delete_path", {"path": str(tmp_path / "*.tmp")}, approve=lambda _a: True, user_text=f"clean up {tmp_path}")
     assert "Subfolders were not included" in out and "b.tmp" in out and (tmp_path / "build" / "b.tmp").is_file()
     asked = []
     pc_tools.run("delete_path", {"path": str(tmp_path / "**" / "*.tmp")}, approve=lambda a: asked.append(a) or True, user_text="x")
@@ -347,7 +347,7 @@ def test_a_made_up_name_is_refused_before_anyone_is_asked(tmp_path):
     asked = []
     for name, args in (("delete_path", {"path": str(tmp_path / "lumen_bill.txt")}),
                        ("move_path", {"source": str(tmp_path / "lumen_bill.txt"), "destination": str(tmp_path / "old")})):
-        out = pc_tools.run(name, args, approve=lambda t: asked.append(t) or True, user_text="delete the lumen bill")
+        out = pc_tools.run(name, args, approve=lambda t: asked.append(t) or True, user_text=f"delete the lumen bill in {tmp_path}")
         assert "Not found" in out and "lumen-dec.txt" in out and pc_tools.did_not_work(name, args, out)
     assert not asked and not (tmp_path / "old").exists()
 

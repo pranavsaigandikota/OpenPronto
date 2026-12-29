@@ -15,6 +15,7 @@ command runs with the user's own rights and can't be held here; ``command`` refu
 from __future__ import annotations
 
 import ctypes
+import functools
 import json
 import logging
 import os
@@ -76,6 +77,23 @@ _JOINS = re.compile("(?<=[^\x00-\x7f])[\u200c\u200d](?=[^\x00-\x7f])")        # 
 def hidden_marks(text: str) -> bool:
     """Characters that can't be seen, or that turn the text around on the screen."""
     return _UNSEEN.search(_JOINS.sub("", text)) is not None
+
+
+def _real_host(m: re.Match) -> str:
+    try:
+        host = m.group(1).encode("idna").decode("ascii")
+    except UnicodeError:
+        host = "not a valid name"
+    return m.group(0) if host.lower() == m.group(1).lower() else f"{m.group(0)} [really {host}]"
+
+
+def shown(text: str) -> str:
+    """A text for the user to judge, with what could mislead the eye written out: unseen characters, long gaps, look-alike letters in an address."""
+    joins = {m.start() for m in _JOINS.finditer(text)}
+    text = _UNSEEN.sub(lambda m: m.group(0) if m.start() in joins else f"[U+{ord(m.group(0)):04X}]", text.replace("\r\n", "\n").replace("\r", "\n"))
+    text = re.sub(r"(?<=\S)(?:[^\S\n]{20,}|\t{5,})|(?m:^)[^\S\n]{60,}", lambda m: f"  [{len(m.group(0))} spaces]  ", text)
+    text = re.sub(r"\n(?:[^\S\n]*\n){5,}", lambda m: f"\n[{m.group(0).count(chr(10)) - 1} empty lines]\n", text)
+    return re.sub(r"(?i)\bhttps?://(?:[^\s/@]*@)?([^\s/:?#@]*[^\x00-\x7f][^\s/:?#@]*)", _real_host, text)
 
 
 # ------------------------------------------------------------------ what a path really is
@@ -255,6 +273,8 @@ def never(p: Path, change: bool = True, whole: bool = False) -> str:
                 return f"{p} belongs to {z.what}. Pronto never {'changes' if change else 'opens'} that, even if you say yes."
         elif whole and within(z.path, p) and (z.secret or os.path.exists(z.path)):
             return f"{p} holds {z.what}. Pronto never moves or deletes that, even if you say yes."
+    if change and not whole and ".git" in parts:
+        return f"{p} is Git's own. What is in there can start a program at the next commit. Pronto never changes it, even if you say yes."
     if any(x in _SECRET_ANYWHERE for x in parts) or _SECRET_FILE.fullmatch(p.name):
         return f"{p} holds keys or passwords. Pronto never opens or changes those, even if you say yes."
     if WIN and p.drive and not p.drive.startswith("\\\\"):
@@ -751,7 +771,12 @@ class ApproveAll:
 # ------------------------------------------------------------------ the voice chat, the Coder and the desktop agent
 def as_file_step(name: str, args: dict) -> tuple[str, dict]:
     """The file or command step that a tool of the voice chat stands for, or ("", {})."""
-    kind, extra = str(args.get("action") or args.get("command_type") or ""), args.get("args")
+    kind, extra = str(args.get("command_type" if name == "pc_automation" else "action") or ""), args.get("args")       # the key the tool itself goes by
+    if isinstance(extra, str):
+        try:
+            extra = json.loads(extra)
+        except ValueError:
+            extra = None
     if name == "continue_or_edit_work" and kind in ("read_file", "write_file", "append_file") and args.get("path"):
         return {"append_file": "append_text"}.get(kind, kind), {"path": str(args["path"])}
     if name == "pc_automation" and kind == "run_shell":
@@ -944,10 +969,35 @@ def _parents(q: Path) -> None:
         q.parent.mkdir(exist_ok=True)
 
 
+_changing = threading.RLock()
+
+
+def one_at_a_time(fn: Callable) -> Callable:
+    """Agents work side by side. A change that reads a file first must not miss what another one writes in between."""
+    @functools.wraps(fn)
+    def held(*args, **kwargs):
+        with _changing:
+            return fn(*args, **kwargs)
+    return held
+
+
 def _fill(fd: int, data: bytes) -> None:
-    with os.fdopen(os.dup(fd), "wb") as f:
-        f.truncate(0)
-        f.write(data)
+    """New content for an open file. The old one comes back when it can't be written completely, for example on a full disk."""
+    with os.fdopen(os.dup(fd), "r+b") as f:
+        old = f.read()
+        try:
+            if len(data) > len(old):
+                f.truncate(len(data))       # takes the room first, while the old text is still there
+            f.seek(0)
+            f.write(data)
+            f.truncate(len(data))
+            f.flush()
+        except OSError:
+            f.seek(0)
+            f.write(old)
+            f.truncate(len(old))
+            f.flush()
+            raise
 
 
 def write_bytes(p: str | Path, data: bytes) -> None:
@@ -957,7 +1007,8 @@ def write_bytes(p: str | Path, data: bytes) -> None:
     with holding(q.parent):
         if check(p) != q:
             raise Refused(f"{p} changed while it was being written, so nothing was changed.")
-        if q.exists() and q.stat().st_nlink > 1:
+        fresh = not q.exists()
+        if not fresh and q.stat().st_nlink > 1:
             # The same file under a second name, which can be anywhere on the drive. A new file here leaves the other one as it is.
             new = q.with_name(f"{q.name[:80]}.{uuid.uuid4().hex[:8]}.tmp")
             try:
@@ -967,6 +1018,7 @@ def write_bytes(p: str | Path, data: bytes) -> None:
             finally:
                 new.unlink(missing_ok=True)
             return
+        done = False
         fd = os.open(q, os.O_RDWR | os.O_CREAT | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOINHERIT", 0))
         try:
             if WIN:
@@ -976,8 +1028,11 @@ def write_bytes(p: str | Path, data: bytes) -> None:
                 if at and os.path.normcase(at) != os.path.normcase(str(q)):
                     raise Refused(f"{p} leads to {at} now, so nothing was changed.")
             _fill(fd, data)
+            done = True
         finally:
             os.close(fd)
+            if fresh and not done:
+                q.unlink(missing_ok=True)
 
 
 def move(source: str | Path, destination: str | Path) -> Path:

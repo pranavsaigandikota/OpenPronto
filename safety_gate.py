@@ -285,6 +285,8 @@ def needs_window_approval(tool_name: str, args: dict[str, Any] | None = None, us
         return _ASKED_TO_TYPE.search(user_text or "") is None
     if tool_name == "pc_automation" and args.get("command_type") == "hotkey":
         keys = set(re.split(r"[+\s]+", str(args.get("target") or "").lower()))
+        if {"alt", "f4"} <= keys and not re.search(r"\b(?:clos|quit|exit)", user_text or "", re.I):
+            return True
         return bool(keys & {"enter", "return", "delete", "del", "backspace"}) and _ASKED_TO_TYPE.search(user_text or "") is None
     if tool_name == "continue_or_edit_work" and args.get("action") in ("write_file", "append_file"):
         import file_guard
@@ -303,8 +305,9 @@ def needs_window_approval(tool_name: str, args: dict[str, Any] | None = None, us
 def _in_words(tool_name: str, args: dict[str, Any], tier: RiskTier) -> str:
     if tool_name == "pc_automation" and args.get("command_type") == "run_shell":
         extra = args.get("args")
-        where = extra.get("cwd") if isinstance(extra, dict) else ""
         import file_guard
+
+        where = extra.get("cwd") if isinstance(extra, dict) else file_guard.as_file_step(tool_name, args)[1].get("cwd") if extra else ""
 
         return file_guard.Ask(f"Run this command{f' in {where}' if where else ''}:\n{args.get('target')}", "command", note=file_guard.command_notes(str(args.get("target") or ""), str(where or "")))
     if tool_name == "pc_automation" and args.get("command_type") in ("open_app", "open_url"):
@@ -520,12 +523,16 @@ class UndoManager:
             op_dir.mkdir(parents=True, exist_ok=True)
             target_backup = op_dir / "backup" / path.name
             target_backup.parent.mkdir()
-            if path.is_dir() and action == "move_path":
-                target_backup = None                    # it is moved, not changed, and a copy of a big folder could fill the drive
-            elif path.is_dir():
-                shutil.copytree(path, target_backup, dirs_exist_ok=True)
-            else:
-                shutil.copy2(path, target_backup)
+            try:
+                if action == "move_path":
+                    target_backup = None                    # it is moved, not changed, and a copy of something big could fill the drive
+                elif path.is_dir():
+                    shutil.copytree(path, target_backup, dirs_exist_ok=True)
+                else:
+                    shutil.copy2(path, target_backup)
+            except OSError:
+                shutil.rmtree(op_dir, ignore_errors=True)       # half a copy is of no use, and the drive may be full
+                raise
             backup_path = str(target_backup or "")
         with self.store._lock, self.store._conn() as con:
             con.execute(
@@ -664,7 +671,16 @@ class UndoManager:
                         shutil.rmtree(orig)
                     shutil.copytree(backup, orig)
                 else:
-                    shutil.copy2(backup, orig)
+                    if orig.exists():
+                        file_guard.write_bytes(orig, backup.read_bytes())      # gives the present text back if this fails half way
+                        shutil.copystat(backup, orig)
+                    else:
+                        part = orig.with_name(f"{orig.name[:80]}.{uuid.uuid4().hex[:8]}.tmp")
+                        try:
+                            shutil.copy2(backup, part)
+                            part.rename(orig)
+                        finally:
+                            part.unlink(missing_ok=True)
             else:
                 return f"Undo failed: backup missing for {orig}."
         except Exception as e:

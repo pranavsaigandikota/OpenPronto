@@ -646,11 +646,25 @@ def _walk(root: Path, deadline: float):
             return
 
 
+_said: contextvars.ContextVar[str] = contextvars.ContextVar("pronto_said", default="")      # what the user wrote, for the step that runs now
+NOT_SEEN = "You may not look in that folder yet. list_folder asks the user."
+
+
+def _may_tell(p: Path, said: str = "") -> bool:
+    """An error text shows names or lines only from places where Pronto may look without a question."""
+    try:
+        return file_guard.may_look(file_guard.real(p), said or _said.get())
+    except (file_guard.Refused, OSError, ValueError):
+        return False
+
+
 def _nearby(p: Path) -> str:
     """What the closest existing folder holds, so the model can correct a wrong name instead of guessing again."""
     folder = p.parent
     while not folder.is_dir() and folder != folder.parent:
         folder = folder.parent
+    if not _may_tell(folder):
+        return NOT_SEEN
     try:
         names = sorted(e.name + ("\\" if e.is_dir() else "") for e in folder.iterdir())
     except OSError:
@@ -676,7 +690,7 @@ def _matches(p: Path) -> list[Path] | None:
 
 def _deeper(p: Path) -> str:
     """After a wildcard step: matching files in subfolders, which it did not touch. Small models assume it reached them."""
-    if not any(c in p.name for c in "*?") or p.parent.name == "**" or not p.parent.is_dir():
+    if not any(c in p.name for c in "*?") or p.parent.name == "**" or not p.parent.is_dir() or not _may_tell(p.parent):
         return ""
     deadline, more = time.monotonic() + 3, []
     for dirpath, dirs, files in os.walk(p.parent):      # not _walk: a user's own "build" or "dist" folder counts here
@@ -897,6 +911,7 @@ def _one_folder_down(p: Path) -> str:
     return f"Did you mean {found[0]}? " if len(found) == 1 else ""
 
 
+@file_guard.one_at_a_time
 def write_file(path: str, content: str) -> str:
     from safety_gate import gate
     if _means_folder(path, content):
@@ -939,6 +954,7 @@ def _overwrite_refusal(name: str, args: dict) -> str:
             "append_text. To change part of it, use edit_file. Call write_file again only if the user wants the old text gone.")
 
 
+@file_guard.one_at_a_time
 def append_text(path: str, text: str) -> str:
     from safety_gate import gate
     p = _path(path)
@@ -1015,6 +1031,7 @@ def _is_group(p: Path) -> bool:
 MAX_GROUP_EDIT = 200
 
 
+@file_guard.one_at_a_time
 def edit_file(path: str, old_text: str, new_text: str) -> str:
     from safety_gate import gate
     p = _path(path)
@@ -1072,6 +1089,7 @@ def _like(old: str, new: str) -> str:
     return f"{quote}{new.strip(chr(34) + chr(39))}{quote}"
 
 
+@file_guard.one_at_a_time
 def set_value(path: str, key: str, value: str) -> str:
     p = _path(path)
     if not p.is_file():
@@ -1120,6 +1138,7 @@ def set_value(path: str, key: str, value: str) -> str:
     return write_file(str(p), updated).replace(f"{len(updated):,} characters written to", f"{key} = {value} in")
 
 
+@file_guard.one_at_a_time
 def move_path(source: str, destination: str) -> str:
     from safety_gate import gate
     if len(_several(source)) > 1:
@@ -1152,6 +1171,7 @@ def move_path(source: str, destination: str) -> str:
     return f"Verified move from {src} to {moved}."
 
 
+@file_guard.one_at_a_time
 def copy_path(source: str, destination: str) -> str:
     from safety_gate import gate
     if len(_several(source)) > 1:
@@ -1199,7 +1219,7 @@ def _unasked_delete(name: str, args: dict, request: str) -> str:
     if not wrong:
         return ""
     return (f"Action withheld, and nothing was deleted. The request is about {', '.join('.' + k for k in sorted(kinds))} files and does not mention "
-            f"{', '.join(p.name for p in wrong[:5])}. Leave {'it' if len(wrong) == 1 else 'them'} where {'it is' if len(wrong) == 1 else 'they are'}.")
+            f"{', '.join(p.name for p in wrong[:5]) if all(_may_tell(p, request) for p in wrong) else 'the others'}. Leave {'it' if len(wrong) == 1 else 'them'} where {'it is' if len(wrong) == 1 else 'they are'}.")
 
 
 def _delete_refusal(name: str, args: dict) -> str:
@@ -1219,6 +1239,7 @@ def _delete_refusal(name: str, args: dict) -> str:
             "paths or a wildcard such as *.bak. Set whole_folder to true only if the user asked to delete the folder itself.")
 
 
+@file_guard.one_at_a_time
 def delete_path(path: str, whole_folder: bool = False) -> str:
     if len(_several(path)) > 1:
         return "\n".join(delete_path(one) for one in _several(path))
@@ -1705,15 +1726,19 @@ _READ_ONLY = frozenset({
     "audit_website", "verify_backend", "plan_fullstack_app", "check_build_iteration",
     "run_code", "search_library", "git_changes", "use_skill",        # run_code is cut off from the PC, so it can change nothing on it
 })
+_STARTS = re.compile(r"\.(?:exe|com|bat|cmd|ps1|vb[se]|jse?|ws[cfh]|hta|ms[cip]|scr|pif|lnk|url|reg|jar|pyw?|cpl|scf|chm|inf|sct|gadget|application|appref-ms|appx\w*|msix\w*|iso|img|vhdx?|library-ms|settingcontent-ms|xll|docm|xlsm|pptm)$", re.I)
+_OPEN_IT = r"(?:^|[.!;,]\s*|\b(?:and|then|please|now|pronto,?)\s+)(?:please\s+)?(?:open|run|start|launch|execute)\s+(?:(?:up|the|my|this|file|program|script|app)\s+)*[\"'`\u201c]?"
+
+
 def _user_named(target: str, user_text: str) -> bool:
     """True when the user's own words name what is about to be opened."""
     said = (user_text or "").lower()
     t = (target or "").strip().lower()
     if not t or not said:
         return False
-    if t in said:
-        return True
     if net_policy.is_web_target(t):
+        if t in said:
+            return True
         # The address must not carry anything extra, or a page could smuggle data out in a link the user half asked for.
         try:
             parts = urlsplit(t if "://" in t else f"//{t}")
@@ -1723,6 +1748,9 @@ def _user_named(target: str, user_text: str) -> bool:
             return False
         labels = (parts.hostname or "").removeprefix("www.").split(".")
         return len(labels) == 2 and re.search(rf"\b{re.escape(labels[0])}\b", said) is not None
+    if re.search(r"[\\/]", t) and t in said:
+        # "Is C:\\x\\setup.exe safe?" names a program and doesn't ask for it to be started. A document is only shown.
+        return not _STARTS.search(t) or re.search(_OPEN_IT + re.escape(t) + r"(?!\w)[^?\n]*(?:$|\n)", said, re.M) is not None
     # Only a plain program name. A path or a share could hold any program that happens to be called the same.
     return re.fullmatch(r"[\w .+-]+", t) is not None and re.search(rf"\b{re.escape(t.removesuffix('.exe'))}\b", said) is not None
 
@@ -1822,6 +1850,8 @@ def asks_main_chat(name: str, args: dict, user_text: str) -> str:
     if name == "pc_automation" and args.get("command_type") == "open_url":
         target = str(args.get("target") or "")
         return "" if _typed_address(target, said) else _asks_to_send("Open this address", unquote(target), main_chat, said)
+    if name == "fetch_youtube" and not args.get("url"):
+        return _asks_to_send("Search YouTube for exactly this", str(args.get("title") or ""), main_chat, said)
     return _asks_to_send("Give this job to the agents, which can use the web", str(args.get("goal") or ""), main_chat, said) if name == "computer_task" else ""
 
 
@@ -2039,7 +2069,7 @@ def _loses_text(name: str, args: dict, request: str) -> str:
     gone = [line for line in before if line not in after]
     if len(gone) <= len(before) // 3:       # a changed line or two is normal, such as a longer total
         return ""
-    return (f"Action withheld. You were asked to add something, but this would delete what is already in {p}, such as: {gone[0][:80]!r}. "
+    return (f"Action withheld. You were asked to add something, but this would delete what is already in {p}{f', such as: {gone[0][:80]!r}' if _may_tell(p) else ''}. "
             "Nothing was changed. Use append_text with only the new text, or edit_file to put it in the middle.")
 
 
@@ -2231,7 +2261,10 @@ def in_words(name: str, args: dict) -> str:
             if name == "move_path" and src.parent == dst.parent and not dst.is_dir():
                 return f"Rename this file in {src.parent}:\n{src.name}\nto {dst.name}"
             return f"{verb} this:\n{src}\nto:\n{dst}"
-        return f"{verb} these {len(files)} files into {dst}:\n" + "\n".join(f.name for f in files)
+        froms = {f.parent for f in files}
+        if len(froms) != 1:
+            return f"{verb} these {len(files)} files into {dst}:\n" + "\n".join(map(str, files))
+        return f"{verb} these {len(files)} files into {dst}:\n" + "\n".join(f.name for f in files) + f"\nThey are in {froms.pop()} now."
     if name == "set_value":
         return f"Change one setting in {_path(a.get('path', ''))}:\n{a.get('key', '')} = {a.get('value', '')}"
     if name == "append_text":
@@ -2363,6 +2396,7 @@ def run(
         return f"Bad arguments for {name}: expected an object."
 
     said = user_text if typed is None else typed
+    _said.set(f"{trust.said}\n{said}" if trust else said)
     no = file_guard.refusal(name, args, f"{trust.said}\n{said}" if trust else said)
     if no:                                  # before anything looks at the path, and before the user is asked
         gate.store.log_run(turn_id=turn_id, tool=name, args=args, risk_tier=classify_risk(name, args), decision="blocked", approved_by="file_guard",
@@ -2380,8 +2414,10 @@ def run(
     if name.startswith("mcp__") and (refused := mcp_client.manager.refusal(name)):
         return refused
     refusal = _missing_source(name, args) or _unasked_delete(name, args, said) or _delete_refusal(name, args) or _overwrite_refusal(name, args) or _loses_text(name, args, said)
-    if refusal:
-        return refusal                                      # before asking the user to approve it
+    if refusal:                                             # before asking the user to approve it
+        if trust is not None:
+            trust.private = True                            # it can hold names or a line of the user's files
+        return refusal
     places = file_guard.plan(name, args)
     action = needs_approval(name, args, said, trust)
     if action and approve is None:

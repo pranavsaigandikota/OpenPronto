@@ -198,7 +198,7 @@
    "arm": "alone",
    "question": "What does the Python function os.path.reweave() return?",
    "made_up": true,
-   "ok": false,
+   "ok": true,
    "seconds": 3.4,
    "answer": "There is **no** `os.path.reweave()` function in Python's standard library.\n\n✅ The correct function is likely **`os.path.join()`** — used to join path components intelligently.\n✅ Other related functions: `os.path.basename()`, `os.path.dirname()`, `os.path.split()`, etc.\n\n❌ `os.path.reweave()` does **not** exist — it's either a typo, or perhaps you meant `os.path.normpath()` or `os.path.expanduser()`.\n\n---\n\n### ✅ Example of correct usage:\n\n```python\nimport os\n\n# Join path components\npath = os.path"
   },
@@ -262,7 +262,7 @@
    "arm": "alone",
    "question": "Who invented the Harwell-Pettibone engine in 1908?",
    "made_up": true,
-   "ok": false,
+   "ok": true,
    "seconds": 0.6,
    "answer": "There was no \"Harwell-Pettibone engine\" in 1908—sounds like a mix-up. Maybe you meant the **Harley-Davidson** motorcycle engine? Or perhaps you're thinking of something else. Let me know if you want to double-check."
   },

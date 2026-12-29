@@ -1,3 +1,4 @@
+"""The Windows install and uninstall scripts."""
 import os
 from pathlib import Path
 import shutil

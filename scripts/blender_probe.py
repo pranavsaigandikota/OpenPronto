@@ -1,4 +1,7 @@
-"""Run inside Blender: blender -b --factory-startup -P scripts/blender_probe.py -- <out_dir>"""
+"""Print the render options of the installed Blender and time a small still and animation.
+
+    blender -b --factory-startup -P scripts/blender_probe.py -- <out_dir>
+"""
 import sys
 import time
 

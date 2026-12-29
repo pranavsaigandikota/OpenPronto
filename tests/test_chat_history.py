@@ -1,3 +1,4 @@
+"""Editing, rewinding and restoring a chat."""
 import sys
 from unittest.mock import patch
 

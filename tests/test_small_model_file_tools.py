@@ -3,6 +3,8 @@ import re
 import json
 import pytest
 import sys
+import os
+
 import pc_tools
 from safety_gate import verify_tool_result
 
@@ -454,3 +456,24 @@ def test_a_changed_list_says_how_long_it_is(tmp_path):
     f.write_text("Ito\nGreco\n\nHaddad\n", encoding="utf-8")
     assert "now has 2 lines with text" in pc_tools.edit_file(str(f), "Greco\n", "")
     assert "now has 3 lines with text" in pc_tools.append_text(str(f), "Brandt")
+
+
+def test_misplaced_commas_in_a_result_are_put_right():
+    seen = ["Sum of all primes: 454396537", "total 1234567"]
+    assert pc_tools.regroup_numbers("It is **4,543,965,37**.", seen) == "It is **454,396,537**."
+    for fine in ("454,396,537", "45,43,96,537", "12,34,567", "row 1,2,3 and 4,5", "4,543,965,38", "1,234.5"):      # right already, a list, or not a number a tool gave
+        assert pc_tools.regroup_numbers(fine, seen) == fine
+    assert pc_tools.regroup_numbers("1,23", []) == "1,23"
+
+
+def test_a_path_with_a_space_and_no_quotes_gets_a_hint(tmp_path):
+    folder = tmp_path / "Buddy AI Workspace"
+    folder.mkdir()
+    script = folder / "sum up.py"
+    script.write_text("print(1)", encoding="utf-8")
+    assert pc_tools.with_quotes(f"python {script} --all") == f'python "{script}" --all'
+    assert pc_tools.with_quotes(f"Get-ChildItem {folder} -Recurse | Sort-Object Name") == f'Get-ChildItem "{folder}" -Recurse | Sort-Object Name'
+    assert pc_tools.with_quotes(str(script)) == f'& "{script}"'
+    for fine in (f'python "{script}"', f"python '{script}'", f"dir {tmp_path} -Recurse", f"python {folder}{os.sep}missing.py", "python x y"):
+        assert '"' + str(script) + '"' not in pc_tools.with_quotes(fine).replace(fine, ""), fine
+    assert pc_tools.with_quotes(f'python "{script}"') == pc_tools.with_quotes(f"dir {tmp_path} -Recurse") == ""

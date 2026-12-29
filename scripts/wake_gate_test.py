@@ -3,7 +3,6 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
-import queue
 import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import audio_io as a
@@ -11,11 +10,15 @@ from config import AUDIO
 
 class Finished(Exception): pass
 class Frames:
+    """Feeds prepared frames instead of a microphone."""
+
     def __init__(self, frames): self.frames=iter(frames)
     def get(self, timeout=None):
         try: return next(self.frames)
         except StopIteration: raise Finished()
 class VAD:
+    """Calls every frame with sound speech."""
+
     def __call__(self,frame,rate): return SimpleNamespace(item=lambda: .9 if np.max(frame)>0 else .05)
     def reset_states(self): pass
 
@@ -46,6 +49,8 @@ assert a.WAKE_PREFIX.match('Hey Buddy, check the weather')
 # Check that rejected candidates have no wake/light events and accepted text stays intact.
 import voiceprint
 class WorkQueue:
+    """Hands out one clip, then ends the loop."""
+
     def __init__(self): self.n=0
     def get(self):
         self.n+=1

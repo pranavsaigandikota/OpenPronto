@@ -1,3 +1,4 @@
+"""Spoken requests to control the desktop."""
 import asyncio
 from unittest.mock import AsyncMock
 

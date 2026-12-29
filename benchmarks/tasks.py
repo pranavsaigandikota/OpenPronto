@@ -19,6 +19,7 @@ SERVICES = ["billing", "search", "gateway", "reports", "mailer", "inventory"]
 
 @dataclass(frozen=True)
 class Case:
+    """One prepared task: what the user types, and a check of the answer and the files."""
     prompt: str
     check: Callable[[str], bool]
 

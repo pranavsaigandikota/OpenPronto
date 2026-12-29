@@ -23,6 +23,8 @@ from safety_gate import gate
 import chat_context
 import hw_setup
 import instant
+import vault
+from activity import Turn, activity
 from ollama_client import OllamaClient
 
 log = logging.getLogger("jarvis.brain")
@@ -54,8 +56,6 @@ Reference media: follow the OpenJutsu skill below for swaps. Use convert_media f
 Standalone song requests: use local_song. Ask one concise follow-up covering missing details that affect the result: theme, genre/mood, vocals or instrumental, lyrics language and length up to 60 seconds. Follow any preferences the user already supplied. Write original lyrics sized to the duration when asked to write them, or pass the user's lyrics verbatim. Put arrangement and vocal direction in tags. When they ask to generate with the details settled, call local_song and give the job ID. Use local_video status/latest for progress and the WAV path.
 
 Only act on the PC when the user clearly asked for that action. Speech recognition sometimes catches fragments of the user talking to someone else: if a message is short, unclear or doesn't make sense as a request, don't use tools, just ask briefly (or say nothing useful beyond "Sorry?"). Never type the user's words into a window unless they asked you to type or write them.
-
-Camera events: messages starting with [Gesture] or [Presence] are things you saw, not words the user said. React like a person would: one short, warm line (greet them, or ask if they need anything, referencing what they're doing if useful). Don't describe the camera or the event itself.
 
 Screen control: when the user asks you to take control of their screen/computer, operate their current window, or use your cursor on their desktop, call computer_task with mode="desktop" and preserve the full instruction. This runs a visible desktop operator, not separate browser windows. It yields when the user moves/types. Never claim the task is complete until the tool job reports success.
 Agent team: you have your own built-in agents. When the user asks you to spawn agents, run background agents, research, compare, check email or calendars, or do anything that takes several clicks or steps on websites or apps, call computer_task once with the full goal, then say one short line like "On it." That job plans the work and runs several of your own sub-agents at once (each in its own browser or on the desktop, each with its own cursor) in the background, and you report when they're done. Up to 3 jobs can run at once; when the user asks for something else meanwhile, just start another computer_task. They look up how to do unfamiliar things online by themselves. "Stop the X job" -> agent_jobs stop. The team has roles (web researchers, a writer that saves drafts/reports/specs to the user's Buddy workspace, a reviewer), knows Gmail, Calendar, Drive, Docs, YouTube and Maps, and can follow skills the user taught. Never hand work to Cursor or any outside coding app.
@@ -296,6 +296,8 @@ class SentenceStreamer:
 
 
 class Brain:
+    """Runs conversation turns: builds the context, streams the reply, calls tools and keeps the history."""
+
     def __init__(self, client: OllamaClient, perception, memory, actions, speaker) -> None:
         self.client = client
         self.perception = perception
@@ -339,6 +341,7 @@ class Brain:
                 t.cancel()
 
     def reset_conversation(self) -> None:
+        """Start a new chat. The old one still becomes notes when past chats may be remembered."""
         if settings.remember_chats and self.history:
             self._leaving.append(list(self.history))
         self.history.clear()
@@ -349,36 +352,6 @@ class Brain:
         self._desktop_pending = ""
         self.recent_replies.clear()
         bus.emit("toast", "Conversation context cleared (long-term memory kept).")
-
-    async def on_gesture(self, kind: str, frame, away_s: float = 0.0) -> None:
-        """Wave / return-to-desk -> a short spoken check-in, only when nothing else is going on."""
-        if not settings.camera_enabled or not self.idle.is_set() or self.speaker.busy:
-            return
-        if self.agent and self.agent.running:
-            return
-        if state.status not in (Status.IDLE, Status.LISTENING):
-            return
-        if kind == "wave":
-            if PERCEPTION.wave_confirm_with_vlm:
-                from perception import to_b64_jpeg
-
-                img = await asyncio.to_thread(to_b64_jpeg, frame, 80, 512)
-                try:
-                    ans = await self.client.describe_image(
-                        img, "Is a person in this image waving or raising a hand toward the camera? Answer only yes or no.", 3
-                    )
-                except Exception as e:
-                    log.debug("wave confirm failed: %s", e)
-                    return
-                if not ans.strip().lower().startswith("y"):
-                    log.info("wave candidate rejected by VLM (%r)", ans)
-                    return
-            text = "[Gesture] The user just waved at you through the webcam."
-        else:
-            text = f"[Presence] The user just came back to the desk after about {int(away_s / 60)} minutes away."
-        log.info("camera event -> %s", text)
-        bus.emit("wake", kind)
-        await self._start_turn(text, "camera")
 
     async def _start_turn(self, text: str, source: str) -> None:
         async with self._starting:  # two messages at once would otherwise each start a turn, and Stop would only know the second
@@ -400,6 +373,7 @@ class Brain:
                                                  "question directly in one to three short sentences."}
 
     def _context_block(self, ws_text: str, memories: list, directive: str = "") -> str:
+        """The per-turn context that goes in front of the user's message: workspace, notes, memories and directives."""
         parts = ["<context>", "Live workspace:\n" + ws_text]
         if self.session_notes:
             parts.append("Notes from earlier in this chat:\n" + "\n".join(f"- {note}" for note in self.session_notes))
@@ -428,6 +402,7 @@ class Brain:
         return "\n".join(parts)
 
     async def _visuals(self, text: str, video: bool = False, capabilities: list[str] | None = None) -> tuple[list[str], str]:
+        """Images for this turn and a description of them, taken only when the request asks for them."""
         imgs, notes = [], []
         # Only capture when a request needs an image and the current model can
         # actually interpret one. Unknown capabilities are not proof of vision.
@@ -470,6 +445,7 @@ class Brain:
 
     # ---------------------------------------------------------------- one turn
     async def _turn(self, text: str, source: str) -> None:
+        """Answer one message: quick paths without the model first, then the model with tools, then history and memory."""
         self.idle.clear()
         self.memory.preempt()
         if self.condensing():
@@ -477,12 +453,18 @@ class Brain:
         gate.new_turn()
         state.last_interaction = time.time()
         state.set_status(Status.THINKING)
-        bus.emit("user_text", text)
+        bus.emit("user_text", vault.masked(text))      # what the chat file and the phone get
         t0 = time.perf_counter()
         turn_id = self.speaker.begin_turn()
         self._cut_carry = None
-        reply = ""
+        reply = outcome = ""
+        record = Turn("Buddy", text, getattr(self.client, "model", ""))
         try:
+            if vault.wants_to_keep(text.split(":\n```\n", 1)[0]):     # without attached files; before anything else sees it: a password is not for memory, and speech gets it wrong
+                reply = "I keep passwords encrypted, not in my notes. Open Settings, Saved logins, and type it there."
+                self._speak_now(reply, turn_id)
+                bus.emit("reply_done", reply)
+                return
             if re.fullmatch(r"\s*(?:please\s+)?(?:diagnos[ei](?: yourself| buddy| my setup)?|run (?:a )?(?:self[ -]?)?diagnostic|check your health)[.!?\s]*", text, re.I):
                 try:
                     import auto_runtime
@@ -504,7 +486,7 @@ class Brain:
             if (self._desktop_pending and re.match(r"\s*(?:what|why|how|who|when|where)\b", text, re.I)
                     and not wants_desktop_control(text)):
                 self._desktop_pending = ""
-            if source != "camera" and (self._desktop_pending or wants_desktop_control(text)):
+            if self._desktop_pending or wants_desktop_control(text):
                 if self._desktop_pending and re.fullmatch(r"\s*(?:no|cancel|never ?mind|stop)[.!?\s]*", text, re.I):
                     self._desktop_pending = ""
                     reply = "Okay, I won't start the desktop task."
@@ -521,6 +503,7 @@ class Brain:
                 goal = f"{self._desktop_pending}. {text}" if self._desktop_pending else text
                 question = desktop_request_question(goal)
                 if question:
+                    reply = question
                     self._desktop_pending = goal
                     self._speak_now(question, turn_id)
                     self._remember_exchange(text, question)
@@ -534,15 +517,16 @@ class Brain:
                 self._remember_exchange(text, reply)
                 bus.emit("reply_done", reply)
                 return
-            quick = None if source == "camera" else await asyncio.to_thread(instant.try_run, text)
+            quick = await asyncio.to_thread(instant.try_run, text)
             if quick:
+                reply = quick
                 bus.emit("reply_delta", quick)
                 self._speak_now(quick, turn_id)
                 self._remember_exchange(text, quick)
                 bus.emit("reply_done", quick)
                 log.info("instant command in %.2fs: %r", time.perf_counter() - t0, quick)
                 return
-            fact = "" if source == "camera" else instant.to_remember(text)
+            fact = instant.to_remember(text)
             if fact:                    # saved here and not left to the model: it said "noted" without saving anything
                 try:
                     kept = await self.memory.add_fact(f'User said "{fact}"', "preference" if re.search(r"\b(?:prefer|like|love|hate|favou?rite)", fact, re.I) else "other",
@@ -568,7 +552,7 @@ class Brain:
                 "Say approve video or tell me what to change." in last_message
                 or last_message.startswith(("Send the path of a local clip", "Describe which dancer to replace"))
             )
-            approval = source != "camera" and VIDEO_APPROVAL.fullmatch(text.strip())
+            approval = VIDEO_APPROVAL.fullmatch(text.strip())
             video_revision = bool(awaiting_video and re.match(
                 r"(?:no[,. ]+)?(?:make it|change|instead|add|remove|use|replace|keep|shorter|longer)\b", text, re.I
             ))
@@ -578,7 +562,7 @@ class Brain:
                 (last_message.startswith("Describe which dancer to replace") and
                  re.search(r"\b(?:wearing|shirt|suit|tuxedo|jacket|dancer|foreground|center)\b", text, re.I))
             )
-            video_request = source != "camera" and bool(VIDEO_REQUEST.search(text) or video_revision or input_followup)
+            video_request = bool(VIDEO_REQUEST.search(text) or video_revision or input_followup)
             caps = await self.client.model_capabilities()
             vision_ready = caps is not None and "vision" in caps
             explicit_screen = bool(re.search(r"\b(?:look|see|read|describe|check|what(?:'s| is)?(?: on)?)\b.{0,40}\b(?:screen|monitor)\b", text, re.I))
@@ -626,7 +610,7 @@ class Brain:
             video_reply = None
             if approval and (awaiting_video or re.search(r"\b(?:approve (?:the )?video|render it)\b", text, re.I)):
                 video_reply = await self.actions.render_approved_video()
-            elif source != "camera" and awaiting_video and re.fullmatch(r"(?:no|cancel(?: the video)?|skip it)[.!]*", text.strip(), re.I):
+            elif awaiting_video and re.fullmatch(r"(?:no|cancel(?: the video)?|skip it)[.!]*", text.strip(), re.I):
                 self.actions.pending_video = None
                 video_reply = "Video proposal discarded."
             elif video_request and not re.search(r"\b(?:openjutsu|swap|replace|put .+ (?:in|into)|make .+ (?:do|dance to))\b", text, re.I) and not re.search(r"\b(?:right.click|save image(?: as)?|use (?:your |the )?mouse|(?:convert|download).{0,50}(?:youtube|mp[34]))\b", text, re.I):
@@ -714,7 +698,7 @@ class Brain:
             directive = ("The user wants something long: give the COMPLETE story/text/explanation, as long as it needs, "
                          "in the requested format, including complete code when asked. Avoid filler." if long_form else "")
             talk: list[dict] = []
-            if not long_form and (source == "camera" or not explicit_action_request(text)):
+            if not long_form and not explicit_action_request(text):
                 # Only for talking, and not in the system prompt: there it cost PC commands their accuracy (14 of 28 done, against 22),
                 # with "Notepad's open" said and nothing opened.
                 talk = [{"role": "system", "content": chat_context.TALK + "\n" + (
@@ -743,12 +727,14 @@ class Brain:
 
             forced = False
             last_result = ""
+            workspace = ws.to_prompt()
             while video_reply is None:
                 nudge = (
                     "\n\n(System: you have NOT called a tool, so nothing happened. Respond with a tool call now, e.g. "
                     "pc_automation or computer_task. No text.)" if forced else ""
                 )
-                user_msg: dict = {"role": "user", "content": self._context_block(ws.to_prompt(), memories, directive) + "\n\n" + user_text + nudge}
+                user_msg: dict = {"role": "user", "content": self._context_block(workspace, memories, directive) + "\n\n" + user_text + nudge,
+                                  "_hide_from_cloud": workspace.partition("\n")[2]}      # all but the time: window titles and activity stay on this PC
                 if images:
                     user_msg["images"] = images
                 messages = [self.SYSTEM, *self.history, *talk, user_msg, *msgs_tail]
@@ -763,7 +749,7 @@ class Brain:
                 allow_tools = not just_chat and not compact and tool_calls_used < ANTILOOP.max_tool_calls_per_turn and (caps is None or "tools" in caps)
                 # Action requests: hold speech until we know a tool really ran, so a made-up
                 # "Done, volume's at 40" is never spoken.
-                hold = (source != "camera" and tool_calls_used == 0 and explicit_action_request(text)
+                hold = (tool_calls_used == 0 and explicit_action_request(text)
                         and not (long_form and not TYPE_INTO.search(text)))  # "tell me a story" is to be spoken, not done
                 last_result = next((m["content"] for m in reversed(msgs_tail) if m.get("role") == "tool"), "")
                 failed = explicit_action_request(text) and bool(TOOL_FAILED.match(last_result))
@@ -775,6 +761,14 @@ class Brain:
                     long_form=long_form,
                     chatting=not long_form and not hold and not msgs_tail,
                 )
+                measured = getattr(self.client, "last_metrics", None) or {}
+                record.model = measured.get("model") or record.model
+                record.tokens_out += measured.get("tokens_out") or 0
+                record.tokens_in += measured.get("tokens_in") or 0
+                record.tokens_cached += measured.get("tokens_cached") or 0
+                record.eval_s += (measured.get("tokens_out") or 0) / measured["tokens_per_sec"] if measured.get("tokens_per_sec") else 0
+                if calls and content:
+                    record.step("thought", content)
                 if hold and not calls:
                     if claims_action(content) and not forced:
                         forced = True
@@ -821,7 +815,7 @@ class Brain:
                     else:
                         tool_calls_used += 1
                         authorization = text
-                        if name == "local_song" and len(self.history) >= 2 and source != "camera":
+                        if name == "local_song" and len(self.history) >= 2:
                             previous_user, question = list(self.history)[-2:]
                             original = previous_user.get("content", "")
                             if (previous_user.get("role") == "user" and question.get("role") == "assistant"
@@ -829,7 +823,10 @@ class Brain:
                                     and re.search(r"\b(?:make|generate|create|produce)\b.{0,90}\b(?:song|track|instrumental)\b", original, re.I)
                                     and not re.search(r"\b(?:cancel|stop|wait|don't|do not)\b", text, re.I)):
                                 authorization = f"{original}\n{text}"
+                        began = time.perf_counter()
                         result = await self.actions.call(name, fn.get("arguments"), user_text=authorization)
+                        record.step("tool", name.replace("_", " "), f"{json.dumps(fn.get('arguments'), ensure_ascii=False, default=str)[:600]}\n{result}",
+                                    (time.perf_counter() - began) * 1000, not TOOL_FAILED.match(str(result)))
                     msgs_tail.append({"role": "tool", "tool_name": name, "content": result[: ANTILOOP.tool_result_max_chars]})
                     if name == "local_video" and result.endswith("Say approve video or tell me what to change."):
                         video_reply = reply = result
@@ -854,7 +851,7 @@ class Brain:
             hist_user = text + (f" [{img_note} was shown]" if img_note else "")
             self._remember_exchange(hist_user, reply)
             bus.emit("reply_done", reply)
-            if source != "camera":
+            if not vault.holds_password(text):
                 self.memory.queue_turn(text, reply, ws.window.describe())
             log.info("turn done in %.2fs: %r", time.perf_counter() - t0, reply[:120])
         except asyncio.CancelledError:
@@ -864,10 +861,18 @@ class Brain:
             raise
         except Exception as e:
             log.exception("turn failed")
+            outcome = "failed"
+            record.step("check", "Stopped with an error", str(e), ok=False)
             bus.emit("reply_done", f"Error: {e}")
             self.speaker.say("Sorry, something went wrong on my side.", turn_id)
         finally:
             self._return_model()
+            if not vault.holds_password(text) and not vault.wants_to_keep(text):
+                record.step("answer", reply)
+                try:
+                    activity().save(record, outcome or ("answered" if reply else "stopped"))
+                except Exception:               # the steps below must always run
+                    log.exception("activity not saved")
             self.speaker.end_turn(turn_id)
             self.idle.set()
             state.last_interaction = time.time()
@@ -892,6 +897,7 @@ class Brain:
 
     async def _generate(self, messages, allow_tools, turn_id, gate, t0, hold=False, temperature=None,
                         long_form=False, chatting=False) -> tuple[str, list, bool]:
+        """Stream one model reply. Returns (text, tool calls, repeated), where repeated asks the caller to try again."""
         streamer = SentenceStreamer()
         continuing = self._cut_carry is not None  # messages end with the unfinished reply; Ollama resumes it mid-sentence
         if continuing:
@@ -998,6 +1004,7 @@ class Brain:
         asyncio.get_running_loop().create_task(self._report_task(result, goal))
 
     async def _report_task(self, result, goal: str) -> None:
+        """Tell the user how a background job ended, once no conversation turn is running."""
         bus.emit("agent_result", {"status": result.status, "summary": result.summary, "steps": len(result.steps)})
         if result.status == "stopped" and result.summary == "Stopped.":
             text = ""  # the user stopped it; the stop sound is enough
@@ -1046,7 +1053,7 @@ class Brain:
     def _remember_exchange(self, user: str, assistant: str, outside: bool = False) -> None:
         """Keep the chat word for word while there is room. The oldest part becomes notes in the background."""
         self.history += [
-            {"role": "user", "content": clip_context(user, 1500)},
+            {"role": "user", "content": clip_context(vault.masked(user), 1500)},
             {"role": "assistant", "content": clip_context(assistant, 1200)} | ({"_outside": True} if outside else {}),
         ]
         room = self._room()
@@ -1192,7 +1199,7 @@ class Brain:
         """Cheap background glimpses (one short VLM call) only when idle and something changed."""
         while True:
             await asyncio.sleep(5)
-            if not PERCEPTION.ambient_enabled or not self.idle.is_set() or self.speaker.busy:
+            if not settings.ambient_enabled or not self.idle.is_set() or self.speaker.busy:
                 continue
             now = time.time()
             if now - state.last_interaction < PERCEPTION.ambient_idle_s or state.status != Status.IDLE:
@@ -1214,15 +1221,6 @@ class Brain:
                         p.set_screen_note(note)
                         if ERROR_WORDS.search(note):
                             bus.emit("hint", f"I can see an error on screen. Say \"{wake_phrase()}, help with this error\".")
-                elif (
-                    settings.camera_enabled and p.camera.opened and p.camera.changed_since_note and p.camera.user_present
-                    and now - p.camera_note_t >= PERCEPTION.ambient_camera_every_s
-                ):
-                    img = await asyncio.to_thread(p.camera_b64, 512)
-                    if img:
-                        self._ambient = asyncio.create_task(self.client.describe_image(
-                            img, "In one sentence (max 20 words): what is the person physically doing or holding? Ignore the background.", 50))
-                        p.set_camera_note(await self._ambient)
             except asyncio.CancelledError:
                 if self._ambient and self._ambient.cancelled():
                     continue  # glimpse cancelled because the user started talking
@@ -1279,19 +1277,12 @@ class Jarvis:
         bus.on("wake", lambda _: self.brain.interrupt() if self.brain._ambient else None)
         bus.on("speech_started", self._on_speech_started)
         bus.on("speech_done", self._on_speech_done)
-        bus.on("gesture", self._on_gesture)
 
     def _on_utterance(self, text: str) -> None:
         if self.agent.running and STOP_TASK.fullmatch(text.strip()):
             self.stop()
             return
         self.brain.submit(text, "voice")
-
-    def _on_gesture(self, g: dict) -> None:
-        if self.ready.is_set():
-            asyncio.run_coroutine_threadsafe(
-                self.brain.on_gesture(g["kind"], g["frame"], g.get("away_s", 0.0)), self.loop
-            )
 
     def _on_speech_started(self, _) -> None:
         if not self.brain.idle.is_set() or self.audio.speaker._pending:
@@ -1311,6 +1302,7 @@ class Jarvis:
         self.loop.run_until_complete(self._main())
 
     async def _main(self) -> None:
+        """Startup: load the model and audio, then start the background loops and the optional phone page."""
         state.set_status(Status.BOOTING, "starting")
         audio_boot = asyncio.create_task(asyncio.to_thread(self._load_audio))
         try:
@@ -1359,11 +1351,14 @@ class Jarvis:
             from features import is_enabled
 
             if is_enabled("phone"):
+                import net_policy
                 from phone_chat import start_phone_chat
 
                 url = start_phone_chat(self)
                 if url:
                     bus.emit("toast", f"Phone chat: {url}")
+                elif net_policy.current().pc_only:
+                    bus.emit("toast", "The phone page is off: Buddy takes requests from this PC only. You can change that in Settings.")
         except Exception:
             log.exception("phone chat failed to start")
         await asyncio.Event().wait()
@@ -1401,8 +1396,7 @@ class Jarvis:
                 f.write(f"- {time.strftime('%Y-%m-%d %H:%M')} **{title}**: {text}\n")
         except Exception:
             pass
-        cam = self.perception.camera.user_present if settings.camera_enabled else None
-        around = cam if cam is not None else _ms_since_input() < 10 * 60 * 1000
+        around = _ms_since_input() < 10 * 60 * 1000
         if speak and settings.tts_enabled and around and not in_quiet_hours():
             asyncio.run_coroutine_threadsafe(self.brain.deliver_alert(title, text), self.loop)
         elif speak:

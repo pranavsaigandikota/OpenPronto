@@ -1,4 +1,4 @@
-"""Alert-judge sanity cases for watch routines."""
+"""Alert-judge sanity cases for watch routines. Needs Ollama with a model."""
 import asyncio
 import sys
 import time

@@ -249,6 +249,7 @@ def _draw_creature(p: QPainter, family: int, c1: QColor, c2: QColor, c3: QColor)
 
 def paint_mascot(p: QPainter, rect: QRectF, identity: str, color: str, working: bool,
                  now: float | None = None, gaze: tuple[float, float] = (0.0, 0.0), happy: bool = False) -> None:
+    """Paint a creature with its eyes for one moment in time."""
     now = time.monotonic() if now is None else now
     seed = identity_seed(identity or "agent")
     family = seed % FAMILIES

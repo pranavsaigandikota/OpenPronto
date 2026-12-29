@@ -1,5 +1,5 @@
 #!/bin/bash
-# One-click macOS installer for Buddy AI.
+# macOS installer for Buddy AI. In development: Windows is the only supported system, and parts of Buddy do not work here yet.
 # Double-click this file in Finder to install Ollama, Python 3.11, Buddy's dependencies,
 # create /Applications/Buddy.app, and launch Buddy.
 set -e

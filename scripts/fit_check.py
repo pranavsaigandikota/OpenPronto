@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = Path(os.environ.get("JARVIS_DATA_DIR") or ROOT / "data")
+DATA = Path(os.environ.get("JARVIS_DATA_DIR") or os.environ.get("BUDDY_DATA_DIR") or ROOT / "data")
 sys.path[:0] = [str(ROOT), str(ROOT / "benchmarks")]
 PLACEMENTS = {"auto": {}, "cpu": {"num_gpu": 0}}
 

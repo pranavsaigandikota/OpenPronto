@@ -1,38 +1,36 @@
-# Contributing to BuddyAI
+# Contributing to Buddy
 
-Thank you for helping build BuddyAI!
+Bug reports, fixes and ideas are welcome. For anything large, open an issue first so that we can agree on the direction.
 
-## Getting Started
+## Set up
 
-1. Clone the repository and create a Python 3.11 virtual environment:
-   ```bash
-   python -m venv .venv
-   ```
-2. Install dependencies:
-   - Windows: `pip install -r requirements.txt`
-   - macOS/Linux: `pip install -r requirements-mac.txt`
-3. Run the verification tests:
-   ```bash
-   python scripts/run_tests_parallel.py
-   python scripts/verify_offline.py
-   python eval_suite.py
-   ```
+You need Windows 10 or 11 and Python 3.11.
 
-4. To talk to a real model while you work, install [Ollama](https://ollama.com), then run `python main.py`. Set `JARVIS_DATA_DIR` to an empty folder first if you also use Buddy yourself, so your chats stay separate.
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\pip install -r requirements-core.txt pytest pywin32 comtypes
+.venv\Scripts\pip install fastapi "uvicorn[standard]" python-multipart playwright
+.venv\Scripts\python -m pytest -q
+```
 
-Not sure where to start? Look for issues labelled **good first issue**, or run `python benchmarks/everyday.py` and pick a prompt that your model gets wrong. We try to answer issues and pull requests within a day or two.
+This is what the build machine uses to run the tests. It is also enough for chat and files. For voice and the rest, see the module list in [`features.py`](features.py), or install everything with `requirements.txt` (NVIDIA graphics card, several GB).
 
-## Architecture Overview
+To talk to a real model, install [Ollama](https://ollama.com) and run `python main.py`. If you also use Buddy yourself, set `BUDDY_DATA_DIR` to an empty folder first, so that your own chats stay separate.
 
-- `brain.py`: Async turn orchestrator and context assembly.
-- `safety_gate.py`: Unified approval gate, file undo, durable receipts, run log, and CaMeL injection guard.
-- `pc_tools.py` / `actions_mcp.py` / `mcp_client.py`: Tool execution and MCP integration.
-- `memory_engine.py`: SQLite embeddings + FTS5 session search + `USER.md` / `MEMORY.md`.
-- `skills.py`: Reusable `agentskills.io` `SKILL.md` workflows with pre-load security scanning.
-- `phone_chat.py` & `telegram_gateway.py`: Tailscale-hardened phone control and opt-in Telegram gateway.
+## Where things are
 
-## Pull Request Checklist
+[TECHNICAL.md](TECHNICAL.md) explains the architecture and which file does what. [scripts/README.md](scripts/README.md) lists the scripts.
 
-- Route any new side-effecting tool through `safety_gate.gate`.
-- Add unit tests in `tests/` and verify `python -m pytest tests/` passes.
-- Keep cross-platform compatibility in mind using `platform_utils.py`.
+Not sure where to start? Look for issues labelled **good first issue**, or run `python benchmarks/everyday.py` and pick a prompt that your model gets wrong.
+
+## Before you open a pull request
+
+- Run the tests. `python scripts/run_tests_parallel.py` runs the files at the same time.
+- Add a test that fails without your change.
+- A tool that changes something must ask first: route it through `safety_gate.gate` or `pc_tools.run`.
+- A new connection to the internet must respect offline mode. Check with `python scripts/verify_offline.py`, and add it to the table in the [privacy policy](docs/PRIVACY_POLICY.md).
+- If you claim that something got better, say how you measured it, on which model and PC.
+- A new dependency goes into [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) with its licence.
+- Comments say why, in plain words. Match the style of the file you edit.
+
+By contributing you agree that your work is released under the [MIT License](LICENSE).

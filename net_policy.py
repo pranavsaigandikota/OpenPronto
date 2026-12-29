@@ -1,20 +1,23 @@
 """Enforced offline mode for the whole BuddyAI process.
 
-Call sites used to ask "is the network allowed?" one by one, so any module that forgot to ask could still
-reach the internet. This module installs one Python audit hook instead. While the policy is offline it refuses
-every DNS lookup, TCP connection, UDP send and listening socket that is not on this PC or on an explicitly
-trusted host, whichever library made the call. Audit hooks cannot be removed once installed. asyncio on Windows
-connects without raising an audit event, so its proactor is guarded separately.
+If each call site had to ask "is the network allowed?", any module that forgot to ask could still reach the
+internet. This module installs one Python audit hook instead. While the policy is offline it refuses every DNS
+lookup, TCP connection, UDP send and listening socket that is not on this PC or on an explicitly trusted host,
+whichever library made the call. Audit hooks cannot be removed once installed. asyncio on Windows connects
+without raising an audit event, so its proactor is guarded separately.
+
+A second rule is on unless the user turns it off: requests come from this PC only (``pc_only``). Buddy then opens no port that
+another device could reach, whether or not it is offline, and the phone page does not start.
 
 What decides the policy, strongest first:
 
 1. ``%ProgramData%\\BuddyAI\\policy.json`` (``/etc/buddyai/policy.json`` elsewhere), written by an administrator.
-2. Regulated mode (``modes.py``).
+2. Locked down mode (``modes.py``).
 3. The user's own switch, ``data/network_policy.json``.
 
 Anything unreadable fails closed: the policy becomes offline and says why.
 
-Limits, on purpose stated here: the hook covers this Python process. Child processes (PowerShell, MCP servers,
+Limits: the hook covers this Python process. Child processes (PowerShell, MCP servers,
 browsers) and Ollama are separate programs, so tools that start them are refused at the tool layer, and
 an administrator who needs a hard boundary should add an OS firewall rule. See docs/OFFLINE_AND_ADMIN.md.
 """
@@ -29,7 +32,7 @@ import socket
 import sys
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -45,7 +48,7 @@ ADMIN_POLICY_FILE = (
 USER_POLICY_FILE = DATA_DIR / "network_policy.json"
 AUDIT_FILE = DATA_DIR / "network_audit.jsonl"
 AUDIT_MAX_BYTES = 1_000_000
-_POLICY_KEYS = {"offline": bool, "trusted_hosts": list, "allow_shell_offline": bool, "mode": str}
+_POLICY_KEYS = {"offline": bool, "trusted_hosts": list, "allow_shell_offline": bool, "mode": str, "pc_only": bool}
 
 
 class OfflineBlocked(ConnectionRefusedError):
@@ -54,12 +57,15 @@ class OfflineBlocked(ConnectionRefusedError):
 
 @dataclass(frozen=True)
 class NetworkPolicy:
+    """What this process may connect to, and who decided it."""
     offline: bool = False
     reason: str = ""
     managed: bool = False                      # set by an administrator; the user cannot change it
     trusted_hosts: tuple[str, ...] = ()        # reachable while offline, e.g. a LAN Ollama host
     allow_shell_offline: bool = False          # PowerShell and MCP programs can open their own connections
     mode: str = ""                             # setup mode an administrator requires, or ""
+    pc_only: bool = True                       # nothing outside this PC can send Buddy a request
+    pc_only_managed: bool = False              # an administrator requires that
 
 
 def _read(path: Path) -> dict[str, Any] | None:
@@ -87,6 +93,18 @@ def _read(path: Path) -> dict[str, Any] | None:
 
 def resolve(admin_file: Path, user_file: Path, regulated: bool = False, mode_error: str = "") -> NetworkPolicy:
     """Combine the policy sources. Pure, so every precedence rule can be tested."""
+    def wants(path: Path) -> bool | None:
+        try:
+            return (_read(path) or {}).get("pc_only")
+        except ValueError:
+            return True             # unreadable: stay closed
+
+    admin, user = wants(admin_file), wants(user_file)
+    return replace(_resolve(admin_file, user_file, regulated, mode_error), pc_only=bool(admin) or user is not False, pc_only_managed=bool(admin))
+
+
+def _resolve(admin_file: Path, user_file: Path, regulated: bool, mode_error: str) -> NetworkPolicy:
+    """Strongest source first; any file that can't be trusted means offline."""
     try:
         admin = _read(admin_file)
     except ValueError as e:
@@ -103,13 +121,13 @@ def resolve(admin_file: Path, user_file: Path, regulated: bool = False, mode_err
         if admin.get("offline", False):
             return NetworkPolicy(True, "Offline mode is set by your administrator.", True, hosts, shell, mode)
         if regulated or mode == "regulated":
-            return NetworkPolicy(True, "Regulated mode is offline.", True, hosts, shell, mode)
+            return NetworkPolicy(True, "Locked down mode is offline.", True, hosts, shell, mode)
         if user.get("offline") or user_error or mode_error:
             return NetworkPolicy(True, user_error or mode_error or "You turned on offline mode.", False, hosts, shell, mode)
         return NetworkPolicy(False, "", False, hosts, shell, mode)
     hosts, shell = tuple(user.get("trusted_hosts", ())), bool(user.get("allow_shell_offline", False))
     if regulated:
-        return NetworkPolicy(True, "Regulated mode is offline.", True, hosts, False)
+        return NetworkPolicy(True, "Locked down mode is offline.", True, hosts, False)
     if user_error:
         return NetworkPolicy(True, f"Your network settings are not valid, so Buddy stays offline ({user_error}).")
     if mode_error:
@@ -168,14 +186,35 @@ def set_user_offline(on: bool) -> tuple[bool, str]:
     except ValueError:
         data = {}
     data["offline"] = bool(on)
+    _save_user(data)
+    if on:
+        return True, "Offline mode is on. Restart Buddy to close connections that were already open."
+    return (True, "Offline mode is off.") if not _current.offline else (False, _current.reason)
+
+
+def _save_user(data: dict[str, Any]) -> None:
     USER_POLICY_FILE.parent.mkdir(parents=True, exist_ok=True)
     tmp = USER_POLICY_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
     os.replace(tmp, USER_POLICY_FILE)
     reload()
-    if on:
-        return True, "Offline mode is on. Restart Buddy to close connections that were already open."
-    return (True, "Offline mode is off.") if not _current.offline else (False, _current.reason)
+
+
+def set_pc_only(on: bool) -> tuple[bool, str]:
+    """The "Requests from this PC only" switch. Returns (changed, message)."""
+    if current().pc_only_managed and not on:
+        return False, "Your administrator allows requests from this PC only."
+    try:
+        data = _read(USER_POLICY_FILE) or {}
+    except ValueError as e:
+        return False, f"Your network settings can't be read, so nothing was changed ({e})."
+    data["pc_only"] = bool(on)
+    _save_user(data)
+    phone = sys.modules.get("phone_chat")
+    if on and phone is not None:
+        phone.stop_phone_chat()         # it may be running from when this was off
+    return True, ("Buddy now takes requests from this PC only." if on else
+                  "Your own devices can now reach Buddy through Tailscale, with the phone link and its token. Restart Buddy to start the phone page.")
 
 
 # ------------------------------------------------------------------ decisions
@@ -312,7 +351,59 @@ def _deny(kind: str, target: str) -> None:
     raise OfflineBlocked(f"Offline mode blocked {kind} to {target}. {_current.reason}")
 
 
+def _from_outside(sock: Any, address: Any) -> bool:
+    """A server socket that another device could connect to."""
+    if not isinstance(address, tuple) or len(address) < 2 or getattr(sock, "type", None) != socket.SOCK_STREAM:
+        return False
+    host = _host_text(address[0])
+    ip = _address(host)
+    # Port 0 on every address is also the local end of an outgoing connection, so it only counts with a real port.
+    return host != "localhost" and not (ip is not None and ip.is_loopback) and address[1] != 0
+
+
+def _refuse_port(address: tuple) -> None:
+    _guard.busy = True
+    try:
+        _record("listening socket", f"{address[0] or '*'}:{address[1]}")
+    finally:
+        _guard.busy = False
+    raise OfflineBlocked("Buddy takes requests from this PC only, so it did not open a port to other devices. Settings has the switch.")
+
+
+def _guard_listen() -> None:
+    """Listening raises no audit event, and a socket bound to port 0 gets its real port only then, so check it here."""
+    listen = socket.socket.listen
+
+    def guarded_listen(self, *args):
+        try:
+            address = self.getsockname()
+        except OSError:
+            address = None              # not bound yet: the system refuses or picks an address, checked below
+        if address is not None:
+            check(self, address)
+        listen(self, *args)
+        if address is None or address[1] == 0:
+            try:
+                check(self, self.getsockname())
+            except OfflineBlocked:
+                self.close()
+                raise
+
+    def check(sock: Any, address: Any) -> None:
+        if not isinstance(address, tuple) or len(address) < 2 or address[1] == 0:
+            return
+        if _current.pc_only and _from_outside(sock, address):
+            _refuse_port(address)
+        if _current.offline and not host_allowed(address[0]):
+            _deny("listening socket", f"{address[0] or '*'}:{address[1]}")
+
+    socket.socket.listen = guarded_listen
+
+
 def _hook(event: str, args: tuple) -> None:
+    """The audit hook: raises ``OfflineBlocked`` for a socket event the policy refuses."""
+    if event == "socket.bind" and _current.pc_only and len(args) > 1 and not getattr(_guard, "busy", False) and _from_outside(args[0], args[1]):
+        _refuse_port(args[1])
     if not event.startswith(("socket.", "os.startfile", "webbrowser.")) or not _current.offline or getattr(_guard, "busy", False):
         return
     if event in ("socket.connect", "socket.sendto", "socket.sendmsg"):
@@ -365,6 +456,7 @@ def install() -> NetworkPolicy:
         if not _installed:
             sys.addaudithook(_hook)
             _guard_proactor()
+            _guard_listen()
             _installed = True
     if policy.offline:
         log.info("offline mode: %s", policy.reason)

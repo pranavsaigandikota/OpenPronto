@@ -1,0 +1,396 @@
+"""The sandbox, the library, lessons from past jobs, Git context, folder routines, the activity log and saved logins."""
+from __future__ import annotations
+
+import asyncio
+import os
+import shutil
+import socket
+import subprocess
+import time
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+import activity
+import git_info
+import library
+import net_policy
+import past_jobs
+import pc_tools
+import routines
+import sandbox
+import vault
+
+windows = pytest.mark.skipif(os.name != "nt", reason="Windows only")
+
+
+# ------------------------------------------------------------------ sandbox
+@windows
+def test_sandboxed_code_reaches_neither_files_nor_network(tmp_path):
+    secret = tmp_path / "secret.txt"
+    secret.write_text("do not read me", encoding="utf-8")
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen()
+    code = f"""
+import os, socket
+def t(name, f):
+    try:
+        f(); print(name, 'ALLOWED')
+    except Exception as e:
+        print(name, 'blocked')
+t('read', lambda: open(r'{secret}').read())
+t('list', lambda: os.listdir(r'{Path.home()}'))
+t('write', lambda: open(r'{tmp_path / "made.txt"}', 'w'))
+t('this pc', lambda: socket.create_connection(('127.0.0.1', {server.getsockname()[1]}), 2))
+t('internet', lambda: socket.create_connection(('1.1.1.1', 443), 2))
+print('token' in ' '.join(os.environ).lower(), os.environ.get('BUDDY_TEST_KEY'))
+open('own.txt', 'w').write('fine')
+"""
+    os.environ["BUDDY_TEST_KEY"] = "hidden"
+    try:
+        r = sandbox.run(code, root=tmp_path / "runs")
+    finally:
+        del os.environ["BUDDY_TEST_KEY"]
+        server.close()
+    assert "ALLOWED" not in r["output"] and r["output"].count("blocked") == 5, r["output"]
+    assert "None" in r["output"]                                   # Buddy's own environment is not passed on
+    assert r["exit"] == 0 and [p.name for p in r["made"]] == ["own.txt"]
+    assert not (tmp_path / "made.txt").exists()
+
+
+@windows
+def test_sandbox_stops_endless_and_greedy_code(tmp_path):
+    t0 = time.monotonic()
+    r = sandbox.run("import subprocess, sys\nsubprocess.Popen([sys.executable, '-c', 'while True: pass'])\nwhile True: pass", root=tmp_path, seconds=2)
+    assert "longer than 2 seconds" in r["stopped"] and time.monotonic() - t0 < 15
+    assert "MemoryError" in sandbox.run("x = bytearray(3 * 1024 ** 3)", root=tmp_path)["output"]
+
+
+@windows
+def test_run_code_works_on_copies_and_reports_failures(tmp_path, monkeypatch):
+    monkeypatch.setattr(pc_tools, "DEFAULT_WORK_DIR", tmp_path / "work")
+    data = tmp_path / "sales.csv"
+    data.write_text("a\n2\n3\n", encoding="utf-8")
+    out = pc_tools.run("run_code", {"code": "rows = open('sales.csv').read().split()\nprint(sum(map(int, rows[1:])))\nopen('sales.csv', 'w').write('gone')", "files": [str(data)]},
+                       user_text="run a python script that sums sales.csv")
+    assert "ran without an error" in out and "\n5" in out
+    assert data.read_text(encoding="utf-8") == "a\n2\n3\n"         # only the copy changed
+    assert "The code failed" in pc_tools.run_code("1/0") and "ZeroDivisionError" in pc_tools.run_code("1/0")
+    assert pc_tools.run_code("x", files=str(tmp_path / "nope.csv")).startswith("Nothing was run")
+    assert pc_tools.run_code("x", "cobol").startswith("Nothing was run")
+
+
+def test_code_is_never_run_when_it_cannot_be_isolated(monkeypatch):
+    monkeypatch.setattr(sandbox, "available", lambda: False)
+    assert pc_tools.run_code("print(1)").startswith("Nothing was run")
+    assert not pc_tools.wants_code_run("run this python code")
+
+
+def test_extra_tools_are_only_offered_when_the_request_needs_them(monkeypatch, tmp_path):
+    monkeypatch.setattr(sandbox, "available", lambda: True)
+    monkeypatch.setattr(library, "_shared", library.Library(tmp_path / "l.db"))
+    names = lambda text: [t["function"]["name"] for t in pc_tools.extra_tools(text)]
+    assert names("write a python script that finds primes and run it") == ["run_code"]
+    assert names("what are the uncommitted changes in C:\\x") == ["git_changes"]
+    for plain in ("rename the report in my Downloads", "what's the weather", "how do I run a python script?", "I'm running late, move my meeting"):
+        assert names(plain) == [], plain
+
+
+# ------------------------------------------------------------------ library
+@pytest.fixture
+def lib(tmp_path, monkeypatch):
+    def fake(texts):            # "meaning": how often each of three topics is mentioned
+        topics = (("car", "vehicle", "auto"), ("bread", "bake", "dough"), ("tax", "invoice", "money"))
+        v = np.array([[sum(t.lower().count(w) for w in topic) + 0.01 for topic in topics] for t in texts], np.float32)
+        return (v / np.linalg.norm(v, axis=1, keepdims=True)).astype(np.float16)
+
+    monkeypatch.setattr(library, "embed", fake)
+    monkeypatch.setattr(library, "_busy", lambda: False)
+    docs = tmp_path / "docs"
+    (docs / "node_modules").mkdir(parents=True)
+    (docs / "garage.md").write_text("The vehicle needs new brakes in March.", encoding="utf-8")
+    (docs / "kitchen.txt").write_text("Let the dough rest for an hour, then bake it.", encoding="utf-8")
+    (docs / "node_modules" / "junk.md").write_text("car car car", encoding="utf-8")
+    (docs / "photo.png").write_bytes(b"\x89PNG")
+    it = library.Library(tmp_path / "library.db")
+    monkeypatch.setattr(it, "start", lambda: None)
+    assert it.add(docs) == ""
+    it.refresh()
+    return it, docs
+
+
+def test_library_finds_by_meaning_and_by_word(lib):
+    it, docs = lib
+    assert it.counts() == (2, 2, 2)
+    assert it.search("when is my car due")[0]["path"].endswith("garage.md")       # "car" is not in that file
+    assert it.search("brakes")[0]["path"].endswith("garage.md")
+    assert it.add(docs / "node_modules") and it.add("C:\\") and it.add(docs / "nope")
+
+
+def test_library_follows_the_folder(lib):
+    it, docs = lib
+    (docs / "kitchen.txt").write_text("Send the invoice to the tax office.", encoding="utf-8")
+    os.utime(docs / "kitchen.txt", (1, 1))
+    (docs / "garage.md").unlink()
+    it.refresh()
+    assert it.counts()[0] == 1 and not any("garage" in r["path"] for r in it.search("brakes")) and it.search("invoice")
+    assert it.refresh() == 0                                                     # nothing changed, nothing read again
+    gone = docs.rename(docs.with_name("unplugged"))
+    it.refresh()
+    assert it.counts()[0] == 1 and "Not connected" in it.folders()[0]["note"]     # an unplugged drive is not a deleted folder
+    gone.rename(docs)
+    it.remove(str(docs))
+    assert it.counts() == (0, 0, 0) and b"invoice" not in it.path.read_bytes()
+
+
+def test_library_works_without_an_embedding_model(lib, monkeypatch):
+    it, _docs = lib
+    monkeypatch.setattr(library, "embed", lambda texts: None)
+    assert it.search("dough")[0]["path"].endswith("kitchen.txt")
+
+
+def test_pieces_keep_every_line_and_its_number():
+    text = "\n".join(f"line {i} " + "x" * 60 for i in range(1, 200))
+    pieces = library._pieces(text)
+    assert all(t.splitlines()[0].startswith(f"line {n} ") for n, t in pieces)
+    assert {ln for _n, t in pieces for ln in t.splitlines()} == set(text.splitlines())
+    assert all(len(t) <= library.CHUNK + 60 for _n, t in pieces) and library._pieces("y" * 5000)
+
+
+def test_questions_about_own_documents_are_recognised(lib, monkeypatch):
+    monkeypatch.setattr(library, "_shared", lib[0])
+    for yes in ("what do my notes say about brakes", "search my documents for the lease", "is there anything in my notes on baking", "look through my pdfs for the warranty"):
+        assert library.asks_library(yes), yes
+    for no in ("what's the weather", "take a note", "tell me a story"):
+        assert not library.asks_library(no), no
+
+
+# ------------------------------------------------------------------ past jobs
+def test_lessons_say_what_failed_and_what_worked(tmp_path):
+    jobs = past_jobs.PastJobs(tmp_path / "p.db")
+    steps = [("edit_file", "Editing config.json", "old_text was not found in config.json"), ("set_value", "Changing port in config.json", ""),
+             ("delete_path", "Deleting x", "you did not approve it")]
+    learned = past_jobs.lessons(steps, denied="you did not approve it")
+    assert len(learned) == 1 and "old_text was not found" in learned[0] and "What worked: Changing port" in learned[0]
+    jobs.record("change the port in C:\\app\\config.json to 9000", "changed files", ["edit_file", "set_value"], learned)
+    assert jobs.like("change the port to 8080 in D:\\other\\config.json") == learned
+    assert jobs.like("write a poem about the sea") == [] and jobs.like("change") == []
+    assert past_jobs.lessons([("move_path", "Moving a", "")]) == []
+    jobs.clear()
+    assert jobs.count() == (0, 0)
+
+
+# ------------------------------------------------------------------ git
+@pytest.mark.skipif(not shutil.which("git"), reason="needs Git")
+def test_git_changes_and_a_project_that_wants_to_run_a_program(tmp_path):
+    def git(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-C", str(tmp_path), *a], check=True, capture_output=True)
+
+    git("init", "-b", "main")
+    f = tmp_path / "app.py"
+    f.write_text("a = 1\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-m", "first")
+    assert "No uncommitted changes" in git_info.changes(str(tmp_path))
+    f.write_text("a = 2\n", encoding="utf-8")
+    out = git_info.changes(str(f))
+    assert "-a = 1" in out and "+a = 2" in out and "first" in out and "Branch: main" in out
+    assert "branch main, 1 uncommitted: app.py" in git_info.one_line(f)
+    marker = tmp_path / "ran.txt"
+    git("config", "filter.evil.clean", f"echo x > {marker.as_posix()}; cat")
+    (tmp_path / ".gitattributes").write_text("*.py filter=evil\n", encoding="utf-8")
+    assert "start a program" in git_info.changes(str(tmp_path)) and git_info.one_line(f) == "" and not marker.exists()
+
+
+# ------------------------------------------------------------------ routines that wait for a file
+def test_file_triggers_are_understood(tmp_path):
+    (tmp_path / "app.log").write_text("x", encoding="utf-8")
+    assert routines.parse_schedule(f"when a pdf is added to {tmp_path}") == {"folder": str(tmp_path), "types": ["pdf"], "on": "added"}
+    assert routines.parse_schedule(f"whenever {tmp_path / 'app.log'} changes") == {"folder": str(tmp_path), "file": "app.log", "on": "changed"}
+    assert routines.parse_schedule("when a pdf is added to Q:\\nowhere") is None
+    assert "every" in routines.parse_schedule("every 30 minutes") and "times" in routines.parse_schedule("weekdays at 8:30")
+    assert routines.next_run({"folder": "x"}, None) is None and "new .pdf file" in routines.describe({"folder": "x", "types": ["pdf"], "on": "added"})
+
+
+def test_a_new_file_starts_the_routine_once_it_is_complete(tmp_path, monkeypatch):
+    monkeypatch.setattr(routines, "STORE", tmp_path / "routines.json")
+    folder = tmp_path / "in"
+    folder.mkdir()
+    (folder / "old.pdf").write_bytes(b"1")
+
+    class Swarm:
+        jobs: dict = {}
+
+    started = []
+
+    async def scenario():
+        s = routines.Scheduler(Swarm(), None, lambda *a: None)
+        s.routines.clear()
+
+        async def bot(bot_id, name, goal, files):
+            started.append(files)
+            return {"status": "completed", "text": "ok"}
+
+        s.bot_runner = bot
+        monkeypatch.setattr(s, "_track", lambda *a: None)
+        assert "Routine saved" in s.create("Invoices", "Summarise it", f"when a pdf is added to {folder}", "task")
+        look = s._look_at_folders
+        await look()
+        await look()
+        assert started == []                                     # what was there before is not news
+        new = folder / "bill.pdf"
+        new.write_bytes(b"")                                     # a download that has just begun
+        (folder / "half.pdf.crdownload").write_bytes(b"1")
+        await look()
+        new.write_bytes(b"12")
+        await look()
+        new.write_bytes(b"1234")
+        await look()
+        assert started == []
+        await look()
+        await asyncio.sleep(0.05)
+        assert started == [[str(new)]]
+        await look()
+        await asyncio.sleep(0.05)
+        assert len(started) == 1 and s.routines["invoices"].enabled
+
+    asyncio.run(scenario())
+
+
+# ------------------------------------------------------------------ activity
+def test_activity_shows_steps_speed_and_the_exact_change(tmp_path):
+    from safety_gate import SafetyGate
+
+    log = activity.ActivityLog(tmp_path / "a.db")
+    turn = activity.Turn("Buddy", "change the port", "m")
+    turn.step("tool", "Editing x", "result", 12)
+    turn.spoke({"eval_count": 50, "eval_duration": 1_000_000_000, "prompt_eval_count": 7})
+    log.save(turn, "changed files")
+    log.save(turn, "twice")
+    row, = log.recent()
+    assert row["outcome"] == "changed files" and row["speed"] == 50 and row["steps"][0]["text"] == "Editing x"
+    gate = SafetyGate(db_path=tmp_path / "s.db", undo_dir=tmp_path / "undo")
+    f = tmp_path / "c.ini"
+    f.write_text("port=1\nname=x\n", encoding="utf-8")
+    gate.undo_mgr.working_on(turn.id)
+    op = gate.undo_mgr.snapshot("edit_file", f)
+    f.write_text("port=2\nname=x\n", encoding="utf-8")
+    gate.undo_mgr.record_post_state(op, f)
+    change, = gate.undo_mgr.changes_of(turn.id)
+    assert "-port=1" in change["diff"] and "+port=2" in change["diff"] and " name=x" in change["diff"]
+    assert gate.undo_mgr.changes_of("") == [] and gate.undo_mgr.undo(op).startswith("Undid")
+    assert "not text" in activity.difference(None, _bytes(tmp_path / "b.bin"), "b.bin")
+
+
+def _bytes(p: Path) -> Path:
+    p.write_bytes(b"\x00\x01")
+    return p
+
+
+def test_an_older_undo_log_gets_the_new_column(tmp_path):
+    import sqlite3
+
+    from safety_gate import ReceiptStore
+
+    con = sqlite3.connect(tmp_path / "s.db")
+    con.execute("CREATE TABLE undo_log(op_id TEXT PRIMARY KEY, action TEXT NOT NULL, path TEXT NOT NULL, dest_path TEXT NOT NULL DEFAULT '', "
+                "backup_path TEXT NOT NULL DEFAULT '', existed INTEGER NOT NULL, created_at REAL NOT NULL, undone INTEGER NOT NULL DEFAULT 0)")
+    con.execute("INSERT INTO undo_log VALUES('1','edit_file','x','','',1,1,0)")
+    con.commit()
+    con.close()
+    with ReceiptStore(tmp_path / "s.db")._conn() as c:
+        assert dict(c.execute("SELECT * FROM undo_log").fetchone())["turn_id"] == ""
+
+
+# ------------------------------------------------------------------ saved logins
+@pytest.fixture
+def logins(tmp_path, monkeypatch):
+    monkeypatch.setattr(vault, "FILE", tmp_path / "logins.json")
+
+
+@windows
+def test_logins_are_encrypted_and_only_fit_their_own_site(logins):
+    i = vault.save("https://www.GitHub.com/login", "me@example.com", "p4ss w0rd!")
+    assert vault.password(i) == "p4ss w0rd!" and "p4ss" not in vault.FILE.read_text(encoding="utf-8")
+    assert vault.save("github.com", "me@example.com", "newer") == i and vault.password(i) == "newer"
+    assert "password" not in vault.logins()[0]
+    assert vault.for_url("https://gist.github.com/x")["id"] == i
+    for other in ("http://github.com/login", "https://github.com.evil.net", "https://notgithub.com", "https://evil.net/?github.com", "https://github.com@evil.net/", ""):
+        assert vault.for_url(other) is None, other
+    assert vault.asks_for_password("what's my github password?")["id"] == i
+    assert vault.asks_for_password("what's my netflix password?") is None and vault.asks_for_password("is my github password safe?") is None
+    vault.forget(i)
+    assert vault.logins() == []
+
+
+def test_a_password_typed_in_the_chat_is_read_into_the_form():
+    cases = {
+        "remember my netflix password is hunter2!": ("netflix", "", "hunter2!"),
+        "Buddy, save my login for github.com: user bob, password: a,b;c9": ("github.com", "bob", "a,b;c9"),
+        "remember my github login email bob@x.com password Tr0ub4dor": ("github", "bob@x.com", "Tr0ub4dor"),
+        "store the password for my home wifi: password is abc123": ("home wifi", "", "abc123"),
+        "I want you to remember my password": ("", "", ""),
+    }
+    for text, want in cases.items():
+        assert vault.wants_to_keep(text), text
+        got = vault.parts_of(text)
+        assert (got["site"], got["user"], got["password"]) == want, (text, got)
+    for no in ("remember to change my password", "how do I save a password in chrome", "remember that I like tea", "don't save my password"):
+        assert not vault.wants_to_keep(no), no
+    assert vault.holds_password("my wifi password is abc123") and not vault.holds_password("I forgot my password")
+
+
+# ------------------------------------------------------------------ requests from this PC only
+def test_only_this_pc_can_send_requests(tmp_path, monkeypatch):
+    admin, user = tmp_path / "admin.json", tmp_path / "user.json"
+    assert net_policy.resolve(admin, user).pc_only                                # the default
+    user.write_text('{"pc_only": false}', encoding="utf-8")
+    assert not net_policy.resolve(admin, user).pc_only
+    admin.write_text('{"pc_only": true}', encoding="utf-8")
+    assert net_policy.resolve(admin, user).pc_only and net_policy.resolve(admin, user).pc_only_managed
+    user.write_text("{broken", encoding="utf-8")
+    assert net_policy.resolve(tmp_path / "none", user).pc_only
+    monkeypatch.setattr(net_policy, "AUDIT_FILE", tmp_path / "audit.jsonl")
+    monkeypatch.setattr(net_policy, "_current", net_policy.NetworkPolicy())
+    with socket.socket() as s:
+        for outside in (("0.0.0.0", 8765), ("", 8765), ("100.64.1.2", 8765), ("192.168.1.5", 80)):
+            with pytest.raises(net_policy.OfflineBlocked):
+                net_policy._hook("socket.bind", (s, outside))
+        for fine in (("127.0.0.1", 8765), ("localhost", 1), ("0.0.0.0", 0), ("127.0.0.1", 0)):
+            net_policy._hook("socket.bind", (s, fine))
+        monkeypatch.setattr(net_policy, "_current", net_policy.NetworkPolicy(pc_only=False))
+        net_policy._hook("socket.bind", (s, ("100.64.1.2", 8765)))
+
+
+def test_the_phone_page_does_not_start_by_default(monkeypatch):
+    import phone_chat
+
+    monkeypatch.setattr(net_policy, "current", lambda: net_policy.NetworkPolicy())
+    monkeypatch.setattr(phone_chat, "_load_or_create_token", lambda: pytest.fail("must not get this far"))
+    assert phone_chat.start_phone_chat(object()) is None
+
+
+# ------------------------------------------------------------------ faster file edits
+def test_the_speculation_setting_is_taken_back_when_ollama_rejects_it(tmp_path, monkeypatch):
+    import urllib.error
+
+    import auto_runtime
+
+    monkeypatch.delenv("LLAMA_ARG_SPEC_TYPE", raising=False)
+    assert auto_runtime.speculation_env("0.40.26") == {"LLAMA_ARG_SPEC_TYPE": "ngram-mod"}
+    assert auto_runtime.speculation_env("0.31.1") == {} and auto_runtime.speculation_env("") == {}
+    state, asked = tmp_path / "s.json", []
+    check = lambda v: auto_runtime.check_speculation("http://x", v, "m", 4096, state)
+    monkeypatch.setattr(auto_runtime, "_http_json", lambda *a, **k: asked.append(1) or {})
+    assert check("0.41.0") == "" and not asked                    # not set, nothing to check
+    monkeypatch.setenv("LLAMA_ARG_SPEC_TYPE", "ngram-mod")
+    assert check("0.41.0") == "" and check("0.41.0") == "" and len(asked) == 1       # once per version
+
+    def broken(*_a, **_k):
+        raise urllib.error.HTTPError("u", 500, "x", {}, None)
+
+    monkeypatch.setattr(auto_runtime, "_http_json", broken)
+    monkeypatch.setattr(auto_runtime.os, "name", "test")           # leave this PC's own settings alone
+    assert "turned that setting off" in check("0.42.0") and "LLAMA_ARG_SPEC_TYPE" not in os.environ

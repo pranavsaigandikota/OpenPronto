@@ -1,4 +1,4 @@
-"""Release-gate tests for Setup Modes, Regulated Pipeline, Offline Verifier, Portability, and Dev API."""
+"""Setup modes, data export and import, the developer API, and the experimental document library."""
 from __future__ import annotations
 
 import json
@@ -31,7 +31,7 @@ def test_modes_open_custom_dev_and_regulated_lock(tmp_path: Path):
     assert ok2 is True
     assert "Heads up" not in msg2
 
-    # Switch to Regulated -> separate workspace, locked settings, non-Chinese allowlist
+    # Locked down mode: own workspace, locked settings, administrator-approved models
     ok_reg, _ = mgr.set_mode(modes.SetupMode.REGULATED)
     assert ok_reg is True
     assert mgr.workspace_dir().name == "regulated"
@@ -40,13 +40,13 @@ def test_modes_open_custom_dev_and_regulated_lock(tmp_path: Path):
     assert pol.earned_trust_enabled is False
     assert pol.locked_by_admin is True
 
-    # Cannot weaken locked Regulated setting or leave without admin_authorized
+    # A locked setting can't be weakened, and leaving needs admin_authorized
     ok_weak, _ = mgr.set_protection_override("network_cloud_allowed", True)
     assert ok_weak is False
     ok_leave, _ = mgr.set_mode(modes.SetupMode.OPEN)
     assert ok_leave is False
 
-    # DeepSeek blocked; allowlisted gpt-oss allowed
+    # Only administrator-approved models
     assert pol.is_model_allowed("deepseek-r1:7b")[0] is False
     assert pol.is_model_allowed("gpt-oss:20b")[0] is True
 
@@ -94,7 +94,7 @@ def test_regulated_document_evidence_injection_and_offline_verifier(tmp_path: Pa
     )
     ingested = rp.ingest_document(doc, tmp_path / "work", ocr_pages={1: "Patient: Jane Doe\nDosage: 50 mg daily"})
     assert ingested["complete"] is True
-    assert len(ingested["conflicts"]) == 1  # 25 mg vs 50 mg conflict caught!
+    assert len(ingested["conflicts"]) == 1  # 25 mg against 50 mg
     assert len(ingested["injection_alerts"]) == 1
 
     pages_by_doc = {ingested["document_hash"]: ingested["pages"]}
@@ -110,7 +110,7 @@ def test_regulated_document_evidence_injection_and_offline_verifier(tmp_path: Pa
     checked_ok = rp.verify_evidence_field(valid_fld, pages_by_doc)
     assert checked_ok.status == "found" and checked_ok.value == "CPT-99213"
 
-    # Fabricated quote not in document -> cleared by deterministic code!
+    # Fabricated quote not in document -> cleared by code, not by a model
     fake_fld = rp.EvidenceField(
         name="diagnosis",
         value="Approved",
@@ -136,7 +136,7 @@ def test_regulated_document_evidence_injection_and_offline_verifier(tmp_path: Pa
     res = subprocess.run([sys.executable, str(ROOT / "scripts/verify_audit.py"), str(log_path)], capture_output=True, text=True)
     assert res.returncode == 0
 
-    # Tamper 1 character -> offline verifier MUST fail
+    # Tamper 1 character -> the offline verifier must fail
     tampered = tmp_path / "audit_tampered.jsonl"
     tampered.write_text(log_path.read_text(encoding="utf-8").replace("dr.smith", "dr.smyth", 1), encoding="utf-8")
     res_bad = subprocess.run([sys.executable, str(ROOT / "scripts/verify_audit.py"), str(tampered)], capture_output=True, text=True)
@@ -160,11 +160,9 @@ def test_dev_api_auth_secret_redaction_and_claims_docs(tmp_path: Path):
             assert r.status_code == 200
             assert r.json()["data"][0]["id"] == "qwen2.5:3b"
 
-    # Privacy & legal docs exist and follow claims rule (no prohibited certification claims)
-    priv = (ROOT / "docs/PRIVACY_POLICY.md").read_text(encoding="utf-8")
-    legal = (ROOT / "docs/LEGAL_AND_CLAIMS.md").read_text(encoding="utf-8")
-    assert "no telemetry" in priv.lower() and "no account" in priv.lower()
-    assert "**does not claim**" in legal.lower()
+    priv = (ROOT / "docs/PRIVACY_POLICY.md").read_text(encoding="utf-8").lower()
+    assert "no telemetry" in priv and "no account" in priv
+    assert "not certified" in priv
 
 
 def test_regulated_mode_blocks_cloud_and_web_tools(tmp_path: Path):

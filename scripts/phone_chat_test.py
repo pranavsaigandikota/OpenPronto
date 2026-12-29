@@ -22,10 +22,13 @@ os.environ["JARVIS_PHONE_CHAT_PORT"] = "18765"  # avoid clashing with a live Bud
 
 
 class FakeReady(threading.Event):
+    """Stands in for Buddy's ready flag."""
     pass
 
 
 class FakeBrain:
+    """Echoes each message through the event bus."""
+
     def __init__(self) -> None:
         self.seen: list[tuple[str, str]] = []
 
@@ -38,6 +41,8 @@ class FakeBrain:
 
 
 class FakeJarvis:
+    """The few members of the runtime that the phone page uses."""
+
     def __init__(self) -> None:
         self.ready = FakeReady()
         self.ready.set()

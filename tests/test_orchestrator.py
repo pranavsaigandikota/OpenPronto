@@ -10,7 +10,6 @@ from orchestrator import (
     AgingPriorityQueue,
     BreakerConfig,
     Capability,
-    CapacityDegradedError,
     CircuitState,
     DeadlineExceededError,
     DualAscentUpdater,
@@ -96,7 +95,7 @@ def test_single_flight_thundering_herd_and_isolated_caller_timeout():
     async def _run():
         # 20 concurrent cold-start requests + 1 short-deadline impatient caller
         # Even when the impatient caller is the leader and times out, the shielded
-        # single-flight load completes cleanly for all 20 healthy waiters!
+        # single-flight load completes cleanly for all 20 healthy waiters
         impatient = asyncio.create_task(loader.load("think-4b", fake_load, deadline_ms=15.0))
         healthy = [
             asyncio.create_task(loader.load("think-4b", fake_load, deadline_ms=2000.0))
@@ -137,13 +136,13 @@ def test_hysteresis_no_thrash_under_oscillating_traffic():
     assert p1.retry_after_ms > 0
     assert mem.is_resident("think-4b") is True
 
-    # Advance past T_cd (6s) but still inside T_dwell (15s): blocked by dwell timer!
+    # Advance past T_cd (6s) but still inside T_dwell (15s): blocked by dwell timer
     now[0] += 6_000.0
     p2 = mem.plan_and_evict("coder-3b")
     assert p2.ok is False
     assert p2.abort_reason == "dwell_timer_protected"
     assert mem.is_resident("think-4b") is True
-    assert mem.is_resident("fast-3b") is True  # pinned pool never evicted!
+    assert mem.is_resident("fast-3b") is True  # pinned pool is never evicted
 
     # Advance past T_dwell (16s total): swap now succeeds cleanly & pins stay safe
     now[0] += 10_000.0
@@ -176,14 +175,14 @@ def test_kv_first_before_weight_eviction_and_value_density_order():
 
     now[0] += 5_000.0
 
-    # Asking for 200 MB extra KV MUST offload KV blocks FIRST and evict ZERO weights!
+    # Asking for 200 MB extra KV must offload KV blocks first and evict no weights
     p_kv = mem.plan_and_evict("burst-hot", extra_kv_mb=200.0, prefix_hash="pref-a")
     assert p_kv.ok is True
     assert len(p_kv.offloaded_kv_blocks) >= 1
     assert p_kv.evicted_weights == []
     assert p_kv.reused_prefix_blocks == b1
 
-    # Now force a weight eviction for coder-3b (1900 MB): burst-cold has LOWER EvictScore -> evicted first!
+    # Now force a weight eviction for coder-3b (1900 MB): burst-cold has the lower EvictScore, so it is evicted first
     def stats_fn(mid: str) -> tuple[float, float, float]:
         if mid == "burst-hot":
             return (10.0, 0.9, 5000.0)
@@ -233,7 +232,7 @@ def test_circuit_breaker_open_half_open_and_recovery():
     assert cb.allow_request() is True
     assert cb.allow_request() is False  # bounded probes
 
-    # Both probes succeed -> CLOSED!
+    # Both probes succeed -> closed
     cb.record_success(100.0)
     cb.record_success(110.0)
     assert cb.state == CircuitState.CLOSED
@@ -305,7 +304,7 @@ def test_warm_effort_escalation_beats_cold_swap_and_fallback_deadline():
     assert decision.selected_model == "fast-3b"
     assert decision.cold_swap_needed is False
 
-    # Inject 5xx fault on fast-3b -> engine transparently falls back to another healthy candidate!
+    # Inject 5xx fault on fast-3b -> engine transparently falls back to another healthy candidate
     mock.inject_fault("fast-3b", AdapterError("boom", status_code=503, kind="error_5xx"), count=1)
 
     async def _run():
@@ -331,7 +330,7 @@ def test_aging_priority_queue_prevents_starvation():
         q = AgingPriorityQueue(max_size=10, aging_per_s=100.0)  # strong aging for fast test
         low = RequestSpec(request_id="low", prompt="bg", priority=1.0, deadline_ms=10_000.0)
         await q.enqueue(low)
-        await asyncio.sleep(0.12)  # aged priority ~ 1 + 12 = 13 > 9!
+        await asyncio.sleep(0.12)  # aged priority ~ 1 + 12 = 13 > 9
         high = RequestSpec(request_id="high", prompt="fg", priority=9.0, deadline_ms=10_000.0)
         await q.enqueue(high)
 

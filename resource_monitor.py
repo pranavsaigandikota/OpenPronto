@@ -70,6 +70,7 @@ SMALL_MODEL_PREFERENCE = (
 
 @dataclass(frozen=True)
 class ResourceSnapshot:
+    """One reading of memory, temperature and power, with the decision made from it."""
     vram_used_mib: int = 0
     vram_total_mib: int = 0
     gpu_temp_c: int = 0
@@ -303,6 +304,7 @@ class ResourceMonitor:
         return False, False, bg_paused, ""
 
     def sample_once(self) -> ResourceSnapshot:
+        """Take a reading, apply the hysteresis and publish the result."""
         vram_used, vram_total, gpu_temp = _query_nvidia()
         vm = psutil.virtual_memory()
         ram_used_gb = round(vm.used / (1024 ** 3), 1)

@@ -1,4 +1,4 @@
-"""Unified Multi-Model Orchestration & Tiered Memory Management Engine."""
+"""The engine that ties routing, loading, eviction, breakers and the queue together."""
 from __future__ import annotations
 
 import asyncio

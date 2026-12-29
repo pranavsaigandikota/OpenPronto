@@ -1,4 +1,6 @@
-"""Check what coordinate format qwen3-vl returns for UI elements on the current screen."""
+"""Check what coordinate format qwen3-vl returns for UI elements on the current screen.
+
+Needs Ollama with a vision model."""
 import base64
 import io
 import json

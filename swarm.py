@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import difflib
 import io
 import itertools
@@ -267,6 +268,7 @@ def _small(img: Image.Image) -> np.ndarray:
 
 @dataclass
 class SubResult:
+    """What one agent reported back."""
     id: str
     agent: str
     goal: str
@@ -278,6 +280,7 @@ class SubResult:
 
 @dataclass
 class Task:
+    """One agent's part of a job, and the tasks it waits for."""
     id: str
     kind: str
     goal: str
@@ -290,6 +293,7 @@ class Task:
 
 @dataclass
 class Job:
+    """One request to the agent team, from planning to the spoken answer."""
     id: int
     goal: str
     task: asyncio.Task | None = None
@@ -694,6 +698,8 @@ class BrowserHub:
 
 # ------------------------------------------------------------------ web agent
 class WebAgent:
+    """Works on one task in its own browser page, with its own drawn cursor."""
+
     def __init__(self, name: str, color: str, page, client, task: Task, context: str, gov: Governor,
                  job: Job | None = None) -> None:
         self.name, self.color, self.page, self.client, self.task = name, color, page, client, task
@@ -706,6 +712,7 @@ class WebAgent:
         self.reads: list[str] = []
         self.guide = ""
         self.lookups = 0
+        self._signed_in: set[str] = set()       # saved logins tried in this job
         self._pos = (40, 40)
         page.on("popup", lambda p: asyncio.ensure_future(self._adopt(p)))
 
@@ -745,6 +752,65 @@ class WebAgent:
             pass
         self._pos = (x, y)
 
+    async def _may_sign_in(self, login: dict) -> bool:
+        """The user's yes. Only the saved site itself, where they switched it on, needs none; a background job never asks."""
+        if login["auto"] and login["exact"]:
+            return True
+        if self.job is not None and self.job.quiet:
+            return False
+        from safety_gate import gate
+
+        note = "" if login["exact"] else f"\nThis page is on {login['host']}, and the login was saved for {login['site']}. Say yes only if you know this address."
+        return await asyncio.to_thread(
+            gate.ask_user, f"Sign in to {login['host']} as {login['user'] or 'your saved login'}, with the password you saved.{note}\nPage: {self.page.url[:200]}")
+
+    async def _sign_in(self) -> bool:
+        """Fill in a login the user saved for this very site. The model never sees it, and each site gets one try per job."""
+        import vault
+
+        login = await asyncio.to_thread(vault.for_url, self.page.url)
+        if login is None or login["id"] in self._signed_in:
+            return False
+        secret = self.page.locator("input[type=password]:visible")
+        try:
+            on_login_page = bool(LOGIN_PAGE.search(self.page.url))
+            if not await secret.count() and not on_login_page:
+                return False
+            self._signed_in.add(login["id"])
+            if not await self._may_sign_in(login):
+                return False
+            name = self.page.locator("input:visible:is([type=email], [autocomplete~=username], [name*=user i], [name*=email i], [name*=login i], [id*=user i], [id*=email i], [type=tel])").first
+            if not await secret.count():
+                if not login["user"] or not await name.count():
+                    return False
+                await name.fill(login["user"], timeout=5000)
+                await name.press("Enter")
+                await secret.first.wait_for(state="visible", timeout=10000)
+            elif login["user"] and await name.count() and not await name.input_value():
+                await name.fill(login["user"], timeout=5000)
+            word = await asyncio.to_thread(vault.password, login["id"])
+            field = await secret.first.element_handle(timeout=5000)             # this very field: it is gone when the page moves on
+            still = vault.for_url(self.page.url)                                # the page may have moved to another site meanwhile
+            if still is None or still["id"] != login["id"]:
+                return False
+            if still["host"] != login["host"] and not still["exact"]:
+                if not await self._may_sign_in(still) or (vault.for_url(self.page.url) or {}).get("host") != still["host"]:
+                    return False
+            try:
+                await field.fill(word, timeout=5000)
+                await field.press("Enter", timeout=5000)
+                with contextlib.suppress(Exception):
+                    await secret.first.wait_for(state="hidden", timeout=10000)
+            finally:
+                with contextlib.suppress(Exception):
+                    if await field.is_visible():        # it was not accepted: don't leave it where "Show password" would put it on the screen
+                        await field.fill("", timeout=1000)
+            log.info("[%s] filled in the saved login for %s", self.name, login["site"])
+            return True
+        except Exception as e:
+            log.info("[%s] could not sign in to %s: %s", self.name, login["site"], type(e).__name__)     # the message could hold what was typed
+            return False
+
     async def run(self) -> SubResult:
         t = self.task
         goal = t.goal + (f"\n\nResults from the other agents you can use:\n{self.context}" if self.context else "")
@@ -765,6 +831,8 @@ class WebAgent:
             shot = None
             for n in range(1, AGENT.web_max_steps + 1):
                 await asyncio.sleep(0)
+                if await self._sign_in():
+                    shot = None
                 if LOGIN_PAGE.search(self.page.url):
                     return SubResult(t.id, self.name, t.goal, "login", self.page.url, "", n - 1)
                 if shot is None:
@@ -1271,11 +1339,6 @@ class Swarm:
                     await self.hub.close()  # watch mode: nothing left on screen once the team is done
                 elif self.hub.ctx is not None:
                     self._idle_closer = asyncio.create_task(self._close_when_idle())
-        if status == "failed" and not job.quiet:
-            from builder import ask_builder
-            tried = "\n".join(f"{r.agent}: {r.summary}" for r in results.values())
-            if ask_builder(goal, summary, tried):
-                summary = "I'm asking the builder how to do this so I can do it next time. " + summary
         log.info("job %d %s in %.1fs: %s", job.id, status, time.perf_counter() - t0, summary)
         if job.quiet and self.on_routine_finished:
             self.on_routine_finished(job, status, summary)
@@ -1474,7 +1537,7 @@ class Swarm:
 
 
 def open_in_cursor(path: str) -> None:
-    """Coding hand-off: open the spec in Cursor so the user can give it to a coding agent."""
+    """Open the hand-off spec in the user's code editor (Cursor or VS Code)."""
     import shutil
     import subprocess
 

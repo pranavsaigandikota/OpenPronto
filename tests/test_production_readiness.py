@@ -1,3 +1,4 @@
+"""Older Ollama versions, model choice by hardware, screen capture failures and the uninstaller."""
 import asyncio
 import json
 import os

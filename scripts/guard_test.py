@@ -1,4 +1,6 @@
-"""Hard send/buy guard: fake Gmail-like and shop pages; the agent's real click path must never reach the handlers."""
+"""Hard send/buy guard: fake Gmail-like and shop pages; the agent's real click path must never reach the handlers.
+
+Needs the browser module. No model runs."""
 import asyncio
 import sys
 from pathlib import Path

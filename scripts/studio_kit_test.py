@@ -1,6 +1,7 @@
-"""Exercise blender_kit/studio_blender.py directly (no LLM): set -> shot previews -> one shot video -> title -> edit."""
+"""Exercise blender_kit/studio_blender.py directly (no LLM): set -> shot previews -> one shot video -> title -> edit.
+
+Needs Blender and FFmpeg."""
 import json
-import subprocess
 import sys
 import time
 from pathlib import Path

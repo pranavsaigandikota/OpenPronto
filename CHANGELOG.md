@@ -1,0 +1,65 @@
+# Changelog
+
+The main changes in each version. The [release pages](https://github.com/pranavsaigandikota/BuddyAI/releases) have the details, the known problems and the downloads.
+
+## 0.4.0
+
+**Added**
+- The Coder: works on a project folder, runs its tests and tries to fix what fails.
+- Skills from a folder, a zip or ones already on your PC.
+- A sandbox for small programs Buddy writes: no internet, no access to your files.
+- Your library: search your own folders by word and by meaning.
+- Routines that wait for a file, saved logins, the Activity page, lessons from failed steps, questions about Git changes.
+- Faster file edits with Ollama 0.40 or newer.
+
+**Changed**
+- Buddy opens no port to other devices by default, so the phone page is off until you turn off **Requests from this PC only**.
+- Buddy no longer describes your screen in the background unless you switch it on. Window titles and that description are not sent to a cloud model.
+- The Regulated mode is now called **Locked down**, and its description says only what it does.
+- Settings by environment variable are called `BUDDY_...`. The old `JARVIS_...` names still work.
+
+**Removed**
+- Leftover code for hand gestures, and the MediaPipe package it needed. Camera pictures on request still work.
+
+**Fixed**
+- Dark text on a dark background when Windows is in light mode.
+- Missing quotes around paths with a space, and misplaced commas in calculated numbers.
+
+## 0.3.5
+
+- "Close Spotify" and other quick commands are checked before Buddy says they worked.
+- Opening folders and searching the web work straight away.
+- A changed preference replaces the old one.
+
+## 0.3.3 and 0.3.4
+
+- Shorter answers that come first, and conversations Buddy can follow and pick up later.
+- Chat works again with small context sizes on PCs with a small graphics card or none.
+- Better answers about mail when the inbox is full.
+
+## 0.3.2
+
+- Plans a file job with several steps, then checks the result against the request.
+- Connects to Gmail, Notion, Linear, Vercel and other MCP servers.
+
+## 0.3.1
+
+- 28 of 30 runs of ten everyday jobs pass, up from 14.
+- Looks at the result on disk before it says "done".
+- Reads PDF and Word files in every install, and lets you choose where models are installed.
+
+## 0.3.0
+
+- Commands and changes to existing files wait for your click.
+- Text in web pages and files no longer counts as your permission.
+- An original demo voice made with AI.
+
+## 0.2.0 and 0.2.1
+
+- Setup fixes for v0.1.1.
+- Tests your models on real tasks, and moves a model to the processor when the graphics card is full.
+- Offline mode with a script that checks it.
+
+## 0.1.0 and 0.1.1
+
+- First Windows releases.

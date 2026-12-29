@@ -41,5 +41,6 @@ def test_a_saved_chat_list_is_renamed(monkeypatch):
              {"id": "mine", "name": "JARVIS"}]
     monkeypatch.setattr(ui, "_load_json", lambda *_a: saved)
     bots = ui.WorkspaceWindow._load_bots(None)
-    assert bots[0]["name"] == "Buddy" and bots[0]["messages"] and "ask Buddy to" in bots[1]["instructions"]
-    assert bots[2]["name"] == "JARVIS"      # a name the user chose is theirs
+    helper = next(b for b in bots if b["id"] == "decision-helper")
+    assert bots[0]["name"] == "Buddy" and bots[0]["messages"] and "ask Buddy to" in helper["instructions"]
+    assert next(b for b in bots if b["id"] == "mine")["name"] == "JARVIS"      # a name the user chose is theirs

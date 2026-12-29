@@ -1,4 +1,4 @@
-"""Standalone offline audit-chain & evidence verifier (runs without BuddyAI).
+"""Check an audit log written by regulated_pipeline.py, an experimental library that the app does not use.
 
 Usage:
     python scripts/verify_audit.py <path/to/audit_chain.jsonl> [--evidence <bundle.json>]
@@ -14,6 +14,7 @@ from pathlib import Path
 
 
 def verify_chain(log_path: Path) -> tuple[bool, int, str]:
+    """Recompute every hash link. Returns (intact, entries checked, message)."""
     if not log_path.is_file():
         return False, 0, f"Audit log not found: {log_path}"
     expected_prev = "GENESIS"
@@ -56,7 +57,7 @@ def verify_evidence_bundle(bundle_path: Path) -> tuple[bool, str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Offline verifier for BuddyAI Regulated audit logs.")
+    parser = argparse.ArgumentParser(description="Check that no entry of a hash-chained audit log was changed.")
     parser.add_argument("audit_log", type=Path, help="Path to audit_chain.jsonl")
     parser.add_argument("--evidence", type=Path, default=None, help="Optional evidence bundle JSON")
     args = parser.parse_args()

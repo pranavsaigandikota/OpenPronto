@@ -1,8 +1,8 @@
-"""Look for Govee devices with LAN control enabled: multicast scan on every IPv4 interface plus a unicast sweep."""
+"""Look for Govee devices with LAN control enabled: multicast scan on every IPv4 interface plus a unicast sweep.
+
+Needs a Govee light on the same network."""
 import json
 import socket
-import struct
-import sys
 import time
 
 

@@ -138,6 +138,7 @@ def post_chat_sync(host: str, body: dict, timeout: int = 300) -> dict:
 
 
 class OllamaError(RuntimeError):
+    """Ollama answered with an error. The message can be shown to the user."""
     pass
 
 
@@ -147,6 +148,8 @@ def _speed(tokens: int, seconds: float) -> float:
 
 
 class OllamaClient:
+    """One Ollama server and the chat model in use."""
+
     def __init__(self, host: str = LLM.host) -> None:
         self.host = host.rstrip("/")
         self._client = httpx.AsyncClient(base_url=self.host, timeout=httpx.Timeout(LLM.request_timeout_s, connect=5.0))
@@ -330,6 +333,7 @@ class OllamaClient:
         return [{k: v for k, v in m.items() if not str(k).startswith("_")} for m in messages]
 
     def _payload(self, messages, tools, options, stream, fmt) -> dict:
+        """The request body for ``/api/chat``, after the network policy allowed the model."""
         from openjutsu import gpu_reserved
 
         net_policy.check_model(self.model)
@@ -379,7 +383,7 @@ class OllamaClient:
         if cloud_brain.active() and not any(m.get("images") for m in messages):
             started = False
             try:
-                async for chunk in cloud_brain.astream(self._clean_messages(messages), tools, options):
+                async for chunk in cloud_brain.astream(messages, tools, options):
                     started = True
                     yield chunk
                 return
@@ -396,7 +400,7 @@ class OllamaClient:
         load_ms = 0.0
         prompt_eval_ms = 0.0
         eval_dur_s = 0.0
-        tokens_out = 0
+        tokens_out = tokens_in = tokens_cached = 0
         cause_hint = ""
         try:
             import auto_runtime
@@ -475,6 +479,7 @@ class OllamaClient:
                             prompt_eval_ms = (chunk.get("prompt_eval_duration") or 0) / 1e6
                             eval_dur_s = (chunk.get("eval_duration") or 0) / 1e9
                             tokens_out = int(chunk.get("eval_count") or 0)
+                            tokens_in, tokens_cached = int(chunk.get("prompt_eval_count") or 0), int(chunk.get("prompt_eval_cached_count") or 0)
                             if load_ms > 1500:
                                 cause_hint = "model_reload"
                             elif prompt_eval_ms > 1000:
@@ -502,6 +507,8 @@ class OllamaClient:
                         "load_ms": round(load_ms, 1),
                         "prompt_eval_ms": round(prompt_eval_ms, 1),
                         "tokens_out": tokens_out,
+                        "tokens_in": tokens_in,
+                        "tokens_cached": tokens_cached,
                         "tokens_per_sec": tok_s,
                         "cause_hint": cause_hint,
                     }
@@ -577,6 +584,7 @@ class OllamaClient:
         self, messages: list[dict], options: dict | None = None, fmt: Any = None, tools: list[dict] | None = None,
         *, model_override: str | None = None, category: str = "chat",
     ) -> dict:
+        """One complete reply, not streamed. Retries when Ollama is starting or lacks a newer option."""
         orig_model = self.model
         if model_override:
             self.model = model_override

@@ -26,9 +26,13 @@ from urllib.parse import urlsplit
 
 import httpx
 
+import git_info
 import howto
+import library
 import mcp_client
 import net_policy
+import sandbox
+import skills
 from config import DATA_DIR, LLM
 
 RESEARCH_FILE = DATA_DIR / "research.json"
@@ -273,6 +277,15 @@ TOOLS = [
     _fn("build_comment", "Add a mid-run user comment or new requirement to an active iterative build session.", {"session_id": _S, "comment": _S}, ["session_id", "comment"]),
     _fn("check_build_iteration", "Run frontend and static backend checks. Pass comment IDs only after implementing and checking those changes.", {"session_id": _S, "addressed_comment_ids": {"type": "array", "items": _S}}, ["session_id"]),
 ]
+
+
+# Described to the model only when the request could need them, so that ordinary requests keep their short tool list.
+RUN_CODE = _fn("run_code", "Run Python, JavaScript or PowerShell code you wrote, in a sandbox without network and without access to the user's files. No approval is needed. "
+               "Print what you want to see. To work on the user's files, name them in files: copies are put next to the script, so open them by file name only. "
+               "Python has its standard library only.", {"code": _S, "language": {"type": "string", "enum": ["python", "javascript", "powershell"]}, "files": {"type": "array", "items": _S}}, ["code"])
+SEARCH_LIBRARY = _fn("search_library", "Search the folders the user added to Buddy's library (their notes, documents and code) by meaning and by words. Returns the best "
+                     "passages with file and line. Use it for any question about what the user's own files say, then name the file in your answer.", {"query": _S}, ["query"])
+GIT_CHANGES = _fn("git_changes", "What changed in the Git project at a folder: branch, uncommitted files, the changes line by line, and the last commits.", {"folder": _S}, ["folder"])
 
 
 def _routing_cfg() -> dict:
@@ -540,15 +553,39 @@ def tools_for(user_text: str, tool_set: str = "full", recent: str = "") -> list[
 
     ``recent``: what the user wrote just before, so "reply to her" still finds the mail tools.
     """
-    tools = TOOLS + mcp_client.manager.ollama_tools(f"{user_text}\n{recent}")
+    tools = TOOLS + extra_tools(user_text) + mcp_client.manager.ollama_tools(f"{user_text}\n{recent}")
     if tool_set == "lean" and not _BUILD_RE.search(user_text or ""):
         return [t for t in tools if t["function"]["name"] not in _BUILD_TOOLS]
     return tools
 
 
+_RUN_CODE_RE = re.compile(
+    r"\b(?:run|execute|test|try)\b[^.?!\n]{0,60}\b(?:code|script|program|function|snippet|python|javascript|node(?:\.?js)?|algorithm)\b"
+    r"|\b(?:with|using|in) (?:a )?(?:python|javascript|node(?:\.?js)?|code|(?:small |quick )?script|sandbox)\b|\bsimulat(?:e|ion)\b|\bmonte carlo\b|\bsandbox(?:ed)?\b"
+    r"|\bwrite\b[^.?!\n]{0,60}\band (?:run|test|execute) it\b", re.I)
+
+
+def wants_code_run(text: str) -> bool:
+    return bool(_RUN_CODE_RE.search(text or "")) and not _ASKING_HOW.search(text or "") and sandbox.available()
+
+
+def extra_tools(text: str) -> list[dict]:
+    out = [RUN_CODE] if wants_code_run(text) else []
+    if library.asks_library(text) or (not names_existing_path(text or "") and not is_file_job(text or "") and library.library().ready()):
+        out.append(SEARCH_LIBRARY)
+    if offers := skills.fitting(text or ""):
+        out.append(skills.tool(offers))
+    return out + ([GIT_CHANGES] if git_info.ASKS.search(text or "") else [])
+
+
+def needs_agent(text: str) -> bool:
+    """A typed request in Buddy's own chat that only the agent loop has the tools for: running code, or the user's own documents."""
+    return wants_code_run(text) or library.asks_library(text) or git_info.about_project(text) or skills.named(text) is not None
+
+
 def all_tools() -> list[dict]:
     """Built-in PC + web tools plus all tools from enabled MCP servers."""
-    return TOOLS + mcp_client.manager.ollama_tools()
+    return TOOLS + [RUN_CODE, SEARCH_LIBRARY, GIT_CHANGES] + mcp_client.manager.ollama_tools()
 
 
 def describe(name: str, args: dict) -> str:
@@ -580,6 +617,10 @@ def describe(name: str, args: dict) -> str:
         "open_app_or_url": f"Opening {short[:50]}",
         "web_search": f"Searching the web for \u201c{args.get('query', '')}\u201d",
         "read_webpage": f"Reading {site}",
+        "run_code": "Running code in the sandbox",
+        "use_skill": f"Opening the skill {args.get('name', '')}",
+        "search_library": f"Searching your library for \u201c{args.get('query', '')}\u201d",
+        "git_changes": f"Looking at the changes in {short}",
     }.get(name, name)
 
 
@@ -1390,6 +1431,24 @@ def biggest_items(folder: str) -> str:
     return "\n".join(out)
 
 
+def with_quotes(command: str) -> str:
+    """``command`` with quotes around the first real path that has a space and no quotes, or "". Small models often forget them."""
+    for m in re.finditer(r"(?<![\w\"'])[A-Za-z]:[\\/]", command):
+        before = command[:m.start()]
+        if before.count('"') % 2 or before.count("'") % 2:
+            continue
+        rest = re.split(r"[\"'|;<>\n]", command[m.start():], maxsplit=1)[0].rstrip()
+        ends = [s.start() for s in re.finditer(r"\s", rest)]
+        if not ends or os.path.exists(rest[:ends[0]]):
+            continue
+        for end in [len(rest), *reversed(ends[1:])]:
+            path = rest[:end].rstrip()
+            if " " in path and os.path.exists(path):
+                call = "& " if not before.strip() and os.path.isfile(path) else ""       # a quoted path alone is only a text
+                return f'{before}{call}"{path}"{command[m.start() + len(path):]}'
+    return ""
+
+
 def run_powershell(command: str, cwd: str = "") -> str:
     blocked = net_policy.refuse_program("a PowerShell command")
     if blocked:
@@ -1415,7 +1474,41 @@ def run_powershell(command: str, cwd: str = "") -> str:
     outcome = "Command exited successfully" if r.returncode == 0 else "Command failed"
     hint = ("\n\nTo read a PDF or Word file, call read_file with its path. PowerShell can't read the text inside one."
             if re.search(r"\.(?:pdf|docx)\b", command, re.I) and (r.returncode or re.search(r"Get-Content|ReadAll|OpenRead|PdfReader|PyPDF|Word\.Application|pdftotext", command, re.I)) else "")
+    quoted = with_quotes(command) if r.returncode else ""
+    if quoted:
+        hint += f"\n\nA path with a space needs quotes. Run this instead: {quoted}"
     return f"{outcome} (exit code {r.returncode}).\n{out[:TEXT_LIMIT]}".rstrip() + hint
+
+
+def run_code(code: str, language: str = "python", files: list[str] | str = "") -> str:
+    """Code the model wrote, in the container. It can't reach anything, so nobody has to approve it."""
+    wanted = [_path(str(f)) for f in (files if isinstance(files, list) else _several(files)) if str(f).strip()]
+    absent = [str(f) for f in wanted if not f.is_file()]
+    if absent:
+        return f"Nothing was run. File not found: {', '.join(absent)}"
+    if len({f.name.lower() for f in wanted}) < len(wanted):
+        return "Nothing was run. Two of these files have the same name, and they are copied into one folder."
+    try:
+        r = sandbox.run(code, language, wanted, root=DEFAULT_WORK_DIR / "Sandbox")
+    except sandbox.SandboxError as e:
+        return f"Nothing was run: {e}."
+    out = r["output"].strip()
+    if len(out) > TEXT_LIMIT:
+        out = f"{out[:TEXT_LIMIT // 2]}\n[...]\n{out[-TEXT_LIMIT // 2:]}"
+    state = f"The code was stopped because {r['stopped']}." if r["stopped"] else "The code ran without an error." if r["exit"] == 0 else f"The code failed (exit code {r['exit']})."
+    made = "\nFiles it made, on this PC:\n" + "\n".join(str(p) for p in r["made"][:20]) if r["made"] else ""
+    return f"{state}\n{out or '(it printed nothing)'}{made}"
+
+
+def search_library(query: str) -> str:
+    if not library.library().ready():
+        return "The library is empty. The user can add folders under Tools & MCP."
+    found = library.library().search(query)
+    return "\n\n".join(f"{r['path']} (from line {r['line']})\n{r['text']}" for r in found) or "Nothing in the library fits that. Try other words."
+
+
+def git_changes(folder: str) -> str:
+    return git_info.changes(folder)
 
 
 def open_app_or_url(target: str) -> str:
@@ -1517,12 +1610,14 @@ _RUN = {
     "audit_website": audit_website, "verify_backend": verify_backend,
     "plan_fullstack_app": plan_fullstack_app, "build_comment": build_comment,
     "check_build_iteration": check_build_iteration,
+    "run_code": run_code, "search_library": search_library, "git_changes": git_changes, "use_skill": skills.use,
 }
 
 
 _READ_ONLY = frozenset({
     "list_folder", "read_file", "find_files", "search_text", "web_search", "read_webpage", "calculate", "pc_status", "biggest_items",
     "audit_website", "verify_backend", "plan_fullstack_app", "check_build_iteration",
+    "run_code", "search_library", "git_changes", "use_skill",        # run_code is cut off from the PC, so it can change nothing on it
 })
 def _user_named(target: str, user_text: str) -> bool:
     """True when the user's own words name what is about to be opened."""
@@ -1687,6 +1782,21 @@ _FOOTER_RE = re.compile(r"^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+
 def without_footers(text: str) -> str:
     """Answer text without the lines Buddy adds itself. A model that sees them in the chat learns to write them, and then "does" jobs by copying."""
     return re.sub(r"\n{3,}", "\n\n", _FOOTER_RE.sub("", text or "")).strip()
+
+
+_GROUPED = re.compile(r"(?<![\w.,])\d+(?:,\d+)+(?![\w,])")
+_WELL_GROUPED = re.compile(r"\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3}")      # 1,234,567 or, in India, 12,34,567
+
+
+def regroup_numbers(text: str, seen: list[str]) -> str:
+    """Put right the commas of a number that a tool returned: a small model turns 454396537 into "4,543,965,37"."""
+    known = {n for s in seen for n in re.findall(r"(?<![\w.])\d{5,}(?!\w)", s)}
+
+    def fix(m: re.Match) -> str:
+        digits = m.group(0).replace(",", "")
+        return f"{int(digits):,}" if digits in known and not _WELL_GROUPED.fullmatch(m.group(0)) else m.group(0)
+
+    return _GROUPED.sub(fix, text or "") if known else text
 
 
 def wants_change(text: str) -> bool:
@@ -1952,6 +2062,7 @@ def run(
     for key, tool in (("content", "write_file"), ("text", "append_text")):
         if name == tool and isinstance(args.get(key), str):
             args = {**args, key: real_line_breaks(str(args.get("path") or ""), args[key])}
+    gate.undo_mgr.working_on(turn_id)
     prov = provenance if provenance is not None else Provenance.TRUSTED_USER
     tier = classify_risk(name, args)
     t0 = time.perf_counter()
@@ -2016,8 +2127,8 @@ def run(
             out = f"{name} failed: {e}"
 
     # CaMeL taint tagging for untrusted file/web outputs
-    if name == "read_file":
-        tainted = gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_FILE, str(args.get("path", "")))
+    if name in ("read_file", "search_library", "git_changes", "run_code"):
+        tainted = gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_FILE, str(args.get("path") or args.get("folder") or name))
     elif name in ("web_search", "read_webpage"):
         _remember_links(out)
         tainted = gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_WEB, str(args.get("url") or args.get("query") or ""))

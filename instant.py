@@ -135,6 +135,7 @@ def _find_app(name: str) -> str:
 
 
 def _open(target: str) -> str:
+    """Open a folder, site or app by the name the user gave."""
     t = target.strip().lower()
     folder = folder_named(t)
     if folder:

@@ -1,5 +1,7 @@
 """Stopping: one job by name (voice tool), and one agent by closing its window, while another job keeps going.
 
+Needs Ollama with a model, the browser module and the internet.
+
     python scripts/swarm_stop_test.py
 """
 import asyncio
@@ -22,6 +24,8 @@ from swarm import Swarm  # noqa: E402
 
 
 class NoMemory:
+    """Stands in for the memory engine."""
+
     def preempt(self) -> None:
         pass
 

@@ -1,5 +1,8 @@
 """Drive Openjutsu for character replacement in video.
 
+Needs the separate Openjutsu project, ComfyUI with its custom nodes, the model files and an NVIDIA graphics card.
+Without them the video tools say what is missing.
+
 Openjutsu lives at Documents/openjutsu. It needs ComfyUI on 8188 with custom nodes
 (Noise Studio's 8190 instance keeps custom nodes off for Wan). Buddy starts the
 Openjutsu Comfy, the API proxy, and the Next app, then posts a simple swap job.
@@ -188,6 +191,7 @@ def gpu_reserved():
 
 
 def release_buddy_models():
+    """Ask Ollama to unload Buddy's own models, so that a swap has enough graphics memory."""
     from config import LLM
 
     host = LLM.host.rstrip("/")
@@ -207,6 +211,7 @@ def release_buddy_models():
 
 
 def monitor(job_id):
+    """Background worker: finish a batch segment by segment, then merge it."""
     batch = JOBS/job_id
     try:
         if (_vram_mb()[1] or 0) < 10240:
@@ -458,6 +463,7 @@ def start(video: str, character: str, role: str = "", seconds: float = 60, start
 
 
 def status(job_id: str | None = None) -> dict:
+    """The state of a job, the latest by default. Downloads the result once the service has finished."""
     if not job_id:
         latest = max(JOBS.glob("*/status.json"), key=lambda p: p.stat().st_mtime, default=None)
         if not latest:
@@ -575,6 +581,7 @@ def _ffmpeg_merge_bits(
     lengths=None,
     vertical: bool = False,
 ) -> None:
+    """Join finished segments and put the original soundtrack back."""
     if not parts or not audio_from:
         raise ValueError("Missing picture or soundtrack")
     lengths = lengths or [_probe_duration(x) for x in parts]

@@ -19,7 +19,7 @@
 | `offline` | Refuse connections to anything except this PC and `trusted_hosts`. |
 | `trusted_hosts` | Host names, addresses or networks (`10.0.0.0/8`) that stay reachable, such as an Ollama server on your network. |
 | `allow_shell_offline` | Allow PowerShell, MCP servers and browser agents while offline. These are separate programs that can open their own connections, so the default is `false`. |
-| `mode` | Require a setup mode: `open`, `custom`, `developer` or `regulated`. |
+| `mode` | Require a setup mode: `open`, `custom`, `developer` or `regulated` (shown as **Locked down** in the app). [What it does](THREAT_MODEL_AND_CONTROLS.md#locked-down-mode) |
 
 With an administrator file in place, its exceptions are the only ones. A user can be stricter, never looser. A file with a typo, an unknown setting or invalid JSON keeps Buddy offline and says why.
 

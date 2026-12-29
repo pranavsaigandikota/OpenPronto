@@ -1,8 +1,7 @@
-"""Setup modes (Open, Custom, Developer, Regulated) and locked policy enforcement.
+"""Setup modes: Open, Custom, Developer and Locked down (saved as "regulated").
 
-One codebase: every protection is a setting, and a mode is a preset of settings.
-Open, Custom, and Developer restrict nothing permanently. Regulated locks
-administrative controls and isolates its workspace.
+A mode is a preset of protections. Open, Custom and Developer restrict nothing. Locked down keeps Buddy
+offline, blocks export, import and the developer API, and can't be left from inside Buddy.
 """
 from __future__ import annotations
 
@@ -17,6 +16,7 @@ from config import DATA_DIR
 
 
 class SetupMode(str, Enum):
+    """The four presets offered on first start."""
     OPEN = "open"
     CUSTOM = "custom"
     DEVELOPER = "developer"
@@ -26,49 +26,49 @@ class SetupMode(str, Enum):
 MODE_DESCRIPTIONS: dict[SetupMode, tuple[str, str]] = {
     SetupMode.OPEN: (
         "Open (Default)",
-        "Free, local-first assistant with sensible defaults. Any model, optional cloud/tools, "
-        "approval before risky actions (you can turn it off), and zero sign-up.",
+        "Any model, optional cloud and tools, and approval before risky actions. No sign-up.",
     ),
     SetupMode.CUSTOM: (
         "Custom",
-        "Expose every model, tool, trust, and sandbox setting in the UI and config file "
-        "to tailor BuddyAI exactly to your workflow.",
+        "Works like Open. Choose it if you plan to go through the settings yourself.",
     ),
     SetupMode.DEVELOPER: (
         "Developer",
-        "Local OpenAI-compatible API (localhost + token), CLI, per-step traces, dry-run mocks, "
-        "hot-swap testing, and pack export.",
+        "Works like Open, for people who connect their own programs. dev_api.py offers an "
+        "OpenAI-compatible API on this PC, protected by a token.",
     ),
     SetupMode.REGULATED: (
-        "Regulated (Clinics / Defense)",
-        "Admin-locked controls: offline only (no cloud/outbound network), allowlisted non-Chinese "
-        "models, evidence-linked output, named sign-off, hash-chained audit trail, isolated workspace.",
+        "Locked down",
+        "Offline only: no cloud model, web search or other connection beyond this PC. Buddy prefers "
+        "administrator-approved models, and exporting or importing data is blocked. You can't leave this mode from inside Buddy.",
     ),
 }
 
 
 @dataclass(frozen=True)
 class AllowlistedModel:
+    """A model that Buddy may choose by itself in Locked down mode."""
     model_id: str
     publisher: str
-    country_of_origin: str
     license: str
-    sha256: str
 
 
-# Default non-Chinese model families for defense / regulated allowlists (verify SHA-256 per install).
+# The administrator-approved models to start with; ``admin_allowlist`` in the mode file holds the list in use.
 REGULATED_DEFAULT_ALLOWLIST: tuple[AllowlistedModel, ...] = (
-    AllowlistedModel("gpt-oss:20b", "OpenAI", "US", "Apache-2.0", "verify-on-install"),
-    AllowlistedModel("gemma3:4b", "Google", "US", "Gemma-Terms", "verify-on-install"),
-    AllowlistedModel("nemotron-mini:4b", "NVIDIA", "US", "NVIDIA-Open-Model", "verify-on-install"),
-    AllowlistedModel("granite3.2:2b", "IBM", "US", "Apache-2.0", "verify-on-install"),
+    AllowlistedModel("gpt-oss:20b", "OpenAI", "Apache-2.0"),
+    AllowlistedModel("gemma3:4b", "Google", "Gemma-Terms"),
+    AllowlistedModel("nemotron-mini:4b", "NVIDIA", "NVIDIA-Open-Model"),
+    AllowlistedModel("granite3.2:2b", "IBM", "Apache-2.0"),
 )
-
-FORBIDDEN_REGULATED_FAMILIES = ("deepseek",)
 
 
 @dataclass
 class ModePolicy:
+    """A preset of protections. Locked down mode fixes them.
+
+    The app acts on ``network_cloud_allowed``, ``locked_by_admin`` and the model list. The other fields record
+    what a mode asks for and are not enforced yet.
+    """
     mode: SetupMode = SetupMode.OPEN
     models_policy: str = "any"                # "any" | "hot_swap" | "admin_allowlist"
     network_cloud_allowed: bool = True
@@ -86,16 +86,15 @@ class ModePolicy:
     def is_model_allowed(self, model_id: str, allowlist: list[str] | None = None) -> tuple[bool, str]:
         low = (model_id or "").strip().lower()
         if self.mode == SetupMode.REGULATED:
-            if any(bad in low for bad in FORBIDDEN_REGULATED_FAMILIES):
-                return False, f"Model '{model_id}' is blocked in Regulated mode."
             allowed = set(allowlist or [m.model_id for m in REGULATED_DEFAULT_ALLOWLIST])
             bare = low.removesuffix(":latest")
             if not any(a.lower().removesuffix(":latest") == bare for a in allowed):
-                return False, f"Model '{model_id}' is not on the Regulated admin allowlist."
+                return False, f"Model '{model_id}' is not one of the administrator-approved models."
         return True, ""
 
 
 def preset_for(mode: SetupMode) -> ModePolicy:
+    """The default policy of a mode."""
     if mode == SetupMode.CUSTOM:
         return ModePolicy(
             mode=SetupMode.CUSTOM,
@@ -145,7 +144,7 @@ MODE_FILE = DATA_DIR / "mode_config.json"
 
 
 class ModeManager:
-    """Persists active mode, enforces Regulated locks, and isolates Regulated workspaces."""
+    """Saves the chosen mode and enforces the lock of Locked down mode."""
 
     def __init__(self, config_path: Path = MODE_FILE, data_root: Path = DATA_DIR) -> None:
         self.config_path = config_path
@@ -160,7 +159,7 @@ class ModeManager:
                 SetupMode(str(data.get("mode", SetupMode.OPEN.value)).lower())
                 return data
         except Exception as e:
-            # Falling back to Open here would silently unlock a Regulated PC.
+            # Falling back to Open here would silently unlock a locked-down PC.
             self.load_error = (f"The saved setup mode could not be read ({type(e).__name__}), so Buddy stays offline. "
                                "Choose a setup mode again in Settings.")
         return {
@@ -178,7 +177,7 @@ class ModeManager:
         os.replace(tmp, self.config_path)      # an interrupted write must not leave half a policy behind
 
     def chosen_regulated(self) -> bool:
-        """Regulated by the saved choice or environment, leaving out what an administrator policy adds."""
+        """Locked down by the saved choice or environment, leaving out what an administrator policy adds."""
         return SetupMode.REGULATED.value in (self._state.get("mode"), (os.environ.get("JARVIS_MODE") or "").lower())
 
     @property
@@ -186,7 +185,7 @@ class ModeManager:
         import net_policy
 
         saved = self._state.get("mode", SetupMode.OPEN.value)
-        # An environment variable may choose a mode, but never lift a Regulated lock.
+        # An environment variable may choose a mode, but never lift the lock.
         if SetupMode.REGULATED.value in (saved, net_policy.current().mode):
             return SetupMode.REGULATED
         raw = net_policy.current().mode or os.environ.get("JARVIS_MODE") or saved
@@ -203,7 +202,7 @@ class ModeManager:
         self._save()
 
     def workspace_dir(self, mode: SetupMode | None = None) -> Path:
-        """Regulated mode uses a completely separate workspace; nothing crosses over."""
+        """The folder set aside for a mode. Locked down mode gets its own."""
         m = mode or self.mode
         if m == SetupMode.REGULATED:
             p = self.data_root / "workspaces" / "regulated"
@@ -223,7 +222,7 @@ class ModeManager:
 
     def set_mode(self, new_mode: SetupMode, *, admin_authorized: bool = False) -> tuple[bool, str]:
         if self.mode == SetupMode.REGULATED and new_mode != SetupMode.REGULATED and not admin_authorized:
-            return False, "Regulated mode is locked by an administrator. Admin authorization is required to leave."
+            return False, "Locked down mode is on. Admin authorization is required to leave it."
         import net_policy
 
         required = net_policy.current().mode
@@ -241,10 +240,10 @@ class ModeManager:
         return True, f"Switched to {MODE_DESCRIPTIONS[new_mode][0]} mode."
 
     def set_protection_override(self, key: str, value: Any) -> tuple[bool, str]:
-        """Allow Open/Custom/Developer users to adjust protections (warn once); block in Regulated."""
+        """Allow Open/Custom/Developer users to adjust protections (warn once); refuse in Locked down mode."""
         pol = self.policy()
         if pol.locked_by_admin:
-            return False, f"Setting '{key}' is locked in Regulated mode and cannot be weakened."
+            return False, f"Setting '{key}' is locked in Locked down mode and cannot be weakened."
         if not hasattr(pol, key):
             return False, f"Unknown setting: {key}"
         overrides = dict(self._state.get("custom_overrides") or {})
@@ -264,7 +263,7 @@ class ModeManager:
 
     def can_export_user_data(self) -> tuple[bool, str]:
         if self.mode == SetupMode.REGULATED:
-            return False, "Standard user export is blocked in Regulated mode so regulated data never leaks out."
+            return False, "Exporting data is blocked in Locked down mode."
         return True, ""
 
     def summary(self) -> dict[str, Any]:

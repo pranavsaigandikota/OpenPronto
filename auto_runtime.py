@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -40,6 +41,7 @@ RUNTIME_DB = DATA_DIR / "runtime_state.db"
 
 @dataclass(frozen=True)
 class RuntimeProfile:
+    """Ollama limits and default models that suit one class of hardware."""
     tier_name: str
     num_ctx: int
     max_loaded_models: int
@@ -67,6 +69,96 @@ class RuntimeProfile:
             # Ollama passes this on to llama-server, which otherwise keeps up to 8 GB of old prompts in memory.
             "LLAMA_ARG_CACHE_RAM": os.environ.get("LLAMA_ARG_CACHE_RAM") or str(self.prompt_cache_mb),
         }
+
+
+# Guess the next words from text already in the request, and let the model check the guesses. The answer is the same; measured on an
+# RTX 4070 Ti SUPER with qwen3-vl:8b, giving back an edited file went from 105 to 1,250 tokens/s and plain chat stayed at 105.
+SPECULATION = "ngram-mod"
+SPECULATION_SINCE = (0, 40, 0)          # the oldest Ollama it was tested with; an engine that doesn't know the value loads no model at all
+
+
+def _speculation_tested(state: Path | None = None) -> dict:
+    """What the check below found: {"works_with": version} or {"broken_with": version}."""
+    try:
+        found = json.loads((state or DATA_DIR / "speculation.json").read_text(encoding="utf-8"))
+        return found if isinstance(found, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _remember_speculation(result: str, version: str, state: Path | None = None) -> None:
+    try:
+        (state or DATA_DIR / "speculation.json").write_text(json.dumps({result: version}), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def speculation_env(ollama_version: str) -> dict[str, str]:
+    """What to add when Buddy starts Ollama. BUDDY_SPECULATION=0 keeps the setting off."""
+    import ollama_client
+
+    found = ollama_client._parse_semver(ollama_version)
+    if (os.environ.get("LLAMA_ARG_SPEC_TYPE") or os.environ.get("BUDDY_SPECULATION") == "0" or not found or found < SPECULATION_SINCE
+            or _speculation_tested().get("broken_with") == ollama_version):
+        return {}
+    return {"LLAMA_ARG_SPEC_TYPE": SPECULATION}
+
+
+def check_speculation(host: str, version: str, model: str, num_ctx: int, state: Path | None = None) -> str:
+    """Once per Ollama version: can it still load a model with this setting? If not, take the setting back. Returns what was done."""
+    if os.environ.get("LLAMA_ARG_SPEC_TYPE") != SPECULATION or not version or not model:
+        return ""
+    if _speculation_tested(state).get("works_with") == version:
+        return ""
+    try:
+        _http_json(f"{host}/api/generate", {"model": model, "prompt": "hi", "stream": False, "keep_alive": 0, "options": {"num_ctx": num_ctx, "num_predict": 1}}, timeout=180.0)
+    except urllib.error.HTTPError as e:
+        try:
+            why = e.read().decode("utf-8", "replace")
+        except Exception:
+            why = ""
+        if e.code != 500 or re.search(r"memory|alloc", why, re.I):       # too big for this PC says nothing about the setting
+            return ""
+        _remember_speculation("broken_with", version, state)
+        os.environ.pop("LLAMA_ARG_SPEC_TYPE", None)
+        if os.name == "nt":
+            import ctypes
+            import winreg
+
+            try:
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_SET_VALUE) as key:
+                    winreg.DeleteValue(key, "LLAMA_ARG_SPEC_TYPE")
+                # Tell Windows, or programs started from the Start menu keep getting the old value until the next sign-in.
+                ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x1A, 0, ctypes.c_wchar_p("Environment"), 2, 2000, None)
+            except OSError:
+                pass
+        return f"Ollama {version} could not load {model} with the faster file editing setting, so I turned that setting off. Quit Ollama from the tray and start it again."
+    except Exception:
+        return ""
+    _remember_speculation("works_with", version, state)
+    return ""
+
+
+def _ollama_speculates() -> bool:
+    """Does the Ollama that is running have the setting? It only reads its settings when it starts."""
+    import psutil
+
+    for p in psutil.process_iter(["name"]):
+        try:
+            if (p.info["name"] or "").lower() in ("ollama.exe", "ollama") and "serve" in p.cmdline() and p.environ().get("LLAMA_ARG_SPEC_TYPE") == SPECULATION:
+                return True
+        except (psutil.Error, OSError):
+            continue
+    return False
+
+
+def _installed_ollama_version(exe: str) -> str:
+    try:
+        r = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        found = re.search(r"\d+\.\d+(?:\.\d+)?", r.stdout + r.stderr)
+        return found.group(0) if found else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
 
 
 def build_runtime_profile(specs: hw_setup.HardwareSpecs | None = None) -> RuntimeProfile:
@@ -354,6 +446,7 @@ class ModelUsageLedger:
         oom: bool = False,
         error: str = "",
     ) -> None:
+        """Update a model's running averages after one request. ``oom`` and failures count against it later."""
         if not model:
             return
         now = time.time()
@@ -683,6 +776,8 @@ def ensure_ollama_healthy(host: str = LLM.host, *, wait_s: float = 15.0) -> tupl
         models_dir.mkdir(parents=True, exist_ok=True)
     except OSError:
         pass
+    guess = speculation_env(_installed_ollama_version(exe))
+    os.environ.update(guess)            # so that check_speculation knows it has something to check
     env = {**os.environ, **prof.ollama_env(), "OLLAMA_MODELS": str(models_dir)}
     try:
         subprocess.Popen(
@@ -781,6 +876,18 @@ def verify_and_heal(host: str = LLM.host, *, auto_start: bool = True) -> dict[st
         warnings.append(f"No chat model installed yet. Buddy will recommend {prof.recommended_chat} (default floor: {prof.universal_default}).")
     if ollama_ok and not has_embed:
         warnings.append("Memory embedding model (nomic-embed-text) is missing.")
+    if ollama_ok and ollama_ver and _speculation_tested().get("works_with") != ollama_ver and _ollama_speculates():
+        import net_policy
+
+        # A model that is loaded is the proof. Otherwise try the smallest one on this PC.
+        local = sorted((int(m.get("size") or 0), m["name"]) for m in installed_raw if m.get("name") in chat_installed and not net_policy.is_remote_model(m))
+        if any(not _is_embed(m.get("name", "")) for m in loaded_raw):
+            _remember_speculation("works_with", ollama_ver)
+        elif local:
+            os.environ["LLAMA_ARG_SPEC_TYPE"] = SPECULATION
+            undone = check_speculation(base, ollama_ver, local[0][1], 2048)
+            if undone:
+                warnings.append(undone)
     from fit import changed, fitter
 
     actions.extend(fitter.report())
@@ -867,6 +974,7 @@ class IdleEvictor:
         self._stop.set()
 
     def run_once(self, *, primary_model: str = "", profile: RuntimeProfile | None = None, now: float | None = None) -> list[str]:
+        """Unload models that have been idle longer than the profile allows. Returns their names."""
         prof = profile or build_runtime_profile()
         if prof.idle_evict_s <= 0 and prof.heavy_evict_s <= 0:
             return []

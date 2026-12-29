@@ -2,6 +2,8 @@
 
 Text Buddy from your phone over a private Tailscale mesh. Ollama stays on `127.0.0.1` — never exposed to the public internet.
 
+**Off by default since v0.4.0.** Buddy only takes requests from its own PC. To use your phone, turn off **Settings → Requests from this PC only** and restart Buddy.
+
 ## What you get
 
 - Progressive web UI at `http://<tailscale-ip-or-magicdns>:8765`

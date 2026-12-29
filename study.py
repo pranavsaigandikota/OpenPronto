@@ -14,7 +14,6 @@ import json
 import re
 import threading
 import time
-import urllib.request
 from pathlib import Path
 
 import pc_tools
@@ -500,6 +499,7 @@ def explain_options(question: dict) -> list[str]:
 
 
 def record_answer(deck_id: str, question: dict, chosen_index: int) -> bool:
+    """Count an answer toward its topic and keep a missed question. Returns whether it was right."""
     correct = chosen_index == question.get("answer_index")
     with _LOCK:
         deck = get_deck(deck_id)
@@ -521,6 +521,7 @@ def record_answer(deck_id: str, question: dict, chosen_index: int) -> bool:
 
 
 def readiness(deck: dict) -> dict:
+    """Overall score and verdict, with weak, strong and untested topics."""
     topics = deck.get("topics") or []
     att = sum(t.get("attempts", 0) for t in topics)
     cor = sum(t.get("correct", 0) for t in topics)
@@ -549,6 +550,7 @@ def readiness(deck: dict) -> dict:
 
 
 def teach_weak_spots(deck: dict) -> str:
+    """A lesson on the weakest topics, based on recently missed questions."""
     r = readiness(deck)
     targets = r["weak"] or r["untested"] or [t["name"] for t in deck.get("topics", [])[:3]]
     missed = "\n".join(f"- [{m['topic']}] {m['question']} | you: {m['your_answer']} | right: {m['right_answer']}"

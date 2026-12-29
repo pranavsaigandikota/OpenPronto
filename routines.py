@@ -5,6 +5,9 @@
            (price drops, a page changed, a meeting starts soon). Every check is logged to a tracker file.
 * task   - any job on a schedule; reports its result.
 
+A routine can also wait for a file instead of a time: "when a PDF is added to my Downloads" or "when C:\\logs\\app.log changes".
+Those run with Buddy's own file tools, and every change they want to make still asks for approval.
+
 Scheduled jobs run quietly (invisible browser, no pop-ups) and leave one job slot free for the user.
 Alerts are spoken when the user is around and it isn't quiet hours; otherwise they're shown in the tray
 and Buddy mentions them the next time the user talks to it. Stored in data/routines.json.
@@ -92,9 +95,86 @@ def _hm(m: re.Match) -> tuple[int, int]:
     return h % 24, mi % 60
 
 
+_ON_FILE = re.compile(r"\b(?:when(?:ever)?|as soon as|(?:each|every) time)\b|^\s*(?:if|once)\b", re.I)
+# A time in the text wins: "every 30 minutes, check my Downloads when ..." is a schedule.
+_TIMED = re.compile(r"\bevery (?!time\b)|\b(?:daily|hourly|weekly|weekdays?|weekends?)\b|\bonce (?:an?|per|in)\b|\bin \d+ ?(?:m|h)|\bat (?:\d|noon|midnight)", re.I)
+_FILE_NEWS = re.compile(r"\b(?:add|appear|arriv|chang|cop(?:y|ie)|creat|download|edit|land|modif|mov|sav|show(?:s|ed)? up|updat)\w*", re.I)
+_PATH = re.compile(r"[A-Za-z]:[\\/][^\"<>|*?\n]*")
+_FILE_KINDS = {"pdf": ["pdf"], "word": ["docx", "doc"], "excel": ["xlsx", "xls", "csv"], "spreadsheet": ["xlsx", "xls", "csv"], "csv": ["csv"], "text": ["txt", "md"],
+               "image": ["png", "jpg", "jpeg", "webp", "gif", "heic"], "photo": ["png", "jpg", "jpeg", "webp", "heic"], "picture": ["png", "jpg", "jpeg", "webp", "gif", "heic"],
+               "screenshot": ["png", "jpg", "jpeg"], "video": ["mp4", "mkv", "mov", "webm", "avi"], "zip": ["zip"], "log": ["log", "txt"], "invoice": ["pdf"]}
+_UNFINISHED = (".crdownload", ".part", ".partial", ".tmp", ".download", ".opdownload")
+MOST_WATCHED = 5000             # files in one watched folder
+
+
+def _waits_for_file(text: str) -> bool:
+    words = re.sub(r"[A-Za-z]:[\\/]\S*", " ", text or "")
+    return bool(_ON_FILE.search(words)) and not _TIMED.search(words)
+
+
+def parse_file_trigger(text: str) -> dict | None:
+    """'when a pdf is added to my Downloads' -> {"folder", "types", "on"}; None when it is not about a folder on this PC."""
+    if not _waits_for_file(text):
+        return None
+    from pathlib import Path
+
+    import pc_tools
+
+    place, raw = _PATH.search(text), "\0"
+    if place:
+        # Where the path ends and the sentence goes on can't be seen, so take the longest part that exists.
+        raw = place.group(0).rstrip(" .,;'")
+        while " " in raw and not Path(raw).exists():
+            raw = raw.rpartition(" ")[0].rstrip(" .,;'")
+        if re.match(r"\s+[A-Z0-9]", place.group(0)[len(raw):]):         # "D:\Scans 2025" is not there, and D:\Scans is another folder
+            return None
+        where = Path(raw)
+    else:
+        known = pc_tools.known_dirs(text) or [Path.home() / n.capitalize() for n in ("downloads", "desktop", "documents", "pictures")
+                                              if re.search(rf"\b{n}\b", text, re.I) and (Path.home() / n.capitalize()).is_dir()]
+        if not known:
+            return None
+        where = known[0]
+    rest = text.replace(raw, " ").lower()
+    changed = bool(re.search(r"\b(?:chang|updat|grow|modif|edit|written)\w*", rest))
+    if where.is_file():
+        return {"folder": str(where.parent), "file": where.name, "on": "changed"}
+    if not where.is_dir():
+        return None
+    types = [e for word, kinds in _FILE_KINDS.items() if re.search(rf"\b{word}s?\b", rest) for e in kinds]
+    types += re.findall(r"(?<![\w])\*?\.([a-z0-9]{1,5})\b", rest)
+    return {"folder": str(where), "types": sorted(set(types)), "on": "changed" if changed else "added"}
+
+
+def look_at(spec: dict) -> dict[str, tuple[int, int]] | None:
+    """{name: (size, modified)} of the files a routine watches; None when the folder can't be read, such as an unplugged drive."""
+    import os
+
+    out = {}
+    try:
+        with os.scandir(spec["folder"]) as entries:
+            for e in entries:
+                low = e.name.lower()
+                if low.endswith(_UNFINISHED) or low.startswith(("~$", ".")) or (spec.get("file") and low != spec["file"].lower()):
+                    continue
+                if spec.get("types") and low.rpartition(".")[2] not in spec["types"]:
+                    continue
+                if e.is_file(follow_symlinks=False):
+                    st = e.stat(follow_symlinks=False)
+                    out[e.name] = (st.st_size, st.st_mtime_ns)
+                    if len(out) >= MOST_WATCHED:
+                        break
+    except OSError:
+        return None
+    return out
+
+
 def parse_schedule(text: str, now: datetime | None = None) -> dict | None:
-    """'every 30 minutes on weekdays from 8am to 6pm', 'daily at 8:30', 'mon,thu at 18:00', 'in 20 minutes'."""
-    t = (text or "").lower().strip()
+    """'every 30 minutes on weekdays from 8am to 6pm', 'daily at 8:30', 'mon,thu at 18:00', 'in 20 minutes',
+    or a file to wait for: 'when a pdf is added to my Downloads'."""
+    if _waits_for_file(text) and (_PATH.search(text) or _FILE_NEWS.search(text) or parse_file_trigger(text)):
+        return parse_file_trigger(text)         # None when that folder isn't there: digits in its name are no time of day
+    t = re.sub(r"[a-z]:[\\/]\S*", " ", (text or "").lower()).strip()
     now = now or datetime.now()
     m = re.search(r"\bin (\d+)\s*(minutes?|mins?|hours?|hrs?)\b", t)
     if m:
@@ -138,6 +218,9 @@ def parse_schedule(text: str, now: datetime | None = None) -> dict | None:
 
 
 def next_run(spec: dict, after: datetime) -> float | None:
+    """When a parsed schedule is due next after ``after``, or None when it never is."""
+    if "folder" in spec:            # it has no time; the scheduler looks at the folder
+        return None
     if "once" in spec:
         return spec["once"] if spec["once"] > after.timestamp() else None
     days = set(spec.get("days") or range(7))
@@ -173,6 +256,9 @@ def next_run(spec: dict, after: datetime) -> float | None:
 
 
 def describe(spec: dict) -> str:
+    if "folder" in spec:
+        what = spec.get("file") or (" or ".join("." + t for t in spec["types"]) + " file" if spec.get("types") else "file")
+        return f"when {what} in {spec['folder']} changes" if spec["on"] == "changed" else f"when a new {what} is in {spec['folder']}"
     if "once" in spec:
         return "once at " + datetime.fromtimestamp(spec["once"]).strftime("%a %H:%M")
     days = spec.get("days") or list(range(7))
@@ -191,6 +277,7 @@ def describe(spec: dict) -> str:
 # ------------------------------------------------------------------ store
 @dataclass
 class Routine:
+    """One saved routine and the state of its last run."""
     name: str
     goal: str
     schedule: str
@@ -219,12 +306,15 @@ class Routine:
 
 
 class Scheduler:
+    """Starts routines when they are due and delivers their results."""
+
     def __init__(self, swarm, client, notify) -> None:
         """notify(title, text, speak: bool) delivers an alert (see Jarvis.alert)."""
         self.swarm, self.client, self.notify = swarm, client, notify
         self.routines: dict[str, Routine] = {}
         self.running: dict[str, int] = {}   # routine id -> job id (-1 for a bot turn)
         self.bot_runner = None  # async callback installed by the workspace
+        self._files: dict[str, dict] = {}       # routine id -> what its folder looked like ("before"), and the files that are "waiting"
         self._load()
         swarm.on_routine_finished = self._finished
 
@@ -246,7 +336,32 @@ class Scheduler:
             if rt.spec and (not rt.next_run or rt.next_run < time.time() - 3600):
                 rt.next_run = next_run(rt.spec, datetime.now()) or 0.0
             self.routines[rt.id] = rt
+        try:                        # kept on disk, so files that came while Buddy was closed still count
+            kept = json.loads(self._files_store().read_text(encoding="utf-8"))
+            self._files = {i: {k: {n: tuple(s) if s else None for n, s in f[k].items()} for k in ("before", "waiting")} for i, f in kept.items() if i in self.routines}
+        except FileNotFoundError:
+            pass
+        except Exception as e:
+            log.warning("the list of watched files is unreadable (%s); starting fresh", e)
         self._save()
+
+    @staticmethod
+    def _files_store():
+        return STORE.with_name("routine_files.json")
+
+    def _save_files(self) -> None:
+        try:
+            self._files_store().write_text(json.dumps(self._files), encoding="utf-8")
+        except (OSError, ValueError) as e:
+            log.warning("watched files not saved: %s", e)
+
+    def _watch_from_now(self, r: Routine) -> None:
+        """What is in the folder now is not news."""
+        self._files.pop(r.id, None)
+        now = look_at(r.spec) if "folder" in r.spec else None
+        if now is not None:
+            self._files[r.id] = {"before": now, "waiting": {}}
+        self._save_files()
 
     def _save(self) -> None:
         try:
@@ -277,7 +392,8 @@ class Scheduler:
         spec = parse_schedule(schedule)
         if not spec:
             return (f"I couldn't understand the schedule {schedule!r}. Use forms like 'every 30 minutes', "
-                    "'daily at 8:30', 'weekdays at 9am', 'mon,thu at 18:00', 'every 2 hours from 9am to 5pm', 'in 20 minutes'.")
+                    "'daily at 8:30', 'weekdays at 9am', 'mon,thu at 18:00', 'every 2 hours from 9am to 5pm', 'in 20 minutes', "
+                    "or a file to wait for in a folder that exists, like 'when a pdf is added to my Downloads'.")
         if not name or not goal:
             return "A routine needs a name and a goal."
         kind = kind if kind in ("brief", "watch", "task") else "brief"
@@ -289,6 +405,7 @@ class Scheduler:
             return f"A routine called {r.name} already exists. Choose another name."
         r.next_run = next_run(spec, datetime.now()) or 0.0
         self.routines[r.id] = r
+        self._watch_from_now(r)
         self._save()
         log.info("routine created: %s", r.line())
         return f"Routine saved: {r.line()}."
@@ -303,6 +420,7 @@ class Scheduler:
                 return f"I couldn't understand the schedule {schedule!r}."
             r.schedule, r.spec = schedule, spec
             r.next_run = next_run(spec, datetime.now()) or 0.0
+            self._watch_from_now(r)
         r.goal = goal or r.goal
         r.kind = kind if kind in ("brief", "watch", "task") else r.kind
         r.alert_if = alert_if or r.alert_if
@@ -314,6 +432,8 @@ class Scheduler:
         if not r:
             return f"No routine called {name!r}."
         self.routines.pop(r.id, None)
+        self._files.pop(r.id, None)
+        self._save_files()
         self._save()
         return f"Deleted the routine {r.name}."
 
@@ -323,6 +443,7 @@ class Scheduler:
             return f"No routine called {name!r}."
         r.enabled = on
         if on:
+            self._watch_from_now(r)
             r.next_run = next_run(r.spec, datetime.now()) or 0.0
         self._save()
         return f"{'Resumed' if on else 'Paused'}: {r.line()}."
@@ -339,6 +460,7 @@ class Scheduler:
         while True:
             try:
                 self._tick()
+                await self._look_at_folders()
             except Exception:
                 log.exception("scheduler tick failed")
             await asyncio.sleep(CHECK_EVERY_S)
@@ -356,9 +478,55 @@ class Scheduler:
                 continue
             self._launch(r)
 
-    def _launch(self, r: Routine, manual: bool = False) -> str:
+    async def _look_at_folders(self) -> None:
+        for r in list(self.routines.values()):
+            if not r.enabled or "folder" not in r.spec:
+                continue
+            now = await asyncio.to_thread(look_at, r.spec)
+            if now is None or self.routines.get(r.id) is not r:
+                continue
+            was = json.dumps(self._files.get(r.id))
+            ready = self._news(r, now)
+            # A log that is written to all the time must not keep Buddy busy: the same floor as for schedules.
+            pause = 300 if r.spec["on"] == "changed" else 60
+            if ready and self.bot_runner is not None and r.id not in self.running and time.time() - r.last_run >= pause:
+                self._launch(r, files=ready)
+                for name in ready:                  # the rest waits for the next look
+                    self._files[r.id]["waiting"].pop(name, None)
+            if json.dumps(self._files[r.id]) != was:
+                self._save_files()
+
+    def _news(self, r: Routine, now: dict[str, tuple[int, int]]) -> list[str]:
+        """The new or changed files that are finished: the same size in two looks, so a download is not read half way."""
+        seen = self._files.setdefault(r.id, {"before": now, "waiting": {}})
+        for name, st in now.items():
+            old = seen["before"].get(name)
+            if old is None or (r.spec["on"] == "changed" and old != st):
+                seen["waiting"].setdefault(name, None)
+        seen["before"] = now
+        ready = []
+        for name, last in list(seen["waiting"].items()):
+            if name not in now:
+                del seen["waiting"][name]
+            elif now[name][0] and (last == now[name] or (last and r.spec["on"] == "changed")):
+                ready.append(name)
+            else:
+                seen["waiting"][name] = now[name]
+        return sorted(ready)[:20]
+
+    def _launch(self, r: Routine, manual: bool = False, files: list[str] | None = None) -> str:
+        """Start a routine with its bot or with the agent team. Returns a sentence for the user."""
         if r.id in self.running:
             return f"{r.name} is already running."
+        if "folder" in r.spec:
+            if self.bot_runner is None:
+                return f"Couldn't start {r.name}: open the Buddy workspace first."
+            self.running[r.id] = -1
+            r.last_run = time.time()
+            r.runs += 1
+            self._save()
+            asyncio.create_task(self._run_bot(r, manual, files or []))
+            return f"{r.name} started. The result will appear in the chat."
         if r.bot_id:
             if self.bot_runner is None:
                 r.last_status = "waiting for workspace"
@@ -393,14 +561,35 @@ class Scheduler:
         log.info("routine %s started (job %s)%s", r.name, m.group(1), " by request" if manual else "")
         return f"Running {r.name} now in the background; I'll report when it's done."
 
-    async def _run_bot(self, r: Routine, manual: bool) -> None:
+    async def _run_bot(self, r: Routine, manual: bool, files: list[str] | None = None) -> None:
+        prev, prev_t = r.last_result, r.last_run
         try:
-            result = await self.bot_runner(r.bot_id, r.name, r.goal)
+            if "folder" in r.spec:
+                from pathlib import Path
+
+                result = await self.bot_runner(r.bot_id, r.name, r.goal, [str(Path(r.spec["folder"]) / f) for f in files or []] or [r.spec["folder"]])
+            else:
+                result = await self.bot_runner(r.bot_id, r.name, r.goal)
             r.last_status = result.get("status", "failed")
+            if files and r.last_status == "busy":
+                if r.id in self._files:             # tried again in a minute
+                    for name in files:
+                        self._files[r.id]["waiting"].setdefault(name, None)
+                    self._save_files()
+                r.last_status = "waiting: the bot is busy"
+                return
             r.last_result = result.get("text", "")
             if r.last_status not in {"completed", "desktop job started"}:
                 self.notify(r.name, f"Routine did not finish: {r.last_result}", False)
-            self._track(r, r.last_result, None)
+            verdict = None
+            if "folder" in r.spec and r.last_status == "completed" and r.kind != "task":
+                # A "task" only answers in the chat. The others are there to tell the user something.
+                if r.kind == "watch" and r.alert_if:
+                    verdict = await self._judge(r, prev, prev_t, r.last_result)
+                if verdict is None or verdict.get("alert"):
+                    r.last_alert = (verdict or {}).get("message") or r.last_result
+                    self.notify(r.name, r.last_alert, True)
+            self._track(r, r.last_result, verdict)
         except Exception as exc:
             r.last_status = "failed"
             r.last_result = str(exc)
@@ -419,6 +608,7 @@ class Scheduler:
         asyncio.get_running_loop().create_task(self._evaluate(r, job, status, summary))
 
     async def _evaluate(self, r: Routine, job, status: str, summary: str) -> None:
+        """Decide whether a finished run is worth an alert, and write it to the tracker."""
         manual = (job.origin or {}).get("manual", False)
         prev, prev_t = r.last_result, r.last_run
         r.last_status = status

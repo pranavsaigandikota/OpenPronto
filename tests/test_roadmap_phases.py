@@ -1,4 +1,4 @@
-"""Comprehensive test suite covering Phases 1-5 of the BuddyAI production roadmap."""
+"""Safety gate and undo, model routing, skills, session search, phone and Telegram control, and the web builder."""
 from __future__ import annotations
 
 import asyncio
@@ -9,7 +9,7 @@ from unittest.mock import patch
 import pytest
 
 
-# --------------------------------------------------------------------------- Phase 1: Safety, Undo, Receipts, CaMeL
+# --------------------------------------------------------------------------- Safety, Undo, Receipts, CaMeL
 def test_phase1_undo_write_edit_delete(tmp_path: Path):
     import pc_tools
     from safety_gate import SafetyGate
@@ -110,7 +110,7 @@ def test_phase1_camel_disposable_vm_deletion_test(tmp_path: Path):
         assert victim.exists()
 
 
-# --------------------------------------------------------------------------- Phase 1: Routing, HW Benchmark, Eval Suite
+# --------------------------------------------------------------------------- Routing, HW Benchmark, Eval Suite
 def test_phase1_trace_logger_and_small_first_routing(tmp_path: Path):
     from trace_logger import TraceLogger
 
@@ -142,7 +142,7 @@ def test_phase1_eval_suite():
     assert report["agent_tasks"]["task_success_rate"] == 1.0
 
 
-# --------------------------------------------------------------------------- Phase 2: Skills (agentskills.io) & FTS5 Memory
+# --------------------------------------------------------------------------- Skills (agentskills.io) & FTS5 Memory
 def test_phase2_skills_agentskills_and_scanner(tmp_path: Path):
     import skills
 
@@ -193,7 +193,7 @@ def test_phase2_memory_fts5_and_markdown_profiles(tmp_path: Path):
         object.__setattr__(MEMORY, "db_path", orig_db)
 
 
-# --------------------------------------------------------------------------- Phase 3 & 4: Phone Control, Telegram, WoL, Remote Safety
+# --------------------------------------------------------------------------- Phone Control, Telegram, WoL, Remote Safety
 def test_phase3_phone_tokens_rate_limit_approvals_remote(tmp_path: Path):
     from fastapi.testclient import TestClient
     import phone_chat
@@ -273,7 +273,7 @@ def test_phase4_wol_helper_packet():
     assert pkt[:6] == b"\xff" * 6
 
 
-# --------------------------------------------------------------------------- Phase 5: Cross-platform, Gallery, Demo Skit
+# --------------------------------------------------------------------------- Cross-platform, Gallery, Demo Skit
 def test_phase5_platform_gallery_and_demo_skit(tmp_path: Path):
     import demo_skit
     import platform_utils
@@ -428,7 +428,7 @@ def test_iterative_fullstack_build_and_midrun_comments(tmp_path: Path):
         assert res1["done"] is False
         assert any("hashing" in a.lower() for a in res1["next_actions"])
 
-        # User drops a mid-run comment while building!
+        # The user leaves a comment while the build runs
         web_builder.add_build_comment(sid, "Also add a dark mode toggle and CSV export endpoint")
 
         # Iteration 2: add pbkdf2_hmac auth + Pydantic validation -> drains comment and triggers one more pass
@@ -441,7 +441,7 @@ def test_iterative_fullstack_build_and_midrun_comments(tmp_path: Path):
         assert [c["text"] for c in res2["pending_comments"]] == ["Also add a dark mode toggle and CSV export endpoint"]
         assert res2["done"] is False  # must iterate once more to address the drained mid-run comment
 
-        # Iteration 3: no new comments, clean frontend (24/24) + verified backend -> DONE!
+        # Iteration 3: no new comments, clean frontend (24/24) + verified backend: done
         assert web_builder.evaluate_build_iteration(sid)["done"] is False
         res3 = web_builder.evaluate_build_iteration(sid, [res2["pending_comments"][0]["id"]])
         assert res3["done"] is True

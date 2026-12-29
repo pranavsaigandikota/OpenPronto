@@ -1,14 +1,13 @@
-"""Regulated document pipeline, evidence-linked output, and hash-chained audit trail.
+"""Experimental library for extracting facts from documents with evidence. The Buddy app does not use it.
 
-Implements:
+It offers:
   1. Immutable original hashing (SHA-256) + copy-only processing.
   2. Text-layer extraction + optional OCR/vision comparison with conflict detection.
   3. Evidence-linked fields: {value, document_hash, page, bbox, quoted_text, status}.
      Code (not a model) verifies the quote exists at (document_hash, page).
   4. Append-only SHA-256 hash-chained audit log (data/audit_chain.jsonl) with
      optional HMAC/keyed signature for write-once export & offline verification.
-  5. Zero-trust dual-LLM boundary: untrusted document text is stripped of tool
-     capabilities and scanned for prompt-injection patterns before extraction.
+  5. A scan of document text for prompt-injection patterns before extraction.
 """
 from __future__ import annotations
 
@@ -35,6 +34,7 @@ CRITICAL_CONFLICT_RE = re.compile(
 
 @dataclass
 class PageSpan:
+    """A piece of text and where it is on the page."""
     page: int
     bbox: tuple[float, float, float, float]
     text: str
@@ -44,6 +44,7 @@ class PageSpan:
 
 @dataclass
 class EvidenceField:
+    """An extracted value with the quote that supports it."""
     name: str
     value: str
     document_hash: str
@@ -236,6 +237,7 @@ class HashChainedAuditLog:
         prompt_hash: str = "",
         rule_version: str = "1.0",
     ) -> dict[str, Any]:
+        """Add one event that contains the hash of the event before it."""
         with self._lock:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
             prev_hash = self._last_hash_locked()

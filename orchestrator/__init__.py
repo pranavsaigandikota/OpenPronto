@@ -1,4 +1,7 @@
-"""Production-grade Multi-Model Orchestration and Tiered Memory Management package."""
+"""Experimental scheduling of several local models: routing, memory tiers, circuit breakers and a request queue.
+
+The app does not use the engine. Only ``ledger_bridge`` is reachable, through an opt-in switch in Tools & MCP.
+"""
 from orchestrator.adapters import (
     InferenceAdapter,
     MockAdapter,

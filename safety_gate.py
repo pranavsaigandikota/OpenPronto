@@ -30,6 +30,7 @@ UNDO_DIR = DATA_DIR / "undo"
 
 
 class Provenance(str, Enum):
+    """Where a piece of text came from, and so whether it may authorize anything."""
     TRUSTED_USER = "trusted_user"
     TRUSTED_SYSTEM = "trusted_system"
     UNTRUSTED_WEB = "untrusted_web"
@@ -46,6 +47,7 @@ class Provenance(str, Enum):
 
 
 class RiskTier(str, Enum):
+    """How much harm an action could do, which decides whether Buddy asks first."""
     READ = "read"
     WRITE = "write"
     EXEC = "exec"
@@ -58,7 +60,7 @@ READ_ONLY_TOOLS = frozenset({
     "list_folder", "read_file", "find_files", "search_text",
     "web_search", "read_webpage", "inspect_screen_region",
     "inspect_camera_view", "recall_memory",
-    "calculate", "pc_status", "biggest_items",
+    "calculate", "pc_status", "biggest_items", "search_library", "git_changes",
 })
 
 # High-risk tools requiring fresh/second confirmation, especially remotely.
@@ -193,7 +195,52 @@ def requests_installation(tool_name: str, args: dict[str, Any] | None = None) ->
     if tool_name not in {"run_powershell", "pc_automation", "computer_task"}:
         return False
     text = " ".join(str(args.get(k, "")) for k in ("command", "target", "goal", "args"))
-    return bool(re.search(r"\b(?:install|reinstall|uninstall|winget\s+(?:install|upgrade)|pip\s+install|npm\s+(?:install|ci)|choco\s+install)\b", text, re.I))
+    if re.search(r"\b(?:install|reinstall|uninstall|winget\s+(?:install|upgrade)|pip\s+install|npm\s+(?:install|ci)|choco\s+install)\b", text, re.I):
+        return True
+    return _is_command(tool_name, args) and bool(_INSTALLS.search(_plain(text)))
+
+
+# Other ways to say install. npx, uvx and the like download a program and run it.
+_INSTALLS = re.compile(
+    r"\b(?:(?:npm|pnpm|yarn|bun)(?:\.cmd|\.exe)?\s+(?:-\S+\s+)*(?:i|in|add|ci|up|update|upgrade|dlx|x|exec|create|init)(?![\w:-])"
+    r"|(?:npx|pnpx|bunx|uvx|pipx|msiexec)(?:\.cmd|\.exe)?(?=\s)"
+    r"|uv(?:\.exe)?\s+(?:-\S+\s+)*(?:add|sync|tool|pip|run\s+--with)\b|pip[\d.]*(?:\.exe)?\s+(?:download|wheel)\b|poetry\s+add\b|conda\s+(?:create|update)\b"
+    r"|cargo\s+add\b|go\s+get\b|dotnet\s+(?:add|tool)\b|(?:choco|scoop)\s+(?:upgrade|update)\b|add-app(?:x|v)\w*|add-windows\w+|enable-windowsoptionalfeature)"
+    r"|(?:^|[;|&\n\"'])\s*yarn(?:\.cmd)?\s*(?=$|[;|&\n\"'])", re.I)
+
+# A command that deletes, or throws away work: where a command can start, so that "npm run format" or a file called rm.txt doesn't count.
+_DELETES = re.compile(
+    r"(?:^|[;|&(){}\n\"']|\s/[ck]\s|\s-c(?:ommand)?\s|\b(?:sudo|call|exec|xargs|do|then|else)\s)\s*(?:&\s*)?[\"']?(?:[^\s\"';|&]*[\\/])?"
+    r"(?:remove-item\w*|ri|rm|del|erase|rd|rmdir|unlink|shred|sdelete(?:64)?|rimraf|clear-content|clc|clear-recyclebin|format-volume)(?:\.exe)?(?=$|[\s\"';|&(){}/])"
+    r"|\bgit(?:\.exe)?[\"']?\s+(?:-c\s+\S+\s+|--?[\w-]+(?:=\S+)?\s+)*(?:clean\b|rm\b|restore\b|reset\b[^\n;|&]*--hard|checkout\b[^\n;|&]*\s(?:--|-f|--force)(?=\s|$)|(?:stash|worktree)\s+(?:drop|clear|remove)|branch\s+-d)"
+    r"|\brobocopy\b[^\n;|&]*/(?:mir|purge|mov)|\bfind\b[^\n;|&]*\s-delete\b|(?:\]::|\.)delete(?:file|directory)?\s*\(|\brmtree\b|\bos\.(?:remove|unlink|rmdir|removedirs)\b"
+    r"|\.(?:unlink|rmdir|unlinksync|rmsync|rmdirsync)\s*\(|\brimraf\b"
+    r"|\s-e(?:c|nc\w*)?\s+[\"']?[a-z0-9+/=]{16,}", re.I)       # an encoded command can hold anything
+
+
+def _plain(command: str) -> str:
+    """Without the marks PowerShell and cmd ignore inside a word: r`m and d^el are rm and del."""
+    return re.sub(r"[`^](?=\w)", "", command)
+
+
+def _is_command(tool_name: str, args: dict[str, Any]) -> bool:
+    return tool_name == "run_powershell" or tool_name == "pc_automation" and args.get("command_type") in (None, "", "run_shell")
+
+
+def requests_deletion(tool_name: str, args: dict[str, Any] | None = None) -> bool:
+    """True for a step that deletes something or throws away work, which "Approve all" must not cover.
+
+    It reads the command and not the files a command runs, so a script that deletes is not recognised.
+    """
+    args = args or {}
+    if tool_name == "delete_path" or str(args.get("action") or "").lower() == "delete":
+        return True
+    if tool_name.startswith("mcp__"):
+        return re.search(r"(?:^|_)(?:delete|trash|purge|erase)(?:_|$)", tool_name.split("__", 2)[-1], re.I) is not None
+    if tool_name == "computer_task":
+        return re.search(r"\b(?:delet|eras|trash|wip)(?:e|ing)?\b", str(args.get("goal") or ""), re.I) is not None
+    text = "\n".join(str(args.get(k) or "") for k in ("command", "target", "args"))
+    return _is_command(tool_name, args) and _DELETES.search(_plain(text)) is not None
 
 
 # Commands that only look something up, without pipes, scripts, variables or network paths.
@@ -330,6 +377,8 @@ class ReceiptStore:
                 );
                 """
             )
+            if "turn_id" not in {r["name"] for r in con.execute("PRAGMA table_info(undo_log)")}:
+                con.execute("ALTER TABLE undo_log ADD COLUMN turn_id TEXT NOT NULL DEFAULT ''")
 
     def get_receipt(self, key: str, max_age_s: float | None = None) -> dict | None:
         if not key:
@@ -437,12 +486,23 @@ class UndoManager:
         self.store = store
         self.undo_dir = Path(undo_dir or UNDO_DIR)
         self.undo_dir.mkdir(parents=True, exist_ok=True)
+        self._for = threading.local()
 
-    def snapshot(self, action: str, path: Path, dest_path: Path | None = None) -> str:
+    def working_on(self, turn_id: str) -> None:
+        """The request that changes from this thread belong to."""
+        self._for.turn = turn_id
+
+    def snapshot(self, action: str, path: Path, dest_path: Path | None = None, was: bytes | None = None, changed: bool = False) -> str:
+        """Keep ``path`` as it is now. With ``changed`` a command changed it already, and ``was`` is what it held before (None: it was not there)."""
         op_id = uuid.uuid4().hex[:12]
-        existed = path.exists()
+        existed = was is not None if changed else path.exists()
         backup_path = ""
-        if existed:
+        if existed and changed:
+            target_backup = self.undo_dir / op_id / "backup" / path.name
+            target_backup.parent.mkdir(parents=True, exist_ok=True)
+            target_backup.write_bytes(was or b"")
+            backup_path = str(target_backup)
+        elif existed:
             op_dir = self.undo_dir / op_id
             op_dir.mkdir(parents=True, exist_ok=True)
             target_backup = op_dir / "backup" / path.name
@@ -455,10 +515,10 @@ class UndoManager:
         with self.store._lock, self.store._conn() as con:
             con.execute(
                 """
-                INSERT INTO undo_log (op_id, action, path, dest_path, backup_path, existed, created_at, undone)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 0)
+                INSERT INTO undo_log (op_id, action, path, dest_path, backup_path, existed, created_at, undone, turn_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
                 """,
-                (op_id, action, str(path), str(dest_path or ""), backup_path, 1 if existed else 0, time.time()),
+                (op_id, action, str(path), str(dest_path or ""), backup_path, 1 if existed else 0, time.time(), getattr(self._for, "turn", "")),
             )
         return op_id
 
@@ -481,11 +541,50 @@ class UndoManager:
         folder = self.undo_dir / op_id
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "post-state.json").write_text(json.dumps(fingerprints), encoding="utf-8")
+        if dest is None:
+            self._keep_difference(folder, path)
+
+    @staticmethod
+    def _keep_difference(folder: Path, path: Path) -> None:
+        """What changed, line by line, for the Activity page. The change itself is done, so a problem here is only logged."""
+        from activity import difference
+
+        try:
+            backup = folder / "backup" / path.name
+            text = difference(backup if backup.is_file() else None, path if path.is_file() else None, path.name)
+            if text:
+                (folder / "change.diff").write_text(text, encoding="utf-8")
+        except Exception as e:
+            log.info("change to %s not shown: %s", path, e)
+
+    def changes_of(self, turn_id: str) -> list[dict]:
+        """The recorded file changes of one request, oldest first, each with its "diff"."""
+        with self.store._lock, self.store._conn() as con:
+            rows = [dict(r) for r in con.execute("SELECT * FROM undo_log WHERE turn_id = ? ORDER BY created_at", (turn_id,)).fetchall()] if turn_id else []
+        for r in rows:
+            try:
+                r["diff"] = (self.undo_dir / r["op_id"] / "change.diff").read_text(encoding="utf-8")
+            except OSError:
+                r["diff"] = ""
+        return rows
 
     def list_undo(self, include_undone: bool = False, limit: int = 20) -> list[dict]:
         q = "SELECT * FROM undo_log" + ("" if include_undone else " WHERE undone = 0") + " ORDER BY created_at DESC LIMIT ?"
         with self.store._lock, self.store._conn() as con:
             return [dict(r) for r in con.execute(q, (limit,)).fetchall()]
+
+    def undo_turn(self, turn_id: str) -> tuple[int, list[str]]:
+        """Take back every file change of one request, the last one first. Returns how many, and what could not be undone."""
+        done, left = 0, []
+        for c in reversed(self.changes_of(turn_id)):
+            if c["undone"]:
+                continue
+            said = self.undo(c["op_id"])
+            if said.startswith("Undid"):
+                done += 1
+            else:
+                left.append(f"{c['path']}: {said}")
+        return done, left
 
     def undo(self, op_id: str | None = None) -> str:
         with self.store._lock, self.store._conn() as con:
@@ -500,6 +599,7 @@ class UndoManager:
         orig = Path(rec["path"])
         dest = Path(rec["dest_path"]) if rec["dest_path"] else None
         backup = Path(rec["backup_path"]) if rec["backup_path"] else None
+        kept = ""
 
         try:
             post = self.undo_dir / rec["op_id"] / "post-state.json"
@@ -508,6 +608,12 @@ class UndoManager:
             expected = json.loads(post.read_text(encoding="utf-8"))
             if expected != [self._fingerprint(orig), self._fingerprint(dest) if dest else None]:
                 return "Undo withheld. The file changed after Buddy’s action."
+            if orig.is_file():
+                # What a command changed was noted after it ended, so this version can hold the user's own work from that time.
+                aside = self.undo_dir / rec["op_id"] / "replaced" / orig.name
+                aside.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(orig, aside)
+                kept = f" The version from before the undo is in {aside.parent}."
             if rec["action"] == "move_path" and dest and dest.exists():
                 if orig.exists():
                     if orig.is_dir():
@@ -536,7 +642,7 @@ class UndoManager:
 
         with self.store._lock, self.store._conn() as con:
             con.execute("UPDATE undo_log SET undone = 1 WHERE op_id = ?", (rec["op_id"],))
-        return f"Undid {rec['action']} on {orig}."
+        return f"Undid {rec['action']} on {orig}.{kept}"
 
 
 def verify_tool_result(tool_name: str, args: dict[str, Any], result: str) -> tuple[bool, str]:
@@ -577,6 +683,7 @@ def verify_tool_result(tool_name: str, args: dict[str, Any], result: str) -> tup
 
 @dataclass
 class PendingApproval:
+    """An action waiting for the user's yes or no."""
     req_id: str
     tool: str
     args: dict[str, Any]
@@ -613,6 +720,10 @@ class SafetyGate:
 
     def set_install_approver(self, fn: Callable[[str], bool] | None) -> None:
         self._install_approver = fn
+
+    def ask_user(self, question: str) -> bool:
+        """A yes or no from the user in Buddy's window; no when the window isn't open. Blocks, so not for the event loop."""
+        return bool(self._install_approver and self._install_approver(question))
 
     def set_async_notifier(self, fn: Callable[[PendingApproval], None] | None) -> None:
         self._async_notifier = fn

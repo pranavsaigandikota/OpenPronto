@@ -97,7 +97,7 @@ def resolve_bind_host() -> tuple[str, str | None]:
     if ts:
         return ts, None
     if PHONE.allow_all_interfaces:
-        return "0.0.0.0", "Bound on all interfaces (JARVIS_PHONE_CHAT_ALLOW_ALL=1); Tailscale not detected."
+        return "0.0.0.0", "Bound on all interfaces (BUDDY_PHONE_CHAT_ALLOW_ALL=1); Tailscale not detected."
     return "127.0.0.1", (
         "Tailscale not installed or not connected — phone chat bound to 127.0.0.1 only (local dry-run). "
         "Install Tailscale on PC + phone, sign into the same tailnet, then restart Buddy."
@@ -304,7 +304,8 @@ def _check_token(header_token: str | None, query_token: str | None) -> bool:
 
 
 def build_app(send_text: Callable[[str], None], ready_check: Callable[[], bool]):
-    # FastAPI looks these names up in the module. As local names, every live connection from a phone was refused.
+    """The FastAPI app for the phone page. Every route but the page and the health check needs a token."""
+    # FastAPI resolves these annotations in the module's namespace. As local names, WebSocket connections are refused.
     global Request, UploadFile, WebSocket
     from fastapi import FastAPI, File, Header, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
     from fastapi.responses import FileResponse, HTMLResponse
@@ -711,11 +712,14 @@ def start_phone_chat(jarvis) -> str | None:
     if _server_thread and _server_thread.is_alive():
         return _public_url
 
+    import net_policy
+
+    if net_policy.current().pc_only:
+        log.info("Phone chat not started: Buddy takes requests from this PC only")
+        return None
     _jarvis_ref = jarvis
     _token = _load_or_create_token()
     bind, warning = resolve_bind_host()
-    import net_policy
-
     if not net_policy.host_allowed(bind):
         log.info(net_policy.refuse("phone chat"))
         return None
@@ -754,7 +758,7 @@ def start_phone_chat(jarvis) -> str | None:
     _public_url = f"http://{host_for_url}:{PHONE.port}"
 
     config = uvicorn.Config(app, host=bind, port=PHONE.port, log_level="warning",
-                            access_log=False, use_colors=False)
+                            access_log=False, use_colors=False, timeout_graceful_shutdown=3)       # an open page must not keep it running
     server = uvicorn.Server(config)
     _uvicorn_server = server
 
@@ -771,7 +775,8 @@ def start_phone_chat(jarvis) -> str | None:
 
 
 def stop_phone_chat() -> None:
-    global _uvicorn_server
+    global _uvicorn_server, _public_url
+    _public_url = None
     srv = _uvicorn_server
     if srv is not None:
         srv.should_exit = True

@@ -1,0 +1,46 @@
+# How Buddy compares with other projects
+
+Many good projects run AI models on your own PC. This page is meant to help you choose, including when Buddy is the wrong choice.
+
+**How we checked:** on 2026-12-23 and 2026-12-28 we read the README, documentation and release notes of the projects below, partly with an automated tool. We did not install them. "Not found" means we didn't find it on those pages, so it may still exist. Projects change quickly: if something is wrong or out of date, please [tell us](https://github.com/pranavsaigandikota/BuddyAI/issues).
+
+## Choose something else if
+
+- **You use a Mac or Linux.** Buddy supports Windows only. Jan, LM Studio, AnythingLLM, Goose and others have finished builds.
+- **You want a signed installer or a widely used product.** Several of these projects have both. Buddy has neither yet.
+- **You want a chat server for a team.** Look at Open WebUI or LibreChat.
+- **You mainly write code with a strong model.** Goose and OpenHands are built for that.
+
+## Offline use, agents and measurements
+
+| Project (version read) | Offline control | Agents | Published task results on modest hardware |
+| --- | --- | --- | --- |
+| Buddy (0.4.0) | A switch refuses connections beyond the PC, and an administrator can enforce it. A script tests it. It doesn't cover Ollama itself. | Up to six browser workers, a coding agent, routines | [Files, everyday jobs and prompts](../benchmarks/README.md) with 1.5B to 20B models, on one PC |
+| [Atomic Agent](https://github.com/AtomicBot-ai/atomic-agent) (0.12.0) | [`network.offline`](https://github.com/AtomicBot-ai/atomic-agent/blob/50b410e/src/config/docs/user-defaults.md) refuses connections beyond the PC. Usage analytics are on by default, with an opt-out. | A planner with workers, and skills it learns after long tasks | [GAIA level 1](https://github.com/AtomicBot-ai/atomic-agent#benchmarks): 52.8% with a 9B model, 69.8% with a 35B model |
+| [Open WebUI](https://github.com/open-webui/open-webui) (0.14.3) | [`OFFLINE_MODE`](https://docs.openwebui.com/tutorials/maintenance/offline-mode) stops updates and downloads. Its docs say other connections keep working. | Subagents, off by default | Not found |
+| [Jan](https://github.com/janhq/jan) (0.8.8) | Runs offline; no switch that blocks connections found | Parallel subagents | Not found |
+| [LM Studio](https://lmstudio.ai/docs/app/offline) (0.4.32) | Core works offline; no switch that blocks connections found | Not checked | Not found |
+| [AnythingLLM](https://github.com/Mintplex-Labs/anything-llm) (1.21.0) | Telemetry opt-out | Agents and flows | Not found |
+| [Goose](https://github.com/aaif-goose/goose) (1.64.0) | Telemetry opt-in; no switch that blocks connections found | Subagents | [Local models, March 2025](https://goose-docs.ai/blog/2025/03/31/goose-benchmark) |
+| [OpenHands](https://github.com/OpenHands/OpenHands) (1.58.0) | Not found | Several agents at once | Not found; the local model it recommends needs 24 GB of graphics memory |
+
+## Other abilities
+
+| Ability | Buddy | Elsewhere |
+| --- | --- | --- |
+| Asks before it changes a file | Yes. The Coder is the exception: choosing the project folder is the permission. | Common, for example in [Goose](https://goose-docs.ai/docs/guides/managing-tools/goose-permissions/) and [AnythingLLM](https://docs.anythingllm.com/agent/usage/file-system-agent) |
+| Checks the files on disk after a job | Yes. [It still misses some mistakes.](../benchmarks/README.md#plan-check-do-verify) | Not found described |
+| Gives the graphics card back when another program needs it | Yes | Not found |
+| Controls Windows apps with mouse and keyboard, using a local model | Yes, but we have not measured how well | [Open Interpreter](https://www.openinterpreter.com/), [Agent S](https://github.com/simular-ai/Agent-S) |
+| Tool servers (MCP), scheduled work, phone access | Yes | Common |
+| Picks a model for your hardware | By running real tasks on your PC | [llmfit](https://github.com/AlexsJones/llmfit) recommends from hardware data |
+
+We also read the pages of Msty, GPT4All, Cherry Studio, LibreChat, Clippy, UI-TARS Desktop, Screenpipe, Khoj, Leon, the Ollama app, OpenClaw, Hermes Agent and NVIDIA G-Assist.
+
+## What Buddy still lacks
+
+- A signed installer, and updates that can roll back.
+- Tests on a real PC with 8 GB of memory and no graphics card.
+- An independent security review of offline mode and approvals.
+- Measurements of browser agents, voice, screen and phone features.
+- Feature switches that turn the code off. Today they save a preference.

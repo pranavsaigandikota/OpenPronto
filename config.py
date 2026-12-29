@@ -1,7 +1,9 @@
 """Central configuration for Buddy.
 
-Everything tunable lives here. Values can be overridden with environment
-variables prefixed ``JARVIS_`` (e.g. ``JARVIS_LLM_MODEL=gemma3:12b-it-qat``).
+Everything tunable lives here. Most values can be overridden with environment
+variables prefixed ``BUDDY_`` (e.g. ``BUDDY_LLM_MODEL=gemma3:12b-it-qat``). ``JARVIS_``, the project's
+former name, still works. A few variables are read elsewhere under the old name, so ``BUDDY_X`` also stands
+in for ``JARVIS_X`` when only the first is set.
 Runtime toggles that the HUD changes (mic, camera, ...) persist separately in
 ``data/settings.json`` via :mod:`core`.
 """
@@ -12,9 +14,13 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+for _name, _value in list(os.environ.items()):
+    if _name.startswith("BUDDY_") and not os.environ.get("JARVIS_" + _name[6:]):
+        os.environ["JARVIS_" + _name[6:]] = _value
+
 ROOT = Path(__file__).resolve().parent
 ASSETS_DIR = ROOT / "assets"
-# JARVIS_DATA_DIR keeps tests, benchmarks and extra profiles away from the user's own chats and settings.
+# BUDDY_DATA_DIR keeps tests, benchmarks and extra profiles away from the user's own chats and settings.
 DATA_DIR = Path(os.environ.get("JARVIS_DATA_DIR") or ROOT / "data").expanduser().resolve()
 
 
@@ -42,7 +48,8 @@ def _env(name: str, default):
 
 
 # ---------------------------------------------------------------------------
-# VRAM plan (RTX 4070 Ti SUPER, 16 GB) - everything stays resident, no swapping
+# Approximate VRAM use of the full set on a 16 GB card, where everything stays loaded.
+# Smaller PCs get smaller models and a CPU voice (see hw_setup.py).
 #   Ollama VLM (qwen3-vl 8B Q4_K_M + vision tower, 8k ctx, q8_0 KV)  ~ 7.5-9.0 GB
 #   F5-TTS v1 base + Vocos (fp16)                                     ~ 1.5-2.8 GB
 #   faster-whisper distil-large-v3 (int8_float16)                     ~ 1.0-1.2 GB
@@ -53,6 +60,7 @@ def _env(name: str, default):
 
 @dataclass(frozen=True)
 class LLMConfig:
+    """The Ollama connection, default models and sampling settings."""
     host: str = _env("OLLAMA_HOST", "http://127.0.0.1:11434")
     # Universal lowest default that runs on virtually every PC; hw_setup benchmarks the PC
     # and suggests the fastest comfortable model that fits in VRAM (with optional thinking model).
@@ -87,6 +95,7 @@ class LLMConfig:
 
 @dataclass(frozen=True)
 class AntiLoopConfig:
+    """Limits that keep replies from repeating and tool calls from piling up."""
     history_turns: int = 3               # recent pairs kept verbatim; older turns are compressed
     similarity_threshold: float = 0.75   # re-sample above this
     max_resamples: int = 1
@@ -96,32 +105,27 @@ class AntiLoopConfig:
 
 @dataclass(frozen=True)
 class PerceptionConfig:
+    """Camera capture, screen tracking and background screen descriptions."""
     # Camera
     camera_index: int = _env("CAMERA_INDEX", 0)
     camera_size: tuple[int, int] = (640, 480)
     camera_jpeg_quality: int = 80
-    camera_motion_threshold: float = 12.0     # mean abs diff (0-255) on 64x48 gray
-    camera_away_after_s: float = 25.0
-    # Gestures: wave at the camera -> Buddy checks in; coming back after a long break -> short greeting
-    wave_enabled: bool = _env("WAVE", True)
-    wave_cooldown_s: float = 20.0
-    wave_confirm_with_vlm: bool = True        # one tiny yes/no VLM check to avoid false triggers
-    greet_after_away_s: float = _env("GREET_AFTER_AWAY_S", 900.0)  # 0 disables
     # Screen
     screen_poll_s: float = 1.5
     screen_hash_threshold: int = 10           # phash hamming distance = "meaningful change"
     screen_capture_max_side: int = 1280       # what the VLM sees
     breadcrumb_len: int = 5
     window_dwell_s: float = 2.5               # ignore alt-tab flicker shorter than this
-    # Ambient (background) VLM descriptions - throttled, only while idle
-    ambient_enabled: bool = _env("AMBIENT", True)
+    # Background descriptions of the active window by the local model. Only while idle, at most this often, and off
+    # unless the user turns them on: this is the default of the setting with the same name.
+    ambient_enabled: bool = _env("AMBIENT", False)
     ambient_idle_s: float = 20.0
     ambient_screen_every_s: float = 75.0
-    ambient_camera_every_s: float = 120.0
 
 
 @dataclass(frozen=True)
 class AudioConfig:
+    """Microphone, wake phrase, end-of-speech detection and speech recognition."""
     sample_rate: int = 16000
     frame_samples: int = 512                  # 32 ms, Silero VAD native frame
     input_device: int | None = None if os.environ.get("JARVIS_MIC") is None else int(os.environ["JARVIS_MIC"])
@@ -169,6 +173,7 @@ class AudioConfig:
 
 @dataclass(frozen=True)
 class VoiceConfig:
+    """Speech synthesis and where voices are found."""
     engine: str = _env("TTS_ENGINE", "f5")    # "f5" | "sapi"
     voice: str = _env("VOICE", "buddy")      # default for settings.voice; assets/voices/<voice>.wav + .txt
     f5_model: str = "F5TTS_v1_Base"
@@ -196,6 +201,7 @@ class VoiceConfig:
 
 @dataclass(frozen=True)
 class MemoryConfig:
+    """Long-term memory: storage, and how alike two facts must be to count as the same."""
     db_path: Path = DATA_DIR / "memory.db"
     top_k: int = 3
     min_similarity: float = 0.50
@@ -209,6 +215,7 @@ class MemoryConfig:
 
 @dataclass(frozen=True)
 class ActionsConfig:
+    """Where tools may write and look for files, and the shell time limit."""
     shell_timeout_s: float = 25.0
     # Files Buddy may write to (reads are allowed anywhere the user can read).
     write_roots: tuple[Path, ...] = (

@@ -88,6 +88,7 @@ Look at the current files and fix only these. Leave everything that is already r
 
 @dataclass
 class Part:
+    """One part of a request and the checks that show it is done."""
     do: str
     checks: list[dict[str, str]] = field(default_factory=list)
 
@@ -260,6 +261,7 @@ def _limited_walk(folder: Path):
 
 
 def make_plan(ask: Ask, request: str, folders: list[Path], before: str) -> list[Part]:
+    """Split a request into parts with usable checks, and add the parts the planner forgot."""
     import pc_tools
 
     got = ask([{"role": "user", "content": PLAN_PROMPT.format(request=request, before=before)}], PLAN_SCHEMA)

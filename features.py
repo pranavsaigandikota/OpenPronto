@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import json
 import threading
-from pathlib import Path
 from typing import Any
 
 from config import DATA_DIR
@@ -45,9 +44,9 @@ FEATURE_CATALOG: dict[str, dict[str, Any]] = {
         "packages": ["fastapi>=0.115", "uvicorn[standard]>=0.30", "python-multipart>=0.0.9"],
     },
     "media": {
-        "label": "Video & Media Studio (YouTube saves, OpenCV/MediaPipe)",
+        "label": "Video & Media Studio (YouTube saves, OpenCV)",
         "default": False,
-        "packages": ["yt-dlp>=2025.1.15", "opencv-contrib-python>=4.10,<5", "mediapipe>=0.10"],
+        "packages": ["yt-dlp>=2025.1.15", "opencv-contrib-python>=4.10,<5"],
     },
 }
 

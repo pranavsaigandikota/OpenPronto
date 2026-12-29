@@ -150,6 +150,7 @@ PERSONAL_HINT = re.compile(
 
 @dataclass
 class MemoryHit:
+    """One recalled memory with its score."""
     id: int
     kind: str          # "fact" | "episode"
     text: str
@@ -182,6 +183,8 @@ def _age(t: float) -> str:
 
 
 class MemoryEngine:
+    """Stores and recalls facts, notes and past chats, and learns new facts in the background."""
+
     def __init__(self, client: OllamaClient) -> None:
         self.client = client
         self.db = sqlite3.connect(MEMORY.db_path, check_same_thread=False)
@@ -234,6 +237,7 @@ class MemoryEngine:
         supersede_old: bool = False,
         replaces_id: int | None = None,
     ) -> dict:
+        """Save a fact, strengthen one that says the same, or replace the one it contradicts."""
         fact = fact.strip().rstrip(".") + "."
         category = category if category in MEMORY.categories else "other"
         vec = await self._embed(fact, query=False)
@@ -293,6 +297,7 @@ class MemoryEngine:
 
     # ---------------------------------------------------------------- reads
     async def retrieve(self, query: str, k: int = MEMORY.top_k, min_sim: float = MEMORY.min_similarity) -> list[MemoryHit]:
+        """The memories closest in meaning to ``query``. Newer and more certain ones rank slightly higher."""
         if not query.strip() or (self._fact_ids.size == 0 and self._ep_ids.size == 0):
             return []
         vec = await self._embed(query, query=True)
@@ -360,7 +365,7 @@ class MemoryEngine:
             self.db.commit()
 
     def search_fts(self, query: str, limit: int = 8) -> list[dict]:
-        """Full-text search across past session turns (Hermes-style FTS5)."""
+        """Full-text search across past session turns (SQLite FTS5)."""
         terms = re.findall(r"[a-zA-Z0-9_]{2,}", query or "")
         if not terms:
             return []
@@ -484,6 +489,7 @@ class MemoryEngine:
                     break
 
     async def _learn(self, user: str, assistant: str, workspace: str) -> None:
+        """Ask the model for durable facts in one finished turn and save them."""
         words = len(user.split())
         if words < 3 and not PERSONAL_HINT.search(user):
             return

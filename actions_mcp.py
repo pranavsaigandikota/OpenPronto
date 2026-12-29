@@ -35,7 +35,7 @@ from config import ACTIONS, MEMORY
 from core import Status, bus, state
 
 log = logging.getLogger("jarvis.actions")
-pyautogui.FAILSAFE = True  # slam the mouse into a screen corner to abort GUI automation
+pyautogui.FAILSAFE = True  # moving the mouse into a screen corner aborts GUI automation
 pyautogui.PAUSE = 0.03
 
 READ_LIMIT = 12000  # room for read-aloud / detailed explain of a file or selection
@@ -307,7 +307,7 @@ TOOL_SCHEMAS: list[dict] = [
                 "Gmail + Calendar), watch = check and alert only when alert_if is met with something new (prices, page "
                 "changes, upcoming meetings), task = any job on a schedule. Actions: list, create, update, delete, "
                 "run_now, pause, resume. schedule examples: 'weekdays at 8:30', 'daily at 7pm', 'every 30 minutes from "
-                "9am to 6pm', 'mon,thu at 18:00', 'in 20 minutes'."
+                "9am to 6pm', 'mon,thu at 18:00', 'in 20 minutes', 'when a pdf is added to my Downloads'."
             ),
             "parameters": {
                 "type": "object",
@@ -453,6 +453,7 @@ _ACTION_WORDS = re.compile(
 
 
 def is_side_effect(name: str, args: dict) -> bool:
+    """True for a call that changes something, opens something or spends resources; plain look-ups are False."""
     if name == "process_monitor":
         return args.get("action") in {"watch", "unwatch"}
     if name in {"local_song", "convert_media", "fetch_youtube"}:
@@ -487,9 +488,9 @@ def asks_how(text: str) -> bool:
 
 
 def explicit_action_request(user_text: str) -> bool:
-    """Side-effect tools need a real instruction, not a stray half-heard phrase or a camera event."""
+    """Side-effect tools need a real instruction, not a stray half-heard phrase."""
     text = re.sub(r"\[Attached:.*?\]", "", user_text or "").strip()
-    if not text or text.startswith(("[Gesture]", "[Presence]")):
+    if not text:
         return False
     if re.fullmatch(r"(yes|yeah|yep|sure|ok(ay)?|do it|go ahead|confirm|proceed)( please)?[.!]*", text, re.I):
         return True  # confirming something Buddy just proposed
@@ -497,13 +498,25 @@ def explicit_action_request(user_text: str) -> bool:
 
 
 # ------------------------------------------------------------------ win32 helpers
+CLIPBOARD_IS_PRIVATE = "That text is marked as private, such as a password, so I didn't read it. Tell the user; don't try another way."
+
+
+class Private(str):
+    """Clipboard text that the program which copied it marked as not for others to look at, such as a password."""
+
+
+def _private_mark() -> int:
+    return win32clipboard.RegisterClipboardFormat("ExcludeClipboardContentFromMonitorProcessing")
+
+
 def _clip_get() -> str:
     for _ in range(10):
         try:
             win32clipboard.OpenClipboard()
             try:
                 if win32clipboard.IsClipboardFormatAvailable(win32con.CF_UNICODETEXT):
-                    return win32clipboard.GetClipboardData(win32con.CF_UNICODETEXT)
+                    text = win32clipboard.GetClipboardData(win32con.CF_UNICODETEXT)
+                    return Private(text) if win32clipboard.IsClipboardFormatAvailable(_private_mark()) else text
                 return ""
             finally:
                 win32clipboard.CloseClipboard()
@@ -519,6 +532,8 @@ def _clip_set(text: str) -> None:
             try:
                 win32clipboard.EmptyClipboard()
                 win32clipboard.SetClipboardData(win32con.CF_UNICODETEXT, text)
+                if isinstance(text, Private):       # put back after borrowing the clipboard: it stays private
+                    win32clipboard.SetClipboardData(_private_mark(), b"\0\0\0\0")
                 return
             finally:
                 win32clipboard.CloseClipboard()
@@ -618,6 +633,8 @@ def _find_file(name: str, workspace_hint: str = "") -> Path | None:
 
 # ------------------------------------------------------------------ registry
 class ActionEngine:
+    """Runs the tools offered to Buddy's own chat and voice loop. One handler per schema in ``TOOL_SCHEMAS``."""
+
     def __init__(self, perception, memory, client) -> None:
         self.perception = perception
         self.memory = memory
@@ -650,6 +667,7 @@ class ActionEngine:
         self.teacher = None  # teach.Teacher, attached by the runtime
 
     async def call(self, name: str, args: dict[str, Any] | str | None, user_text: str = "") -> str:
+        """Check a model's tool call with the safety gate, run its handler and return a short text result."""
         from safety_gate import Provenance, classify_risk, gate, verify_tool_result
 
         if isinstance(args, str):
@@ -855,6 +873,7 @@ class ActionEngine:
         return f"My {seconds}-second {style} video idea is this. {story} Does that sound right? Say approve video or tell me what to change."
 
     def propose_animate(self, args: dict) -> str:
+        """Keep a character-animation proposal until the user approves it. Nothing is rendered here."""
         mode = args.get("animate_mode") or "move"
         motion = args.get("motion_clip")
         offset = args.get("clip_offset") or 0
@@ -922,12 +941,15 @@ class ActionEngine:
         return _find_file(name, hint)
 
     async def continue_or_edit_work(self, a: dict) -> str:
+        """Clipboard, typing and file actions on the user's current document."""
         action = a.get("action", "")
         content = a.get("content", "") or ""
         target = a.get("target_app") or ""
 
         if action == "read_clipboard":
             text = _clip_get()
+            if isinstance(text, Private):
+                return CLIPBOARD_IS_PRIVATE
             return f"Clipboard ({len(text)} chars):\n{text[:READ_LIMIT]}" if text else "Clipboard is empty."
         if action == "write_clipboard":
             _clip_set(content)
@@ -948,6 +970,8 @@ class ActionEngine:
                     time.sleep(0.25)
                     text = _clip_get()
                     _clip_set(saved)
+                    if isinstance(text, Private):
+                        return CLIPBOARD_IS_PRIVATE
                     if not text:
                         return "Nothing is selected. Select the code or text first, or ask me to read the active file."
                     return f"Selected text ({len(text)} chars):\n{text[:READ_LIMIT]}"
@@ -970,7 +994,7 @@ class ActionEngine:
             import pc_tools
 
             raw = a.get("path") or ""
-            # A bare file name goes to the workspace folder. It used to land in Buddy's own folder, which uninstalling deletes.
+            # A bare file name goes to the workspace folder, not to Buddy's own folder, which uninstalling deletes.
             path = pc_tools._path(raw) if raw else await asyncio.to_thread(self._active_file)
             if not path:
                 return "Which file? I couldn't work it out from the active window."
@@ -1027,6 +1051,7 @@ class ActionEngine:
         return await asyncio.to_thread(self._pc_sync, kind, target, extra)
 
     def _pc_sync(self, kind: str, target: str, extra: dict) -> str:
+        """The blocking half of ``pc_automation``: apps, windows, volume and media keys. Runs in a worker thread."""
         if kind == "close_app":
             return instant.close_app(target) or f"Couldn't find an open app called '{target}', so nothing was closed."
         if kind == "open_app":
@@ -1122,6 +1147,7 @@ class ActionEngine:
         return f"Unknown command_type '{kind}'."
 
     async def _run_shell(self, cmd: str, cwd: str | None) -> str:
+        """Run a PowerShell command that passed the blocklist, with a time limit."""
         if not cmd:
             return "No command given."
         reason = shell_block_reason(cmd)

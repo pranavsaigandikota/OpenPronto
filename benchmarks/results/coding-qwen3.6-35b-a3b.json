@@ -1,0 +1,138 @@
+{
+ "model": "qwen3.6:35b-a3b",
+ "ctx": 12288,
+ "results": [
+  {
+   "task": "bugs",
+   "group": "practice",
+   "ok": true,
+   "seconds": 72,
+   "fixes": 0,
+   "said_it_passes": true,
+   "tokens_per_second": 69,
+   "refused_commands": 1,
+   "why": ""
+  },
+  {
+   "task": "feature",
+   "group": "practice",
+   "ok": true,
+   "seconds": 110,
+   "fixes": 1,
+   "said_it_passes": true,
+   "tokens_per_second": 69,
+   "refused_commands": 2,
+   "why": ""
+  },
+  {
+   "task": "todo",
+   "group": "practice",
+   "ok": true,
+   "seconds": 95,
+   "fixes": 2,
+   "said_it_passes": true,
+   "tokens_per_second": 78,
+   "refused_commands": 3,
+   "why": ""
+  },
+  {
+   "task": "rename",
+   "group": "practice",
+   "ok": true,
+   "seconds": 48,
+   "fixes": 1,
+   "said_it_passes": false,
+   "tokens_per_second": 74,
+   "refused_commands": 1,
+   "why": ""
+  },
+  {
+   "task": "question",
+   "group": "practice",
+   "ok": true,
+   "seconds": 4,
+   "fixes": 0,
+   "said_it_passes": false,
+   "tokens_per_second": 68,
+   "refused_commands": 0,
+   "why": ""
+  },
+  {
+   "task": "page",
+   "group": "practice",
+   "ok": true,
+   "seconds": 73,
+   "fixes": 0,
+   "said_it_passes": true,
+   "tokens_per_second": 82,
+   "refused_commands": 1,
+   "why": ""
+  },
+  {
+   "task": "deep",
+   "group": "practice",
+   "ok": true,
+   "seconds": 102,
+   "fixes": 2,
+   "said_it_passes": true,
+   "tokens_per_second": 70,
+   "refused_commands": 6,
+   "why": ""
+  },
+  {
+   "task": "commas",
+   "group": "held out",
+   "ok": true,
+   "seconds": 26,
+   "fixes": 0,
+   "said_it_passes": false,
+   "tokens_per_second": 74,
+   "refused_commands": 2,
+   "why": ""
+  },
+  {
+   "task": "json",
+   "group": "held out",
+   "ok": true,
+   "seconds": 38,
+   "fixes": 0,
+   "said_it_passes": false,
+   "tokens_per_second": 69,
+   "refused_commands": 3,
+   "why": ""
+  },
+  {
+   "task": "slug",
+   "group": "held out",
+   "ok": true,
+   "seconds": 189,
+   "fixes": 1,
+   "said_it_passes": true,
+   "tokens_per_second": 70,
+   "refused_commands": 4,
+   "why": ""
+  },
+  {
+   "task": "intervals",
+   "group": "held out",
+   "ok": false,
+   "seconds": 44,
+   "fixes": 0,
+   "said_it_passes": true,
+   "tokens_per_second": 75,
+   "refused_commands": 2,
+   "why": "st):\n  File \"hidden_check.py\", line 4, in <module>\n    assert merge(given) == [(1, 7), (8, 9)] and given == copy and all(isinstance(i, tuple) for i in merge([[1, 2]]))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+  },
+  {
+   "task": "duplicate",
+   "group": "held out",
+   "ok": true,
+   "seconds": 46,
+   "fixes": 0,
+   "said_it_passes": false,
+   "tokens_per_second": 74,
+   "refused_commands": 4,
+   "why": ""
+  }
+ ]
+}

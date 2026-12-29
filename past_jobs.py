@@ -1,0 +1,109 @@
+"""What Buddy learned from earlier jobs: which step failed, why, and what worked instead.
+
+Written by Buddy's own checks, never by the model, so a wrong story can't become a memory. A lesson is only offered again for
+a request that shares its main words. Stored in ``data/past_jobs.db``; the user can clear it on the Activity page.
+"""
+from __future__ import annotations
+
+import logging
+import re
+import sqlite3
+import threading
+import time
+from pathlib import Path
+
+from activity import forget_damaged, open_db
+from config import DATA_DIR
+
+log = logging.getLogger("jarvis.past_jobs")
+
+DB = DATA_DIR / "past_jobs.db"
+KEEP = 2000
+_STOP = frozenset("a an and all are as at be by can could do does every for from get give go have help how i in into is it its just like make me my need new of on one or "
+                  "our out please put so some that the their them then there these they this those to up use want was we what when which will with would you your "
+                  "file files folder folders buddy".split())
+
+
+def _words(text: str) -> set[str]:
+    text = re.sub(r"[A-Za-z]:[\\/][^\s\"']*", lambda m: " " + Path(m.group(0)).suffix.lstrip("."), text or "")     # paths differ every time; their type matters
+    return {re.sub(r"(?:ing|ed|es|s)$", "", w) if len(w) > 4 else w for w in re.findall(r"[a-z][a-z0-9]{2,}", text.lower())} - _STOP
+
+
+def lessons(changes: list[tuple[str, str, str]], denied: str = "") -> list[str]:
+    """From one job's steps, each (tool, what, why it failed or ""): what failed and what then worked."""
+    out = []
+    for i, (tool, what, why) in enumerate(changes):
+        if not why or why == denied:
+            continue
+        fixed = next((w for t, w, y in changes[i + 1:] if t == tool and not y), "") or next((w for _t, w, y in changes[i + 1:] if not y), "")
+        line = f"{what} did not work: {' '.join(why.split())[:220]}" + (f" What worked: {fixed}." if fixed else "")
+        if line not in out:
+            out.append(line)
+    return out[:3]
+
+
+class PastJobs:
+    """The stored lessons, newest ``KEEP`` jobs, in SQLite."""
+
+    def __init__(self, path: Path | None = None) -> None:
+        self.lock = threading.Lock()
+        self.path = Path(path or DB)
+        self.db = open_db(self.path, "CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY, at REAL NOT NULL, task TEXT NOT NULL, outcome TEXT NOT NULL, tools TEXT NOT NULL, lessons TEXT NOT NULL)")
+
+    def record(self, task: str, outcome: str, tools: list[str], learned: list[str]) -> None:
+        try:
+            with self.lock:
+                # A repair pass is the same job, not a second one.
+                self.db.execute("DELETE FROM jobs WHERE task=? AND at>? AND lessons=''", (task[:1000], time.time() - 600))
+                self.db.execute("INSERT INTO jobs(at, task, outcome, tools, lessons) VALUES(?,?,?,?,?)", (time.time(), task[:1000], outcome, " ".join(tools)[:500], "\n".join(learned)[:2000]))
+                self.db.execute("DELETE FROM jobs WHERE id <= (SELECT MAX(id) FROM jobs) - ?", (KEEP,))
+                self.db.commit()
+        except sqlite3.Error as e:              # the answer matters more than the lesson
+            log.warning("job not remembered: %s", e)
+
+    def like(self, task: str, limit: int = 2) -> list[str]:
+        """Lessons from jobs that share most of their main words with this one."""
+        want = _words(task)
+        if len(want) < 2:
+            return []
+        try:
+            with self.lock:
+                rows = self.db.execute("SELECT task, lessons FROM jobs WHERE lessons<>'' ORDER BY id DESC LIMIT 400").fetchall()
+        except sqlite3.Error as e:
+            log.warning("past jobs not read: %s", e)
+            return []
+        scored = []
+        for old, learned in rows:
+            have = _words(old)
+            both = len(want & have)
+            if both >= 2 and both / min(len(want), len(have)) >= 0.5:
+                scored.append((both / len(want | have), learned))
+        out: list[str] = []
+        for _s, learned in sorted(scored, key=lambda s: -s[0]):
+            for line in learned.splitlines():
+                if line not in out:
+                    out.append(line)
+        return out[:limit]
+
+    def count(self) -> tuple[int, int]:
+        with self.lock:
+            return self.db.execute("SELECT COUNT(*), COALESCE(SUM(lessons<>''), 0) FROM jobs").fetchone()
+
+    def clear(self) -> None:
+        with self.lock:
+            self.db.execute("DELETE FROM jobs")
+            self.db.commit()
+            self.db.execute("VACUUM")
+        forget_damaged(self.path)
+
+
+_shared: PastJobs | None = None
+_shared_lock = threading.Lock()
+
+
+def past_jobs() -> PastJobs:
+    global _shared
+    with _shared_lock:
+        if _shared is None:
+            _shared = PastJobs()
+        return _shared

@@ -1,5 +1,7 @@
 """Several agent jobs at once (no HUD, no voice): start 3, see a 4th refused, stop one by name, start the 4th.
 
+Needs Ollama with a model, the browser module and the internet.
+
     python scripts/swarm_multi_test.py
 """
 import asyncio
@@ -31,6 +33,8 @@ JOBS = [
 
 
 class NoMemory:
+    """Stands in for the memory engine."""
+
     def preempt(self) -> None:
         pass
 

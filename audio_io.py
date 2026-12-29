@@ -3,7 +3,7 @@
 Input:  mic (16 kHz, 32 ms frames) -> wake detect (phrase/STT on AUDIO.wake_word, or
         openWakeWord when wake_model is a model id/path) + Silero VAD (CPU/ONNX)
         -> endpointing -> faster-whisper distil-large-v3 (CUDA int8_float16).
-Output: sentence queue -> F5-TTS zero-shot clone (reference cached on GPU once)
+Output: sentence queue -> F5-TTS voice clone (NVIDIA GPU), Piper (CPU) or the Windows voice
         -> callback-driven playback that can be cut instantly (barge-in / Stop button).
 
 Barge-in without an echo canceller: while Buddy talks we learn how loud its own
@@ -26,6 +26,7 @@ import numpy as np
 import sounddevice as sd
 
 import microphones
+import vault
 from config import AUDIO, DATA_DIR, VOICE
 from core import Status, bus, settings, state, wake_phrase
 
@@ -368,6 +369,7 @@ class Speaker:
 
     # ---------------------------------------------------------------- internals
     def _synth_loop(self) -> None:
+        """Synth thread: turns queued sentences into audio and drops those of a turn that was cut off."""
         while True:
             turn, text = self._text_q.get()
             if turn is _WARM_UP:
@@ -421,6 +423,7 @@ class Speaker:
             self._maybe_done()
 
     def _callback(self, outdata, frames, _time, _status) -> None:
+        """PortAudio callback: fill the buffer with queued speech and mix in effects. Must return quickly."""
         out = outdata[:, 0]
         out.fill(0)
         filled = 0
@@ -672,6 +675,7 @@ class Listener(threading.Thread):
                 bus.emit("follow_up_open", None)
 
     def run(self) -> None:
+        """Read microphone frames and drive the idle, armed and recording states until the program ends."""
         self.ready.wait()
         if settings.mic_enabled:
             self._open_stream()
@@ -855,6 +859,7 @@ class Listener(threading.Thread):
 
     # ---------------------------------------------------------------- STT
     def _stt_loop(self) -> None:
+        """STT thread: transcribe finished clips, apply the wake phrase, voice and echo filters, and pass on what is left."""
         previous = False
         while True:
             if previous:
@@ -935,16 +940,16 @@ class Listener(threading.Thread):
                 text = prefix.sub("", raw).strip()
                 log.info(
                     "stt %.0f ms (%.1fs audio): wake %r -> %r",
-                    (time.perf_counter() - t0) * 1000, audio.size / 16000, raw, text,
+                    (time.perf_counter() - t0) * 1000, audio.size / 16000, raw if vault.masked(text) == text else "(hidden)", vault.masked(text),
                 )
                 if len(text) < 2:
                     self.arm()
                     continue
             else:
                 text = prefix.sub("", raw).strip()
-                log.info("stt %.0f ms (%.1fs audio): %r", (time.perf_counter() - t0) * 1000, audio.size / 16000, text)
+                log.info("stt %.0f ms (%.1fs audio): %r", (time.perf_counter() - t0) * 1000, audio.size / 16000, vault.masked(text))
                 if doubtful and len(text) < 12:
-                    log.info("ignored weak follow-up: %r", text)
+                    log.info("ignored weak follow-up: %r", vault.masked(text))
                     self._reject_until = time.time() + AUDIO.reject_cooldown_s
                     if state.status == Status.TRANSCRIBING:
                         state.set_status(Status.IDLE)
@@ -952,7 +957,7 @@ class Listener(threading.Thread):
             # Whisper invents "Thank you." etc. from noise — never act on those.
             cleaned = text.lower().strip(" .!?")
             if cleaned in HALLUCINATIONS or len(text) < 2 or self._is_self_echo(text):
-                log.info("ignored junk/echo: %r", text)
+                log.info("ignored junk/echo: %r", vault.masked(text))
                 self._reject_until = time.time() + AUDIO.reject_cooldown_s
                 if state.status == Status.TRANSCRIBING:
                     state.set_status(Status.IDLE)
@@ -981,6 +986,8 @@ class Listener(threading.Thread):
 
 
 class AudioIO:
+    """The speaker and the listener, loaded and started together."""
+
     def __init__(self, on_utterance: Callable[[str], None]) -> None:
         self.speaker = Speaker()
         self.listener = Listener(self.speaker, on_utterance)

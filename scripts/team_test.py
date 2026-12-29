@@ -1,7 +1,9 @@
 """Team features without voice/HUD: roles + team board + writer/reviewer, a routine run, and teach mode.
 
+Needs Ollama with a model, the browser module and the internet.
+
     python scripts/team_test.py roles|routine|teach
-Set JARVIS_BROWSER_PROFILE to test with a throwaway browser profile.
+Set BUDDY_BROWSER_PROFILE to test with a throwaway browser profile.
 """
 import asyncio
 import logging
@@ -24,6 +26,8 @@ from swarm import Swarm  # noqa: E402
 
 
 class NoMemory:
+    """Stands in for the memory engine."""
+
     def preempt(self) -> None:
         pass
 

@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILES = Path(os.environ.get("JARVIS_DATA_DIR") or ROOT / "data") / "agent_profiles.json"
+PROFILES = Path(os.environ.get("JARVIS_DATA_DIR") or os.environ.get("BUDDY_DATA_DIR") or ROOT / "data") / "agent_profiles.json"
 sys.path[:0] = [str(ROOT), str(ROOT / "benchmarks")]
 CHANGES = [{"temperature": 0.0}, {"temperature": 0.3}, {"strategy": "recheck"}, {"strategy": "team"},
            {"temperature": 0.0, "strategy": "recheck"}]

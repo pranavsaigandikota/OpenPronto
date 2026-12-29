@@ -55,7 +55,7 @@ VERDICT_SCHEMA = {
 
 
 class OllamaLedgerModels:
-    """Ollama runner implementing the exact ``Models`` interface from ``ledger_kit/backend.py``."""
+    """Loads, unloads and queries the small and large model through Ollama."""
 
     def __init__(
         self,
@@ -286,7 +286,7 @@ def build_buddy_ledger_tools(work_root: Path | None = None) -> list[Tool]:
             discard=_discard_move,
             fingerprint=lambda a: _file_fp(a, work_root),
         ),
-        # IRREVERSIBLE tools: queued until big model PASS or human approval (never skip!)
+        # IRREVERSIBLE tools: queued until big model PASS or human approval (never skipped)
         Tool(
             "delete_path", IRREVERSIBLE, {"path": str},
             lambda a: _run_pc("delete_path", a),

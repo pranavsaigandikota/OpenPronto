@@ -12,6 +12,7 @@ MAX_TICKET_CHARS = 2400          # about 600 tokens
 
 @dataclass
 class Tool:
+    """A tool with the callbacks its risk class needs."""
     name: str
     kind: str                    # READ, REVERSIBLE or IRREVERSIBLE (set by you, never by a model)
     args: dict                   # required arguments, e.g. {"path": str}
@@ -60,6 +61,8 @@ def guard_blocks(rule, tool, args):
     return False
 
 class Ledger:
+    """Queue of proposed actions, the rules that block them, and each agent's record."""
+
     def __init__(self, path, tools, judge=None, swap_seconds=20.0, audit_rate=0.05,
                  use_trust=True, clock=time.time, rng=random.random):
         """judge(tickets) -> {id: {"verdict": "PASS"|"FAIL", "reason": str, "rule": dict|None}}
@@ -131,6 +134,7 @@ class Ledger:
 
     # ---------- judge the queue ----------
     def flush(self):
+        """Have the large model judge every waiting action, then commit or discard in order."""
         rows = self.pending()
         if not rows or self.judge is None:
             return

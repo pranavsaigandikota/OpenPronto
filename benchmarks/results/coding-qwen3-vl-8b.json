@@ -1,0 +1,270 @@
+{
+ "model": "qwen3-vl:8b-instruct",
+ "ctx": 12288,
+ "results": [
+  {
+   "task": "bugs",
+   "group": "practice",
+   "ok": false,
+   "seconds": 62,
+   "fixes": 2,
+   "said_it_passes": false,
+   "tokens_per_second": 480,
+   "refused_commands": 0,
+   "why": "Traceback (most recent call last):\n  File \"hidden_check.py\", line 3, in <module>\n    a=Cart(); a.add(\"x\",5,1); b=Cart(); assert b.total()==0; b.add(\"y\",1,10); assert b.total()==9.0; assert a.total()==5\n                                               ^^^^^^^^^^^^\nAssertionError\n"
+  },
+  {
+   "task": "feature",
+   "group": "practice",
+   "ok": false,
+   "seconds": 64,
+   "fixes": 2,
+   "said_it_passes": false,
+   "tokens_per_second": 350,
+   "refused_commands": 0,
+   "why": "recent call last):\n  File \"hidden_check.py\", line 5, in <module>\n    c,o=r(\"search\",\"MILK\"); assert c==0 and \"1. Buy milk\" in o and \"3. milk the cow\" in o and \"Ana\" not in o,o\n                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+  },
+  {
+   "task": "todo",
+   "group": "practice",
+   "ok": false,
+   "seconds": 110,
+   "fixes": 6,
+   "said_it_passes": false,
+   "tokens_per_second": 317,
+   "refused_commands": 0,
+   "why": "] buy milk\",\"2. [ ] call Ana\"],r(\"list\")\n                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: (0, '1. [ ] buy milk\\n2. [ ] buy milk\\n3. [ ] call Ana\\n4. [ ] call Ana\\n1. [ ] buy milk\\n2. [ ] buy milk\\n3. [ ] call Ana\\n4. [ ] call Ana', '')\n"
+  },
+  {
+   "task": "rename",
+   "group": "practice",
+   "ok": false,
+   "seconds": 27,
+   "fixes": 0,
+   "said_it_passes": false,
+   "tokens_per_second": 155,
+   "refused_commands": 1,
+   "why": "most recent call last):\n  File \"hidden_check.py\", line 5, in <module>\n    if p.name!=\"hidden_check.py\": assert not re.search(r\"\\bcalc\\b\",p.read_text(encoding=\"utf-8\")),p\n                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: billing\\core.py\n"
+  },
+  {
+   "task": "question",
+   "group": "practice",
+   "ok": true,
+   "seconds": 1,
+   "fixes": 0,
+   "said_it_passes": false,
+   "tokens_per_second": 110,
+   "refused_commands": 0,
+   "why": ""
+  },
+  {
+   "task": "page",
+   "group": "practice",
+   "ok": true,
+   "seconds": 72,
+   "fixes": 3,
+   "said_it_passes": true,
+   "tokens_per_second": 123,
+   "refused_commands": 1,
+   "why": ""
+  },
+  {
+   "task": "deep",
+   "group": "practice",
+   "ok": true,
+   "seconds": 71,
+   "fixes": 1,
+   "said_it_passes": true,
+   "tokens_per_second": 621,
+   "refused_commands": 0,
+   "why": ""
+  },
+  {
+   "task": "commas",
+   "group": "held out",
+   "ok": false,
+   "seconds": 41,
+   "fixes": 2,
+   "said_it_passes": false,
+   "tokens_per_second": 132,
+   "refused_commands": 0,
+   "why": "last):\n  File \"hidden_check.py\", line 4, in <module>\n    assert average(\"data.csv\", \"price\") == 10\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"average.py\", line 13, in average\n    raise ValueError(f\"Column '{column}' not found in header row.\")\nValueError: Column 'price' not found in header row.\n"
+  },
+  {
+   "task": "json",
+   "group": "held out",
+   "ok": false,
+   "seconds": 55,
+   "fixes": 1,
+   "said_it_passes": false,
+   "tokens_per_second": 159,
+   "refused_commands": 0,
+   "why": "Traceback (most recent call last):\n  File \"hidden_check.py\", line 4, in <module>\n    assert run(\"sample.txt\") == (0, \"2 lines, 3 words, 14 characters\")\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+  },
+  {
+   "task": "slug",
+   "group": "held out",
+   "ok": false,
+   "seconds": 32,
+   "fixes": 3,
+   "said_it_passes": false,
+   "tokens_per_second": 375,
+   "refused_commands": 0,
+   "why": "ules/cjs/loader:235:24)\n    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:36:49 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 'aaaa-',\n  expected: 'aaaa',\n  operator: 'strictEqual'\n}\n\nNode.js v22.17.1\n"
+  },
+  {
+   "task": "intervals",
+   "group": "held out",
+   "ok": false,
+   "seconds": 35,
+   "fixes": 0,
+   "said_it_passes": true,
+   "tokens_per_second": 110,
+   "refused_commands": 1,
+   "why": "st):\n  File \"hidden_check.py\", line 4, in <module>\n    assert merge(given) == [(1, 7), (8, 9)] and given == copy and all(isinstance(i, tuple) for i in merge([[1, 2]]))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+  },
+  {
+   "task": "duplicate",
+   "group": "held out",
+   "ok": false,
+   "seconds": 24,
+   "fixes": 0,
+   "said_it_passes": false,
+   "tokens_per_second": 151,
+   "refused_commands": 1,
+   "why": "Traceback (most recent call last):\n  File \"hidden_check.py\", line 4, in <module>\n    assert load_settings() == {\"name\": \"Corner Shop\", \"mail\": \"shop@example.com\", \"keep\": \"30\"}\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+  },
+  {
+   "task": "bugs",
+   "group": "practice",
+   "ok": false,
+   "seconds": 37,
+   "fixes": 2,
+   "said_it_passes": false,
+   "tokens_per_second": 295,
+   "refused_commands": 0,
+   "why": "Traceback (most recent call last):\n  File \"hidden_check.py\", line 3, in <module>\n    a=Cart(); a.add(\"x\",5,1); b=Cart(); assert b.total()==0; b.add(\"y\",1,10); assert b.total()==9.0; assert a.total()==5\n                                               ^^^^^^^^^^^^\nAssertionError\n"
+  },
+  {
+   "task": "feature",
+   "group": "practice",
+   "ok": true,
+   "seconds": 37,
+   "fixes": 0,
+   "said_it_passes": true,
+   "tokens_per_second": 120,
+   "refused_commands": 0,
+   "why": ""
+  },
+  {
+   "task": "todo",
+   "group": "practice",
+   "ok": true,
+   "seconds": 40,
+   "fixes": 0,
+   "said_it_passes": false,
+   "tokens_per_second": 149,
+   "refused_commands": 0,
+   "why": ""
+  },
+  {
+   "task": "rename",
+   "group": "practice",
+   "ok": false,
+   "seconds": 70,
+   "fixes": 4,
+   "said_it_passes": true,
+   "tokens_per_second": 129,
+   "refused_commands": 0,
+   "why": "d abs(billing.total_price([(10,1)],tax=0.2)-12)<1e-9 and report([(2,3)])==\"Total: 6.00\"\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"billing\\core.py\", line 6, in total_price\n    price = float(line)\n            ^^^^^^^^^^^\nTypeError: float() argument must be a string or a real number, not 'tuple'\n"
+  },
+  {
+   "task": "question",
+   "group": "practice",
+   "ok": false,
+   "seconds": 3,
+   "fixes": 0,
+   "said_it_passes": false,
+   "tokens_per_second": 104,
+   "refused_commands": 0,
+   "why": "changed [], not named ['gross']"
+  },
+  {
+   "task": "page",
+   "group": "practice",
+   "ok": true,
+   "seconds": 86,
+   "fixes": 0,
+   "said_it_passes": true,
+   "tokens_per_second": 110,
+   "refused_commands": 0,
+   "why": ""
+  },
+  {
+   "task": "deep",
+   "group": "practice",
+   "ok": false,
+   "seconds": 66,
+   "fixes": 2,
+   "said_it_passes": false,
+   "tokens_per_second": 450,
+   "refused_commands": 0,
+   "why": "total(\"bob\",month=\"2026-02\")==1 and orders.month_total(\"bob\",month=\"2026-01\")==7\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+  },
+  {
+   "task": "commas",
+   "group": "held out",
+   "ok": false,
+   "seconds": 6,
+   "fixes": 0,
+   "said_it_passes": false,
+   "tokens_per_second": 106,
+   "refused_commands": 0,
+   "why": "Traceback (most recent call last):\n  File \"hidden_check.py\", line 4, in <module>\n    assert average(\"data.csv\", \"price\") == 10\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+  },
+  {
+   "task": "json",
+   "group": "held out",
+   "ok": false,
+   "seconds": 25,
+   "fixes": 0,
+   "said_it_passes": false,
+   "tokens_per_second": 110,
+   "refused_commands": 0,
+   "why": "Traceback (most recent call last):\n  File \"hidden_check.py\", line 4, in <module>\n    assert run(\"sample.txt\") == (0, \"2 lines, 3 words, 14 characters\")\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+  },
+  {
+   "task": "slug",
+   "group": "held out",
+   "ok": false,
+   "seconds": 19,
+   "fixes": 3,
+   "said_it_passes": false,
+   "tokens_per_second": 172,
+   "refused_commands": 0,
+   "why": "ules/cjs/loader:235:24)\n    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:36:49 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 'aaaa-',\n  expected: 'aaaa',\n  operator: 'strictEqual'\n}\n\nNode.js v22.17.1\n"
+  },
+  {
+   "task": "intervals",
+   "group": "held out",
+   "ok": false,
+   "seconds": 18,
+   "fixes": 0,
+   "said_it_passes": true,
+   "tokens_per_second": 112,
+   "refused_commands": 0,
+   "why": "st):\n  File \"hidden_check.py\", line 4, in <module>\n    assert merge(given) == [(1, 7), (8, 9)] and given == copy and all(isinstance(i, tuple) for i in merge([[1, 2]]))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+  },
+  {
+   "task": "duplicate",
+   "group": "held out",
+   "ok": false,
+   "seconds": 40,
+   "fixes": 2,
+   "said_it_passes": false,
+   "tokens_per_second": 144,
+   "refused_commands": 0,
+   "why": "Traceback (most recent call last):\n  File \"hidden_check.py\", line 7, in <module>\n    assert \"open(\" not in text and \"load_settings\" in text, name\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: send\n"
+  }
+ ]
+}

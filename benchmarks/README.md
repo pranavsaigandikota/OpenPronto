@@ -14,6 +14,8 @@ ollama pull qwen2.5:3b
 
 The first run takes about a minute on a GPU. The second leaves the GPU out and uses four CPU threads. It adds a small `buddy-cpu4-...` model entry to Ollama, which you can remove with `ollama rm`. Add `--out result.json` to save every answer and tool call.
 
+For coding tasks there is a separate runner, described under [Coding](#coding).
+
 ## Versions of the tasks
 
 Version 2 has 20 kinds of task. The 12 from version 1 are all for practice ("train"), because we have studied them. Eight new ones ("heldout") decide whether something really improved.
@@ -201,3 +203,13 @@ What the failures were, and what changed:
 - **Approval windows showed raw arguments.** They now say what will happen and list the files.
 
 Read these numbers with care. We kept changing Buddy until most of these jobs passed, and rounds on nearly the same code gave 27 to 28 of 30, so they show the fixes work, not how Buddy does on jobs it has not seen; the held-out file tasks above are the fairer test, and they have not been rerun on this code. It is one model on one fast PC, three runs each. Two failures are in this table. Once the model left the two PDF receipts out of the spreadsheet and gave a total that was too low; it did say they were missing. In three rounds just before, that job failed twice, so expect it to go wrong about half the time. Once it put the passport scan, a picture, with the documents and still said the folder was "perfectly organized". The checks cost one or two extra model replies on a job that changes files.
+
+## Coding
+
+`coding.py` gives [the Coder](../docs/CODER.md) 12 small jobs in empty folders and checks each result with code the model never saw. Commands that would leave the sandbox are refused.
+
+```powershell
+.venv\Scripts\python.exe benchmarks\coding.py gemma4:12b --repeat 3 --out result.json --logs logs
+```
+
+Seven jobs are for practice: we improved the Coder until they passed. Five are held out (`--group held`). Results from 2026-12-29 are in the [Coder guide](../docs/CODER.md#what-we-measured), and the raw files are in `results/coding-*.json`. One round takes 6 to 14 minutes on an RTX 4070 Ti SUPER. Use at least three, because the same model does better in one round than in the next.

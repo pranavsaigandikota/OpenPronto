@@ -194,6 +194,7 @@ _DONE_PAGE = ("<!doctype html><meta charset=utf-8><title>Buddy</title><body styl
 
 
 def _listen() -> tuple[HTTPServer, dict[str, str]]:
+    """Open a one-time local address for the answer of the sign-in page."""
     got: dict[str, str] = {}
 
     class Handler(BaseHTTPRequestHandler):

@@ -202,6 +202,7 @@ class LanHub:
 
 
 class LanBulb:
+    """One bulb controlled over the local network."""
     realtime = True
     name = "LAN"
 
@@ -316,6 +317,8 @@ class CloudBulb:
 
 # ============================================================================ engine
 class LightSync(threading.Thread):
+    """Thread that turns Buddy's status into light, and gives the bulbs back afterwards."""
+
     def __init__(self, speaker, listener) -> None:
         super().__init__(name="light", daemon=True)
         self.speaker, self.listener = speaker, listener
@@ -355,6 +358,7 @@ class LightSync(threading.Thread):
 
     # ------------------------------------------------------------ config
     def _load_cfg(self) -> dict:
+        """Bulb settings, starting from an existing govee-screen-sync setup when there is one."""
         cfg: dict = {}
         for path in (LEGACY, CONFIG):  # seed from the user's govee-screen-sync app, then our own file
             try:
@@ -392,6 +396,7 @@ class LightSync(threading.Thread):
 
     # ------------------------------------------------------------ connection
     def _connect(self, scan_lan: bool = True) -> None:
+        """Find bulbs on the network, else through the cloud API. Tried again every minute."""
         self._next_retry = time.time() + 60
         try:
             self._lan = self._lan or LanHub()
@@ -620,6 +625,7 @@ class LightSync(threading.Thread):
         return tuple(int(c * intensity) for c in base_rgb)  # type: ignore[return-value]
 
     def _tick(self, now: float) -> None:
+        """One frame: show the current state, or give the bulbs back when Buddy is idle."""
         if not settings.light_enabled:
             return
         if not self.bulbs and now >= self._next_retry:
@@ -720,6 +726,7 @@ class LightSync(threading.Thread):
         return tuple(rgb)  # type: ignore[return-value]
 
     def _idle_ambient(self, now: float) -> None:
+        """Follow the colours on screen while Buddy is idle, when the user turned that on."""
         realtime_bulbs = [b for b in self.bulbs if b.realtime]
         if not (settings.light_screen_sync and realtime_bulbs):
             return

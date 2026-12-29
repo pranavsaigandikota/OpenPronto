@@ -2,8 +2,8 @@
 
 Opened from the Buddy HUD, the tray menu, or `main.py --workspace`. The Buddy agent runs on the
 live BuddyAI runtime (voice, memory, screen, browser research, desktop control), so typed and
-spoken turns land in the same conversation. Other agents are local Ollama personas: they chat,
-see attached screenshots and files, and work together in group chats, but run no tools.
+spoken turns land in the same conversation. Other agents chat, see attached screenshots and files, work
+together in group chats, and use PC, web and MCP tools, asking before they change something.
 """
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ import base64
 import ctypes
 import concurrent.futures
 import html
+import importlib.util
 import io
 import json
 import logging
@@ -28,21 +29,25 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-from PyQt6.QtCore import QEasingCurve, QObject, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QTimer, pyqtProperty, pyqtSignal
+from PyQt6.QtCore import QEasingCurve, QMimeData, QObject, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QTimer, pyqtProperty, pyqtSignal
 from PyQt6.QtGui import (
     QColor, QCursor, QFont, QFontDatabase, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut,
 )
 from PyQt6.QtWidgets import (
     QAbstractButton, QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QFileDialog, QFrame, QGraphicsDropShadowEffect,
     QGraphicsOpacityEffect, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget,
+    QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget,
 )
 
 from config import ASSISTANT_NAME, AUDIO, DATA_DIR, LLM, VOICE
 from core import Status, bus, settings, wake_phrase
+import activity as activity_module
 import cloud_brain
+import coder
 import fit
+import git_info
 import instant
+import library
 import mcp_catalog
 import chat_context
 import mcp_client
@@ -51,6 +56,11 @@ import work_loop
 import net_policy
 import pc_tools
 import resource_monitor
+import sandbox
+import skills
+import vault
+from activity import Turn, activity
+from past_jobs import lessons as past_job_lessons, past_jobs
 from mascot import WORKING, GroupMascot, Mascot, bubble_color, mascot_pixmap
 
 BOTS_FILE = DATA_DIR / "workspace_bots.json"
@@ -90,6 +100,7 @@ G = {
     "shield": "\uea18", "folder": "\ue8b7", "memory": "\ue7c3", "clock": "\ue823", "code": "\ue943",
 }
 
+CODER_ID = "coder"
 DEFAULT_BOTS = [
     {"id": JARVIS_ID, "kind": "jarvis", "name": ASSISTANT_NAME, "color": "#3B82F6", "messages": []},
     {
@@ -100,6 +111,10 @@ DEFAULT_BOTS = [
             "pros, cons, costs and risks, then give a clear recommendation and what would change it. "
             "Say when you need current facts; the user can ask Buddy to research them."
         ),
+    },
+    {
+        "id": CODER_ID, "kind": "persona", "name": "Coder", "color": "#22B07D", "model": LLM.model, "messages": [],
+        "instructions": "You are a careful software developer. You work in the project folder the user chose.",
     },
     {
         "id": "blender-copilot", "kind": "persona", "name": "Blender Copilot", "color": "#F5A03C",
@@ -120,6 +135,8 @@ SUGGESTIONS = [
 
 FONT = "Segoe UI"
 DISPLAY_FONT = "Segoe UI"
+log = logging.getLogger("jarvis.workspace")
+
 ICON_FONT = "Segoe MDL2 Assets"
 
 CSS = """
@@ -525,7 +542,7 @@ def clear_layout(lay) -> None:
 
 
 class CircleButton(QAbstractButton):
-    """Rakazo's round composer buttons: attach (+), voice chat (audio lines), send (arrow up), stop (square)."""
+    """Round composer button: attach (+), voice chat (audio lines), send (arrow up) or stop (square)."""
 
     def __init__(self, kind: str, tip: str, size: int = 34) -> None:
         super().__init__()
@@ -1111,6 +1128,8 @@ class WindowControlsHotspot(QWidget):
 
 
 class WorkspaceWindow(QWidget):
+    """The app window: sidebar, chats, inspector and the Tools, Routines, Computer and Settings pages."""
+
     mcp_catalog_finished = pyqtSignal(str, str)
     bot_routine_requested = pyqtSignal(object)
     voice_import_finished = pyqtSignal(str, str)
@@ -1124,7 +1143,9 @@ class WorkspaceWindow(QWidget):
     busy_changed = pyqtSignal(str, bool)
     jarvis_event = pyqtSignal(str, object)
     ollama_state = pyqtSignal(bool)
+    activity_now = pyqtSignal(object)
     resource_state = pyqtSignal(object)               # resource_monitor.ResourceSnapshot
+    skill_checked = pyqtSignal(str, str, str, bool)   # chat, message, what was typed, whether an added skill fits
     approval_requested = pyqtSignal(object)           # {"text", "bot", "event", "allowed"}
     def __init__(self, jarvis_ref=None, parent=None) -> None:
         super().__init__(parent)
@@ -1168,15 +1189,21 @@ class WorkspaceWindow(QWidget):
         self.stream_chunk.connect(self._on_stream_chunk)
         self.stream_finished.connect(self._on_stream_finished)
         self.approval_requested.connect(self._ask_approval)
+        self.skill_checked.connect(self._on_skill_checked)
         from safety_gate import gate
         gate.set_install_approver(lambda action: self._approved(ASSISTANT_NAME, action, JARVIS_KEY) in {"once", "all"})
         self.busy_changed.connect(self._on_busy_changed)
         self.jarvis_event.connect(self._on_jarvis_event)
         self.ollama_state.connect(self._on_ollama_state)
+        self.activity_now.connect(self._show_activity_now)
         self.resource_state.connect(self._on_resource_state)
         resource_monitor.monitor.subscribe(self.resource_state.emit)
         resource_monitor.monitor.start()
         instant.warm()
+        try:
+            library.library().start()
+        except Exception:
+            log.exception("the library did not start")
         for ev in ("user_text", "reply_delta", "reply_reset", "reply_done", "status", "jobs", "routines", "hint", "settings", "first_model"):
             bus.on(ev, lambda payload, e=ev: self.jarvis_event.emit(e, payload))
 
@@ -1230,7 +1257,8 @@ class WorkspaceWindow(QWidget):
         if coding_model:
             pc_tools.set_routing_setting("coding_model", coding_model)
         for b in self.bots:
-            b["model"] = model_name
+            if not b.get("model_picked") or b["id"] == JARVIS_ID:        # a model the user picked for one agent stays
+                b["model"] = model_name
         self._save_all()
         if self.jarvis is not None and getattr(self.jarvis, "client", None) is not None:
             self.jarvis.client.model = model_name
@@ -1291,8 +1319,7 @@ class WorkspaceWindow(QWidget):
             pol = modes.preset_for(m)
             details = (
                 f"{desc}\n\n"
-                f"• Models: {pol.models_policy}  ·  Network/Cloud: {'Allowed (your choice)' if pol.network_cloud_allowed else 'Blocked (offline)'}\n"
-                f"• Approvals: {pol.approval_mode}  ·  Audit trail: {pol.audit_trail_mode}"
+                f"Internet and cloud: {'allowed, if you choose to use them' if pol.network_cloud_allowed else 'blocked'}"
             )
             desc_lbl.setText(details)
 
@@ -1301,8 +1328,8 @@ class WorkspaceWindow(QWidget):
 
         legal_lbl = label(
             "Privacy & License: BuddyAI collects zero telemetry and requires no account. "
-            "Provided under the MIT License without warranty. Regulated mode supports technical controls "
-            "for organizational programs, and does not itself certify legal/clinical compliance.",
+            "Provided under the MIT License without warranty. No mode makes Buddy certified for medical, "
+            "legal or other regulated work.",
             "caption", wrap=True,
         )
         lay.addWidget(legal_lbl)
@@ -1331,13 +1358,8 @@ class WorkspaceWindow(QWidget):
 
     def _open_privacy_dialog(self) -> None:
         root = Path(__file__).resolve().parent
-        priv = root / "docs" / "PRIVACY_POLICY.md"
-        legal = root / "docs" / "LEGAL_AND_CLAIMS.md"
-        text = ""
-        if priv.is_file():
-            text += priv.read_text(encoding="utf-8") + "\n\n---\n\n"
-        if legal.is_file():
-            text += legal.read_text(encoding="utf-8")
+        files = (root / "docs" / "PRIVACY_POLICY.md", root / "LICENSE", root / "THIRD_PARTY_NOTICES.md")
+        text = "\n\n---\n\n".join(f.read_text(encoding="utf-8") for f in files if f.is_file())
         dlg = QDialog(self)
         dlg.setWindowTitle("BuddyAI Privacy Policy, License & Disclaimers")
         dlg.setMinimumSize(560, 440)
@@ -1723,6 +1745,12 @@ class WorkspaceWindow(QWidget):
     # ------------------------------------------------------------------ storage
     def _load_bots(self) -> list[dict]:
         bots = _load_json(BOTS_FILE, None) or [dict(b) for b in DEFAULT_BOTS]
+        came = DATA_DIR / "coder-added"             # once: someone who removes the Coder doesn't get it back
+        if not came.exists():
+            if not any(b.get("id") == CODER_ID for b in bots):
+                bots.insert(1, dict(next(b for b in DEFAULT_BOTS if b["id"] == CODER_ID)))
+            DATA_DIR.mkdir(parents=True, exist_ok=True)
+            came.touch()
         if not any(b.get("id") == JARVIS_ID for b in bots):
             bots.insert(0, dict(DEFAULT_BOTS[0]))
         old_palette = {"#4cc9ff", "#0a84ff", "#8f7cff", "#bf5af2", "#36e07a", "#30d158", "#ff9f43", "#ff9f0a",
@@ -1749,7 +1777,7 @@ class WorkspaceWindow(QWidget):
         if groups is None:
             groups = [{
                 "id": "group-team", "name": "Team", "coordinator": True, "messages": [],
-                "members": [b["id"] for b in self.bots if b["kind"] == "persona"],
+                "members": [b["id"] for b in self.bots if b["kind"] == "persona" and b["id"] != CODER_ID],
             }]
         for g in groups:
             g.setdefault("messages", [])
@@ -1760,8 +1788,14 @@ class WorkspaceWindow(QWidget):
     def _save_all(self) -> None:
         for conv in self.bots + self.groups:
             conv["messages"] = conv["messages"][-MAX_STORED:]
-        _save_json(BOTS_FILE, self.bots)
-        _save_json(GROUPS_FILE, self.groups)
+        _save_json(BOTS_FILE, [self._for_disk(b) for b in self.bots])
+        _save_json(GROUPS_FILE, [self._for_disk(g) for g in self.groups])
+
+    @staticmethod
+    def _for_disk(conv: dict) -> dict:
+        """The chat as it is stored: a password that someone typed into a message stays on the screen only."""
+        return {**conv, "messages": [{**m, "content": vault.masked(m["content"])} if m.get("role") == "user" and vault.holds_password(m.get("content")) else m
+                                     for m in conv["messages"]]}
 
     def _conv(self, key: str) -> dict | None:
         kind, _, cid = key.partition(":")
@@ -1823,9 +1857,10 @@ class WorkspaceWindow(QWidget):
         self.computer_page, self.computer_body = self._page_shell("Computer", [])
         self.study_page = StudyPage()
         self.tools_page, self.tools_body = self._page_shell("Tools & MCP", self._tools_header_buttons())
+        self.activity_page, self.activity_body = self._page_shell("Activity", self._activity_header_buttons())
         self.settings_page, self.settings_body = self._page_shell("Settings", [])
         self.pages_page, self.pages_body = self._page_shell("Pages", self._pages_header_buttons())
-        for w in (self.chat_page, self.routines_page, self.computer_page, self.study_page, self.tools_page, self.settings_page, self.pages_page):
+        for w in (self.chat_page, self.routines_page, self.computer_page, self.study_page, self.tools_page, self.settings_page, self.pages_page, self.activity_page):
             self.pages.addWidget(w)
         main = QWidget()
         main.setObjectName("main")
@@ -1878,6 +1913,13 @@ class WorkspaceWindow(QWidget):
         style = CSS.replace("@FONT@", FONT).replace("@DISPLAY@", DISPLAY_FONT).replace("@ICON@", ICON_FONT)
         style = style.replace("@APP@", bg).replace("@SIDEBAR@", side)
         style = style.replace("#101915", main).replace("#1a2922", card)
+        # Without these, text and dialogs take their colors from Windows: with Windows in light mode that is black on dark green.
+        style = f"""
+            QLabel, QCheckBox, QRadioButton {{ color: {text_color}; }}
+            QDialog, QMessageBox, QInputDialog {{ background: {main}; color: {text_color}; }}
+            QTextBrowser {{ background: {card}; color: {text_color}; border: none; border-radius: 10px; padding: 8px; }}
+            QMenu, QComboBox QAbstractItemView {{ background: {card}; color: {text_color}; }}
+        """ + style
         if name == "white":
             style += f"""
                 QWidget#app, QWidget#main, QWidget#sidebar, QFrame#card {{ color: {text_color}; }}
@@ -1959,7 +2001,7 @@ class WorkspaceWindow(QWidget):
         self.nav: dict[str, QPushButton] = {}
         for key, glyph, text in (("routines", "routines", "Routines"), ("computer", "screen", "Computer"),
                                  ("study", "study", "Study"), ("tools", "robot", "Tools && MCP"),
-                                 ("pages", "pages", "Pages")):
+                                 ("activity", "clock", "Activity"), ("pages", "pages", "Pages")):
             b = QPushButton(text)
             b.setObjectName("nav")
             b.setIcon(glyph_icon(G[glyph]))
@@ -2100,6 +2142,10 @@ class WorkspaceWindow(QWidget):
         self.mode_badge.clicked.connect(self._open_mode_wizard)
         self._refresh_mode_badge()
         th.addWidget(self.mode_badge, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.btn_project = QPushButton("Choose project")
+        self.btn_project.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_project.clicked.connect(self._choose_project)
+        th.addWidget(self.btn_project)
         history_btn = QPushButton("History")
         history_btn.setToolTip("Restore a conversation backup or undo recorded file changes")
         history_btn.clicked.connect(self._history_menu)
@@ -2261,7 +2307,7 @@ class WorkspaceWindow(QWidget):
     # ------------------------------------------------------------------ navigation
     def show_page(self, name: str) -> None:
         target = {"routines": self.routines_page, "computer": self.computer_page, "study": self.study_page,
-                  "tools": self.tools_page, "settings": self.settings_page, "pages": self.pages_page}[name]
+                  "tools": self.tools_page, "settings": self.settings_page, "pages": self.pages_page, "activity": self.activity_page}[name]
         self.pages.setCurrentWidget(target)
         for k, b in self.nav.items():
             b.setChecked(k == name)
@@ -2269,7 +2315,7 @@ class WorkspaceWindow(QWidget):
         self._mark_selection()
         self._screen_timer.stop()
         {"routines": self._fill_routines, "computer": self._fill_computer, "study": self.study_page.refresh,
-         "tools": self._fill_tools, "settings": self._fill_settings, "pages": self._fill_pages}[name]()
+         "tools": self._fill_tools, "settings": self._fill_settings, "pages": self._fill_pages, "activity": self._fill_activity}[name]()
         fade_in(target, 180)
 
     def select(self, key: str) -> None:
@@ -2317,6 +2363,11 @@ class WorkspaceWindow(QWidget):
 
     def _update_header(self) -> None:
         conv = self._conv(self.current_key)
+        self.btn_project.setVisible(conv.get("id") == CODER_ID)
+        if conv.get("id") == CODER_ID:
+            folder = conv.get("project") or ""
+            self.btn_project.setText(Path(folder).name if folder else "Choose project")
+            self.btn_project.setToolTip(f"{folder}\nClick to work in another folder" if folder else "The folder the Coder works in")
         if self.current_key.startswith("group:"):
             names = [b["name"] for b in self._group_members(conv)]
             self.head_dot.hide()
@@ -2331,7 +2382,11 @@ class WorkspaceWindow(QWidget):
             self.head_dot.show()
             self.head_dot.set_state("#30D158" if self.ollama_ok else "#FF453A", busy)
             reach = "Uses this PC and the web" if conv.get("pc_access", True) else "Chat only"
-            self.head_sub.setText(f"{conv.get('model', LLM.model)} \u00b7 {'Working' if busy else reach}")
+            model = conv.get("model", LLM.model)
+            if conv.get("id") == CODER_ID:
+                reach = "Works in one project folder"
+                model = coder.pick_model(model if conv.get("model_picked") else "", self.models)[0]
+            self.head_sub.setText(f"{model} \u00b7 {'Working' if busy else reach}")
 
     def _jarvis_look(self) -> tuple[str, str, bool]:
         if self.jarvis is None:
@@ -2784,6 +2839,11 @@ class WorkspaceWindow(QWidget):
             title, sub = conv["name"], ", ".join(b["name"] for b in self._group_members(conv)) or "No members yet"
         else:
             title, sub = conv["name"], conv.get("model", LLM.model)
+        if conv.get("id") == CODER_ID:
+            sub = ("Describe what to build, change or fix. It plans, edits, runs the tests and fixes what fails." if conv.get("project") else
+                   "Choose a project folder, then describe what to build, change or fix.")
+            tip = coder.advice(coder.pick_model(conv.get("model", "") if conv.get("model_picked") else "", self.models)[0], self.models) if self.models else ""
+            sub += f"\n\n{tip}" if tip else ""
         t = label(title, "hero")
         t.setAlignment(Qt.AlignmentFlag.AlignCenter)
         s = label(sub, "heroSub")
@@ -3009,12 +3069,101 @@ class WorkspaceWindow(QWidget):
     _last_was_file_job = False
     _to_remember = ""        # a request the agent loop is answering in Buddy's own chat
 
+    def _about_a_password(self, key: str, text: str) -> bool:
+        """Passwords are handled here, before anything reaches a model, the chat file or Buddy's memory."""
+        def say(asked: str, answer: str) -> None:
+            self.composer.clear()
+            self._append(key, {"role": "user", "content": asked})
+            self._append(key, {"role": "assistant", "content": answer})
+
+        # "Add a login page" is work for the Coder, not a login to remember.
+        if vault.wants_to_keep(text) and (key != f"bot:{CODER_ID}" or vault.holds_password(text)):
+            found = vault.parts_of(text)
+            site = self._login_dialog(**found)
+            if site:
+                say(f"Remember my login for {site}.", f"Saved. Your {site} login is encrypted on this PC, and I never put it in a chat or show it to the model. "
+                                                      f"Ask \u201ccopy my {site} password\u201d when you need it.")
+            return True
+        login = vault.asks_for_password(text)
+        if login is None:
+            return False
+        try:
+            self._copy_secret(vault.password(login["id"]))
+        except (OSError, ValueError):
+            say(text, f"Windows can't open your {login['site']} login. It was probably saved on another PC or under another Windows account, so save it again.")
+            return True
+        who = f" for {login['user']}" if login["user"] else ""
+        say(text, f"Your {login['site']} password{who} is on the clipboard. Paste it where you need it; I clear it in 30 seconds.")
+        return True
+
+    @staticmethod
+    def _copy_secret(secret: str) -> None:
+        """Copy without leaving it in Windows' clipboard history or sending it to other devices, and clear it again."""
+        board, data = QApplication.clipboard(), QMimeData()
+        data.setText(secret)
+        for name in ("ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard"):
+            data.setData(f'application/x-qt-windows-mime;value="{name}"', b"\0\0\0\0")
+        board.setMimeData(data)
+        QTimer.singleShot(30_000, lambda: board.clear() if board.text() == secret else None)
+
+    def _login_dialog(self, site: str = "", user: str = "", password: str = "") -> str:
+        """The form for a saved login. Returns the site when it was saved."""
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Save a login")
+        dlg.setMinimumWidth(440)
+        lay = QVBoxLayout(dlg)
+        lay.setContentsMargins(22, 20, 22, 18)
+        lay.setSpacing(8)
+        lay.addWidget(label("Save a login", "h2"))
+        lay.addWidget(label("Encrypted with your Windows account and kept on this PC. Use the website address, such as netflix.com, if Buddy should be able to sign in there.",
+                            "caption", wrap=True))
+        fields = []
+        for title, value in (("Website or name", site), ("User name or email", user), ("Password", password)):
+            box = QLineEdit(value)
+            lay.addWidget(QLabel(title))
+            lay.addWidget(box)
+            fields.append(box)
+        fields[2].setEchoMode(QLineEdit.EchoMode.Password)
+        peek = QCheckBox("Show the password")
+        peek.toggled.connect(lambda on: fields[2].setEchoMode(QLineEdit.EchoMode.Normal if on else QLineEdit.EchoMode.Password))
+        lay.addWidget(peek)
+        row = QHBoxLayout()
+        row.addStretch(1)
+        cancel, ok = QPushButton("Cancel"), QPushButton("Save login")
+        ok.setObjectName("primary")
+        ok.setDefault(True)
+        row.addWidget(cancel)
+        row.addWidget(ok)
+        lay.addLayout(row)
+        cancel.clicked.connect(dlg.reject)
+        saved: list[str] = []
+
+        def submit() -> None:
+            try:
+                vault.save(fields[0].text(), fields[1].text(), fields[2].text())
+            except (OSError, ValueError) as e:
+                QMessageBox.warning(dlg, "Save a login", str(e))
+                return
+            saved.append(vault.clean_site(fields[0].text()))
+            dlg.accept()
+
+        ok.clicked.connect(submit)
+        dlg.exec()
+        return saved[0] if saved else ""
+
     def _send(self) -> None:
         text = self.composer.toPlainText().strip()
         key = self.current_key
         if not text and not self.attachments:
             return
         if key in self.busy:
+            return
+        if text and self._about_a_password(key, text):
+            return
+        if (self._conv(key) or {}).get("id") == CODER_ID and coder.not_a_project(self._conv(key).get("project") or "?") and not self._choose_project():
+            return
+        if (self._conv(key) or {}).get("id") == CODER_ID and any(a["kind"] != "text" for a in self.attachments):
+            self._show_hint("The Coder reads text files, not pictures. Describe what you want instead.")
             return
         typed = text
         files = [a for a in self.attachments if a["kind"] == "text"]
@@ -3023,7 +3172,7 @@ class WorkspaceWindow(QWidget):
         deep = key in self.deep
         # A typed file job goes to the agent loop, which checks every change on disk; chat, voice and pictures stay with the runtime.
         file_job = key == JARVIS_KEY and bool(typed) and not any(a["kind"] in ("image", "screen") for a in self.attachments) and (pc_tools.is_file_job(
-            typed, after_file_job=self._last_was_file_job) or mcp_client.manager.about(typed))
+            typed, after_file_job=self._last_was_file_job) or mcp_client.manager.about(typed) or pc_tools.needs_agent(typed))
         if key == JARVIS_KEY:
             self._last_was_file_job = file_job
         if key == JARVIS_KEY and not deep and not file_job:
@@ -3043,7 +3192,11 @@ class WorkspaceWindow(QWidget):
             self.composer.clear()
             self.attachments = []
             self._fill_chips()
-            self.jarvis.send_text(text)  # the runtime echoes it back as a user_text event
+            if pictures or not skills.added():
+                self.jarvis.send_text(text)  # the runtime echoes it back as a user_text event
+                return
+            # Whether one of the user's skills fits is asked of a model, so not in the window's own thread.
+            threading.Thread(target=lambda: self.skill_checked.emit(key, text, typed, bool(skills.fitting(typed))), daemon=True).start()
             return
         images = [a["data"] for a in self.attachments if a["kind"] == "image"]
         wants_screen = any(a["kind"] == "screen" for a in self.attachments)
@@ -3069,6 +3222,16 @@ class WorkspaceWindow(QWidget):
             target(key, text, imgs, deep)
 
         threading.Thread(target=run, daemon=True).start()
+
+    def _on_skill_checked(self, key: str, text: str, typed: str, fits: bool) -> None:
+        if not fits or key in self.busy:
+            self.jarvis.send_text(text)
+            return
+        self._last_was_file_job = True
+        self._append(key, {"role": "user", "content": text})
+        _typed[text] = typed
+        self._to_remember = text
+        threading.Thread(target=self._run_persona, args=(key, text, []), daemon=True).start()
 
     def _history(self, conv: dict, group: bool, limit: int = 16) -> list[dict]:
         out = []
@@ -3191,6 +3354,7 @@ class WorkspaceWindow(QWidget):
                 finish(msg)
                 return msg
         steps: list[str] = []
+        record = Turn(bot.get("name", "Buddy"), vault.masked(typed), model)
         if res_note:
             steps.append(res_note)
             self.stream_chunk.emit(key, f"*{res_note}\u2026*")
@@ -3220,6 +3384,15 @@ class WorkspaceWindow(QWidget):
             known = self._chat_background(typed)
             if known:
                 parts.append("From earlier in this chat and from past chats (background, use it only if it fits):\n" + known)
+        learned = past_jobs().like(typed) if job and settings.remember_chats and stage is None else []
+        if learned:
+            parts.append("From earlier jobs like this one on this PC (background; the request decides what to do):\n" + "\n".join(f"- {one}" for one in learned))
+            record.step("check", "Remembered from earlier jobs", "\n".join(learned))
+        skill = skills.named(typed) if stage is None or not stage["more"] else None
+        if skill:
+            parts.append(skills.guide(skill, int(eff_ctx * 1.4)))
+            steps.append(f"Using the skill {skill['name']}")
+            record.step("check", steps[-1])
         msgs = [{"role": "system", "content": "\n\n".join(p for p in parts if p)}]
         for i, m in enumerate(history):
             entry = dict(m)
@@ -3229,6 +3402,16 @@ class WorkspaceWindow(QWidget):
         if use_tools and not images and not key.startswith("group:") and pc_tools.wants_change(last_user):
             msgs[1:] = pc_tools.clean_start(msgs[1:], _made.get(key, []))
         where = pc_tools.known_folders(last_user) if use_tools else ""
+        if use_tools and (git_info.ASKS.search(typed) or pc_tools.classify_task(typed) == "coding"):
+            for place in pc_tools._existing_paths(typed)[:1]:
+                state_now = git_info.one_line(place)
+                where = "\n".join(p for p in (where, f"({state_now})" if state_now else "") if p)
+            project = (self._bot(CODER_ID) or {}).get("project") or ""
+            if git_info.about_project(typed) and project and not pc_tools._existing_paths(typed):
+                where = "\n".join(p for p in (where, f"(My project folder is {project})") if p)
+        if use_tools and pc_tools.wants_code_run(typed) and not pc_tools.names_existing_path(typed):
+            # The 8B model saved a script and ran it with PowerShell instead, which asked for approval eight times.
+            where = "\n".join(p for p in (where, "(Give the code you write straight to run_code. It needs no file and no approval.)") if p)
         if where and msgs[-1].get("role") == "user":
             msgs[-1] = {**msgs[-1], "content": f"{msgs[-1]['content']}\n\n{where}"}
         long_task = use_tools and not deep and pc_tools.is_long_task(last_user)
@@ -3273,6 +3456,9 @@ class WorkspaceWindow(QWidget):
         gone: set[Path] = set()        # moved or deleted this turn, so missing there is right
         wants_change = pc_tools.wants_change(last_user)
 
+        noted = len(msgs)
+        used: list[str] = []            # the tools of this turn, in order
+
         def unfinished() -> list[tuple[str, str, str]]:
             """Failed changes that no later working step of the same kind made up for."""
             last_ok = {tool: i for i, (tool, _what, why) in enumerate(changes) if not why}
@@ -3282,6 +3468,13 @@ class WorkspaceWindow(QWidget):
             for round_no in range(budget + 2 + 12):
                 if round_no >= budget + 2:
                     break
+                # What Buddy's own checks told the model since the last reply, and the draft they were about.
+                for m in msgs[noted:]:
+                    if m.get("role") == "user":
+                        record.step("check", str(m.get("content") or ""))
+                    elif m.get("role") == "assistant" and not m.get("tool_calls"):
+                        record.step("thought", str(m.get("content") or ""), "A draft, not shown as the answer")
+                noted = len(msgs)
                 if not use_cloud:
                     pc_tools.enforce_vram_budget(model)
                 if prompt_tokens > 0.6 * eff_ctx and pc_tools.trim_old_results(msgs):
@@ -3325,6 +3518,8 @@ class WorkspaceWindow(QWidget):
                             continue
                         msg = chunk.get("message") or {}
                         done_reason = chunk.get("done_reason") or done_reason
+                        if chunk.get("done"):
+                            record.spoke(chunk)
                         prompt_tokens = (chunk.get("prompt_eval_count") or 0) + (chunk.get("eval_count") or 0) or prompt_tokens
                         calls += msg.get("tool_calls") or []
                         text += msg.get("content") or ""
@@ -3346,6 +3541,7 @@ class WorkspaceWindow(QWidget):
                 if text and not calls and body.get("tools") and not use_cloud:
                     calls = pc_tools.calls_in_text(text, {t["function"]["name"] for t in body["tools"]})
                     text = "" if calls else text
+                record.step("thought", thinking or (text if calls else ""))
                 full = text
                 if long_task and not calls and not recovering and key not in self.cancel and round_no < budget - 1:
                     # Do not take "finished" at its word while files the user asked for are missing.
@@ -3501,6 +3697,8 @@ class WorkspaceWindow(QWidget):
                         args = {}
                     name, args = pc_tools.canonical(name, args)
                     steps.append(pc_tools.describe(name, args))
+                    used.append(name)
+                    began = time.perf_counter()
                     self.stream_chunk.emit(key, shown(""))
                     operation = (name, json.dumps(args, sort_keys=True))
                     needs_ok = pc_tools.needs_approval(name, args, typed)
@@ -3516,8 +3714,9 @@ class WorkspaceWindow(QWidget):
                             nonlocal approve_all
                             if key in self.cancel:
                                 return False
-                            from safety_gate import requests_installation
-                            if approve_all and not requests_installation(name, args) and not pc_tools.deletes_folder(name, args):
+                            from safety_gate import requests_deletion, requests_installation
+                            deletes = name != "delete_path" and requests_deletion(name, args)        # a single deleted file can be undone
+                            if approve_all and not deletes and not requests_installation(name, args) and not pc_tools.deletes_folder(name, args):
                                 return True
                             decision = self._approved(bot.get("name", "Buddy"), action, key)
                             approve_all = decision == "all"
@@ -3543,8 +3742,8 @@ class WorkspaceWindow(QWidget):
                                 if routine_state is not None and "started in the background" in result:
                                     routine_state["desktop_pending"] = True
                         else:
-                            result = pc_tools.run(name, args, approve=approve_action, user_text=last_user, typed=typed, turn_id=key)
-                            used_calculate = used_calculate or name == "calculate"
+                            result = pc_tools.run(name, args, approve=approve_action, user_text=last_user, typed=typed, turn_id=record.id)
+                            used_calculate = used_calculate or name in ("calculate", "run_code")
                             if name == "read_file" and isinstance(args.get("path"), str):
                                 opened.add(pc_tools._path(args["path"]))
                             source = args.get("path" if name == "delete_path" else "source") if name in ("move_path", "delete_path") else None
@@ -3555,12 +3754,14 @@ class WorkspaceWindow(QWidget):
                                     gone |= was
                                     _made[key] = [*_made.get(key, []), pc_tools.what_happened(name, args)][-40:]
                                     places += pc_tools.touched(name, args)
-                            ran_command = ran_command or name == "run_powershell"
+                            ran_command = ran_command or name in ("run_powershell", "run_code")
                             if name == "run_powershell" and "exited successfully" in str(result):
                                 # A command may have done what a failed step could not, and it can't be checked: stop calling those failed.
                                 changes[:] = [c for c in changes if not c[2] or c[2] == pc_tools.NOT_APPROVED]
+                    record.step("tool", steps[-1], f"{name} {json.dumps(args, ensure_ascii=False, default=str)[:1500]}\n\n{result}", (time.perf_counter() - began) * 1000,
+                                not pc_tools.did_not_work(name, args, str(result)))
                     seen_text.append(str(result))
-                    did_read = did_read or name in ("read_file", "search_text", "run_powershell", "pc_status", "biggest_items") or name.startswith("mcp__")
+                    did_read = did_read or name in ("run_code", "search_library", "git_changes", "read_file", "search_text", "run_powershell", "pc_status", "biggest_items") or name.startswith("mcp__")
                     # The same step with the same outcome for the third time is a loop, even when other steps come in between.
                     outcome = (*operation, str(result).removeprefix("[Cached receipt: already completed] "))
                     outcomes[outcome] = outcomes.get(outcome, 0) + 1
@@ -3578,6 +3779,7 @@ class WorkspaceWindow(QWidget):
                                       "Use list_folder once if you need every name, then do the next part of my request.")
                     msgs.append({"role": "tool", "tool_name": name, "content": result})
         except Exception as e:
+            record.step("check", f"{model} stopped with an error", str(e), ok=False)
             if routine_state is not None:
                 routine_state["failed"] = True
             full = (full + "\n\n" if full else "") + f"\u26a0 {model}: {e}"
@@ -3590,7 +3792,7 @@ class WorkspaceWindow(QWidget):
             stage["steps"] = stage.get("steps", 0) + len(steps)
             stage["approve_all"] = approve_all
             stage["denied"] = stage.get("denied") or any(c[2] == pc_tools.NOT_APPROVED for c in changes)
-        full = pc_tools.without_footers(full)       # its own copies of the lines added below
+        full = pc_tools.regroup_numbers(pc_tools.without_footers(full), seen_text)      # its own copies of the lines added below
         answer = full.strip() or ("Stopped." if key in self.cancel else "The model returned no final answer. Any tool steps shown above should be checked before retrying.")
         left = unfinished()
         unsaved = [f for f in asked_new if not f.exists()]
@@ -3608,6 +3810,13 @@ class WorkspaceWindow(QWidget):
             answer += f"\n\n*Checked on disk: {made} change{'s' if made != 1 else ''} made.*"
         elif wants_change and use_tools and not changes and not ran_command and key not in self.cancel:
             answer += "\n\n*Checked: nothing was changed on disk.*"
+        outcome = "stopped" if key in self.cancel else "not finished" if left or unsaved or ran_out else "changed files" if made else "answered"
+        record.model = model
+        record.step("answer", answer)
+        activity().save(record, outcome)
+        if used and settings.remember_chats and key not in self.cancel:
+            if not vault.holds_password(typed):
+                past_jobs().record(typed, outcome, used, past_job_lessons(changes, pc_tools.NOT_APPROVED))
         count = stage["steps"] if stage is not None else len(steps)
         if count:
             answer += f"\n\n*Activity entries: {count}.*"
@@ -3662,10 +3871,89 @@ class WorkspaceWindow(QWidget):
         if key == JARVIS_KEY and brain is not None and loop is not None:
             loop.call_soon_threadsafe(brain.take_over, [dict(m) for m in self._conv(key)["messages"]], only_if_new)
 
+    # ------------------------------------------------------------------ the Coder
+    def _choose_project(self) -> bool:
+        bot = self._bot(CODER_ID)
+        if bot is None or f"bot:{CODER_ID}" in self.busy:
+            return False
+        folder = QFileDialog.getExistingDirectory(self, "Choose the project folder. The Coder may change files in it without asking. You can undo its changes.",
+                                                  bot.get("project") or str(Path.home() / "Documents"))
+        if not folder:
+            return False
+        why = coder.not_a_project(folder)
+        if why:
+            QMessageBox.information(self, "Choose a project", why)
+            return False
+        if str(Path(folder)) != bot.get("project"):
+            bot["project"], bot["project_since"] = str(Path(folder)), time.time()
+        self._save_all()
+        self._update_header()
+        self._render()
+        return True
+
+    def _run_coder(self, key: str, bot: dict, text: str) -> None:
+        from safety_gate import gate, requests_deletion, requests_installation
+
+        self.stream_started.emit(key, bot["id"], bot["name"])
+        if re.fullmatch(r"\W*(?:please )?(?:undo|roll ?back|revert)(?: (?:that|it|this|everything|all(?: of it)?|(?:all )?(?:the |your )?(?:last )?(?:job|changes?|one)))*(?: please)?\W*", text, re.I):
+            if not bot.get("last_job"):
+                self.stream_finished.emit(key, bot["id"], bot["name"], "There is nothing to undo yet.")
+                return
+            done, left = gate.undo_mgr.undo_turn(bot["last_job"])
+            said = f"Undone: {done} file change{'s' if done != 1 else ''} of the last job." if done else "There was nothing left to undo from the last job."
+            self.stream_finished.emit(key, bot["id"], bot["name"], said + ("\n\nNot undone:\n" + "\n".join(f"- {one}" for one in left) if left else ""))
+            return
+        if resource_monitor.monitor.paused:
+            self.stream_finished.emit(key, bot["id"], bot["name"], "Buddy is paused. Click **Resume** in the sidebar to continue.")
+            return
+        model, ctx = coder.pick_model(bot.get("model") if bot.get("model_picked") else "")
+        record = Turn(bot["name"], vault.masked(text) if vault.holds_password(text) else text, model)
+        lines: list[str] = []
+        everything = False
+
+        def say(line: str) -> None:
+            lines.append(line)
+            self.stream_chunk.emit(key, "\n".join(f"*{one}\u2026*" for one in lines[-6:]))
+
+        def ask(action: str) -> bool:
+            nonlocal everything
+            shell = {"command": action}
+            if everything and not action.startswith("Delete") and not requests_installation("run_powershell", shell) and not requests_deletion("run_powershell", shell):
+                return True
+            decision = self._approved(bot["name"], action, key)
+            everything = everything or decision == "all"
+            return decision in ("once", "all")
+
+        before = [m for m in bot["messages"][:-1] if m.get("ts", 0) >= bot.get("project_since", 0)][-6:]
+        earlier = "\n".join(f"{'User' if m['role'] == 'user' else 'You'}: {' '.join(str(m['content']).split())[:300]}" for m in before)
+        skill = skills.named(text)
+        offers = [] if skill else skills.fitting(text)
+        shown = "I could not finish that."
+        try:
+            pc_tools.make_room_for_research(model)
+            shown, report = coder.run(text, Path(bot["project"]), model, ctx, ask, lambda: key in self.cancel, say, record, earlier, [skills.tool(offers)] if offers else None,
+                                      skills.guide(skill, 8000) if skill else "")
+            if report["files"]:
+                bot["last_job"] = record.id
+                shown += "\n\nSay **undo** to take all of it back. The changes are listed line by line under Activity."
+        except Exception as e:
+            log.exception("coding job failed")
+            shown = f"I had to stop: {e}"
+            if gate.undo_mgr.changes_of(record.id):         # else "undo" would no longer reach the job before
+                bot["last_job"] = record.id
+                shown += "\n\nWhat I changed so far is still there. Say **undo** to take it back."
+        finally:
+            record.step("answer", shown)
+            activity().save(record, "stopped" if key in self.cancel else "done")
+            self.stream_finished.emit(key, bot["id"], bot["name"], shown)
+
     def _run_persona(self, key: str, text: str, images: list[str], deep: bool = False) -> None:
         self.busy_changed.emit(key, True)
         try:
             bot = self._conv(key)
+            if bot.get("id") == CODER_ID:
+                self._run_coder(key, bot, text)
+                return
             quick = None if images or deep or not bot.get("pc_access", True) else instant.try_run(text)
             if quick:
                 sender = bot["name"]
@@ -3774,9 +4062,7 @@ class WorkspaceWindow(QWidget):
             return
         if name == "user_text":
             shown = (
-                "(you waved at the camera)" if payload.startswith("[Gesture]")
-                else "(you're back at the desk)" if payload.startswith("[Presence]")
-                else payload[7:] if payload.startswith("[Task] ") else payload
+                payload[7:] if payload.startswith("[Task] ") else payload
             )
             self._append(JARVIS_KEY, {"role": "user", "content": shown})
         elif name == "reply_delta":
@@ -3983,23 +4269,27 @@ class WorkspaceWindow(QWidget):
         if scheduler is not None:
             scheduler.bot_runner = self._dispatch_bot_routine
 
-    async def _dispatch_bot_routine(self, bot_id: str, name: str, goal: str) -> dict:
+    async def _dispatch_bot_routine(self, bot_id: str, name: str, goal: str, files: list[str] | None = None) -> dict:
         future = concurrent.futures.Future()
-        self.bot_routine_requested.emit({"bot_id": bot_id, "name": name, "goal": goal, "future": future})
+        self.bot_routine_requested.emit({"bot_id": bot_id or JARVIS_ID, "name": name, "goal": goal, "files": files or [], "future": future})
         return await asyncio.wrap_future(future)
 
     def _start_bot_routine(self, req: dict) -> None:
         future = req["future"]
         key = f"bot:{req['bot_id']}"
         bot = self._bot(req["bot_id"])
-        if bot is None or bot.get("kind") != "persona":
+        if bot is None or bot.get("kind") not in (("persona", "jarvis") if req.get("files") else ("persona",)):
             future.set_result({"status": "failed", "text": "The assigned bot is no longer available."})
             return
         if key in self.busy:
-            future.set_result({"status": "failed", "text": "The bot is busy with another conversation."})
+            future.set_result({"status": "busy", "text": "The bot is busy with another conversation."})
             return
         self._on_busy_changed(key, True)
         prompt = f"Scheduled routine: {req['name']}\n\n{req['goal']}"
+        if req.get("files"):
+            goal = prompt
+            prompt += "\n\nThe files this is about:\n" + "\n".join(req["files"])
+            _typed[prompt] = goal           # a file's name can't approve anything
         self._append(key, {"role": "user", "content": prompt})
         history = self._history(bot, group=False)
 
@@ -4029,11 +4319,12 @@ class WorkspaceWindow(QWidget):
         goal.setPlaceholderText("What should the bot do?")
         goal.setMinimumHeight(100)
         schedule = QLineEdit()
-        schedule.setPlaceholderText("For example: weekdays at 8:30")
+        schedule.setPlaceholderText("weekdays at 8:30, or: when a PDF is added to my Downloads")
         owner = QComboBox()
         owner.addItem("Buddy's agent team", "")
         for bot in self._personas():
-            owner.addItem(bot["name"], bot["id"])
+            if bot["id"] != CODER_ID:               # it works in a project folder with the user there to answer
+                owner.addItem(bot["name"], bot["id"])
         for title, widget in (("Name", name), ("Task", goal), ("Schedule", schedule), ("Run with", owner)):
             layout.addWidget(QLabel(title))
             layout.addWidget(widget)
@@ -4046,7 +4337,7 @@ class WorkspaceWindow(QWidget):
             from routines import parse_schedule
             n, task, timing = name.text().strip(), goal.toPlainText().strip(), schedule.text().strip()
             if not n or not task or not parse_schedule(timing):
-                QMessageBox.information(dlg, "New routine", "Enter a name, task, and schedule such as weekdays at 8:30.")
+                QMessageBox.information(dlg, "New routine", "Enter a name, a task, and a schedule such as weekdays at 8:30. To wait for a file, name a folder that exists: when a PDF is added to my Downloads.")
                 return
             scheduler = self.jarvis.routines
             bot_id = owner.currentData() or ""
@@ -4134,7 +4425,19 @@ class WorkspaceWindow(QWidget):
         card_row(mcv, "Offline mode", offline_sw, glyph="shield",
                  sub=net.reason if net.offline else
                  "Refuses connections beyond this PC. Also blocks PowerShell, MCP servers and browser agents.")
+        only_sw = Switch(net.pc_only)
+        only_sw.setEnabled(not net.pc_only_managed)
+
+        def _set_pc_only(on: bool) -> None:
+            changed, msg = net_policy.set_pc_only(on)
+            (QMessageBox.information if changed else QMessageBox.warning)(self, "Requests from this PC only", msg)
+            QTimer.singleShot(0, self._fill_settings)
+
+        only_sw.toggled.connect(_set_pc_only)
+        card_row(mcv, "Requests from this PC only", only_sw, glyph="shield",
+                 sub="Nothing on your network or the internet can send Buddy a request. Turn it off only to use Buddy from your own phone.")
         self.settings_body.addWidget(mcard)
+        self._logins_card()
 
         self.settings_body.addWidget(group_label("Privacy, legal & data portability (no account needed)"))
         pcard, pcv = make_card()
@@ -4418,6 +4721,9 @@ class WorkspaceWindow(QWidget):
         remember = Switch(settings.remember_chats)
         remember.toggled.connect(lambda on: settings.set("remember_chats", on))
         card_row(content, "Remember past chats", remember, sub="Buddy keeps short notes of what you told it and uses them in later chats. They stay on this PC unless you turn on a cloud model.")
+        ambient = Switch(settings.ambient_enabled)
+        ambient.toggled.connect(lambda on: settings.set("ambient_enabled", on))
+        card_row(content, "Describe my screen in the background", ambient, sub="While you are not talking to Buddy, a model on this PC describes the window in front, at most every 75 seconds, so Buddy knows what you are doing. The description never goes to a cloud model.")
         forget_chats = QPushButton("Forget past chats")
         forget_chats.clicked.connect(lambda: self._forget_past_chats(forget_chats))
         card_row(content, "Notes from past chats", forget_chats, sub="Deletes the notes. The chat on screen and the facts Buddy knows about you stay.")
@@ -4496,9 +4802,169 @@ class WorkspaceWindow(QWidget):
         if error:
             QMessageBox.warning(self, "Voice import failed", error)
 
+    def _logins_card(self) -> None:
+        self.settings_body.addWidget(group_label("Saved logins"))
+        card, content = make_card()
+        add = QPushButton("Add login")
+        add.clicked.connect(lambda: self._login_dialog() and QTimer.singleShot(0, self._fill_settings))
+        card_row(content, "Passwords Buddy remembers", add, glyph="shield",
+                 sub="Encrypted with your Windows account, on this PC only. They are never shown to a model, written in a chat, or exported.")
+        for login in vault.logins():
+            box = QWidget()
+            row = QHBoxLayout(box)
+            row.setContentsMargins(0, 0, 0, 0)
+            row.setSpacing(6)
+            copy, drop = QPushButton("Copy"), QPushButton("Delete")
+
+            def do_copy(_c=False, i=login["id"], b=copy) -> None:
+                try:
+                    self._copy_secret(vault.password(i))
+                    b.setText("Copied for 30 s")
+                except (OSError, ValueError):
+                    QMessageBox.warning(self, "Saved logins", "Windows can't open this login. It was probably saved on another PC or account, so save it again.")
+
+            def do_drop(_c=False, i=login["id"], s=login["site"]) -> None:
+                if QMessageBox.question(self, "Saved logins", f"Delete the saved login for {s}? This can't be undone.") == QMessageBox.StandardButton.Yes:
+                    vault.forget(i)
+                    QTimer.singleShot(0, self._fill_settings)
+
+            copy.clicked.connect(do_copy)
+            drop.clicked.connect(do_drop)
+            row.addWidget(copy)
+            row.addWidget(drop)
+            if "." in login["site"]:
+                auto = Switch(login["auto"])
+                auto.setToolTip("Sign in here without asking me each time")
+                auto.toggled.connect(lambda on, i=login["id"]: vault.set_auto(i, on))
+                row.addWidget(auto)
+            sub = login["user"] or "No user name"
+            if "." in login["site"]:
+                sub += (" \u00b7 the switch lets Buddy's web agents sign in here without asking" if importlib.util.find_spec("playwright")
+                        else " \u00b7 to let Buddy sign in here, install Browser & Desktop Agents under Tools & MCP")
+            card_row(content, login["site"], box, sub=sub)
+        self.settings_body.addWidget(card)
+
+    def _library_card(self) -> None:
+        self.tools_body.addWidget(group_label("Your library"))
+        card, content = make_card()
+        lib = library.library()
+        files, passages, learned = lib.counts()
+        add = QPushButton("Add folder")
+
+        def do_add() -> None:
+            folder = QFileDialog.getExistingDirectory(self, "Add a folder to Buddy's library", str(Path.home() / "Documents"))
+            if not folder:
+                return
+            why = lib.add(folder)
+            if why:
+                QMessageBox.information(self, "Your library", why)
+            self._fill_tools()
+
+        add.clicked.connect(do_add)
+        have = f"{files:,} files, {passages:,} passages" + ("" if learned >= passages else f", {learned:,} of them searchable by meaning so far") if files else "Empty"
+        card_row(content, "Folders Buddy can search", add, glyph="folder",
+                 sub=f"{have}. Notes, documents, PDFs and code are indexed on this PC, so you can ask \u201cwhat do my notes say about \u2026\u201d. {lib.state}".strip())
+        if lib.reading and not getattr(self, "_library_look", False):         # it is reading: show how far it got
+            self._library_look = True
+
+            def again() -> None:
+                self._library_look = False
+                if self.pages.currentWidget() is self.tools_page and QApplication.activeModalWidget() is None:
+                    bar = self.tools_page if isinstance(self.tools_page, QScrollArea) else self.tools_page.findChild(QScrollArea)
+                    at = bar.verticalScrollBar().value() if bar else 0
+                    self._fill_tools()
+                    if bar:
+                        QTimer.singleShot(0, lambda: bar.verticalScrollBar().setValue(at))
+
+            QTimer.singleShot(6000, again)
+        for f in lib.folders():
+            drop = QPushButton("Remove")
+            drop.clicked.connect(lambda _c=False, p=f["path"], b=drop: self._drop_library_folder(p, b))
+            card_row(content, Path(f["path"]).name, drop, sub=f"{f['path']} \u00b7 {f['files']:,} files. {f['note']}".strip())
+        self.tools_body.addWidget(card)
+
+    def _drop_library_folder(self, path: str, button: QPushButton) -> None:
+        """Taking out a big folder takes seconds, so it happens beside the window."""
+        button.setEnabled(False)
+        button.setText("Removing\u2026")
+        work = threading.Thread(target=library.library().remove, args=(path,), daemon=True)
+        work.start()
+
+        def look() -> None:
+            if work.is_alive():
+                QTimer.singleShot(200, look)
+            elif self.pages.currentWidget() is self.tools_page:
+                self._fill_tools()
+
+        QTimer.singleShot(200, look)
+
+    def _skills_card(self) -> None:
+        self.tools_body.addWidget(group_label("Skills"))
+        card, content = make_card()
+        have, found, off = skills.added(), skills.found_on_pc(), skills.switched_off()
+
+        def take(sources: list) -> None:
+            done, left = [], []
+            for one in sources:
+                names, why = skills.add(one)
+                done += names
+                left += why
+            text = (f"Added: {', '.join(done)}." if done else "Nothing was added.") + ("\n\nLeft out:\n" + "\n".join(left) if left else "")
+            QMessageBox.information(self, "Skills", text)
+            self._fill_tools()
+
+        def add_folder() -> None:
+            folder = QFileDialog.getExistingDirectory(self, "Choose a skill folder, or a folder with several", str(Path.home()))
+            if folder:
+                take([folder])
+
+        def add_zip() -> None:
+            files, _ = QFileDialog.getOpenFileNames(self, "Choose skill files", str(Path.home() / "Downloads"), "Skills (*.zip *.skill SKILL.md)")
+            if files:
+                take(files)
+
+        box = QWidget()
+        row = QHBoxLayout(box)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(6)
+        for text, act in (("Add folder", add_folder), ("Add zip", add_zip)):
+            b = QPushButton(text)
+            b.clicked.connect(lambda _c=False, a=act: a())
+            row.addWidget(b)
+        card_row(content, "Guides that teach Buddy a kind of task", box, glyph="study",
+                 sub="Any folder with a SKILL.md file works. A skill is opened only when a request needs it, or when you name it, for example \u201cuse the humanizer skill\u201d.")
+        if found:
+            b = QPushButton(f"Add {len(found)}" if len(found) > 1 else "Add")
+            b.clicked.connect(lambda _c=False: take(found))
+            names = ", ".join(p.name for p in found[:6]) + (f" and {len(found) - 6} more" if len(found) > 6 else "")
+            card_row(content, "Skills already on this PC", b, sub=f"{names}. Buddy copies them, and the originals stay as they are.")
+        for s in have:
+            box = QWidget()
+            row = QHBoxLayout(box)
+            row.setContentsMargins(0, 0, 0, 0)
+            row.setSpacing(8)
+            on = Switch(s["slug"] not in off)
+            on.toggled.connect(lambda state, n=s["slug"]: skills.switch(n, state))
+            drop = QPushButton("Remove")
+            drop.clicked.connect(lambda _c=False, n=s["slug"]: (skills.remove(n), self._fill_tools()))
+            row.addWidget(on)
+            row.addWidget(drop)
+            about = " ".join(s["description"].split())
+            card_row(content, s["name"], box, sub=(about[:150] + ("\u2026" if len(about) > 150 else "")) + (" Used only when you name it." if s["only_by_name"] else ""))
+        self.tools_body.addWidget(card)
+
     def _phone_connect_card(self) -> None:
         import phone_chat
 
+        if net_policy.current().pc_only:
+            self.tools_body.addWidget(group_label("Connect your phone"))
+            card, content = make_card()
+            open_settings = QPushButton("Open Settings")
+            open_settings.clicked.connect(lambda: self.show_page("settings"))
+            card_row(content, "Off: Buddy takes requests from this PC only", open_settings, glyph="shield",
+                     sub="To use Buddy from your own phone, turn off \u201cRequests from this PC only\u201d in Settings and restart Buddy.")
+            self.tools_body.addWidget(card)
+            return
         self.tools_body.addWidget(group_label("Connect your phone (works anywhere, even away from home)"))
         card, content = make_card()
 
@@ -4561,6 +5027,8 @@ class WorkspaceWindow(QWidget):
     def _fill_tools(self) -> None:
         clear_layout(self.tools_body)
         self._voice_settings()
+        self._skills_card()
+        self._library_card()
         self._phone_connect_card()
         self.tools_body.addWidget(group_label("Built-in local capabilities"))
         card, cv = make_card()
@@ -4568,6 +5036,7 @@ class WorkspaceWindow(QWidget):
             ("pages", "Files & folders", "List, find, read (text, PDF, Word), create, edit, move and delete files anywhere on this PC."),
             ("screen", "PowerShell & apps", "Run any PowerShell command, scripts, git, npm, python, and open apps or URLs."),
             ("globe", "Web & deep research", "Search the web, read pages, and run multi-step deep research."),
+            *([("code", "Code sandbox", "Runs code Buddy writes without network and without access to your files, so it needs no approval.")] if sandbox.available() else []),
         ):
             card_row(cv, title, label("Active", "caption"), sub=sub, glyph=glyph)
         self.tools_body.addWidget(card)
@@ -4579,7 +5048,7 @@ class WorkspaceWindow(QWidget):
         card_s, cv_s = make_card()
         pilot_sw = Switch(False)
         pilot_sw.setEnabled(False)
-        pilot_sub = "Paused until folder-scoped permissions and file undo are available. Changes require approval."
+        pilot_sub = "Not available. Buddy asks before each change."
         card_row(cv_s, "Autopilot", pilot_sw, glyph="shield", sub=pilot_sub)
         from orchestrator.ledger_bridge import ledger_runtime
         ledger_sw = Switch(ledger_runtime.is_enabled())
@@ -5090,7 +5559,7 @@ class WorkspaceWindow(QWidget):
         dlg.setMinimumWidth(480)
         v = QVBoxLayout(dlg)
         v.setSpacing(10)
-        v.addWidget(label("Paste standard mcpServers JSON (from Claude Desktop, Cursor, or OpenClaw):"))
+        v.addWidget(label("Paste standard mcpServers JSON (the format other AI apps use):"))
         ed = QPlainTextEdit()
         ed.setPlaceholderText('{\n  "mcpServers": {\n    "github": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-github"] }\n  }\n}')
         ed.setMinimumHeight(180)
@@ -5114,6 +5583,121 @@ class WorkspaceWindow(QWidget):
                 self._refresh_mcp(entry["id"])
         except Exception as e:
             QMessageBox.warning(self, "Import failed", f"Could not parse MCP JSON: {e}")
+
+    # ------------------------------------------------------------------ activity
+    def _activity_header_buttons(self) -> list[QPushButton]:
+        undo = QPushButton("Undo a file change")
+        undo.clicked.connect(self._file_history)
+        clear = QPushButton("Clear")
+        clear.clicked.connect(self._clear_activity)
+        return [undo, clear]
+
+    def _clear_activity(self) -> None:
+        if QMessageBox.question(self, "Activity", "Delete the activity list and what Buddy learned from past jobs? Undo keeps working. This can't be undone.") != QMessageBox.StandardButton.Yes:
+            return
+        activity().clear()
+        past_jobs().clear()
+        self._fill_activity()
+
+    def _fill_activity(self) -> None:
+        clear_layout(self.activity_body)
+        self.activity_body.addWidget(group_label("Right now"))
+        card, content = make_card()
+        card_row(content, "Checking the models and the graphics card\u2026", glyph="memory")
+        self.activity_body.addWidget(card)
+        self._now_box = content
+        threading.Thread(target=lambda: self.activity_now.emit(activity_module.now()), daemon=True).start()
+
+        turns = activity().recent(40)
+        jobs, lessons = past_jobs().count()
+        self.activity_body.addWidget(group_label("Latest requests"))
+        card, content = make_card()
+        if not turns:
+            card_row(content, "Nothing yet", sub="Each request shows up here with its steps, speed and file changes. The list stays on this PC.")
+        for t in turns:
+            more = QPushButton("Details")
+            more.clicked.connect(lambda _c=False, turn=t: self._activity_details(turn))
+            tools = sum(s["kind"] == "tool" for s in t["steps"])
+            facts = [time.strftime("%b %d, %H:%M", time.localtime(t["began"])), t["chat"], t["outcome"], f"{t['ended'] - t['began']:.1f} s",
+                     f"{tools} tool call{'s' if tools != 1 else ''}" if tools else "", f"{t['speed']:.0f} tokens/s" if t["speed"] else ""]
+            card_row(content, " ".join(t["request"].split())[:140] or "(no text)", more, sub=" \u00b7 ".join(f for f in facts if f))
+        self.activity_body.addWidget(card)
+        if jobs:
+            self.activity_body.addWidget(label(f"Buddy remembers {jobs:,} finished job{'s' if jobs != 1 else ''} and {lessons:,} with a lesson from a step that failed.", "caption", wrap=True))
+
+    def _show_activity_now(self, now: dict) -> None:
+        if self.pages.currentWidget() is not self.activity_page:
+            return
+        clear_layout(self._now_box)
+        if now["vram_total"]:
+            card_row(self._now_box, f"Graphics memory: {now['vram_used'] / 1024:.1f} of {now['vram_total'] / 1024:.1f} GB in use", glyph="memory",
+                     sub=f"Graphics card at {now['temp']} \u00b0C")
+        else:
+            card_row(self._now_box, "No NVIDIA graphics card found", sub="Memory use is only shown for NVIDIA cards.", glyph="memory")
+        if now["models"] is None:
+            card_row(self._now_box, "Ollama isn't answering", glyph="robot")
+        elif not now["models"]:
+            card_row(self._now_box, "No model is loaded", sub="It loads with your next message.", glyph="robot")
+        for m in now["models"] or []:
+            card_row(self._now_box, m["name"], glyph="robot", sub=f"{m['gb']:.1f} GB loaded, {m['gpu']:.0%} on the graphics card")
+
+    def _activity_details(self, turn: dict) -> None:
+        from safety_gate import gate
+
+        esc, out = html.escape, []
+        pre = "white-space:pre-wrap; font-family:Consolas,monospace; font-size:9pt; margin:2px 0 10px 0"
+        names = {"thought": "Thought", "tool": "Tool", "check": "Buddy's check", "answer": "Answer"}
+        cached = f" ({turn['tokens_cached'] / turn['tokens_in']:.0%} from cache)" if turn["tokens_cached"] and turn["tokens_in"] else ""
+        out.append(f"<h3>{esc(turn['request'])}</h3><p>{esc(turn['model'])}, {turn['tokens_in']:,} tokens read{cached}, {turn['tokens_out']:,} written"
+                   + (f" at {turn['speed']:.0f} per second" if turn["speed"] else "") + f", {turn['ended'] - turn['began']:.1f} s in all.</p>")
+        for s in turn["steps"]:
+            took = f" ({s['ms'] / 1000:.1f} s)" if s["ms"] >= 50 else ""
+            bad = "" if s["ok"] else " <span style='color:#f0655a'>did not work</span>"
+            out.append(f"<p style='margin:10px 0 0 0'><b>{names.get(s['kind'], s['kind'])}</b>{took}{bad}</p>")
+            if s["kind"] == "tool":
+                out.append(f"<div>{esc(s['text'])}</div>")
+                out.append(f"<div style='{pre}'>{esc(s['detail'])}</div>")
+            else:
+                out.append(f"<div style='white-space:pre-wrap; margin-bottom:10px'>{esc(s['text'])}</div>" + (f"<div style='{pre}'>{esc(s['detail'])}</div>" if s["detail"] else ""))
+        changes = gate.undo_mgr.changes_of(turn["id"])
+        if changes:
+            out.append("<h3>File changes</h3>")
+        for c in changes:
+            verb = {"move_path": "Moved", "copy_path": "Copied to", "delete_path": "Deleted", "write_file": "Wrote", "append_text": "Added to", "edit_file": "Edited", "set_value": "Edited"}.get(c["action"], c["action"])
+            out.append(f"<p style='margin:10px 0 0 0'><b>{verb}</b> {esc(c['path'])}" + (f" to {esc(c['dest_path'])}" if c["dest_path"] else "") + (" <i>(undone)</i>" if c["undone"] else "") + "</p>")
+            if c["diff"]:
+                rows = []
+                for line in c["diff"].splitlines()[:1500]:
+                    color = "#3fb950" if line.startswith("+") else "#f0655a" if line.startswith("-") else "#8b949e" if line.startswith("@@") else ""
+                    rows.append(f"<span style='color:{color}'>{esc(line)}</span>" if color else esc(line))
+                out.append(f"<div style='{pre}'>" + "<br>".join(rows) + "</div>")
+        dlg = QDialog(self)
+        dlg.setWindowTitle("What Buddy did")
+        dlg.resize(820, 680)
+        lay = QVBoxLayout(dlg)
+        lay.setContentsMargins(16, 16, 16, 14)
+        view = QTextBrowser()
+        view.setOpenLinks(False)
+        view.setHtml("".join(out))
+        lay.addWidget(view)
+        close = QPushButton("Close")
+        close.clicked.connect(dlg.accept)
+        row = QHBoxLayout()
+        open_changes = [c for c in changes if not c["undone"]]
+        if open_changes:
+            back = QPushButton(f"Undo {len(open_changes)} change{'s' if len(open_changes) != 1 else ''}")
+
+            def undo_all() -> None:
+                done, left = gate.undo_mgr.undo_turn(turn["id"])
+                QMessageBox.information(dlg, "Undo", f"{done} of {len(open_changes)} changes undone." + ("\n\n" + "\n".join(left) if left else ""))
+                dlg.accept()
+
+            back.clicked.connect(undo_all)
+            row.addWidget(back)
+        row.addStretch(1)
+        row.addWidget(close)
+        lay.addLayout(row)
+        dlg.exec()
 
     def _fill_pages(self) -> None:
         clear_layout(self.pages_body)

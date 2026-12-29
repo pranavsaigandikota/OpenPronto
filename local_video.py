@@ -67,6 +67,7 @@ ACTIVE_VIDEO_STATES = {
 
 
 class VideoCancelled(Exception):
+    """The user stopped the render."""
     pass
 
 
@@ -85,6 +86,7 @@ def check_stop(job, prompt_id=None):
 
 
 def video_job_rows():
+    """The active video jobs, or the latest finished one when none is running."""
     rows = []
     for path in sorted(JOBS.glob("*/status.json"), key=lambda item: item.stat().st_mtime, reverse=True):
         try:
@@ -136,6 +138,7 @@ def ytdlp_command():
 
 
 def doctor():
+    """Which of the programs, models and services for rendering are ready."""
     checks = {"ffmpeg": bool(shutil.which("ffmpeg")), "yt_dlp": ytdlp_command() is not None}
     try:
         tags = get(OLLAMA + "/api/tags", timeout=3)
@@ -187,6 +190,7 @@ def wait_for_models(job):
 
 
 def plan(brief):
+    """Ask the local planner model for a shot list with narration."""
     count = max(2, round(brief["seconds"] / 3))
     string = {"type": "string"}
     fields = ("visual", "camera", "action", "narration")
@@ -278,6 +282,7 @@ def voice(job, shots):
 
 
 def graph(shot, character, size, steps, frames, seed, prefix, image=None):
+    """The ComfyUI workflow for one shot, as text to video or image to video."""
     width, height = size
     nodes = {}
 
@@ -310,6 +315,7 @@ def graph(shot, character, size, steps, frames, seed, prefix, image=None):
 
 
 def comfy_render(nodes, target):
+    """Queue a workflow and save its video. A restarted worker picks up the prompt it had already queued."""
     job = target.parent
     checkpoint = target.with_suffix(".prompt.json")
     save(target.with_suffix(".workflow.json"), nodes)
@@ -367,6 +373,7 @@ def timestamp(seconds):
 
 
 def captions(lines, durations, target):
+    """Write timed subtitles in ASS format."""
     header = """[Script Info]
 ScriptType: v4.00+
 PlayResX: 720
@@ -405,6 +412,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 
 def assemble(job, shots, durations, brief):
+    """Join picture, narration, music and captions into ``final.mp4``."""
     for index, duration in enumerate(durations):
         ffmpeg("-i", str(job / f"shot-{index:02}.mp4"), "-i", str(job / f"voice-{index:02}.wav"),
                "-map", "0:v:0", "-map", "1:a:0", "-vf", "fps=24,tpad=stop_mode=clone:stop_duration=1",
@@ -438,6 +446,7 @@ def assemble(job, shots, durations, brief):
 
 @contextmanager
 def file_lock(path, wait, on_wait=None):
+    """Lock shared by worker processes. Yields False when it is taken and ``wait`` is off."""
     with path.open("a+b") as lock:
         while True:
             try:
@@ -501,6 +510,7 @@ def open_completed_video(job):
 
 
 def render_locked(job):
+    """Render a job from its last checkpoint. The caller holds the renderer lock."""
     if (job / "final.mp4").exists():
         if read(job / "status.json")["state"] != "complete":
             status(job, "complete", output=str(job / "final.mp4"))
@@ -760,6 +770,7 @@ def image_path(path):
 
 
 def prepare_web_references(job, brief, shots):
+    """Look up reference images on Google Images for at most three shots. Results are cached in the job."""
     if not brief.get("web_references"):
         return {}
     from video_references import find_reference
@@ -802,6 +813,7 @@ def prepare_web_references(job, brief, shots):
 
 def start(story, seconds=18, style="town", profile="standard", reference_path=None,
           captions_enabled=None, shot_plan=None, reference_clip=None, keyframes=None, web_references=True):
+    """Check a video request, save it as a job and start its worker process."""
     if not isinstance(story, str) or not 6 <= seconds <= 60 or not 1 <= len(story.strip()) <= 12000:
         raise ValueError("Provide a story and a duration between 6 and 60 seconds.")
     seconds = 60

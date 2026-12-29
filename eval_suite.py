@@ -63,6 +63,7 @@ def eval_wer_suite() -> dict[str, Any]:
 
 
 def eval_wake_word_suite(wake_phrase: str = "hey buddy") -> dict[str, Any]:
+    """False accepts and true accepts of the wake-phrase text matcher on fixed sentences."""
     negatives = [
         "the harvest moon looks bright tonight",
         "can you pass the jar of olives",
@@ -227,6 +228,7 @@ def eval_agent_tasks_suite() -> dict[str, Any]:
 
 
 def run_all(*, write_outputs: bool = True) -> dict[str, Any]:
+    """Run every suite and, with ``write_outputs``, write the JSON and Markdown reports."""
     wer = eval_wer_suite()
     wake = eval_wake_word_suite()
     screen = eval_screen_qa_suite()

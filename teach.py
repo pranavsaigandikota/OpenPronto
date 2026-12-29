@@ -77,6 +77,8 @@ SKILL_SCHEMA = {
 
 
 class Teacher:
+    """Records one demonstration at a time."""
+
     def __init__(self, swarm, client, notify) -> None:
         self.swarm, self.client, self.notify = swarm, client, notify
         self.active = False
@@ -111,6 +113,7 @@ class Teacher:
                 "or close the window.")
 
     async def finish(self, cancel: bool = False) -> str:
+        """Stop recording and save the skill. Returns a sentence for the user."""
         if not self.active:
             return "I'm not in teaching mode."
         self.active = False
@@ -164,6 +167,7 @@ class Teacher:
             pass
 
     def _compact(self) -> list[str]:
+        """The recorded events as short readable steps, without repeats."""
         out: list[str] = []
         last = ""
         for e in self.events:

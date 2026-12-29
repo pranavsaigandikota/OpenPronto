@@ -56,7 +56,7 @@ def create_dev_app():
 
     def _auth(authorization: str | None) -> None:
         if mode_manager.mode == SetupMode.REGULATED:
-            raise HTTPException(status_code=403, detail="Developer API is disabled in Regulated mode.")
+            raise HTTPException(status_code=403, detail="Developer API is disabled in Locked down mode.")
         if not authorization or authorization != f"Bearer {token}":
             raise HTTPException(status_code=401, detail="Missing or invalid Bearer token.")
 

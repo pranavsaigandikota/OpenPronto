@@ -1,5 +1,5 @@
 """Dry run of action requests: which tool does the brain call, and does it ever claim success without one?
-Tools are recorded, not executed.
+Tools are recorded, not executed. Needs Ollama with a model.
 
     .venv\\Scripts\\python.exe scripts\\action_dryrun.py
 """
@@ -36,6 +36,8 @@ REQUESTS = sys.argv[1:] or [
 
 
 class RecordingActions(ActionEngine):
+    """Records tool calls and answers as if they had worked."""
+
     async def call(self, name, args, user_text=""):
         import json
 

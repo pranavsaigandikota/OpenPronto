@@ -181,6 +181,7 @@ class QuestionCard(QFrame):
 
 
 class StudyPage(QWidget):
+    """The Study page. Long jobs run in threads and report back through signals."""
     status = pyqtSignal(str, str)         # job key, message
     chat_delta = pyqtSignal(str, str)     # deck id, accumulated response
     done = pyqtSignal(str, str, object)   # job kind, deck id, payload

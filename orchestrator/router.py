@@ -100,6 +100,7 @@ class ConstrainedUtilityRouter:
         req: RequestSpec,
         effort: ReasoningEffort,
     ) -> CandidateScore:
+        """Net utility of one model at one effort level, with every term kept for inspection."""
         resident = self.memory.is_resident(spec.id)
         prefix_hit = self.memory.has_prefix(spec.id, req.prefix_hash)
         q_base = self.telemetry.q_hat(spec.id, req.task_category, fallback=spec.base_quality)
@@ -136,6 +137,7 @@ class ConstrainedUtilityRouter:
         )
 
     def route(self, req: RequestSpec) -> RoutingDecision:
+        """Pick the best feasible model and a fallback chain."""
         t0 = time.perf_counter()
         feasible = self.filter_feasible(req)
         if not feasible:
@@ -169,7 +171,7 @@ class ConstrainedUtilityRouter:
                 reason = "preferred_model"
 
         # Before admitting a cold model swap, check whether increasing reasoning effort
-        # on any warm resident model yields >= net utility!
+        # on any warm resident model yields at least the same net utility.
         if not best.resident and reason == "utility_max":
             warm_candidates = [sp for sp in feasible if self.memory.is_resident(sp.id) and sp.supports_reasoning_effort]
             best_warm: CandidateScore | None = None

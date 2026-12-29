@@ -1,5 +1,7 @@
 """Headless check of the brain stack (Ollama, tools, memory) without audio or HUD.
 
+Needs Ollama with a model.
+
     .venv\\Scripts\\python.exe scripts\\smoke_test.py
 """
 import asyncio
@@ -26,6 +28,7 @@ from perception import Perception  # noqa: E402
 
 
 class FakeSpeaker:
+    """Collects what would be spoken and times the first sentence."""
     busy = False
 
     def __init__(self):

@@ -1,3 +1,4 @@
+"""Keeping one model loaded, and one context size for typed and spoken chat."""
 import auto_runtime
 import hw_setup
 import pc_tools

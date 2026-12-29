@@ -1,3 +1,4 @@
+"""Pictures are taken only when asked for and only for models that can see."""
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch

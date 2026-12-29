@@ -12,6 +12,7 @@ from config import DATA_DIR
 
 
 def import_voice(source, transcribe):
+    """Convert a clip to a 12-second reference with its transcript. Returns the new voice's name."""
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise ValueError("Install FFmpeg to import audio clips.")

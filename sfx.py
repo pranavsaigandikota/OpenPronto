@@ -74,6 +74,8 @@ SOUNDS: dict[str, np.ndarray] = {
 
 
 class SoundFX:
+    """Plays a sound for each event on the bus."""
+
     def __init__(self, speaker) -> None:
         self.speaker = speaker
         self._last_status = None

@@ -1,7 +1,9 @@
+"""Shared stand-in for the speaker, used by the headless scripts."""
 import time
 
 
 class FakeSpeaker:
+    """Collects what would be spoken and times the first sentence."""
     busy = False
 
     def __init__(self):

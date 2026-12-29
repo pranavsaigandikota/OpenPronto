@@ -20,6 +20,8 @@ from orchestrator.models import (
 
 
 class InferenceAdapter(Protocol):
+    """What the engine needs from a model server."""
+
     async def load(self, model_id: str, deadline_s: float) -> float: ...
     async def unload(self, model_id: str) -> None: ...
     async def generate(
@@ -54,7 +56,7 @@ def _parse_semver(ver: str) -> tuple[int, int, int] | None:
 
 
 class OllamaAdapter:
-    """Real async Ollama REST adapter with version-aware schema compatibility & strict error typing."""
+    """Ollama REST adapter with a fallback for older versions and typed errors."""
 
     def __init__(self, host: str = "http://127.0.0.1:11434", *, num_ctx: int = 4096) -> None:
         self.host = host.rstrip("/")
@@ -207,7 +209,7 @@ class OllamaAdapter:
 
 
 class OpenAICompatAdapter:
-    """Real async adapter for OpenAI / LM Studio / llama.cpp compatible /v1/chat/completions endpoints."""
+    """Adapter for OpenAI / LM Studio / llama.cpp compatible /v1/chat/completions endpoints."""
 
     def __init__(self, base_url: str, *, api_key: str = "") -> None:
         self.base_url = base_url.rstrip("/")
@@ -302,7 +304,7 @@ class OpenAICompatAdapter:
 
 
 class VLLMAdapter(OpenAICompatAdapter):
-    """vLLM adapter adding /health probe and KV-prefix offload accounting."""
+    """OpenAI-compatible adapter that uses vLLM's ``/health`` probe."""
 
     async def health(self) -> bool:
         try:
@@ -313,7 +315,7 @@ class VLLMAdapter(OpenAICompatAdapter):
 
 
 class MockAdapter:
-    """High-fidelity async simulator for adversarial tests and comparative benchmarks."""
+    """Simulated server with made-up latency and injectable faults, for tests and policy comparisons."""
 
     def __init__(self, models: dict[str, ModelSpec], *, sleep_scale: float = 0.0) -> None:
         self.models = models

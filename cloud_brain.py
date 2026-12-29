@@ -24,6 +24,7 @@ CLOUD_FILE = DATA_DIR / "cloud.json"
 
 @dataclass(frozen=True)
 class Provider:
+    """An OpenAI-compatible service that can be chosen as the cloud brain."""
     id: str
     name: str
     base_url: str
@@ -44,6 +45,7 @@ PROVIDERS: tuple[Provider, ...] = (
 
 
 class CloudError(RuntimeError):
+    """The cloud provider refused or failed. The message can be shown to the user."""
     pass
 
 
@@ -96,7 +98,14 @@ def _has_images(messages: list[dict]) -> bool:
 
 
 # ---------------------------------------------------------------- format conversion
+def _shareable(message: dict) -> str:
+    """The text of a message without the part that must stay on this PC (window titles, activity, screen notes)."""
+    text, private = message.get("content") or "", message.get("_hide_from_cloud")
+    return text.replace(private, "(what is on the user's screen is not shared with you)") if private else text
+
+
 def _to_openai(messages: list[dict]) -> list[dict]:
+    """Ollama-style messages as OpenAI ones, giving each tool call the id its result must refer to."""
     out: list[dict] = []
     pending: list[str] = []
     for m in messages:
@@ -119,7 +128,7 @@ def _to_openai(messages: list[dict]) -> list[dict]:
             else:
                 out.append({"role": "user", "content": f"Tool result ({m.get('tool_name', 'tool')}):\n{content}"})
         elif role in ("system", "user", "assistant"):
-            out.append({"role": role, "content": m.get("content") or ""})
+            out.append({"role": role, "content": _shareable(m)})
     return out
 
 

@@ -1,3 +1,4 @@
+"""Choosing a model that can use tools."""
 import asyncio
 from unittest.mock import AsyncMock, patch
 

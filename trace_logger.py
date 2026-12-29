@@ -44,6 +44,8 @@ def sample_gpu_watts() -> float | None:
 
 
 class TraceLogger:
+    """Speed, outcome and energy of each request, in SQLite. Prompts and answers are not stored."""
+
     def __init__(self, db_path: Path | None = None) -> None:
         self.db_path = Path(db_path or TRACES_DB)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -102,6 +104,7 @@ class TraceLogger:
         power_watts: float | None = None,
         cause_hint: str = "",
     ) -> str:
+        """Save one request. Returns its trace id."""
         tid = uuid.uuid4().hex[:12]
         watts = power_watts if (power_watts is not None and power_watts > 0) else 65.0
         energy = estimate_energy_wh(total_ms / 1000.0, watts)

@@ -19,6 +19,7 @@ CHUNK = 64 * 1024 ** 2
 
 
 def install(name, size, digest, url=None):
+    """Download one file, resuming a partial download, and keep it only when its SHA-256 matches."""
     target = ROOT / name
     if target.is_file():
         with target.open("rb") as source:

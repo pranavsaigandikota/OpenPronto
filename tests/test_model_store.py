@@ -83,6 +83,7 @@ def test_ollama_still_starts_when_the_models_drive_is_unplugged(monkeypatch, tmp
     monkeypatch.setattr(auto_runtime, "find_ollama_executable", lambda: "ollama")
     profile = auto_runtime.build_runtime_profile()
     monkeypatch.setattr(auto_runtime, "build_runtime_profile", lambda *_a: profile)
+    monkeypatch.setattr(auto_runtime, "_installed_ollama_version", lambda _exe: "")
     monkeypatch.setattr(auto_runtime, "subprocess", SimpleNamespace(Popen=lambda *_a, env=None, **_k: started.append(env)))
     monkeypatch.setattr(auto_runtime.ledger, "record_heal", lambda *_a, **_k: None)
     ok, said = auto_runtime.ensure_ollama_healthy()

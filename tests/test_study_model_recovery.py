@@ -1,3 +1,4 @@
+"""What Study does when its model is missing."""
 from unittest.mock import patch
 import pytest
 

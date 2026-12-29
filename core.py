@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass
 from logging.handlers import RotatingFileHandler
 from typing import Any, Callable
 
-from config import AUDIO, DATA_DIR, LOG_DIR
+from config import AUDIO, DATA_DIR, LOG_DIR, PERCEPTION
 
 log = logging.getLogger("jarvis")
 
@@ -34,6 +34,7 @@ def setup_logging(level: int = logging.INFO) -> None:
 
 
 class Status:
+    """What Buddy is doing now, as shown in the panel and on the lights."""
     BOOTING = "booting"
     IDLE = "idle"              # waiting for wake word
     LISTENING = "listening"    # recording an utterance
@@ -45,6 +46,8 @@ class Status:
 
 
 class EventBus:
+    """Publish and subscribe across threads. Listeners run on the emitting thread."""
+
     def __init__(self) -> None:
         self._subs: dict[str, list[Callable[[Any], None]]] = {}
         self._lock = threading.Lock()
@@ -69,6 +72,7 @@ bus = EventBus()
 
 @dataclass
 class Settings:
+    """The user's switches with their defaults, saved in ``data/settings.json``."""
     mic_enabled: bool = True
     camera_enabled: bool = True
     screen_enabled: bool = True
@@ -85,7 +89,8 @@ class Settings:
     agents_watch: bool = True      # agents work in tiled on-screen windows, each with its own coloured cursor
     light_enabled: bool = True     # Govee bulb shows listening/thinking/speaking, synced to the voice
     light_screen_sync: bool = False  # while idle the bulb follows the screen's colours
-    preview: str = "off"          # off | camera | screen
+    ambient_enabled: bool = PERCEPTION.ambient_enabled  # a local model describes the active window while idle
+    preview: str = "off"          # off | screen
     hide_from_capture: bool = False  # hide BuddyAI windows from screen recorders (OBS/Zoom/Teams/screenshots)
     shortcuts_enabled: bool = True   # global & in-app keyboard shortcuts
     hud_visible: bool = False     # runs in the tray; Ctrl+Alt+J shows the panel
@@ -107,6 +112,8 @@ class SettingsStore:
             for k, v in raw.items():
                 if hasattr(self.data, k):
                     setattr(self.data, k, v)
+            if self.data.preview not in ("off", "screen"):      # the camera preview of older versions
+                self.data.preview = "off"
         except FileNotFoundError:
             pass
         except Exception:

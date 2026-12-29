@@ -8,17 +8,20 @@ from typing import Any
 
 
 class ModelPool(str, Enum):
+    """Whether a model may be evicted."""
     PINNED = "pinned"
     BURST = "burst"
 
 
 class CircuitState(str, Enum):
+    """State of a circuit breaker."""
     CLOSED = "CLOSED"
     OPEN = "OPEN"
     HALF_OPEN = "HALF_OPEN"
 
 
 class ReasoningEffort(str, Enum):
+    """How long a model may think, from low to high."""
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
@@ -33,6 +36,7 @@ class ReasoningEffort(str, Enum):
 
 
 class Capability(str, Enum):
+    """What a model can do."""
     CHAT = "chat"
     TOOL_USE = "tool_use"
     CODING = "coding"
@@ -84,6 +88,7 @@ class AdapterError(OrchestratorError):
 
 @dataclass(frozen=True)
 class ModelSpec:
+    """Size, abilities and prior estimates for one model."""
     id: str
     pool: ModelPool = ModelPool.BURST
     mem_mb: int = 1900
@@ -131,6 +136,7 @@ class ModelSpec:
 
 @dataclass
 class RequestSpec:
+    """One request with its needs, priority and deadline."""
     request_id: str
     prompt: str
     messages: list[dict[str, Any]] = field(default_factory=list)
@@ -162,6 +168,7 @@ class RequestSpec:
 
 @dataclass
 class KVBlock:
+    """A block of cached context and the memory tier it is in."""
     block_id: str
     model_id: str
     session_id: str
@@ -175,6 +182,7 @@ class KVBlock:
 
 @dataclass
 class PrefixCacheEntry:
+    """A cached prompt prefix that can be reused."""
     prefix_hash: str
     model_id: str
     block_ids: list[str]
@@ -186,6 +194,7 @@ class PrefixCacheEntry:
 
 @dataclass
 class ResidencyRecord:
+    """What a model holds in memory now."""
     model_id: str
     pool: ModelPool
     mem_mb: float
@@ -200,6 +209,7 @@ class ResidencyRecord:
 
 @dataclass
 class LagrangeMultipliers:
+    """Weights the router puts on cost, latency, swaps and queueing."""
     lambda_c: float = 0.25
     lambda_l: float = 0.35
     lambda_s: float = 0.45
@@ -224,6 +234,7 @@ class LagrangeMultipliers:
 
 @dataclass(frozen=True)
 class SLOTargets:
+    """Service targets, and how fast the weights react when they are missed."""
     target_cost: float = 0.25
     target_ttft_ms: float = 1200.0
     target_swap_rate: float = 0.10      # fraction of requests causing a cold weight swap
@@ -237,6 +248,7 @@ class SLOTargets:
 
 @dataclass(frozen=True)
 class MemoryConfig:
+    """Memory tiers and the timers that prevent thrashing."""
     total_vram_mb: int = 4096
     host_kv_mb: int = 2048
     nvme_kv_mb: int = 8192
@@ -248,6 +260,7 @@ class MemoryConfig:
 
 @dataclass
 class CandidateScore:
+    """The router's estimate for one model at one effort level."""
     model_id: str
     effort: ReasoningEffort
     utility: float
@@ -263,6 +276,7 @@ class CandidateScore:
 
 @dataclass
 class RoutingDecision:
+    """The chosen model, with fallbacks in order."""
     selected_model: str
     effort: ReasoningEffort
     cold_swap_needed: bool
@@ -275,6 +289,7 @@ class RoutingDecision:
 
 @dataclass
 class EvictionPlan:
+    """What has to leave memory so that a request fits."""
     ok: bool
     target_model: str
     required_mb: float
@@ -291,6 +306,7 @@ class EvictionPlan:
 
 @dataclass
 class InferenceResponse:
+    """A reply with its timings and token counts."""
     model_id: str
     content: str
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
@@ -311,6 +327,7 @@ class InferenceResponse:
 
 @dataclass
 class TelemetryEvent:
+    """One measurement for the collector."""
     kind: str
     ts_ms: float = field(default_factory=lambda: time.monotonic() * 1000.0)
     model_id: str = ""

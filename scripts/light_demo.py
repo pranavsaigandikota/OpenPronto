@@ -17,6 +17,7 @@ from light import LightSync  # noqa: E402
 
 
 class Fake:
+    """Stands in for the speaker and the listener."""
     playback_rms = 0.0
     level = 0.0
 

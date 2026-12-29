@@ -108,6 +108,7 @@ def empty(name: str, loc=(0, 0, 0), parent=None, coll=None):
 
 
 def prim(kind: str, name: str, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0), material=None, parent=None, smooth=True, **kw):
+    """Add a primitive mesh with its transform, material and parent."""
     ops = {
         "cube": bpy.ops.mesh.primitive_cube_add, "sphere": bpy.ops.mesh.primitive_uv_sphere_add,
         "ico": bpy.ops.mesh.primitive_ico_sphere_add, "cyl": bpy.ops.mesh.primitive_cylinder_add,
@@ -200,6 +201,7 @@ WORLDS = {
 
 
 def setup_world(mood: str, fog: float = 0.0) -> None:
+    """Gradient sky for the mood, with optional stars and fog."""
     zen, hor, strength, stars = WORLDS.get(mood, WORLDS["day"])
     w = bpy.data.worlds.new("World")
     bpy.context.scene.world = w
@@ -646,6 +648,7 @@ FLYERS = {"bird", "drone", "spaceship", "fish"}
 
 # ============================================================================ job: set
 def build_set(job: dict) -> None:
+    """Job "set": build the shared scene and save it as a .blend file."""
     clear_scene()
     setup_render()
     s = job["set"]
@@ -705,6 +708,7 @@ def kid(root, name):
 
 
 def animate_action(a: dict, f0: int, f1: int) -> None:
+    """Keyframe one character action, such as walking or waving, between two frames."""
     r = find_char(a["who"])
     if not r:
         return
@@ -832,6 +836,7 @@ def subject_point(r, frac: float) -> Vector:
 
 
 def setup_camera(shot: dict, f0: int, f1: int) -> None:
+    """Place the camera from shot size, angle and side, and keyframe its single move."""
     sc = bpy.context.scene
     cam = sc.camera or link(bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera")))
     sc.camera = cam
@@ -933,6 +938,7 @@ def boost_light(factor: float) -> None:
 
 
 def build_shot(job: dict) -> None:
+    """Job "shot": put the characters where the last shot left them, animate them, place the camera and render."""
     sc = bpy.context.scene
     shot = job["shot"]
     frames = max(24, int(round(float(shot.get("seconds", 4)) * FPS)))
@@ -1006,6 +1012,7 @@ def render_video(path: str) -> None:
 
 # ============================================================================ job: title
 def build_title(job: dict) -> None:
+    """Job "title": render a short title card."""
     clear_scene()
     setup_render(job.get("width", 1280), job.get("height", 720), 24)
     setup_world("studio")

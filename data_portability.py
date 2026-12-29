@@ -2,7 +2,7 @@
 
 Allows everyday Open/Custom/Developer users to move their chats, memories,
 routines, settings, and skills to another PC in a single verifiable .zip archive.
-Never exports Regulated workspace data.
+Export and import are blocked in Locked down mode.
 """
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ def export_user_data(dest_zip: Path, *, data_dir: Path = DATA_DIR) -> tuple[bool
 def import_user_data(src_zip: Path, *, data_dir: Path = DATA_DIR) -> tuple[bool, str, int]:
     """Verify SHA-256 manifest and restore portable BuddyAI data onto this PC."""
     if mode_manager.mode.value == "regulated":
-        return False, "Cannot import unverified external data into a Regulated workspace.", 0
+        return False, "Importing data is blocked in Locked down mode.", 0
 
     src_zip = Path(src_zip)
     if not src_zip.is_file():
@@ -100,6 +100,7 @@ def _may_restore(arcname: str) -> bool:
 
 
 def _import(src_zip: Path, data_dir: Path) -> tuple[bool, str, int]:
+    """Check every entry against the manifest and the allow list first, then write the files."""
     restored, contents = 0, {}
     with zipfile.ZipFile(src_zip, "r") as zf:
         if "manifest.json" not in zf.namelist():

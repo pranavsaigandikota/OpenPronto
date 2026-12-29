@@ -1,4 +1,6 @@
-"""Headless computer-use run: ``python scripts/agent_test.py "goal"`` (no HUD, no voice)."""
+"""Headless computer-use run: ``python scripts/agent_test.py "goal"`` (no HUD, no voice).
+
+Needs Ollama with a vision model. It moves the real mouse and keyboard."""
 import asyncio
 import logging
 import sys
@@ -17,6 +19,8 @@ from perception import Perception  # noqa: E402
 
 
 class NoMemory:
+    """Stands in for the memory engine."""
+
     def preempt(self) -> None:
         pass
 

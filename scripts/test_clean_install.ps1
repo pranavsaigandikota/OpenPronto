@@ -44,7 +44,7 @@ Start-Sleep 3
 Check "uninstall reports success" ($u.ExitCode -eq 0)
 Check "Buddy is closed" ((Get-Buddy).Count -eq 0)
 Check "only the user's data is left" (-not (Get-ChildItem -LiteralPath $App -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin "data", "models" }))
-foreach ($name in "OLLAMA_KEEP_ALIVE", "OLLAMA_CONTEXT_LENGTH", "OLLAMA_KV_CACHE_TYPE", "LLAMA_ARG_CACHE_RAM") {
+foreach ($name in "OLLAMA_KEEP_ALIVE", "OLLAMA_CONTEXT_LENGTH", "OLLAMA_KV_CACHE_TYPE", "LLAMA_ARG_CACHE_RAM", "LLAMA_ARG_SPEC_TYPE") {
     Check "$name is back to what it was" ([Environment]::GetEnvironmentVariable($name, "User") -eq $before[$name])
 }
 Say "Clean install test passed."

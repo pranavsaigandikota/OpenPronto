@@ -33,6 +33,8 @@ def send_wol(mac: str, broadcast: str = "255.255.255.255", port: int = 9) -> dic
 
 
 class Handler(BaseHTTPRequestHandler):
+    """Accepts ``POST /wake`` with the shared token and sends the magic packet."""
+
     def _auth(self) -> bool:
         if not TOKEN:
             return False

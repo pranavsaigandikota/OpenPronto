@@ -125,6 +125,9 @@ $flags = @{
 if (-not $env:LLAMA_ARG_CACHE_RAM -and $ramGB -gt 0) {
     $flags["LLAMA_ARG_CACHE_RAM"] = [string][int][Math]::Min(8192, [Math]::Max(256, $ramGB * 64))
 }
+# Faster file edits: guess ahead from text already in the request. Only for Ollama versions it was tested with; Buddy checks it after an update.
+$brokenWith = try { (Get-Content -LiteralPath (Join-Path $Root "data\speculation.json") -Raw -ErrorAction Stop | ConvertFrom-Json).broken_with } catch { "" }
+if ($env:BUDDY_SPECULATION -ne "0" -and $ollamaVerText -match '(\d+)\.(\d+)\.(\d+)' -and [version]$Matches[0] -ge [version]"0.40.0" -and $Matches[0] -ne $brokenWith) { $flags["LLAMA_ARG_SPEC_TYPE"] = "ngram-mod" }
 $defaultOllamaModels = Join-Path $env:USERPROFILE ".ollama\models"
 $hasExistingOllamaModels = (Test-Path $defaultOllamaModels) -and ((Get-ChildItem $defaultOllamaModels -ErrorAction SilentlyContinue | Measure-Object).Count -gt 0)
 if (-not $env:OLLAMA_MODELS -and -not $hasExistingOllamaModels) {
@@ -222,7 +225,7 @@ if ($Features -eq "all") {
     Write-Host "  [3] Study Mode (PDF / Word reader)"
     Write-Host "  [4] Browser & Desktop Agents (Playwright + UI Automation)"
     Write-Host "  [5] Phone Control & Remote Access (FastAPI + Tailscale)"
-    Write-Host "  [6] Video & Media Studio (YouTube + OpenCV/MediaPipe)"
+    Write-Host "  [6] Video & Media Studio (YouTube + OpenCV)"
     $pick = Read-Host "Select modules [1,2]"
     if ([string]::IsNullOrWhiteSpace($pick)) { $pick = "1,2" }
     if ($pick.Trim().ToLower() -eq "all") {
@@ -264,7 +267,7 @@ if ($selected["voice"]) {
 if ($selected["study"])   { $pkgs.Add("pypdf>=5.0"); $pkgs.Add("python-docx>=1.1") }
 if ($selected["browser"]) { $pkgs.Add("playwright>=1.50"); $pkgs.Add("pyautogui>=0.9.54"); $pkgs.Add("uiautomation>=2.0.29") }
 if ($selected["phone"])   { $pkgs.Add("fastapi>=0.115"); $pkgs.Add("uvicorn[standard]>=0.30"); $pkgs.Add("python-multipart>=0.0.9") }
-if ($selected["media"])   { $pkgs.Add("yt-dlp>=2025.1.15"); $pkgs.Add("opencv-contrib-python>=4.10,<5"); $pkgs.Add("mediapipe>=0.10") }
+if ($selected["media"])   { $pkgs.Add("yt-dlp>=2025.1.15"); $pkgs.Add("opencv-contrib-python>=4.10,<5") }
 ($pkgs | Select-Object -Unique) | Set-Content $req -Encoding ASCII
 & uv pip install -r $req --python "$Root\.venv\Scripts\python.exe" --system-certs --index-strategy unsafe-best-match
 Assert-NativeSuccess "Dependency installation"

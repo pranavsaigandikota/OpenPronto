@@ -7,6 +7,9 @@ Noise Studio (http://127.0.0.1:8787, Documents/ai_music_studio) owns the YouTube
                                re-verifies the channel and resumes an interrupted upload of the same asset.
 Its saved OAuth token (DPAPI, this Windows account) is reused by running its own youtube.py in its venv.
 
+The app doesn't use this file. It is a tool of the maintainer: it needs the separate Noise Studio project, which is not public,
+and a YouTube channel that is signed in there.
+
 Because Noise Studio de-duplicates by asset id only, this module keeps a ledger keyed by the BuddyAI job id:
 one job -> one asset -> at most one YouTube video. Before any upload it checks the ledger, Noise Studio's
 uploads table and the channel itself (the description carries "ref: buddyai-<job id>"), so a retry can resume

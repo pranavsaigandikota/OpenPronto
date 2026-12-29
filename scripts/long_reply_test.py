@@ -1,5 +1,6 @@
 """Long replies aren't cut off: a story request with a tiny token limit must continue until it really ends.
 
+Needs Ollama with a model.
 Memory is stubbed so the test turn isn't saved as a real memory.
 """
 import asyncio
@@ -18,6 +19,8 @@ from smoke_test_support import FakeSpeaker  # noqa: E402
 
 
 class NoMemory:
+    """Stands in for the memory engine."""
+
     def preempt(self): ...
     async def retrieve(self, text): return []
     def queue_turn(self, *a): ...

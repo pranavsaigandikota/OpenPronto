@@ -14,6 +14,7 @@ TransitionCallback = Callable[[str, CircuitState, CircuitState, str], None]
 
 @dataclass(frozen=True)
 class BreakerConfig:
+    """When a model's breaker opens, and how it is tried again."""
     window_s: float = 30.0
     min_samples: int = 4
     failure_rate_threshold: float = 0.50
@@ -26,6 +27,7 @@ class BreakerConfig:
 
 @dataclass(frozen=True)
 class _Outcome:
+    """One finished request inside the sliding window."""
     ts: float
     ok: bool
     kind: str

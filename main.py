@@ -2,7 +2,7 @@
 
 Control bar (always visible, also when collapsed):
   Mic | Camera | Screen | Voice | Wake mode | Talk | Stop
-Expanded panel: live status, last exchange, camera/screen preview, activity, memory ticker, text box.
+Expanded panel: live status, last exchange, screen preview, activity, memory ticker, text box.
 """
 from __future__ import annotations
 
@@ -21,11 +21,10 @@ except Exception:
 import logging
 import time
 
-import cv2
 from PyQt6.QtCore import QObject, QPoint, QPointF, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QFont, QFontDatabase, QIcon, QImage, QLinearGradient, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (
-    QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QScrollArea, QSizePolicy, QSystemTrayIcon,
+    QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QScrollArea, QSystemTrayIcon,
     QVBoxLayout, QWidget,
 )
 
@@ -86,6 +85,7 @@ QToolTip { color: #F5F5F5; background: #2C2C2E; border: 1px solid rgba(245,245,2
 
 
 class Bridge(QObject):
+    """Carries events from other threads to the Qt thread."""
     event = pyqtSignal(str, object)
     hotkey = pyqtSignal(int)
 
@@ -135,6 +135,7 @@ def _jarvis_character() -> tuple[str, str]:
 
 
 def make_hud_character():
+    """Build the header character. The import waits until Qt is running."""
     from mascot import Mascot
 
     class HudCharacter(Mascot):
@@ -166,6 +167,8 @@ def make_hud_character():
 
 
 class Orb(QWidget):
+    """Status dot whose colour follows Buddy's state."""
+
     def __init__(self, size: int = 14) -> None:
         super().__init__()
         self.setFixedSize(size + 8, size + 8)
@@ -445,6 +448,8 @@ class JobsPanel(QWidget):
 
 
 class Hud(QWidget):
+    """The small always-on-top panel and its tray icon."""
+
     def __init__(self, app: QApplication) -> None:
         super().__init__()
         self.app = app
@@ -550,7 +555,7 @@ class Hud(QWidget):
         seg.addWidget(lbl)
         seg.addStretch(1)
         self.seg_btns: dict[str, QPushButton] = {}
-        for key, text in (("off", "Off"), ("camera", "Camera"), ("screen", "Screen")):
+        for key, text in (("off", "Off"), ("screen", "Screen")):
             b = QPushButton(text)
             b.setObjectName("seg")
             b.setCheckable(True)
@@ -969,6 +974,7 @@ class Hud(QWidget):
             self._refresh_tray()
 
     def _on_event(self, name: str, payload) -> None:
+        """Update the panel for one event from the bus. Runs on the Qt thread."""
         if name == "status":
             self.status = payload["status"]
             self._refresh_status(payload.get("detail", ""))
@@ -1022,9 +1028,7 @@ class Hud(QWidget):
             self.glow.set_color(payload)
         elif name == "user_text":
             shown = (
-                "(you waved at the camera)" if payload.startswith("[Gesture]")
-                else "(you're back at the desk)" if payload.startswith("[Presence]")
-                else f"(task) {payload[7:]}" if payload.startswith("[Task] ") else payload
+                f"(task) {payload[7:]}" if payload.startswith("[Task] ") else payload
             )
             self.you_lbl.setText(f"<b>You</b> \u2014 {shown}")
             self._reply_text = ""
@@ -1058,14 +1062,6 @@ class Hud(QWidget):
             self._rotate_ticker()
         elif name in {"hint", "toast"}:
             self._show_hint(str(payload), 9000)
-        elif name == "camera_state" and payload in ("unavailable", "recovered"):
-            msg = (
-                "Camera not found or busy (another app may be using it). Voice and screen still work; retrying every 5 s."
-                if payload == "unavailable" else "Camera reconnected \u2013 I can see you again."
-            )
-            self._show_hint(msg, 8000)
-            if not self.isVisible():
-                self.tray.showMessage("Buddy", msg, QSystemTrayIcon.MessageIcon.Information, 5000)
 
     def _show_hint(self, text: str, ms: int) -> None:
         self.hint.setText(text)
@@ -1109,18 +1105,10 @@ class Hud(QWidget):
     def _update_preview(self) -> None:
         if settings.preview == "off" or settings.hud_collapsed or not self.isVisible() or not self.jarvis:
             return
-        p = self.jarvis.perception
-        if settings.preview == "camera":
-            frame = p.camera.latest()
-            if frame is None:
-                self.preview.setText("Camera off" if not settings.camera_enabled else "Waiting for camera...")
-                return
-            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        else:
-            rgb = p.screen.thumbnail
-            if rgb is None:
-                self.preview.setText("Screen awareness off" if not settings.screen_enabled else "Waiting for screen...")
-                return
+        rgb = self.jarvis.perception.screen.thumbnail
+        if rgb is None:
+            self.preview.setText("Screen awareness off" if not settings.screen_enabled else "Waiting for screen...")
+            return
         h, w, _ = rgb.shape
         img = QImage(rgb.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy()
         self.preview.setPixmap(

@@ -21,6 +21,8 @@ _DIM = 256
 
 
 class VoiceGate:
+    """Learns the user's voice from wake-phrase clips and tells other speakers apart."""
+
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._encoder = None
@@ -112,7 +114,7 @@ class VoiceGate:
                     self._add(emb)
                     log.info("voice enroll %d/%d", len(self.samples), AUDIO.voice_enroll_samples)
                     return True, "enrolling"
-                # Too little is known yet to turn anyone away. Rejecting here made Buddy deaf to every new user.
+                # Too little is known yet to turn anyone away: rejecting here would shut out every new user.
                 return True, f"still learning sim={sim:.2f}"
             if sim >= AUDIO.voice_match_min:
                 if sim >= 0.86:

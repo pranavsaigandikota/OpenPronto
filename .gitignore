@@ -9,6 +9,9 @@ logs/
 *.log
 *.jarvis.bak
 
+# separate website project, not part of the app
+website-react/
+
 # third-party skill repos (cloned locally, each its own git repo)
 skills/vendor/
 

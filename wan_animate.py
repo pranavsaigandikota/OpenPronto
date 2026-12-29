@@ -1,4 +1,6 @@
-"""Native Wan 2.2 Animate graphs. One pass is at most four seconds; a job covers the whole source."""
+"""Native Wan 2.2 Animate graphs. One pass is at most four seconds; a job covers the whole source.
+
+Needs ComfyUI, the files from scripts/install_animate.py and an NVIDIA graphics card."""
 from pathlib import Path
 import json
 import re
@@ -44,6 +46,7 @@ def footage_span(path, full=True, offset=0, requested=None):
 
 
 def find_named_source(title):
+    """The one video in Downloads or Videos with this title, or None when there is none or more than one."""
     normalize = lambda value: re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
     title = normalize(title)
     if not title:
@@ -87,6 +90,7 @@ def source_shot_plan(source_path):
 
 
 def readiness(mode):
+    """Which models and ComfyUI nodes the chosen mode still lacks."""
     loaders = [
         ("UNETLoader", "unet_name", MODEL), ("VAELoader", "vae_name", VAE),
         ("CLIPLoader", "clip_name", video.CLIP), ("CLIPVisionLoader", "clip_name", VISION),
@@ -108,6 +112,7 @@ def readiness(mode):
 
 
 def graph(brief, image, clip, mask, size, frames, prefix, seed):
+    """The ComfyUI workflow for one pass."""
     nodes = {}
 
     def add(kind, **inputs):
@@ -272,6 +277,7 @@ def _likely_person(path):
 
 def start(story, motion_path, character=None, mask=None, mode="move", offset=0, seconds=3,
           character_query=None, target_person=None):
+    """Check an animation request, save it as a job and start its worker process."""
     if mode not in {"move", "mix"}:
         raise ValueError("Choose move or mix.")
     if not story.strip() or len(story) > 4000:
@@ -312,6 +318,7 @@ def start(story, motion_path, character=None, mask=None, mode="move", offset=0, 
 
 
 def render(job, brief):
+    """Render the source in short passes, then join them with the original sound."""
     video.ensure_comfy()
     ready = readiness(brief["mode"])
     if not ready["ready"]:

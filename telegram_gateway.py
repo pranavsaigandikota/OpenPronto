@@ -29,6 +29,8 @@ def parse_allowed_ids(raw: str | None = None) -> set[int]:
 
 
 class TelegramGateway:
+    """Long-polls the bot API and passes on messages from allowed users."""
+
     def __init__(
         self,
         bot_token: str | None = None,
@@ -49,6 +51,7 @@ class TelegramGateway:
         return user_id is not None and int(user_id) in self.allowed_ids
 
     async def handle_update(self, update: dict[str, Any]) -> str | None:
+        """Handle one update. Messages from anybody else are logged and ignored."""
         msg = update.get("message") or {}
         sender = msg.get("from") or {}
         uid = sender.get("id")
@@ -83,16 +86,20 @@ class TelegramGateway:
             await client.post(url, json={"chat_id": chat_id, "text": text[:4000]})
 
     async def poll_loop(self) -> None:
+        """Poll until stopped. Does nothing while disabled or offline."""
         if not self.enabled:
             log.info("Telegram gateway disabled (missing token or TELEGRAM_ALLOWED_USER_IDS)")
             return
         if net_policy.refuse("Telegram"):
             log.info("Telegram gateway not started: Buddy is offline")
             return
+        if net_policy.current().pc_only:
+            log.info("Telegram gateway not started: Buddy takes requests from this PC only")
+            return
         self._running = True
         url = f"https://api.telegram.org/bot{self.bot_token}/getUpdates"
         async with httpx.AsyncClient(timeout=35.0) as client:
-            while self._running and not net_policy.offline():
+            while self._running and not net_policy.offline() and not net_policy.current().pc_only:
                 try:
                     r = await client.get(url, params={"offset": self._offset, "timeout": 25})
                     data = r.json()

@@ -1,4 +1,6 @@
-"""Headless swarm run: ``python scripts/swarm_test.py "goal"`` (no HUD, no voice). Agents run in the background browser."""
+"""Headless swarm run: ``python scripts/swarm_test.py "goal"`` (no HUD, no voice). Agents run in the background browser.
+
+Needs Ollama with a model, the browser module and the internet."""
 import asyncio
 import logging
 import sys
@@ -18,6 +20,8 @@ from swarm import Swarm  # noqa: E402
 
 
 class NoMemory:
+    """Stands in for the memory engine."""
+
     def preempt(self) -> None:
         pass
 

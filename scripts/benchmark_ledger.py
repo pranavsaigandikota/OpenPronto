@@ -1,4 +1,4 @@
-"""Phase 3 LEDGER simulator & comparison harness across 20 held-out multi-step tasks.
+"""Simulation that compares LEDGER with other checking policies on 20 made-up multi-step tasks. No model runs.
 
 Compares:
   A: current_swapping   (swap to large model on every coding/reasoning task)
@@ -49,6 +49,7 @@ def make_tasks(n: int = 20, seed: int = 7) -> list[dict]:
 
 
 def simulate(mode: str, tasks: list[dict]) -> dict:
+    """Run every task under one policy on a simulated clock and return its totals."""
     now = [0.0]
     committed_bad = 0
     succeeded = 0

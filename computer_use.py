@@ -200,6 +200,7 @@ def _focus(hwnd: int) -> None:
 
 @dataclass
 class Step:
+    """One executed action and what came of it, as shown to the model in the next round."""
     n: int
     action: dict
     note: str
@@ -221,6 +222,7 @@ class Step:
 
 @dataclass
 class Monitor:
+    """The screen being worked on, in physical pixels."""
     left: int
     top: int
     width: int
@@ -233,6 +235,7 @@ class Monitor:
 
 @dataclass
 class TaskResult:
+    """How a job ended. ``status`` decides whether and how it is reported."""
     status: str               # done | ask_user | stopped | failed
     summary: str
     steps: list[Step] = field(default_factory=list)
@@ -240,6 +243,8 @@ class TaskResult:
 
 # ------------------------------------------------------------------ agent
 class ComputerAgent:
+    """Runs one desktop job at a time through the screenshot, decide and act loop."""
+
     def __init__(self, client, perception, memory, pc_sync) -> None:
         self.client = client
         self.perception = perception
@@ -285,6 +290,7 @@ class ComputerAgent:
 
     # ---------------------------------------------------------- loop
     async def _run(self, goal: str) -> TaskResult:
+        """The loop for one goal, with every stop condition."""
         self._cancel_reason = "stopped"
         steps: list[Step] = []
         mon = await asyncio.to_thread(self._pick_monitor)
@@ -385,6 +391,7 @@ class ComputerAgent:
         return TaskResult("failed", summary, steps)
 
     async def _decide(self, goal: str, steps: list[Step], shot: Image.Image, n: int) -> dict:
+        """Ask the vision model for the next single action, given the screenshot and recent steps."""
         b64 = await asyncio.to_thread(to_b64_jpeg, shot, 80, AGENT.screenshot_max_side)
         log_txt = "\n".join(s.fmt() for s in steps[-AGENT.log_steps :]) or "(nothing yet)"
         fg = self.perception.screen.foreground()
@@ -485,6 +492,7 @@ class ComputerAgent:
         time.sleep(AGENT.glide_ms / 1000 + 0.05)
 
     def _execute(self, a: dict, mon: Monitor) -> str:
+        """Carry out one action after the safety gate allows it. Returns a note for the step log."""
         from safety_gate import Provenance, gate
         kind = a["action"]
         if kind != "wait":

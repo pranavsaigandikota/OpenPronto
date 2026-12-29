@@ -74,6 +74,7 @@ class _StdioConn:
         self._id = 0
 
     def _ensure(self) -> subprocess.Popen:
+        """Start the server and do the MCP handshake, unless it is already running."""
         blocked = net_policy.refuse_program(f"the MCP server '{self.cfg.get('name') or self.cfg['command']}'")
         if blocked:
             self.close()                       # one started before offline mode was turned on
@@ -118,6 +119,7 @@ class _StdioConn:
         self.proc.stdin.flush()
 
     def _rpc(self, method: str, params: dict, timeout: float = 30.0) -> Any:
+        """Send one request and wait for the reply with the same id."""
         assert self.proc and self.proc.stdin and self.proc.stdout
         self._id += 1
         req_id = self._id
@@ -185,6 +187,7 @@ class _HttpConn:
         self._initialized = False
 
     def _post(self, payload: dict, timeout: float = 30.0) -> dict | None:
+        """Send one JSON-RPC message, signing in again once when the token was refused."""
         headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
         for k, v in (self.cfg.get("headers") or {}).items():
             headers[str(k)] = str(v)
@@ -353,6 +356,7 @@ class McpManager:
         return _load_servers()
 
     def add_server(self, cfg: dict) -> dict:
+        """Save a new server under an id that is not taken yet. Returns its settings."""
         servers = _load_servers()
         base = _slug(cfg.get("id") or cfg.get("name") or "server")
         existing = {s["id"] for s in servers}
@@ -430,6 +434,7 @@ class McpManager:
             return self._conns[sid]
 
     def refresh(self, sid: str) -> tuple[list[dict], str]:
+        """Reconnect and read the tool list again. Returns (tools, error)."""
         cfg = next((s for s in _load_servers() if s["id"] == sid), None)
         if not cfg:
             return [], "Not found"
@@ -563,6 +568,7 @@ class McpManager:
         approve_cb=None,
         _via_gate: bool = False,
     ) -> str:
+        """Run one MCP tool. Asks the safety gate first, unless the caller already did."""
         from safety_gate import Provenance, classify_risk, gate
 
         parts = full_name.split("__", 2)

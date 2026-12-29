@@ -28,6 +28,9 @@ class _Host:
         self.stream_started, self.stream_chunk, self.stream_finished = _Signal(), _Signal(), _Signal()
         self.cancel = set()
 
+    def _bot(self, _bot_id):
+        return None
+
     def _approved(self, *_a):
         return "once"
 

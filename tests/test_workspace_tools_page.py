@@ -1,3 +1,4 @@
+"""The Tools page, and reply length."""
 import sys
 from unittest.mock import patch
 

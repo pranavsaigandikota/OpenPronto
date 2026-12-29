@@ -41,6 +41,7 @@ _jobs = itertools.count(1)
 
 
 def setup(num_ctx: int):
+    """Point the app at a temporary data folder, go offline, and confine every file tool to the current job's folder."""
     os.environ["JARVIS_NUM_CTX"] = str(num_ctx)
     import agent_profile
     import net_policy
@@ -85,6 +86,7 @@ class _Signal:
 
 
 def run_one(mods, model: str, task: str, seed: int, values: dict, timeout_s: float) -> dict:
+    """Run one task once and return its row: passed or not, seconds, tool calls, answer and trace."""
     agent_profile, ui = mods
     profile = agent_profile.validate(values)
     root = WORK / f"job{next(_jobs)}"      # short, like a real folder, and it does not give the task away
@@ -195,6 +197,7 @@ def summarise(rows: list[dict]) -> dict:
 
 
 def measure(mods, model: str, arms: dict[str, dict], names: list[str], seeds: list[int], workers: int, timeout_s: float) -> dict[str, list[dict]]:
+    """Run every strategy on the same tasks and seeds. Returns the rows by strategy name."""
     import pc_tools
     from config import LLM
 

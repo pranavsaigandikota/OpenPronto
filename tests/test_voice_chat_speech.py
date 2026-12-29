@@ -1,3 +1,4 @@
+"""Typed chat is only read aloud during a voice chat."""
 from unittest.mock import patch
 
 

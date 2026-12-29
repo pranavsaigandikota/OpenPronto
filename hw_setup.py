@@ -19,6 +19,7 @@ MIN_RAM_GB = 8.0
 
 @dataclass(frozen=True)
 class HardwareSpecs:
+    """What was detected about this PC."""
     gpu_name: str
     vram_gb: float
     ram_gb: float
@@ -51,6 +52,7 @@ def gpu_voice_ok() -> bool:
 
 @dataclass(frozen=True)
 class ModelRecommendation:
+    """The models and context size suggested for a PC, with the reason."""
     tier: str
     chat_model: str
     reasoning_model: str
@@ -88,6 +90,7 @@ MODEL_VRAM_EST_GB: dict[str, float] = {
     "llama3.1:8b": 5.8,
     "llama3.1:latest": 5.8,
     "qwen3-vl:8b-instruct": 7.2,
+    "gemma4:12b": 10.0,
     "qwen2.5-coder:14b": 10.5,
     "qwen3:14b": 10.5,
     "gpt-oss:20b": 14.0,
@@ -96,6 +99,7 @@ MODEL_VRAM_EST_GB: dict[str, float] = {
 
 
 def estimated_model_vram_gb(model_name: str) -> float:
+    """Rough graphics memory a model needs: from the table, else from the size in its name."""
     low = (model_name or "").strip().lower()
     if low in MODEL_VRAM_EST_GB:
         return MODEL_VRAM_EST_GB[low]
@@ -171,6 +175,7 @@ def _detect_nvidia_gpu() -> tuple[str, float]:
 
 
 def _detect_wmi_gpu() -> tuple[str, float]:
+    """GPU name and memory from Windows, for cards nvidia-smi doesn't know. WMI reports at most 4 GB."""
     try:
         out = subprocess.check_output(
             [
@@ -255,7 +260,7 @@ def recommend_model(specs: HardwareSpecs) -> ModelRecommendation:
             tier="Top tier (16 GB+ VRAM)",
             chat_model="qwen3-vl:8b-instruct",
             reasoning_model="gpt-oss:20b",
-            coding_model="qwen3-coder:30b",
+            coding_model="gemma4:12b",       # measured with the Coder, and it fits: docs/CODER.md
             reason=f"{specs.gpu_name} ({vram:.0f} GB VRAM) can run the full top-tier vision chat model comfortably in VRAM with room for specialist thinking models.",
             profile_tier="Full",
             num_ctx=ctx,

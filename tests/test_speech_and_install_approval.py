@@ -1,3 +1,4 @@
+"""Speaker filtering, and approval before anything is installed."""
 from types import SimpleNamespace
 import numpy as np
 

@@ -1,7 +1,7 @@
-"""Dual-stream perception: webcam ring buffer + perceptual-hash screen tracker.
+"""What Buddy can see: an on-demand webcam and a perceptual-hash screen tracker.
 
 Nothing here talks to the VLM. It produces cheap signals (active window,
-breadcrumbs, motion, presence, "screen changed") plus on-demand JPEG captures.
+breadcrumbs, "screen changed") plus on-demand JPEG captures.
 The brain decides when a picture is worth sending to the model.
 """
 from __future__ import annotations
@@ -58,6 +58,7 @@ def to_b64_jpeg(img: Image.Image | np.ndarray, quality: int = 80, max_side: int 
 
 @dataclass
 class WindowInfo:
+    """The window in front, as Windows describes it."""
     hwnd: int = 0
     title: str = ""
     process: str = ""
@@ -83,6 +84,7 @@ class WindowInfo:
 
 @dataclass
 class Breadcrumb:
+    """A short timed note about what the user did."""
     t: float
     text: str
 
@@ -92,16 +94,13 @@ class Breadcrumb:
 
 @dataclass
 class WorkspaceState:
+    """What Buddy knows about the desktop right now, and how it is told to the model."""
     window: WindowInfo
     window_since: float
     breadcrumbs: list[Breadcrumb]
     screen_note: str = ""
     screen_note_t: float = 0.0
     camera_on: bool = False
-    user_present: bool | None = None
-    camera_motion: float = 0.0
-    camera_note: str = ""
-    camera_note_t: float = 0.0
     extra: dict = field(default_factory=dict)
 
     def to_prompt(self) -> str:
@@ -113,96 +112,18 @@ class WorkspaceState:
             lines.append(f"Screen glimpse ({int((now - self.screen_note_t) / 60)} min ago): {self.screen_note}")
         if self.breadcrumbs:
             lines.append("Recent activity: " + " -> ".join(b.fmt() for b in self.breadcrumbs))
-        if self.camera_on:
-            pres = {True: "at the desk", False: "away from the desk", None: "unknown"}[self.user_present]
-            lines.append(f"Camera: user {pres}, motion {self.camera_motion:.0f}")
-            if self.camera_note and now - self.camera_note_t < 900:
-                lines.append(f"Camera glimpse ({int((now - self.camera_note_t) / 60)} min ago): {self.camera_note}")
-        else:
-            lines.append("Camera: off")
+        lines.append(f"Camera: {'on' if self.camera_on else 'off'}")
         return "\n".join(lines)
 
 
-# ============================================================================ gestures
-class WaveDetector:
-    """Dependency-free wave detection: motion beside/above the face that swings left-right.
-
-    Works on 160x120 frame differences. A wave = the horizontal centroid of motion in the
-    hand zones reverses direction >= 3 times with a swing wider than half a face, within ~2 s.
-    The brain confirms candidates with one tiny VLM yes/no before reacting.
-    """
-
-    W, H = 160, 120
-
-    def __init__(self) -> None:
-        self.prev: np.ndarray | None = None
-        self.track: deque[tuple[float, float]] = deque()
-        self.last_fire = 0.0
-
-    def update(self, frame: np.ndarray, face: tuple[int, int, int, int] | None, now: float) -> bool:
-        gray = cv2.cvtColor(cv2.resize(frame, (self.W, self.H), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
-        gray = cv2.GaussianBlur(gray, (5, 5), 0)
-        prev, self.prev = self.prev, gray
-        if prev is None or face is None or now - self.last_fire < PERCEPTION.wave_cooldown_s:
-            self.track.clear()
-            return False
-        fx, fy, fw, fh = face  # in 160x120 coordinates
-        mask = cv2.absdiff(gray, prev) > 22
-        y0, y1 = max(0, int(fy - 1.2 * fh)), min(self.H, int(fy + 1.6 * fh))
-        x0, x1 = max(0, int(fx - 2.8 * fw)), min(self.W, int(fx + fw + 2.8 * fw))
-        zone = mask[y0:y1, x0:x1].copy()
-        # ignore the head/neck/shoulder column (talking, nodding, swaying); above the head stays live
-        band_x0, band_x1 = max(0, int(fx - 0.5 * fw) - x0), int(fx + 1.5 * fw) - x0
-        zone[max(0, int(fy - 0.3 * fh) - y0) :, max(0, band_x0) : max(0, band_x1)] = False
-        ys, xs = np.nonzero(zone)
-        while self.track and now - self.track[0][0] > 2.2:
-            self.track.popleft()
-        whole_frame = mask.mean()
-        if xs.size < 25 or whole_frame > 0.35:  # too little motion, or the camera/scene moved
-            return False
-        self.track.append((now, float(xs.mean() + x0)))
-        if len(self.track) < 8:
-            return False
-        cx = np.convolve([p[1] for p in self.track], np.ones(3) / 3, mode="valid")
-        if cx.max() - cx.min() < 0.5 * fw:
-            return False
-        reversals, direction, anchor = 0, 0, cx[0]
-        for v in cx[1:]:
-            step = v - anchor
-            if abs(step) >= 0.25 * fw:
-                d = 1 if step > 0 else -1
-                if direction and d != direction:
-                    reversals += 1
-                direction, anchor = d, v
-        if reversals >= 3:
-            self.last_fire = now
-            self.track.clear()
-            return True
-        return False
-
-
 # ============================================================================ camera
-class CameraStream(threading.Thread):
-    """On-demand webcam reader: opens the camera only when asked to look, then releases it immediately."""
+class Camera:
+    """The webcam, opened for one picture and released right after, so its light is off in between."""
 
     def __init__(self) -> None:
-        super().__init__(name="camera", daemon=True)
-        self.frames: deque[np.ndarray] = deque(maxlen=1)
-        self.enabled = threading.Event()
-        if settings.camera_enabled:
-            self.enabled.set()
-        self._stop = threading.Event()
         self._cap_lock = threading.Lock()
-        self.motion = 0.0
-        self.last_significant_change = 0.0
-        self.changed_since_note = False
-        self.user_present: bool | None = None
-        self._last_face = 0.0
-        self.face_box: tuple[int, int, int, int] | None = None
-        self.away_since = 0.0
         self.opened = False
         self.index: int | None = None
-        bus.on("setting:camera_enabled", lambda v: self.enabled.set() if v else self.enabled.clear())
 
     def _open(self) -> cv2.VideoCapture | None:
         """Try the configured camera first, then any other attached camera."""
@@ -222,13 +143,6 @@ class CameraStream(threading.Thread):
             cap.release()
         return None
 
-    def stop(self) -> None:
-        self._stop.set()
-        self.enabled.set()
-
-    def latest(self) -> np.ndarray | None:
-        return self.frames[-1] if self.frames and self.opened else None
-
     def grab_once(self) -> np.ndarray | None:
         """Open the camera on demand, grab one exposed frame, and release it immediately."""
         with self._cap_lock:
@@ -241,7 +155,6 @@ class CameraStream(threading.Thread):
                 cap.set(cv2.CAP_PROP_FRAME_WIDTH, w)
                 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, h)
                 self.opened = True
-                bus.emit("camera_state", "on")
                 frame = None
                 for _ in range(4):  # let auto-exposure settle
                     ok, f = cap.read()
@@ -252,72 +165,11 @@ class CameraStream(threading.Thread):
             finally:
                 cap.release()  # releasing turns the webcam LED off
                 self.opened = False
-                bus.emit("camera_state", "off")
 
     def jpeg_b64(self, max_side: int | None = None) -> str | None:
-        f = self.latest() or self.grab_once()
+        f = self.grab_once()
         return None if f is None else to_b64_jpeg(f, PERCEPTION.camera_jpeg_quality, max_side)
 
-    def run(self) -> None:
-        # On-demand only: do not keep the webcam open in the background.
-        return
-
-    def _loop(self, cap: cv2.VideoCapture) -> None:
-        ref = None
-        prev = None
-        last_face_check = 0.0
-        fails = 0
-        while self.enabled.is_set() and not self._stop.is_set():
-            ok, frame = cap.read()
-            if not ok:
-                fails += 1
-                if fails > 30:
-                    log.warning("camera stopped delivering frames; reopening")
-                    return
-                time.sleep(0.05)
-                continue
-            fails = 0
-            self.frames.append(frame)
-            small = cv2.cvtColor(cv2.resize(frame, (64, 48), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
-            small = small.astype(np.float32)
-            if prev is not None:
-                self.motion = 0.8 * self.motion + 0.2 * float(np.mean(np.abs(small - prev)))
-            prev = small
-            if ref is None:
-                ref = small
-            elif float(np.mean(np.abs(small - ref))) > PERCEPTION.camera_motion_threshold:
-                ref = small
-                self.last_significant_change = time.time()
-                self.changed_since_note = True
-            now = time.time()
-            if now - last_face_check > 0.5:
-                last_face_check = now
-                self._update_presence(frame, now)
-            face = self.face_box if now - self._last_face < 3.0 else None
-            if PERCEPTION.wave_enabled and self.waves.update(frame, face, now):
-                log.info("wave candidate")
-                bus.emit("gesture", {"kind": "wave", "frame": frame.copy()})
-            time.sleep(0.03)
-
-    def _update_presence(self, frame: np.ndarray, now: float) -> None:
-        gray = cv2.cvtColor(cv2.resize(frame, (320, 240)), cv2.COLOR_BGR2GRAY)
-        faces = self._face.detectMultiScale(gray, scaleFactor=1.2, minNeighbors=4, minSize=(30, 30))
-        if len(faces):
-            self._last_face = now
-            x, y, w, h = max(faces, key=lambda f: f[2] * f[3])
-            self.face_box = (int(x / 2), int(y / 2), max(1, int(w / 2)), max(1, int(h / 2)))
-        present = (now - self._last_face) < PERCEPTION.camera_away_after_s if self._last_face else False
-        if self.motion > 3.0 and not present and self._last_face and now - self._last_face < 60:
-            present = True  # moving but face turned away
-        if present != self.user_present:
-            if self.user_present is not None:
-                away_for = now - self.away_since if present and self.away_since else 0.0
-                bus.emit("presence", present)
-                if present and PERCEPTION.greet_after_away_s and away_for >= PERCEPTION.greet_after_away_s:
-                    bus.emit("gesture", {"kind": "returned", "away_s": away_for, "frame": frame.copy()})
-            if not present:
-                self.away_since = now
-            self.user_present = present
 
 
 # ============================================================================ screen
@@ -381,6 +233,7 @@ class ScreenTracker(threading.Thread):
             self._stop.wait(PERCEPTION.screen_poll_s)
 
     def _tick(self) -> None:
+        """One poll: follow window changes and compare the screen with the last look."""
         now = time.time()
         win = self.foreground()
         own = win.pid == OWN_PID or win.title in IGNORED_TITLES
@@ -484,21 +337,18 @@ class ScreenTracker(threading.Thread):
 
 # ============================================================================ facade
 class Perception:
+    """The camera and the screen tracker behind one interface."""
+
     def __init__(self) -> None:
-        self.camera = CameraStream()
+        self.camera = Camera()
         self.screen = ScreenTracker()
         self.screen_note = ""
         self.screen_note_t = 0.0
-        self.camera_note = ""
-        self.camera_note_t = 0.0
-        bus.on("presence", lambda p: self.screen.add_breadcrumb("back at the desk" if p else "stepped away from the desk"))
 
     def start(self) -> None:
-        self.camera.start()
         self.screen.start()
 
     def stop(self) -> None:
-        self.camera.stop()
         self.screen.stop()
 
     @property
@@ -511,11 +361,6 @@ class Perception:
         self.screen.changed_since_note = False
         bus.emit("screen_note", note)
 
-    def set_camera_note(self, note: str) -> None:
-        self.camera_note, self.camera_note_t = note, time.time()
-        self.camera.changed_since_note = False
-        bus.emit("camera_note", note)
-
     def snapshot(self) -> WorkspaceState:
         with self.screen._lock:
             crumbs = list(self.screen.breadcrumbs)
@@ -526,10 +371,6 @@ class Perception:
             screen_note=self.screen_note,
             screen_note_t=self.screen_note_t,
             camera_on=self.camera.opened,
-            user_present=self.camera.user_present,
-            camera_motion=self.camera.motion,
-            camera_note=self.camera_note,
-            camera_note_t=self.camera_note_t,
         )
 
     def screen_b64(self, region: str = "active_window", max_side: int = PERCEPTION.screen_capture_max_side) -> str | None:

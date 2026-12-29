@@ -13,6 +13,7 @@ import net_policy
 
 @dataclass(frozen=True)
 class CatalogServer:
+    """One entry of the one-click list."""
     id: str
     name: str
     blurb: str

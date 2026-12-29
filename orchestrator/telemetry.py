@@ -13,6 +13,7 @@ from orchestrator.models import LagrangeMultipliers, ModelSpec, SLOTargets, Tele
 
 @dataclass
 class ModelEWMA:
+    """Moving averages for one model."""
     q_hat: float
     c_hat: float
     tau_load_ms: float
@@ -95,6 +96,7 @@ class TelemetryCollector:
         return out
 
     def _ingest(self, evt: TelemetryEvent) -> None:
+        """Update the averages from one event."""
         d = evt.data
         now_s = time.monotonic()
         with self._lock:

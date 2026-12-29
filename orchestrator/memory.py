@@ -381,7 +381,7 @@ class TieredMemoryController:
                 plan.retry_after_ms = 500
                 return plan
 
-            # Step 2: KV host/NVMe offload or preemption FIRST (before touching weights!)
+            # Step 2: offload or preempt KV blocks before touching weights
             freed_kv = self._free_kv_blocks_locked(needed, protect_prefix=prefix_hash, plan=plan)
             plan.freed_mb += freed_kv
             needed -= freed_kv
@@ -389,7 +389,7 @@ class TieredMemoryController:
                 plan.ok = True
                 return plan
 
-            # Step 3: Weight eviction (ONLY burst_models, NEVER pinned_models, NEVER in-flight)
+            # Step 3: evict weights, only of burst_models that are not in flight
             now = self._clock_ms()
             if (
                 not force_ignore_hysteresis

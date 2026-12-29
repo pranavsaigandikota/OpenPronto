@@ -29,13 +29,13 @@ from orchestrator import (
     ModelPool,
     ModelSpec,
     OrchestratorEngine,
-    ReasoningEffort,
     RequestSpec,
     SLOTargets,
 )
 
 
 def make_models() -> dict[str, ModelSpec]:
+    """Three made-up models: a small pinned one and two that must be swapped in."""
     return {
         "fast-3b": ModelSpec(
             id="fast-3b",
@@ -83,6 +83,7 @@ def make_models() -> dict[str, ModelSpec]:
 
 
 def make_workload(n: int = 80, seed: int = 42) -> list[dict]:
+    """A repeatable mix of chat, coding and reasoning requests, with bursts."""
     rng = random.Random(seed)
     items: list[dict] = []
     for i in range(n):
@@ -121,6 +122,7 @@ def percentile(vals: list[float], p: float) -> float:
 
 
 async def run_strategy(name: str, workload: list[dict]) -> dict:
+    """Replay the workload with one strategy and return its metrics."""
     clock_ms = [100_000.0]
     models = make_models()
     mock = MockAdapter(models)

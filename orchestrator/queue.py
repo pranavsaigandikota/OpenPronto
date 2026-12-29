@@ -10,6 +10,7 @@ from orchestrator.models import DeadlineExceededError, RequestSpec
 
 @dataclass
 class QueuedItem:
+    """A waiting request and the future its caller awaits."""
     request: RequestSpec
     future: asyncio.Future
     enqueued_at_ms: float = field(default_factory=lambda: time.monotonic() * 1000.0)
@@ -69,6 +70,7 @@ class AgingPriorityQueue:
         self._items = keep
 
     async def dequeue(self, timeout_s: float | None = None) -> QueuedItem | None:
+        """Wait for the item with the highest aged priority, or return None after ``timeout_s``."""
         async with self._cond:
             while True:
                 now_ms = time.monotonic() * 1000.0

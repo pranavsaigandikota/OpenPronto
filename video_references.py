@@ -9,6 +9,7 @@ GOOGLE_IMAGES = "https://www.google.com/search?"
 
 
 def choose_reference(page, query, destination, used):
+    """Save the first usable image result as a PNG. Returns its source, or None when nothing fits."""
     page.goto(GOOGLE_IMAGES + urlencode({"udm": "2", "q": query}),
               wait_until="domcontentloaded", timeout=20_000)
     try:
@@ -59,6 +60,7 @@ def choose_reference(page, query, destination, used):
 
 
 def find_reference(query, destination, used=()):
+    """Search in a visible browser window with a fresh profile, so the user can see what is looked up."""
     try:
         with sync_playwright() as playwright:
             options = {"executable_path": str(BRAVE)} if BRAVE.is_file() else {"channel": "chrome"}

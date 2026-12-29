@@ -1,3 +1,4 @@
+"""Routines that are assigned to a bot."""
 import asyncio
 import json
 from types import SimpleNamespace

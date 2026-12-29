@@ -7,7 +7,7 @@ Pipeline (each agent is created for its job and discarded when it's done):
   Shot agents   one per shot, in parallel: preview render -> critic (vision) -> one fix -> final render
   Editor        title card + shots -> final.mp4, plus a story/shot-list sheet
 
-Agents only produce small JSON; ``blender_kit/studio_blender.py`` turns it into scenes. Blender runs in the
+Needs Blender and FFmpeg. Agents only produce small JSON; ``blender_kit/studio_blender.py`` turns it into scenes. Blender runs in the
 background at low priority with no window, so the user keeps working.
 """
 from __future__ import annotations
@@ -20,7 +20,6 @@ import math
 import os
 import random
 import re
-import shutil
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -151,6 +150,7 @@ CRITIC_SCHEMA = {
 
 @dataclass
 class StudioResult:
+    """How a film job ended."""
     status: str
     summary: str
     steps: list = field(default_factory=list)
@@ -158,6 +158,8 @@ class StudioResult:
 
 
 class Studio:
+    """Runs one film job at a time, from the idea to the finished file."""
+
     def __init__(self, client) -> None:
         self.client = client
         self.task: asyncio.Task | None = None
@@ -197,6 +199,7 @@ class Studio:
 
     # ------------------------------------------------------------ pipeline
     async def _run(self, idea: str, seconds: float) -> None:
+        """The whole pipeline for one idea."""
         t0 = time.perf_counter()
         bus.emit("studio_start", {"idea": idea})
         bus.emit("hint", f"\U0001f3ac Studio: directing \u201c{idea[:60]}\u201d")
@@ -268,6 +271,7 @@ class Studio:
         raise RuntimeError("an agent returned unreadable JSON twice")
 
     async def _director(self, idea: str, seconds: float) -> dict:
+        """Turn the idea into a story with characters, props and beats, corrected to what the kit can build."""
         system = (_skill("director") + "\n\nYou are the DIRECTOR of a tiny stylised 3D animated short made from simple toy-like shapes. "
                   f"Characters can only be these kinds: {', '.join(KINDS)}. Props only: {', '.join(PROPS)}. "
                   f"Actions only: {', '.join(DOES)}. 1-3 characters, 2-6 prop entries, "
@@ -311,6 +315,7 @@ class Studio:
 
     # ------------------------------------------------------------ deterministic set + continuity
     def _layout(self, story: dict) -> tuple[dict, dict]:
+        """Place the characters and props, keeping the action lane clear. Uses no model."""
         rnd = random.Random(hash(story["title"]) & 0xFFFF)
         chars, names = [], {}
         starts = [(0.0, 0.0, 0), (2.5, 4.0, 180), (-2.5, 4.0, 180)]
@@ -430,6 +435,7 @@ class Studio:
 
     # ------------------------------------------------------------ one shot agent
     async def _shot_agent(self, i: int, shot: dict, blend: Path, folder: Path, work: Path, sem: asyncio.Semaphore, story: dict) -> dict:
+        """Preview a shot, let the critic fix it once, then render it."""
         tag = f"Shot {i + 1}"
         note = ""
         async with sem:

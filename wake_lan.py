@@ -12,10 +12,8 @@ import json
 import logging
 import re
 import socket
-import struct
 import subprocess
 from dataclasses import asdict, dataclass
-from pathlib import Path
 
 from config import DATA_DIR, PHONE
 
@@ -27,6 +25,7 @@ _MAC_RE = re.compile(r"^([0-9A-Fa-f]{2}([:-]?)){5}[0-9A-Fa-f]{2}$")
 
 @dataclass
 class NicInfo:
+    """A network adapter and whether it can wake the PC."""
     name: str
     mac: str
     status: str

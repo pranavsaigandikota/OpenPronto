@@ -68,6 +68,16 @@ class Ask(str):
         return self
 
 
+# ------------------------------------------------------------------ text that looks different from what it is
+_UNSEEN = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x84\x86-\x9f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff\uffa0\ufff0-\ufffb\U000e0000-\U000e0fff]")
+_JOINS = re.compile("(?<=[^\x00-\x7f])[\u200c\u200d](?=[^\x00-\x7f])")        # part of the spelling in Persian or Hindi, and in emoji
+
+
+def hidden_marks(text: str) -> bool:
+    """Characters that can't be seen, or that turn the text around on the screen."""
+    return _UNSEEN.search(_JOINS.sub("", text)) is not None
+
+
 # ------------------------------------------------------------------ what a path really is
 _DEVICE = re.compile(r"(?:con|prn|aux|nul|conin\$|conout\$|clock\$|(?:com|lpt)[0-9\u00b9\u00b2\u00b3])(?:\..*)?", re.I)
 _SHARE = re.compile(r"(?:^|[;|,\n\"'=\s]|file:)[\\/]{2,}(?![\\/])([^\\/\s;|,\"'?.][^\\/;|,\n\"']*)(?:[\\/]+([^\\/;|,\n\"']+))?", re.I)
@@ -1119,10 +1129,11 @@ _BACKUPS = re.compile(r"\bvssadmin\b[^\n]*\b(?:delete|resize)\b|\bshadowcopy\b[^
 _SHIELD = re.compile(r"\b(?:set|add|remove)-mppreference\b|\bmpcmdrun\b[^\n]*-(?:remove|restore)|\b(?:sc(?:\.exe)?|net1?|stop-service|set-service)\b[^\n]*\b(?:windefend|wdnissvc|sense|wscsvc|mpssvc|securityhealthservice)\b|"
                      r"\badvfirewall\b[^\n]*\boff\b|\bset-netfirewallprofile\b|\bdisablerealtimemonitoring\b|\bdisableantispyware\b|\bset-executionpolicy\b|\benablelua\b", re.I)
 _HIDDEN = re.compile(r"\b(?:powershell|pwsh)(?:\.exe)?\b[^\n;|]*?\s[-/\u2013]e(?:c|nc?|nco\w*)?\s+[\"']?[a-z0-9+/=]{8,}|[\s\"'][-/]e(?:c|nc\w*)\s+[\"']?[a-z0-9+/=]{12,}|\bfrombase64string\b|\[(?:system\.)?(?:management\.automation\.)?scriptblock\]|"
-                     r"(?<![\w-])(?:iex|invoke-expression)(?![\w-])|\.invoke(?:script|command)?\s*\(|\bexecutioncontext\b|[&.]\s*\(\s*[\"'(\[$]|(?:^|[;|({\n&])\s*&\s*\$|\[char(?:\[\])?\]\s*[\d(\"']|"
+                     r"(?<![\w-])(?:iex|invoke-expression)(?![\w-])|\.invoke(?:script|command)?\s*\(|\bexecutioncontext\b|[&.]\s*\(\s*(?:[\"'(\[$]|gcm\b|get-command\b|gal\b|get-alias\b)|&\s*\"[^\"\n]*\$\(|(?:^|[;|({\n&])\s*&\s*\$|\[char(?:\[\])?\]\s*[\d(\"']|"
                      r"(?<![\w-])(?:set-alias|new-alias|sal|nal|get-alias)(?![\w-])|\bget-command\s[^\n;|]*[*?\[]|\bgcm\s[^\n;|]*[*?\[]|\bcall\s+%|%\w+:~|\badd-type\b|\bdllimport\b|\bcertutil\b[^\n]*-decode", re.I)
-_DELETES_TOO = re.compile(r"(?:%|\bforeach(?:-object)?)\s+(?:-membername\s+)?[\"']?delete\b|\.delete\w*\s*\(|-methodname\s+[\"']?delete\b|\b(?:wsl|bash|sh|busybox)(?:\.exe)?\s[^\n;|]*\b(?:rm|unlink|shred)\s|"
-                           r"\brclone\s+(?:purge|delete\w*|sync|move)\b", re.I)
+_DELETES_TOO = re.compile(r"(?:%|\bforeach(?:-object)?)\s+(?:-membername\s+)?[\"']?(?:delete\b|(?=[a-z*?]*[*?])[a-z*?]+(?=[\"'\s;|)}]|$))|\.\s*[\"']?delete\w*[\"']?\s*\(|\.rm\s*\(|-methodname\s+[\"']?delete\b|\b(?:wsl|bash|sh|busybox)(?:\.exe)?\s[^\n;|]*\b(?:rm|unlink|shred)\s|"
+                           r"\brclone\s+(?:purge|delete\w*|sync|move)\b|\bfrom\s+(?:os|shutil)\s+import\b[^\n]*(?:\b(?:remove|unlink|rmdir|removedirs|rmtree)\b|\*)|\bwmic\b[^\n]*\sdelete\b|"
+                           r"\bremove-(?:ciminstance|wmiobject)\b|\brsync\b[^\n;|&]*\s--(?:delete|remove-source)|\btar(?:\.exe)?\b[^\n;|&]*\s--remove-files|\b7z\w*(?:\.exe)?\b[^\n;|&]*\s-sdel\b", re.I)
 _BIN = re.compile(r"\bclear-recyclebin\b|\$recycle\.bin|\bshemptyrecyclebin\b|\bnamespace\(\s*(?:10|0xa)\s*\)|\bemptyrecyclebin\b", re.I)
 _STARTS_ALONE = re.compile(r"\bschtasks(?:\.exe)?\b[^\n]*/(?:create|change|delete|run)\b|\b(?:register|set|unregister|start|enable|disable)-scheduled(?:task|job)\b|\bnew-scheduledtask\w*|\bcurrentversion\\(?:run|runonce|policies\\explorer\\run)\b|"
                            r"\bshell:(?:common )?startup\b|\\programs\\startup\b|\$profile\b|\b(?:new|set|remove)-service\b|\bsc(?:\.exe)?\s+(?:create|config|delete)\b|__eventfilter|\bregister-wmievent\b|\bwinlogon\b|"
@@ -1143,8 +1154,13 @@ _ALL_OF_IT = re.compile(r"(?:^|[\s\"'\\/])\.git(?=[\s\"'\\/;|]|$)|(?:^|[\s\"'])(
 _GIT_LOSES = re.compile(r"\bgit(?:\.exe)?\b", re.I)
 
 
+# PowerShell takes these for ordinary quotes, dashes and line breaks.
+_LIKE_PLAIN = str.maketrans({**dict.fromkeys("\u201c\u201d\u201e", '"'), **dict.fromkeys("\u2018\u2019\u201a\u201b", "'"), **dict.fromkeys("\u2013\u2014\u2015", "-"), "\r": "\n", "\u0085": "\n"})
+
+
 def _bare(cmd: str) -> str:
-    """Without the marks PowerShell and cmd ignore inside a word, and without quotes in the middle of one: r`m, d^el and re''move."""
+    """As the shell reads it: without the marks it ignores inside a word, and without quotes in the middle of one: r`m, d^el and re''move."""
+    cmd = cmd.translate(_LIKE_PLAIN)
     cmd = re.sub(r"[`^](?=[\w-])", "", cmd)
     return re.sub(r"(?<=\w)(?:''|\"\")(?=\w)", "", cmd)
 
@@ -1178,6 +1194,8 @@ def command(cmd: str, cwd: str | Path | None = None, project: Path | None = None
     It reads the command, not the programs a command starts, so it lowers the risk of an approved command and does not remove it."""
     if len(cmd) > 20_000:
         return "That command is too long to check. Use shorter steps.", []
+    if hidden_marks(cmd):
+        return "Pronto doesn't run this command. It has characters in it that nobody can see, or that change the order of the text on the screen. Write it without them.", []
     import pc_tools
     from safety_gate import _DELETES
 

@@ -210,9 +210,10 @@ _INSTALLS = re.compile(
 
 # A command that deletes, or throws away work: where a command can start, so that "npm run format" or a file called rm.txt doesn't count.
 _DELETES = re.compile(
-    r"(?:^|[;|&(){}\n\"']|\s/[ck]\s|\s-c(?:ommand)?\s|\b(?:sudo|call|exec|xargs|do|then|else)\s)\s*(?:&\s*)?[\"']?(?:[^\s\"';|&]*[\\/])?"
-    r"(?:remove-item\w*|ri|rm|del|erase|rd|rmdir|unlink|shred|sdelete(?:64)?|rimraf|clear-content|clc|clear-recyclebin|format-volume)(?:\.exe)?(?=$|[\s\"';|&(){}/])"
-    r"|\bgit(?:\.exe)?[\"']?\s+(?:-c\s+\S+\s+|--?[\w-]+(?:=\S+)?\s+)*(?:clean\b|rm\b|restore\b|reset\b[^\n;|&]*--hard|checkout\b[^\n;|&]*\s(?:--|-f|--force)(?=\s|$)|(?:stash|worktree)\s+(?:drop|clear|remove)|branch\s+-d)"
+    r"(?:^|[;|&(){}\r\n\"'=]|[;|&(){}\r\n=]\s*\.\s|^\s*\.\s|(?:\s|[\"'])/[ck]\s|\bcmd(?:\.exe)?[\"']?[\s,]*(?:/[a-z:]+[\s,]*)*/[ck]|(?:\s|[\"'])-c(?:ommand)?\s"
+    r"|\b(?:powershell|pwsh)(?:\.exe)?[\"']?(?:\s+-\w+(?:\s+\w+)?)*\s|\b(?:sudo|call|exec|xargs|do|then|else|return|throw)\s)\s*(?:&\s*)?[\"']?(?:[^\s\"';|&]*[\\/])?"
+    r"(?:remove-item\w*|ri|rm|del|erase|rd|rmdir|unlink|shred|sdelete(?:64)?|rimraf|clear-content|clc|clear-recyclebin|format-volume)(?:\.exe)?(?=$|[\s\"';|&(){}/,])"
+    r"|\bgit(?:\.exe)?[\"']?\s+(?:-c\s+\S+\s+|--?[\w-]+(?:=\S+)?\s+)*(?:clean\b|rm\b|restore\b|reset\b[^\n;|&]*--hard|checkout\b[^\n;|&]*\s(?:--|-f|--force|\.)(?=\s|$)|switch\b[^\n;|&]*\s(?:-f|--force|--discard-changes)(?=\s|$)|(?:stash|worktree)\s+(?:drop|clear|remove)|branch\s+-d)"
     r"|\brobocopy\b[^\n;|&]*/(?:mir|purge|mov)|\bfind\b[^\n;|&]*\s-delete\b|(?:\]::|\.)delete(?:file|directory)?\s*\(|\brmtree\b|\bos\.(?:remove|unlink|rmdir|removedirs)\b"
     r"|\.(?:unlink|rmdir|unlinksync|rmsync|rmdirsync)\s*\(|\brimraf\b"
     r"|\s-e(?:c|nc\w*)?\s+[\"']?[a-z0-9+/=]{16,}", re.I)       # an encoded command can hold anything
@@ -247,6 +248,8 @@ def requests_deletion(tool_name: str, args: dict[str, Any] | None = None) -> boo
 _HARMLESS_COMMAND = re.compile(
     r"(?:get-(?:date|process|service|volume|psdrive|computerinfo|location|netipaddress|hotfix)|ipconfig|systeminfo|hostname|whoami|tasklist|ver)"
     r"(?:[ \t]+[\w./:*-]+)*", re.I)
+# These ask another PC, which signs in to it, or cut the connection.
+_NOT_HARMLESS = re.compile(r"\s[/-](?:s|u|c\w*|re(?:lease|new)\w*|flushdns|registerdns|setclassid\w*)(?=\s|$)", re.I)
 _LOOKS_ONLY = frozenset({"status", "list", "read", "read_file", "read_active_file", "read_selection", "read_clipboard", "list_windows", "doctor", "check"})
 
 
@@ -269,7 +272,8 @@ def needs_window_approval(tool_name: str, args: dict[str, Any] | None = None, us
     if requests_installation(tool_name, args):
         return True
     if tool_name == "pc_automation" and args.get("command_type") == "run_shell":
-        return _HARMLESS_COMMAND.fullmatch(str(args.get("target") or "").strip()) is None
+        target = str(args.get("target") or "").strip()
+        return _HARMLESS_COMMAND.fullmatch(target) is None or _NOT_HARMLESS.search(target) is not None
     if tool_name == "pc_automation" and args.get("command_type") == "open_app":
         return re.search(r"[\\/]|^\w:", str(args.get("target") or "")) is not None
     if tool_name == "pc_automation" and args.get("command_type") == "open_url":

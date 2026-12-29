@@ -57,7 +57,7 @@ class Refused(PermissionError):
 
 class Ask(str):
     """A question for the user, with what a yes to it may cover."""
-    kind: str = "other"             # "look", "change", "delete", "command" or "other"
+    kind: str = "other"             # "look", "change", "delete", "command", "send" (words out to the web), "repeat" (a Coder command) or "other"
     folder: str = ""                # what "Always for this folder" would add
     places: tuple[str, ...] = ()    # the folders a file change touches
     note: str = ""                  # the end of the text, which the window shows even when the rest is too long
@@ -271,10 +271,13 @@ _loaded: tuple[str, int, list[dict]] | None = None
 problem = ""                        # why the list could not be read; until then only the workspace is allowed
 
 
+own_workspace: Path | None = None       # set by the terminal, where a name without a folder means the terminal's folder and not the workspace
+
+
 def workspace() -> Path:
     import pc_tools
 
-    return Path(pc_tools.DEFAULT_WORK_DIR)
+    return Path(own_workspace or pc_tools.DEFAULT_WORK_DIR)
 
 
 def _own() -> list[Path]:
@@ -452,7 +455,9 @@ def start_request(said: str | Iterable[str] = "", unattended: bool = False) -> R
 def _paths_named(text: str) -> list[Path]:
     import pc_tools
 
-    found: list[str | Path] = [*pc_tools._existing_paths(text), *pc_tools.known_dirs(text)]
+    # One path at a time: "from C:\\a to C:\\b" names two.
+    pieces = re.split(r"(?<![\w\\/])(?=[A-Za-z]:[\\/])", text or "")[1:200]
+    found: list[str | Path] = [*(p for piece in pieces for p in pc_tools._existing_paths(piece)), *pc_tools.known_dirs(text)]
     for m in re.finditer(r"(?<![\w\\/])([A-Za-z]):[\\/]?(?=[\s.,;?!)]|$)|\b(?:my|the|on|drive) ([A-Za-z])(?: drive\b|:)", text or ""):
         found.append(f"{(m.group(1) or m.group(2)).upper()}:\\")
     found += [m.group(0).strip().rstrip(".,;:!?") for m in re.finditer(r"\\\\[\w.-]+\\[^\s\"'<>|*?;,]+", text or "")] if WIN else []
@@ -665,6 +670,13 @@ def _big(paths: list[Path]) -> str:
     return f"{'' if whole else 'At least '}{files:,} file{'' if files == 1 else 's'}, {pc_tools._size(size)} in all."
 
 
+def _about(text: str) -> str:
+    """A question that isn't about files."""
+    import pc_tools
+
+    return Ask(text, "send" if text.startswith(pc_tools.SEND_ASK) else "other") if text else ""
+
+
 def question(name: str, args: dict, said: str, words: Callable[[], str]) -> str:
     """What to ask the user before a step, or "" when none is needed. ``words`` says what the step does."""
     args = args if isinstance(args, dict) else {}
@@ -673,7 +685,7 @@ def question(name: str, args: dict, said: str, words: Callable[[], str]) -> str:
     if name in READS:
         places = [q for q in plan(name, args).reads if not may_look(q, said)]
         if not places:
-            return words()
+            return _about(words())
         folder = _common([p if p.is_dir() else p.parent for p in places])
         shown = "\n".join(str(p) for p in places[:MANY])
         what = "Look in this folder" if all(p.is_dir() for p in places) else "Open this"
@@ -686,7 +698,7 @@ def question(name: str, args: dict, said: str, words: Callable[[], str]) -> str:
         if name.startswith("mcp__") and text:
             away = [q for raw in _words_as_paths(args) if not on_list(q := real(raw))]
             return Ask(text, "other", note=f"This is outside the folders you allowed: {away[0]}" if away else "")
-        return Ask(text, "other") if text else ""
+        return _about(text)
     what = plan(name, args)
     if name == "delete_path":
         lost = [why for p in what.takes if p.exists() and (why := how_kept(p)[1])]
@@ -704,20 +716,25 @@ def question(name: str, args: dict, said: str, words: Callable[[], str]) -> str:
 
 
 class ApproveAll:
-    """What "Approve all for this task" covers: more changes to files in the folders that were shown. Deleting, commands, opening
-    programs and connected tools ask every time."""
+    """What "Approve all for this task" covers: after a file change, more changes to files in the folders that were shown; after words
+    sent out, more words sent out. One never covers the other. Deleting, commands, programs and connected tools ask every time."""
 
     def __init__(self) -> None:
         self.places: set[str] = set()
+        self.sending = False
 
     def __bool__(self) -> bool:
-        return bool(self.places)
+        return bool(self.places) or self.sending
 
     def add(self, action: str) -> None:
         if isinstance(action, Ask) and action.kind == "change":
             self.places |= {p for p in action.places if Path(p) != Path(Path(p).anchor) and not within(Path.home(), p)}
 
+        self.sending = self.sending or getattr(action, "kind", "") == "send"
+
     def covers(self, action: str) -> bool:
+        if getattr(action, "kind", "") == "send":
+            return self.sending
         return isinstance(action, Ask) and action.kind == "change" and bool(action.places) and all(any(within(p, q) for q in self.places) for p in action.places)
 
 

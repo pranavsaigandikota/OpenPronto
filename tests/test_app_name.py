@@ -22,6 +22,7 @@ def test_name_and_wake_phrase():
 def test_files_saved_under_an_old_name_stay_in_use(tmp_path, monkeypatch):
     monkeypatch.setattr(config.Path, "home", lambda: tmp_path)
     documents = tmp_path / "Documents"
+    monkeypatch.setattr(config, "shell_folder", lambda *_: documents)
     assert config.documents_dir() == documents / "OpenPronto"
     (documents / "JARVIS").mkdir(parents=True)
     assert config.documents_dir().name == "JARVIS"

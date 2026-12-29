@@ -31,3 +31,12 @@ def _never_the_real_recycle_bin(monkeypatch, request):
             raise AssertionError(f"this test would have put {p} in the real Recycle Bin")
 
         monkeypatch.setattr(file_guard, "recycle", refuse)
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def every_name_is_on_the_internet(monkeypatch):
+    """No test asks a real name server. A test about names that lead home sets its own answer."""
+    import net_policy
+
+    monkeypatch.setattr(net_policy, "_lookup", lambda _host: ["93.184.216.34"])

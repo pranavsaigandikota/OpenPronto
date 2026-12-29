@@ -243,6 +243,18 @@ It also looks at your hardware once every ten minutes and not on each message. I
 - We leave the expert cache off, because answers would start later. If you mostly let the 35B model write long texts, set `LLAMA_ARG_MOE_CACHE_FIT=1` for Ollama.
 - With all experts in normal memory, the 35B model used 4.7 GB of graphics memory.
 
+## Knowledge, with and without look-ups
+
+[facts.py](facts.py) asks 20 questions with a known answer, five of them about events after the models were trained, and 15 about things we made up. It asks everything twice: from memory, and with **Settings → Look facts up on Wikipedia** on.
+
+| Qwen3-VL 8B | From memory | With look-ups |
+| --- | ---: | ---: |
+| Facts right | 7 of 20 | **17 of 20** |
+| Said that a made-up thing isn't known | 7 of 15 | **14 of 15** |
+| Typical time | 0.3 s | 1.4 s |
+
+One run on 2026-12-29. We read every answer. The three wrong facts were given with full confidence, so a look-up makes mistakes rarer but doesn't end them. The questions suit Wikipedia; it won't help with your local plumber. The switch is off by default, because it sends the main words of your question to Wikipedia.
+
 ## Coding
 
 `coding.py` gives [the Coder](../docs/CODER.md) 12 small jobs in empty folders and checks each result with code the model never saw. Commands that would leave the sandbox are refused.

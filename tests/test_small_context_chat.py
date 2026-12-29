@@ -24,6 +24,9 @@ def talk(monkeypatch):
             yield {"message": {"content": "Sure thing, that sounds good."}, "done": False}
             yield {"message": {"content": ""}, "done": True}
 
+        async def find_model(self, *_a, **_k):
+            return None
+
         async def chat(self, messages, **_):
             sent.append(messages)
             return {"content": ""}

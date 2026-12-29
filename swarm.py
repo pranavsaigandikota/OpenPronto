@@ -7,7 +7,7 @@
   input, so desktop steps never run two at a time.
 * The orchestrator plans with the LLM (JSON), runs independent tasks in parallel and dependent
   ones after their inputs are ready (their results are handed over), then writes one spoken answer
-  plus a full report in Documents/Pronto/reports.
+  plus a full report in Documents/OpenPronto/reports.
 * Anything that publishes, sends, spends or deletes is blocked; agents only read and prepare.
 * Several jobs can run at once (each its own plan and agents); every job can be stopped on its own.
 * When an agent doesn't know how to do something it looks the steps up online (howto.py) and keeps going.
@@ -826,6 +826,11 @@ class WebAgent:
             t.start_url = re.sub(r"(https?://[^/?#]+).*", r"\1/", su) if "{" in su else su  # placeholders: the steps fill them in
         try:
             await self._cursor(*self._pos, "starting\u2026")
+            from safety_gate import gate
+
+            if t.start_url and net_policy.local_url(t.start_url) and not await asyncio.to_thread(
+                    gate.ask_user, f"Open this address on this PC or in your own network with a web agent:\n{t.start_url}"):
+                t.start_url = ""
             if t.start_url:
                 try:
                     await self.page.goto(t.start_url if re.match(r"^\w+://", t.start_url) else "https://" + t.start_url,

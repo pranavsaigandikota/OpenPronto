@@ -435,7 +435,7 @@ _ACTION_WORDS = re.compile(
     r"complete|implement|save|copy|convert|extract|monitor|watch|open|bring up|pull up|shut|launch|start|run|execute|close|quit|press|hit|click|play|pause|resume|"
     r"skip|next|previous|stop|mute|unmute|volume|louder|quieter|turn (it )?(up|down)|switch|focus|go to|"
     r"minimi[sz]e|maximi[sz]e|search|google|look up|create|make|generate|render|install|build|commit|remember|forget|"
-    r"note|send|do it|go ahead|yes|yeah|yep|sure|please|confirm|proceed|find|check|look for|navigate|show me|"
+    r"note|send|delete|empty|cancel|restart|reboot|screenshot|translate|do it|go ahead|yes|yeah|yep|sure|please|confirm|proceed|find|check|look for|navigate|show me|"
     r"download|upload|fill|set( up)?|enable|disable|turn (on|off)|sign (in|out)|log (in|out)|reply|schedule|"
     r"book|organi[sz]e|sort|move|take (over|control)|dim|brighten|lights?|lamp|bulb|(can|could|would|will) you|i (want|need) you to|"
     r"remind|wake me|alarm|timer|alert me|notify me|(let me know|tell me) (when|if)|"
@@ -671,6 +671,8 @@ class ActionEngine:
         handler = self._handlers.get(name)
         if not handler:
             return f"Unknown tool '{name}'."
+        import pc_tools
+
         if is_side_effect(name, args) and not explicit_action_request(user_text):
             log.warning("blocked %s(%s): request %r isn't an explicit instruction", name, args, user_text)
             return (
@@ -681,8 +683,6 @@ class ActionEngine:
                 and re.search(r"[^\\/\s]\.\w{1,8}$", str(args.get("target_app") or ""))):
             args = {**args, "path": args["target_app"]}         # models sometimes put the file name there
         if args.get("content"):
-            import pc_tools
-
             args = {**args, "content": pc_tools.fix_copied_words(str(args["content"]), pc_tools.text_to_copy(args, user_text))}
         import file_guard
 
@@ -704,6 +704,9 @@ class ActionEngine:
             return cached
         step, step_args = file_guard.as_file_step(name, args)
         places = file_guard.plan(step, step_args) if step in file_guard.CHANGES else None       # before the question, so a yes counts for these
+        question = pc_tools.asks_main_chat(name, args, user_text)
+        if question and not await asyncio.to_thread(gate.ask_user, question):
+            return "Action withheld. The user didn't approve sending this out. Don't retry it."
         allowed, reason, approved_by = await gate.authorize_async(
             name, args, user_text=user_text, provenance=Provenance.TRUSTED_USER, source="jarvis"
         )
@@ -724,6 +727,9 @@ class ActionEngine:
             log.exception("tool %s failed", name)
             result = f"Tool error: {e}"
         dur_ms = (time.perf_counter() - t0) * 1000
+        if (name in ("inspect_screen_region", "inspect_camera_view", "recall_memory") or str(args.get("action") or "").startswith("read_")
+                or (name == "pc_automation" and args.get("command_type") in ("run_shell", "list_windows"))):
+            pc_tools.main_chat.private = True
         verified, _vmsg = verify_tool_result(name, args, result)
         if verified and not TOOL_FAILED.match(str(result)):     # a failure must be tried again, not repeated from memory
             gate.record_receipt(name, args, result)
@@ -1187,7 +1193,7 @@ class ActionEngine:
             try:
                 p = subprocess.run(
                     ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", cmd],
-                    cwd=workdir, capture_output=True, text=True, timeout=ACTIONS.shell_timeout_s,
+                    cwd=workdir, capture_output=True, text=True, timeout=ACTIONS.shell_timeout_s, env=net_policy.child_environment(),
                     creationflags=subprocess.CREATE_NO_WINDOW, encoding="utf-8", errors="replace",
                 )
             except subprocess.TimeoutExpired:

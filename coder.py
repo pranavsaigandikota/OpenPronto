@@ -32,6 +32,7 @@ from typing import Any, Callable
 
 import file_guard
 import git_info
+import net_policy
 import sandbox
 
 log = logging.getLogger("jarvis.coder")
@@ -581,7 +582,7 @@ class Job:
         import subprocess
 
         shell = ["powershell", "-NoProfile", "-NonInteractive", "-Command", command]
-        env = dict(os.environ)
+        env = net_policy.child_environment()
         for venv in (".venv", "venv"):
             if (self.project.root / venv / "Scripts").is_dir():         # the project's own packages first
                 env["PATH"] = f"{self.project.root / venv / 'Scripts'}{os.pathsep}{env.get('PATH', '')}"

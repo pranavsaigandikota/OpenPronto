@@ -56,13 +56,27 @@ Type one of these, or press **Ctrl+Alt+Space** and say it:
 
 **Ctrl+Alt+J** shows or hides Pronto, **Ctrl+Alt+M** mutes the microphone, and **Ctrl+Alt+X** stops everything. If you don't recognise a command Pronto asks about, say no. On an older PC, see the [low-end guide](docs/LOW_END_PC.md).
 
+## In a terminal
+
+Pronto also works without its window:
+
+```powershell
+openpronto ask "what is a symlink?"
+type log.txt | openpronto ask "what went wrong?"
+openpronto do "make a file called shopping.txt with milk and eggs"
+openpronto code C:\path\to\project "fix the failing test"
+openpronto undo
+```
+
+It asks before the same steps as the window. When nobody can answer, the answer is no. If you don't have the `openpronto` command, run `.venv\Scripts\python.exe main.py ask "..."` in Pronto's folder. [All commands](docs/TERMINAL.md).
+
 ## What leaves your PC
 
 With a local model, your chats, files and voice stay on your PC. Pronto connects to other computers only for this:
 
 | What | When |
 | --- | --- |
-| Your messages, matching notes and tool results, to a cloud model | Only if you add a key and switch one on. Pictures and the background description of your screen are never sent. |
+| Your messages, matching notes and tool results, to a cloud model | Only if you add a key and switch one on. Chats with text from your files, mail, notes or services stay on this PC unless you change that. Pictures and the background description of your screen are never sent. |
 | Search words and page visits, to search engines and websites | When you ask for something from the web, or an agent looks up how to do its step |
 | The main words of a question about the world, to Wikipedia | Only if you switch on **Settings → Look facts up on Wikipedia** |
 | Search words for picture references, to Google Images | At most three per video job, if you set up video |
@@ -114,6 +128,8 @@ Small local models get things wrong. We measured how often, on one fast desktop 
 | Qwen3-VL 8B | 0 of 10 | 6 of 24 | 3 | 39 s |
 
 **Longer jobs:** on [LRAB](https://github.com/Mingbird/Mingbird-agent), a public benchmark of 18 long file and coding jobs, Pronto scored 0.943 out of 1 with Qwen3.5 4B on a graphics card. That was one run. The published scores of other tools are 0.968 for Mingbird, whose authors made the benchmark, then 0.893, 0.718, 0.632 and 0.150. We did not rerun them, and they used a different model and PC, so this is not a ranking.
+
+**Facts:** asked 20 questions from memory, Qwen3-VL 8B got 7 right. With **Look facts up on Wikipedia** on, it got 17. Asked about 15 things we had made up, it admitted not knowing 7 of them from memory, and 14 with look-ups. That was one run.
 
 Browser agents, voice and desktop control are not measured. [Method, raw results and how to run it on your PC](benchmarks/README.md)
 

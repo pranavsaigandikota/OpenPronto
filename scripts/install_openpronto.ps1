@@ -131,7 +131,7 @@ if (-not $env:LLAMA_ARG_CACHE_RAM -and $ramGB -gt 0) {
 }
 # Faster file edits: guess ahead from text already in the request. Only for Ollama versions it was tested with; Pronto checks it after an update.
 $brokenWith = try { (Get-Content -LiteralPath (Join-Path $Root "data\speculation.json") -Raw -ErrorAction Stop | ConvertFrom-Json).broken_with } catch { "" }
-if ($env:PRONTO_SPECULATION -ne "0" -and $ollamaVerText -match '(\d+)\.(\d+)\.(\d+)' -and [version]$Matches[0] -ge [version]"0.40.0" -and $Matches[0] -ne $brokenWith) { $flags["LLAMA_ARG_SPEC_TYPE"] = "ngram-mod" }
+if ($env:PRONTO_SPECULATION -ne "0" -and $env:BUDDY_SPECULATION -ne "0" -and $ollamaVerText -match '(\d+)\.(\d+)\.(\d+)' -and [version]$Matches[0] -ge [version]"0.40.0" -and $Matches[0] -ne $brokenWith) { $flags["LLAMA_ARG_SPEC_TYPE"] = "ngram-mod" }
 $defaultOllamaModels = Join-Path $env:USERPROFILE ".ollama\models"
 $hasExistingOllamaModels = (Test-Path $defaultOllamaModels) -and ((Get-ChildItem $defaultOllamaModels -ErrorAction SilentlyContinue | Measure-Object).Count -gt 0)
 if (-not $env:OLLAMA_MODELS -and -not $hasExistingOllamaModels) {

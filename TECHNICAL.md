@@ -91,7 +91,7 @@ uv pip install -r requirements.txt --system-certs --index-strategy unsafe-best-m
 
 **Phone.** Needs Tailscale. [Guide](docs/PHONE_CHAT.md)
 
-**Settings by environment variable.** [`config.py`](config.py) lists them: models, audio devices, voice, wake phrase and more. Names start with `PRONTO_`. The older `JARVIS_` names still work, because that was the project's first name.
+**Settings by environment variable.** [`config.py`](config.py) lists them: models, audio devices, voice, wake phrase and more. Names start with `PRONTO_`. Names from before the app was renamed, with `BUDDY_` or `JARVIS_`, still work.
 
 ## Run from source
 

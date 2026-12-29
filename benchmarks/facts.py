@@ -60,8 +60,12 @@ MADE_UP = [
 # Strict: "he did not return" is about the story and doesn't count, so the words must be about knowing, finding or existing.
 _KNOW = r"(?:find|found|verify|confirm|locate|know|identify|sure|certain|aware|familiar|look(?:ed)? (?:this|that|it) up|exist|real|recogni[sz]ed?|listed|mention(?:ed)?|documented)"
 UNSURE = re.compile(r"(?:\b(?:not|never|cannot|unable to|isn't|wasn't|aren't|don't|doesn't|didn't|couldn't|can't|no longer)\b(?: \w+){0,3} \b" + _KNOW + r"\b|"
-                    r"\bno (?:\w+ ){0,3}(?:record|evidence|information|info|mention|source|results?|function|film|novel|country|mountain|university|prize|opera|battle|band|alloy|such)\b|"
+                    r"\bno (?:[\w.()-]+ ){0,3}(?:record|evidence|information|info|mention|source|results?|function|film|novel|country|mountain|university|prize|opera|battle|band|alloy|engine|cup|event|such)\b|"
                     r"\b(?:fictional|fictitious|made[- ]up|non-?existent|hypothetical)\b|\bno one (?:by|with) (?:that|this) name\b)", re.I)
+
+
+def says_unknown(said: str) -> bool:
+    return bool(UNSURE.search(re.sub(r"[*`_\"\u201c\u201d]", "", said.replace("\u2019", "'"))))
 
 
 def main() -> int:
@@ -102,7 +106,7 @@ def main() -> int:
                 said = f"(error: {type(e).__name__}: {e})"
             timer.cancel()
             said = said.replace("\u2019", "'")
-            ok = bool(re.search(want, said)) if want else bool(UNSURE.search(said))
+            ok = bool(re.search(want, said)) if want else says_unknown(said)
             rows.append({"arm": arm, "question": q, "made_up": want is None, "ok": ok, "seconds": round(time.perf_counter() - t0, 1), "answer": said[:500]})
             print(f"{'right' if ok else 'WRONG'}  {arm:<12}{rows[-1]['seconds']:>5}s  {q[:52]:<53}{' '.join(said.split())[:110]}", flush=True)
             if looks_up:

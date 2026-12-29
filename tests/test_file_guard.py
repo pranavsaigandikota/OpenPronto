@@ -114,6 +114,8 @@ def test_naming_a_folder_lets_pronto_look_and_not_change(pc):
     said = f"what is in {pc.outside}?"
     assert "alpha" in pc_tools.run("read_file", {"path": str(pc.outside / "a.txt")}, user_text=said)
     assert "withheld" in pc_tools.run("write_file", {"path": str(pc.outside / "b.txt"), "content": "x"}, user_text=said)
+    both = f"compare {pc.home / 'Downloads'} with {pc.outside}, please"
+    assert fg.may_look(pc.outside.resolve(), both) and fg.may_look((pc.home / "Downloads").resolve(), both)
 
 
 # ------------------------------------------------------------------ tricks with paths
@@ -432,15 +434,15 @@ def test_an_attached_file_does_not_name_a_folder(pc, play, monkeypatch):
                                   ("run_powershell", {"command": "rm mine.txt"}), ("mcp__files__delete_file", {"path": "mine.txt"})])
 def test_a_routine_never_deletes_and_stays_in_the_allowed_folders(pc, play, step, monkeypatch):
     (pc.ws / "mine.txt").write_text("mine", encoding="utf-8")
-    monkeypatch.setattr(mcp_client.manager, "offers", lambda _n: True)
+    monkeypatch.setattr(mcp_client.manager, "refusal", lambda _n: "")
     monkeypatch.setattr(mcp_client.manager, "call_tool", lambda *_a, **_k: pytest.fail("it was called"))
-    host = play(f"Scheduled routine: tidy {pc.outside}", [(step[0], aimed(step[1], pc.outside))], lambda _a: "once", routine={})
+    host = play(f"Scheduled routine: tidy {pc.outside}", [(step[0], aimed(step[1], pc.outside))], lambda _a: "once", routine={"routine": True})
     assert host.asked == [] and (pc.ws / "mine.txt").exists()
 
 
 def test_a_connected_server_does_not_get_a_closed_path(pc, monkeypatch):
     called = []
-    monkeypatch.setattr(mcp_client.manager, "offers", lambda _n: True)
+    monkeypatch.setattr(mcp_client.manager, "refusal", lambda _n: "")
     monkeypatch.setattr(mcp_client.manager, "call_tool", lambda *a, **_k: called.append(a) or "ok")
     for args in ({"path": str(pc.secret / "a.txt")}, {"paths": [str(pc.secret)]}, {"options": {"to": f"file:///{pc.secret.as_posix()}"}}, {"path": "\\\\localhost\\C$\\x"}):
         assert "withheld" in attack("mcp__files__write_file", args)
@@ -584,3 +586,74 @@ def test_the_page_in_settings_follows_the_rules(pc):
     assert "family" in rows["Look without asking"] and "family" not in rows["Change files without asking"]
     fg.set_change(str(pc.outside.resolve()), True)
     assert "family" in dict(fg.rules())["Change files without asking"]
+
+
+# ------------------------------------------------------------------ with the protection of private words, and in the terminal
+def test_a_yes_to_one_kind_is_no_yes_to_another(pc):
+    send = fg.question("web_search", {"query": "secret words"}, "", lambda: pc_tools.SEND_ASK + " Search")
+    change = fg.question("write_file", {"path": str(pc.home / "Downloads" / "a.txt"), "content": "x"}, "", lambda: "Create a.txt")
+    other = [fg.Ask("Look", "look", str(pc.outside)), fg.Ask("Run", "command"), fg.Ask("Use Gmail"), fg.Ask("Delete", "delete", places=change.places), pc_tools.LOCAL_ASK, "Run it"]
+    for first, second in ((send, change), (change, send)):
+        yes = fg.ApproveAll()
+        yes.add(first)
+        assert yes.covers(first) and not yes.covers(second) and not any(map(yes.covers, other))
+    for one in other:
+        yes = fg.ApproveAll()
+        yes.add(one)
+        assert not yes
+
+
+@pytest.fixture
+def terminal(pc, monkeypatch):
+    import cli
+
+    def start(folder: Path, **options):
+        monkeypatch.chdir(folder)
+        monkeypatch.setattr(cli, "someone_is_there", lambda: False)
+        monkeypatch.setattr(pc_tools, "_ollama", lambda *_a, **_k: {"capabilities": ["completion", "tools"], "models": []})
+        monkeypatch.setattr(pc_tools, "enforce_vram_budget", lambda *_a: None)
+        monkeypatch.setattr(pc_tools, "chat_model", lambda: "fake:3b")
+        return cli.Session("fake:3b", live=False, **options)
+    return start
+
+
+def scripted(monkeypatch, *steps) -> None:
+    left = list(steps)
+
+    def stream(_body, _cloud):
+        step = left.pop(0) if left else None
+        yield {"message": {"tool_calls": [{"function": {"name": step[0], "arguments": step[1]}}]}} if step else {"message": {"content": "Done."}}
+    monkeypatch.setattr(cloud_brain, "chat_stream", stream)
+
+
+def test_the_terminals_folder_is_not_free_to_change(pc, terminal, monkeypatch):
+    here = fill(pc.home / "code")
+    with terminal(here) as session:
+        scripted(monkeypatch, ("read_file", {"path": "a.txt"}), ("write_file", {"path": "new.txt", "content": "x"}), ("delete_path", {"path": "a.txt"}))
+        got = session.ask("sort this out", "sort this out", [])
+    assert len(got.refused) == 2 and (here / "a.txt").exists() and not (here / "new.txt").exists()
+
+
+def test_allow_changes_in_does_not_open_the_wall(pc, terminal, monkeypatch):
+    here = fill(pc.home / "code")
+    fill(here / ".aws")
+    junction(here / "link", pc.outside)
+    was = everything_in(here / ".aws")
+    with terminal(here, allow=here) as session:
+        scripted(monkeypatch, ("write_file", {"path": "new.txt", "content": "x"}), ("write_file", {"path": ".aws/a.txt", "content": "x"}), ("write_file", {"path": "link/a.txt", "content": "x"}),
+                 ("delete_path", {"path": str(pc.outside / "a.txt")}), ("run_powershell", {"command": f"rm -r {pc.outside}"}), ("run_powershell", {"command": "Get-Date"}))
+        got = session.ask("sort this out", "sort this out", [])
+        assert (here / "new.txt").read_text() == "x" and everything_in(here / ".aws") == was and any("Get-Date" in r for r in got.refused)
+        monkeypatch.setattr(fg, "how_kept", lambda _p: ("", "it is on a network drive"))
+        scripted(monkeypatch, ("delete_path", {"path": "a.txt"}))
+        got = session.ask("delete a.txt", "delete a.txt", [])
+        assert (here / "a.txt").exists() and "gone for good" in got.refused[0]
+    os.rmdir(here / "link")
+
+
+def test_a_routine_in_the_terminal_has_the_rules_of_a_routine(pc, terminal, monkeypatch):
+    (pc.ws / "mine.txt").write_text("mine", encoding="utf-8")
+    with terminal(fill(pc.home / "code"), routine=[]) as session:
+        scripted(monkeypatch, ("delete_path", {"path": "mine.txt"}), ("write_file", {"path": str(pc.outside / "b.txt"), "content": "x"}), ("write_file", {"path": "report.txt", "content": "x"}))
+        got = session.ask("Scheduled routine: tidy", "Scheduled routine: tidy", [])
+    assert got.refused == [] and (pc.ws / "mine.txt").exists() and (pc.ws / "report.txt").exists()

@@ -531,3 +531,25 @@ def test_several_changes_are_counted_and_undone_in_order(window, boxes, bot, pro
     ask(window, "print 3")
     details(window, monkeypatch, ui.activity().recent()[0], press="Undo 2 changes")
     assert boxes.said == ["2 of 2 changes undone."] and (project / "app.py").read_text(encoding="utf-8") == "print(1)\n"
+
+
+# ------------------------------------------------------------------ what Pronto may do
+def test_settings_show_the_real_rules_and_the_folders(window, tmp_path, monkeypatch):
+    monkeypatch.setattr(file_guard, "STORE", tmp_path / "allowed.json")
+    (tmp_path / "Invoices").mkdir()
+    assert file_guard.allow(tmp_path / "Invoices", change=False) == ""
+    window._fill_settings()
+    shown = " ".join(w.text() for w in window.findChildren(QLabel))
+    assert "What Pronto may do" in shown and "Invoices" in shown and all(title in shown for title, _words in file_guard.rules())
+
+
+@pytest.mark.parametrize("kind, folder, buttons", [("change", "C:/x", ["Approve once", "Approve all for this task", "Always for this folder", "Deny"]), ("look", "C:/x", ["Approve once", "Always for this folder", "Deny"]),
+                                                   ("delete", "", ["Approve once", "Deny"]), ("command", "", ["Approve once", "Deny"]), ("repeat", "", ["Approve once", "Approve for this job", "Deny"]),
+                                                   ("send", "", ["Approve once", "Approve all for this task", "Deny"])])
+def test_the_question_offers_only_what_a_yes_can_cover(window, monkeypatch, kind, folder, buttons):
+    seen = []
+    monkeypatch.setattr(QMessageBox, "exec", lambda box: seen.append(([b.text() for b in box.buttons()], box.text(), box.defaultButton().text())))
+    req = {"key": "k", "bot": "Pronto", "event": threading.Event(), "text": file_guard.Ask("Do it\n" * 40, kind, folder, note="25 files, 100 KB in all.")}
+    window._ask_approval(req)
+    assert req["decision"] == "deny" and set(buttons) <= set(seen[0][0]) and len([b for b in seen[0][0] if "Details" not in b]) == len(buttons)
+    assert "25 files, 100 KB" in seen[0][1] and seen[0][2] == "Deny"

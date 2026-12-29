@@ -8,7 +8,6 @@ from __future__ import annotations
 import collections
 import functools
 import json
-import os
 import re
 import shlex
 import shutil
@@ -83,7 +82,7 @@ class _StdioConn:
             return self.proc
         # Windows can't launch npx/uvx shims by bare name without a shell, so resolve the full path.
         cmd = [shutil.which(self.cfg["command"]) or self.cfg["command"], *(self.cfg.get("args") or [])]
-        env = dict(os.environ)
+        env = net_policy.child_environment()         # its own keys come from its settings, below
         # Trust the OS certificate store so first-run downloads work behind antivirus HTTPS scanning.
         env.setdefault("UV_SYSTEM_CERTS", "1")
         env.setdefault("UV_NATIVE_TLS", "1")
@@ -271,6 +270,35 @@ def _one_line(text: str) -> str:
     return "".join(c for c in re.sub(r"\s+", " ", text) if c.isprintable() and c not in "\u201c\u201d\"").strip()[:90]
 
 
+ERROR_FROM_SERVICE = "The service reported an error:"
+_FAILED = re.compile(r"MCP tool \S+ failed: |MCP server '[^']*' is not enabled|Unknown MCP tool |Pronto does not offer |(?:an? )?(?:internal |server |fatal )?error\b(?: ?\(?\d{3}\)?)?(?::| occurred)"
+                     r"|(?:not found|invalid \w+|bad request)\b|(?:failed|unable) to |could ?n[o']t |access denied|permission denied|unauthori[sz]ed\b|forbidden\b|(?:http |status )?[45]\d\d (?:bad|unauth|forbid|not found|conflict|too many|internal|service)", re.I)
+
+
+def failure(out: str) -> str:
+    """Why a tool of a connected service did not do its work, from the server's own error flag or a typical error answer. "" when it did."""
+    text = str(out or "").removeprefix("[Cached receipt: already completed] ").strip()
+    flagged = text.startswith(ERROR_FROM_SERVICE)
+    text = text.removeprefix(ERROR_FROM_SERVICE).strip()
+    said = ""
+    try:
+        data = json.loads(text)
+    except (ValueError, RecursionError):
+        said = text if _FAILED.match(text) else ""
+    else:
+        if isinstance(data, dict):
+            error = data.get("error") or data.get("errors")
+            bad = any(data.get(k) is False for k in ("success", "ok")) or str(data.get("status")).lower() in ("error", "failed", "failure") or data.get("isError") is True
+            if error or bad:
+                error = error if error not in (True, None, [], "") else data.get("message") or data.get("reason") or data.get("detail") or ""
+                error = error[0] if isinstance(error, list) else error
+                said = str(error.get("message") or json.dumps(error, ensure_ascii=False)) if isinstance(error, dict) else str(error) or "the service said no"
+    if not (said or flagged):
+        return ""
+    said = re.sub(r"^MCP tool \S+ failed: ", "", said or text or "no reason given")
+    return " ".join(said.split())[:160]
+
+
 RESULT_LIMIT = 14000
 _INVISIBLE = "\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\u3164\ufeff\uffa0"
 _FILLER = re.compile(rf"[\s{_INVISIBLE}]*(?:[{_INVISIBLE}][\s{_INVISIBLE}]|[\s][{_INVISIBLE}])[\s{_INVISIBLE}]*")
@@ -340,6 +368,74 @@ def _fitting(tools: list[dict], request: str) -> list[dict]:
 
 
 _NOBODY = {"or", "and", "real", "person", "people", "human", "someone", "anyone", "somebody", "contact", "info", "mail", "email", "gmail", "inbox", "unread", "new", "the", "my", "user", "sender"}
+
+
+MODES = (("ask", "Ask before changes"), ("read", "Read only"), ("off", "Off"))
+_READS = re.compile(r"(?:get|list|search|read|find|fetch|query|show|view|describe|count|check|look|lookup)\b")
+_CHANGES = re.compile(r"\b(?:add|append|approve|archive|assign|cancel|change|clear|close|complete|create|delete|disable|edit|empty|enable|erase|execute|forward|insert|invite|label|mark|merge|modify|move|mute|pay|post|publish|purge|"
+                      r"put|remove|rename|reply|reset|run|save|send|set|share|submit|sync|trash|unlabel|update|upload|upsert|wipe|write)\b")
+# Hard to take back, or seen by others: these ask one by one, also after "Approve all".
+_WEIGHTY = re.compile(r"\b(?:send|sends|reply|replies|forward|post|publish|share|invite|submit|delete|deletes|trash|purge|erase|remove|archive|empty|clear|wipe|destroy|drop|spam|unsubscribe|batch|bulk|mass|all|many|multiple)\b")
+_MANY = re.compile(r"\b(?:batch|bulk|mass|all|many|multiple|empty|clear|wipe|purge)\b")
+_NOT_ITEMS = re.compile(r"label|tag|field|attach|column|scope|type|^(?:to|cc|bcc)$|recipient|attendee|option|format|include|exclude|sort|property|properties", re.I)
+
+
+def _words(name: str) -> str:
+    """batchDelete_items as "batch delete items", so that names are read the same in every style."""
+    return re.sub(r"[^a-z0-9]+", " ", re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name).lower()).strip()
+
+
+def _only_looks(words: str) -> bool:
+    return bool(_READS.match(words)) and not _CHANGES.search(words)
+
+
+def _step_words(full_name: str, args: dict | None) -> str:
+    """The tool's name, and the action when one tool does several things."""
+    action = [str(v)[:80] for k, v in (args or {}).items() if k.lower() in ("action", "method", "operation", "command", "op") and isinstance(v, str)]
+    return _words(" ".join([full_name.split("__", 2)[-1], *action]))
+
+
+def how_many(args: Any) -> int:
+    """How many things one call is about: the longest list of ids or items in it."""
+    most = 0
+    for key, value in args.items() if isinstance(args, dict) else ():
+        if _NOT_ITEMS.search(key):
+            continue
+        if isinstance(value, str):
+            if value.lstrip().startswith("["):
+                try:
+                    value = json.loads(value)
+                except (ValueError, RecursionError):
+                    pass
+            elif re.search(r"(?:ids?|keys|names|paths)$", key, re.I):
+                value = [v for v in re.split(r"[,;\s]+", value) if v] if re.search(r"[,;]", value) else value
+        if isinstance(value, list):
+            most = max(most, len(value), *(how_many(v) for v in value))
+        elif isinstance(value, dict):
+            most = max(most, how_many(value))
+    return most
+
+
+def scale(full_name: str, args: dict | None) -> str:
+    """For the question: how much one call changes. "" for a single thing."""
+    words, n = _step_words(full_name, args), how_many(args or {})
+    if _only_looks(words):
+        return ""
+    if n > 1:
+        return f"this changes {n} items at once"
+    one = any(re.search(r"(?:id|name|path|url|uri|key|number)$", k, re.I) for k in args or {})
+    return "this doesn't say how many items it changes" if _MANY.search(words) or (not n and not one and re.search(r"\b(?:delete|trash|erase|remove|archive|spam)\b", words)) else ""
+
+
+def asks_each_time(full_name: str, args: dict | None) -> bool:
+    """Sending, deleting, archiving and anything in bulk. A yes for one of these is a yes for that one."""
+    words = _step_words(full_name, args)
+    if _only_looks(words):
+        return False
+    for key, value in (args or {}).items():         # taking the label INBOX off is how Gmail archives
+        if "label" in key.lower() and ("unlabel" in words or "remove" in key.lower()) and "INBOX" in str(value).upper():
+            return True
+    return bool(_WEIGHTY.search(words) or scale(full_name, args))
 
 
 class McpManager:
@@ -412,6 +508,31 @@ class McpManager:
         if not enabled:
             self._drop(sid)
 
+    def set_mode(self, sid: str, mode: str) -> None:
+        """What Pronto may do in this service: "ask", "read" or "off"."""
+        if mode not in dict(MODES):
+            raise ValueError(mode)
+        servers = _load_servers()
+        for s in servers:
+            if s["id"] == sid and mode != "off":
+                s["mode"] = mode
+        _save_servers(servers)
+        self.set_enabled(sid, mode != "off")
+
+    def set_tools_off(self, sid: str, names: list[str]) -> None:
+        servers = _load_servers()
+        for s in servers:
+            if s["id"] == sid:
+                s["tools_off"] = sorted(set(names))
+        _save_servers(servers)
+
+    def tools_of(self, sid: str) -> list[dict]:
+        """The tools this server has and Pronto could use, whatever the user chose."""
+        cfg = next((s for s in _load_servers() if s["id"] == sid), None)
+        known = _catalog(cfg) if cfg else None
+        with self._lock:
+            return [t for t in self._tools.get(sid) or [] if t.get("name") and not (known and known.keep and t["name"] not in known.keep)]
+
     def remove_server(self, sid: str) -> None:
         servers = [s for s in _load_servers() if s["id"] != sid]
         _save_servers(servers)
@@ -463,11 +584,34 @@ class McpManager:
             return -1, ""
 
     def offers(self, full_name: str) -> bool:
-        """False for a tool that Pronto leaves out on purpose. A model may still know its name, such as one that sends mail."""
+        return not self.refusal(full_name)
+
+    def refusal(self, full_name: str) -> str:
+        """Why this tool may not be used, or "". A model may know the name of a tool it was not given, such as one that sends mail."""
         parts = full_name.split("__", 2)
         cfg = next((s for s in _load_servers() if len(parts) == 3 and s["id"] == parts[1]), None)
-        known = _catalog(cfg) if cfg else None
-        return not (known and known.keep and parts[2] not in known.keep)
+        if not cfg:
+            return ""                       # call_tool says that there is no such service
+        known = _catalog(cfg)
+        if known and known.keep and parts[2] not in known.keep:
+            return f"Pronto does not offer {parts[2]}, so nothing was done. Use one of the tools you were given."
+        if not cfg.get("enabled", True):
+            return f"MCP server '{parts[1]}' is not enabled. The user switched it off, so nothing was done."
+        if parts[2] in (cfg.get("tools_off") or []):
+            return f"The user switched {parts[2]} off, so nothing was done. Tell them instead of trying another way."
+        if cfg.get("mode", "ask") != "ask" and not self._can_only_read(full_name):
+            return f"The user set {cfg.get('name') or parts[1]} to read only, so nothing was done. Tell them instead of trying another way."
+        return ""
+
+    def _hint(self, full_name: str) -> Any:
+        parts = full_name.split("__", 2)
+        with self._lock:
+            tool = next((t for t in self._tools.get(parts[1] if len(parts) > 1 else "") or [] if t.get("name") == parts[-1]), {})
+        return (tool.get("annotations") or {}).get("readOnlyHint")
+
+    def _can_only_read(self, full_name: str) -> bool:
+        """For "Read only": the name says so and the server doesn't say otherwise. The server's word alone is not enough."""
+        return _only_looks(_words(full_name.split("__", 2)[-1])) and self._hint(full_name) is not False
 
     def remember_names(self, sid: str, out: str) -> None:
         """Keep what an id stands for, so that an approval can say which email is meant and not only its number."""
@@ -521,9 +665,15 @@ class McpManager:
         known = _catalog(cfg) if cfg else None
         if not known or not known.trust_read_only:
             return False
-        with self._lock:
-            tool = next((t for t in self._tools.get(parts[1]) or [] if t.get("name") == parts[2]), {})
-        return (tool.get("annotations") or {}).get("readOnlyHint") is True
+        return self._hint(full_name) is True and self._can_only_read(full_name)
+
+    def only_reads(self, full_name: str) -> bool:
+        """For reports: does a failed step leave something undone? The server's word is enough here, since nothing is allowed because of it."""
+        if self.looks_only(full_name):
+            return True
+        parts = full_name.split("__", 2)
+        hint = self._hint(full_name)
+        return hint is True or (hint is None and _READS.match(_words(parts[-1])) is not None)
 
     def ollama_tools(self, request: str | None = None) -> list[dict]:
         """Tools from enabled MCP servers, formatted for Ollama's tools parameter.
@@ -546,7 +696,7 @@ class McpManager:
                 cached, _ = self.refresh(sid)
             for t in cached or []:
                 tname = t.get("name")
-                if not tname or (known and known.keep and tname not in known.keep):
+                if not tname or not self.offers(f"mcp__{sid}__{tname}"):
                     continue
                 own_words = known.keep.get(tname) if known and known.keep else ""
                 out.append({
@@ -578,8 +728,9 @@ class McpManager:
         cfg = next((s for s in _load_servers() if s["id"] == sid and s.get("enabled", True)), None)
         if not cfg:
             return f"MCP server '{sid}' is not enabled."
-        if not self.offers(full_name):
-            return f"Pronto does not offer {tname}, so nothing was done."
+        refused = self.refusal(full_name)
+        if refused:
+            return refused
         if not _via_gate:
             cached = gate.check_duplicate(full_name, args or {})
             if cached is not None:
@@ -605,12 +756,16 @@ class McpManager:
             out = readable(out)
             self.remember_names(sid, out)       # before the cut, which leaves JSON that can't be read
             out = cut(out, RESULT_LIMIT)
+            if res.get("isError"):
+                out = f"{ERROR_FROM_SERVICE} {out}"
             gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_TOOL, full_name)
             if not _via_gate:
-                gate.record_receipt(full_name, args or {}, out)
+                worked = not failure(out)
+                if worked:                      # a failed step may be tried again, so it leaves no receipt
+                    gate.record_receipt(full_name, args or {}, out)
                 gate.store.log_run(
                     turn_id="", tool=full_name, args=args or {}, risk_tier=classify_risk(full_name, args),
-                    decision="allowed", approved_by="mcp_gate", status="ok", verified=True,
+                    decision="allowed", approved_by="mcp_gate", status="ok" if worked else "failed", verified=worked,
                     duration_ms=0.0, result_preview=out,
                 )
             return out

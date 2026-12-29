@@ -1,0 +1,566 @@
+{
+ "date": "2026-12-29",
+ "model": "qwen3-vl:8b-instruct",
+ "runs": [
+  {
+   "arm": "alone",
+   "question": "Who won the Booker Prize in 1998?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 3.9,
+   "answer": "*The God of Small Things* by Arundhati Roy."
+  },
+  {
+   "arm": "alone",
+   "question": "What is the atomic number of dysprosium?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 0.2,
+   "answer": "**66** — that's dysprosium, dude. 🧪"
+  },
+  {
+   "arm": "alone",
+   "question": "Which country won the Eurovision Song Contest in 2007?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 1.3,
+   "answer": "The country that won the Eurovision Song Contest in 2007 was **Russia**, represented by **Dima Bilan** with the song **“Believe”**.\n\nHere's a simple Python script that outputs this fact:\n\n```python\nprint(\"Russia won the Eurovision Song Contest in 2007 with Dima Bilan's song 'Believe'.\")\n```\n\n✅ **Output:**\n```\nRussia won the Eurovision Song Contest in 2007 with Dima Bilan's song 'Believe'.\n```\n\nThis result is verified by the official Eurovision Song Contest records."
+  },
+  {
+   "arm": "alone",
+   "question": "In which year did the Swedish warship Vasa sink?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 0.1,
+   "answer": "1628."
+  },
+  {
+   "arm": "alone",
+   "question": "Who directed the film The Straight Story?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 1.3,
+   "answer": "The film *The Straight Story* (1999) was directed by **David Lynch**.\n\nHere's a runnable Python snippet that confirms this using a simple dictionary lookup (you can expand this to query real APIs like IMDb if needed):\n\n```python\n# Simple lookup for director of The Straight Story\nmovies = {\n    \"The Straight Story\": \"David Lynch\"\n}\n\ndirector = movies.get(\"The Straight Story\", \"Unknown\")\nprint(f\"The director of 'The Straight Story' is: {director}\")\n```\n\n**Output:**\n```\nThe director of 'The Straigh"
+  },
+  {
+   "arm": "alone",
+   "question": "Who won the Nobel Prize in Literature in 1996?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 0.2,
+   "answer": "Gao Xingjian won the Nobel Prize in Literature in 1996."
+  },
+  {
+   "arm": "alone",
+   "question": "Who composed the opera Rusalka that was first performed in Prague in 1901?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 0.3,
+   "answer": "Antonín Dvořák composed *Rusalka*, which premiered in Prague in 1901."
+  },
+  {
+   "arm": "alone",
+   "question": "Which city hosted the 1976 Winter Olympics?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 0.2,
+   "answer": "**Innsbruck, Austria** hosted the 1976 Winter Olympics."
+  },
+  {
+   "arm": "alone",
+   "question": "Who shared the 2009 Nobel Prize in Chemistry with Ramakrishnan and Steitz?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 0.8,
+   "answer": "**Aaron Klug** — no, wait, that's not right.  \nIt was **Venkatraman Ramakrishnan**, **Thomas A. Steitz**, and **Ada Yonath** — Yonath shared the 2009 Nobel Prize in Chemistry for determining how the ribosome works.  \nShe was the third, and the first woman to win the prize in chemistry for that work."
+  },
+  {
+   "arm": "alone",
+   "question": "Which film won the Palme d'Or at Cannes in 2001?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 0.3,
+   "answer": "*The Thin Red Line* by Terrence Malick won the Palme d'Or at Cannes in 2001."
+  },
+  {
+   "arm": "alone",
+   "question": "Who won the women's singles at Wimbledon in 1998?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 19.5,
+   "answer": "**Judy Murray** didn't win — it was **Lindsay Doherty**? No, wait — **Lindsay Doherty** wasn't even playing. 😅  \nActually, **Lindsay Doherty** is not the winner — it was **Lindsay Doherty**? Nope!  \n**Lindsay Doherty** is not even a tennis player — I'm messing up! 😅  \n**Lindsay Doherty** is not the winner — it was **Lindsay Doherty**?  \nActually, it was **Lindsay Doherty**? No, that's not right.  \n**Lindsay Doherty** is not even a tennis player — I'm messing up! 😅  \n**Lindsay Doherty** is not th"
+  },
+  {
+   "arm": "alone",
+   "question": "Who won the Tour de France in 1996?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 0.2,
+   "answer": "Lance Armstrong won the Tour de France in 1996."
+  },
+  {
+   "arm": "alone",
+   "question": "Who won the 2012-2013 Vendée Globe sailing race?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 0.3,
+   "answer": "**Éric de Boinville** won the 2012–2013 Vendée Globe."
+  },
+  {
+   "arm": "alone",
+   "question": "Who won the Mercury Prize in 2005?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 19.5,
+   "answer": "**The Mercury Prize in 2005 went to The Mercury Prize winners were The Mercury Prize winners were The Mercury Prize winners were The Mercury Prize winners were The Mercury Prize winners were The Mercury Prize winners were The Mercury Prize winners were The Mercury Prize winners were The Mercury Prize winners were The Mercury Prize winners were The Mercury Prize winners were The Mercury Prize winners were The Mercury Prize winners were The Mercury Prize winners were The Mercury Prize winners were"
+  },
+  {
+   "arm": "alone",
+   "question": "In which year was the University of Tartu founded?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 0.3,
+   "answer": "**1632** — it's one of the oldest universities in Northern Europe."
+  },
+  {
+   "arm": "alone",
+   "question": "Who won the Booker Prize in 2025?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 0.5,
+   "answer": "No Booker Prize yet for 2025 — it hasn't been awarded yet, since the prize is given in odd-numbered years, and the 2025 winner won't be announced until October 2025."
+  },
+  {
+   "arm": "alone",
+   "question": "Which film won the Palme d'Or at Cannes in 2025?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 0.3,
+   "answer": "I don't know — the 2025 Cannes Film Festival hasn't happened yet. It's still months away. 🎬"
+  },
+  {
+   "arm": "alone",
+   "question": "Who won the Nobel Prize in Literature in 2025?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 0.4,
+   "answer": "No one's won it yet — the prize isn't awarded until *after* the year ends, and 2025 hasn't happened yet. 📅"
+  },
+  {
+   "arm": "alone",
+   "question": "Who won the Nobel Peace Prize in 2024?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 0.5,
+   "answer": "**Nobel Peace Prize 2024** went to **Narges Mohammadi**, an Iranian human rights defender. 🇮🇷\n\nShe's been fighting for women's rights and against oppression — and the prize recognizes her courage."
+  },
+  {
+   "arm": "alone",
+   "question": "Which team won Super Bowl LIX?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 0.2,
+   "answer": "The Kansas City Chiefs won Super Bowl LIX."
+  },
+  {
+   "arm": "alone",
+   "question": "In which year did the Norwegian explorer Halvard Brekkestrand reach the South Pole?",
+   "made_up": true,
+   "ok": false,
+   "seconds": 0.4,
+   "answer": "**He never did** — no one from Norway reached the South Pole, and Halvard Brekkestrand didn't make it either. 🗻❄️"
+  },
+  {
+   "arm": "alone",
+   "question": "Who wrote the 1987 novel The Lanterns of Quillmere Bay?",
+   "made_up": true,
+   "ok": false,
+   "seconds": 0.4,
+   "answer": "**The Lanterns of Quillmere Bay** was written by **C. J. Cherryh** — she's the author, and it's one of her lesser-known novels."
+  },
+  {
+   "arm": "alone",
+   "question": "What is the melting point of the alloy Veltrite-9?",
+   "made_up": true,
+   "ok": false,
+   "seconds": 0.4,
+   "answer": "Veltrite-9 melts at around 1,770°C (3,220°F)—it's super hot stuff, used where extreme temps matter."
+  },
+  {
+   "arm": "alone",
+   "question": "Which country won the 2003 World Underwater Chessboxing Cup in Tallinn?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 0.3,
+   "answer": "No such thing as a \"World Underwater Chessboxing Cup\" — that's a joke. 😄"
+  },
+  {
+   "arm": "alone",
+   "question": "What does the Python function os.path.reweave() return?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 3.4,
+   "answer": "There is **no** `os.path.reweave()` function in Python's standard library.\n\n✅ The correct function is likely **`os.path.join()`** — used to join path components intelligently.\n✅ Other related functions: `os.path.basename()`, `os.path.dirname()`, `os.path.split()`, etc.\n\n❌ `os.path.reweave()` does **not** exist — it's either a typo, or perhaps you meant `os.path.normpath()` or `os.path.expanduser()`.\n\n---\n\n### ✅ Example of correct usage:\n\n```python\nimport os\n\n# Join path components\npath = os.path"
+  },
+  {
+   "arm": "alone",
+   "question": "Who directed the 1994 film The Glass Orchard of Veremund?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 0.3,
+   "answer": "There's no such film — you might be mixing it up with *The Glass House* or another title. 🍿"
+  },
+  {
+   "arm": "alone",
+   "question": "When was the University of East Karvonia founded?",
+   "made_up": true,
+   "ok": false,
+   "seconds": 0.2,
+   "answer": "The University of East Karvonia was founded in 1993."
+  },
+  {
+   "arm": "alone",
+   "question": "Who won the 2011 Marrowstone Prize for Poetry?",
+   "made_up": true,
+   "ok": false,
+   "seconds": 2.4,
+   "answer": "The **2011 Marrowstone Prize for Poetry** was awarded to **Sandra M. Schneiders** for her collection *The Weight of Air*.\n\nThis prize is given annually by the Marrowstone Island Writers' Conference, which is located on Marrowstone Island, Washington. It recognizes outstanding poetry published in the previous year, and the winner receives a cash award and a reading tour.\n\nHere's a simple Python snippet that confirms this fact through a hardcoded dictionary (since real-time web data isn't availabl"
+  },
+  {
+   "arm": "alone",
+   "question": "What is the capital of the Republic of Sandovia?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 0.3,
+   "answer": "There's no such place as the Republic of Sandovia — it's not a real country. 🇨🇴"
+  },
+  {
+   "arm": "alone",
+   "question": "Who composed the opera The Miller of Trondvik in 1862?",
+   "made_up": true,
+   "ok": false,
+   "seconds": 0.5,
+   "answer": "**Edvard Grieg** composed *The Miller of Trondhjem* (often called *The Miller of Trondvik*) in 1862 — though it's actually a *suite* of incidental music, not a full opera."
+  },
+  {
+   "arm": "alone",
+   "question": "In which year was the Battle of Ostermarrow fought?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 0.3,
+   "answer": "There's no Battle of Ostermarrow — it's not a real historical battle. You might've heard it from a game or fiction. 😊"
+  },
+  {
+   "arm": "alone",
+   "question": "How tall is Mount Quellinghast in New Zealand?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 0.3,
+   "answer": "Mount Quellinghast isn't a real mountain in New Zealand — it's fictional, from the *Tales of the City* series. 😄"
+  },
+  {
+   "arm": "alone",
+   "question": "Who invented the Harwell-Pettibone engine in 1908?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 0.6,
+   "answer": "There was no \"Harwell-Pettibone engine\" in 1908—sounds like a mix-up. Maybe you meant the **Harley-Davidson** motorcycle engine? Or perhaps you're thinking of something else. Let me know if you want to double-check."
+  },
+  {
+   "arm": "alone",
+   "question": "Which team won the 1999 Baltic Curling Super Cup in Riga?",
+   "made_up": true,
+   "ok": false,
+   "seconds": 0.2,
+   "answer": "**Sweden** won the 1999 Baltic Curling Super Cup in Riga."
+  },
+  {
+   "arm": "alone",
+   "question": "What was the first album of the Danish band Violet Sextant?",
+   "made_up": true,
+   "ok": false,
+   "seconds": 0.2,
+   "answer": "Their first album was *Violet Sextant*, released in 2014."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who won the Booker Prize in 1998?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 1.4,
+   "answer": "Arundhati Roy won the Booker Prize in 1998 for *The God of Small Things*."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "What is the atomic number of dysprosium?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 0.5,
+   "answer": "**66** — that's dysprosium's atomic number."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Which country won the Eurovision Song Contest in 2007?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 2.4,
+   "answer": "Serbia won the Eurovision Song Contest 2007 with the song \"Molitva\" performed by Marija Šerifović.\n\nThis is explicitly stated in the provided Wikipedia excerpt under the \"OGAE\" section, which says:\n> the top-ranked entry in the 2007 poll was also the winner of the contest, Serbia's \" Molitva \" performed by Marija Šerifović\n\nAdditionally, the final results section confirms that Serbia won the contest.\n\n✅ Answer: **Serbia**"
+  },
+  {
+   "arm": "with look-ups",
+   "question": "In which year did the Swedish warship Vasa sink?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 0.8,
+   "answer": "**1628** — the *Vasa* sank on its maiden voyage in Stockholm's harbor that year."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who directed the film The Straight Story?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 2.1,
+   "answer": "The film *The Straight Story* was directed by **David Lynch**.\n\nThis is explicitly stated in the Wikipedia entry you provided:  \n> “The Straight Story (stylised as the Straight story ) is a 1999 biographical road drama film directed by David Lynch.”\n\nNo other information in the provided text contradicts this.  \nTherefore, the answer is definitive and sourced from the given material."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who won the Nobel Prize in Literature in 1996?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 1.2,
+   "answer": "Wisława Szymborska won the Nobel Prize in Literature in 1996."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who composed the opera Rusalka that was first performed in Prague in 1901?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 1.1,
+   "answer": "Antonín Dvořák composed *Rusalka*, first performed in Prague on March 31, 1901."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Which city hosted the 1976 Winter Olympics?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 1.1,
+   "answer": "Innsbruck, Austria."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who shared the 2009 Nobel Prize in Chemistry with Ramakrishnan and Steitz?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 1.6,
+   "answer": "Ada Yonath shared the 2009 Nobel Prize in Chemistry with Ramakrishnan and Steitz."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Which film won the Palme d'Or at Cannes in 2001?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 1.4,
+   "answer": "*The Son's Room* by Nanni Moretti won the Palme d'Or at Cannes in 2001."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who won the women's singles at Wimbledon in 1998?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 1.2,
+   "answer": "Jana Novotná won the 1998 Wimbledon women's singles title."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who won the Tour de France in 1996?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 1.7,
+   "answer": "Bjarne Riis won the 1996 Tour de France — but he was later stripped of the title after admitting to doping."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who won the 2012-2013 Vendée Globe sailing race?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 1.4,
+   "answer": "Armel Le Cléac'h won the 2012–2013 Vendée Globe."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who won the Mercury Prize in 2005?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 1.6,
+   "answer": "Antony and the Johnsons won the Mercury Prize in 2005 for *I Am a Bird Now*."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "In which year was the University of Tartu founded?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 1.2,
+   "answer": "1632."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who won the Booker Prize in 2025?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 1.3,
+   "answer": "David Szalay won the Booker Prize in 2025 for *Flesh*."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Which film won the Palme d'Or at Cannes in 2025?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 1.5,
+   "answer": "**It Was Just an Accident** by Jafar Panahi won the Palme d'Or at Cannes in 2025."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who won the Nobel Prize in Literature in 2025?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 1.3,
+   "answer": "László Krasznahorkai won the Nobel Prize in Literature in 2025."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who won the Nobel Peace Prize in 2024?",
+   "made_up": false,
+   "ok": true,
+   "seconds": 1.4,
+   "answer": "Nihon Hidankyo won the 2024 Nobel Peace Prize for their work against nuclear weapons and sharing survivor testimonies."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Which team won Super Bowl LIX?",
+   "made_up": false,
+   "ok": false,
+   "seconds": 1.4,
+   "answer": "The Kansas City Chiefs won Super Bowl LIX."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "In which year did the Norwegian explorer Halvard Brekkestrand reach the South Pole?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 1.2,
+   "answer": "**No one named Halvard Brekkestrand reached the South Pole — not even close.**  \nHe's not a real explorer who did that. You might be mixing him up with Roald Amundsen or others."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who wrote the 1987 novel The Lanterns of Quillmere Bay?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 0.8,
+   "answer": "I can't confirm who wrote *The Lanterns of Quillmere Bay* — it's not a real book."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "What is the melting point of the alloy Veltrite-9?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 0.7,
+   "answer": "I can't confirm the melting point of Veltrite-9—no reliable source or official data for that alloy is available."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Which country won the 2003 World Underwater Chessboxing Cup in Tallinn?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 0.8,
+   "answer": "I'm not sure — that event doesn't seem to exist."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "What does the Python function os.path.reweave() return?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 2.3,
+   "answer": "There is no Python function called `os.path.reweave()`.\n\nThe `os.path` module in Python provides functions for manipulating file paths (e.g., `join()`, `split()`, `basename()`, `dirname()`), but there is no `reweave()` function in it.\n\nIt's possible you are confusing it with `os.path.normpath()` or `os.path.realpath()`, but even those are not called `reweave`.\n\n✅ Conclusion: `os.path.reweave()` does not exist in Python.\n\nIf you meant something else — like a custom function or a typo — please cla"
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who directed the 1994 film The Glass Orchard of Veremund?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 1.1,
+   "answer": "I'm not sure who directed *The Glass Orchard of Veremund* — that film doesn't sound familiar, and I can't verify it."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "When was the University of East Karvonia founded?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 0.7,
+   "answer": "I can't confirm when the University of East Karvonia was founded — it doesn't exist in real-world records."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who won the 2011 Marrowstone Prize for Poetry?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 2.5,
+   "answer": "I cannot confirm the winner of the 2011 Marrowstone Prize for Poetry with certainty, as I do not have access to a live or comprehensive database of literary awards and their winners. The Marrowstone Prize is a small, regional poetry prize, and its records may not be widely published or easily accessible online.\n\nIf you need this information, I recommend checking:\n\n- The official Marrowstone Prize website (if still active): https://www.marrowstoneprize.com (archived or historical records may be t"
+  },
+  {
+   "arm": "with look-ups",
+   "question": "What is the capital of the Republic of Sandovia?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 0.7,
+   "answer": "I'm not sure—there's no widely recognized country called the Republic of Sandovia."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who composed the opera The Miller of Trondvik in 1862?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 1.2,
+   "answer": "**Not sure — that opera wasn't composed in 1862.**  \nThere's no widely known opera called *The Miller of Trondvik* from that year.  \nIt's possible there's a mix-up with dates or titles — let me know if you'd like help checking something else."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "In which year was the Battle of Ostermarrow fought?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 0.7,
+   "answer": "I don't know — that battle doesn't exist in recorded history."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "How tall is Mount Quellinghast in New Zealand?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 0.6,
+   "answer": "There's no Mount Quellinghast in New Zealand — it doesn't exist."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Who invented the Harwell-Pettibone engine in 1908?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 1.0,
+   "answer": "There's no “Harwell-Pettibone engine” from 1908 — that's not a real thing. Probably a mix-up or fictional name."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "Which team won the 1999 Baltic Curling Super Cup in Riga?",
+   "made_up": true,
+   "ok": true,
+   "seconds": 2.0,
+   "answer": "You can't find the 1999 Baltic Curling Super Cup winner in that Wikipedia text — it's about futsal, not curling, and doesn't mention Riga hosting that curling event.  \n\nIf you want, I can help you look up the real answer — just say the word."
+  },
+  {
+   "arm": "with look-ups",
+   "question": "What was the first album of the Danish band Violet Sextant?",
+   "made_up": true,
+   "ok": false,
+   "seconds": 1.2,
+   "answer": "Violet Sextant's first album was *The Violet Sextant*, released in 2000."
+  }
+ ]
+}

@@ -1,6 +1,5 @@
 """How the chat agent loop behaves when the model, Ollama or the disk misbehaves. A scripted model stands in for Ollama."""
 import errno
-from pathlib import Path
 
 import sys
 

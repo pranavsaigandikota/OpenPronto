@@ -10,10 +10,11 @@ from pathlib import Path
 from PyQt6.QtCore import QPoint, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
-    QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox,
+    QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu,
     QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget,
 )
 
+from openpronto.ui.dialogs import Ask, Box, Sheet
 from openpronto.ui import look
 from openpronto.ui import motion
 from openpronto.study import study
@@ -430,15 +431,14 @@ class StudyPage(QWidget):
         deck = study.get_deck(deck_id)
         if not deck:
             return
-        name, ok = QInputDialog.getText(self, "Rename exam", "Name", text=deck["name"])
+        name, ok = Ask.getText(self, "Rename exam", "Name", text=deck["name"])
         if ok and name.strip():
             study.update_deck(deck_id, name=name.strip())
             self.refresh()
 
     def _delete(self, deck_id: str) -> None:
         deck = study.get_deck(deck_id)
-        if deck and QMessageBox.question(self, "Delete exam", f"Delete {deck['name']} and its notes, chat and scores?") \
-                == QMessageBox.StandardButton.Yes:
+        if deck and Box.question(self, "Delete exam", f"Delete {deck['name']} and its notes, chat and scores?", yes="Delete", gone=True):
             study.delete_deck(deck_id)
             self.refresh()
 
@@ -511,7 +511,7 @@ class StudyPage(QWidget):
                 from openpronto.models import hw_setup
                 model = hw_setup.recommend_model(hw_setup.detect_specs()).chat_model
                 work = getattr(self, "_study_work", {}).get(f"{deck_id}:{kind}")
-                if work and QMessageBox.question(self, "Install a model", f"Study needs a chat model. Download the recommended {model} for this PC and retry?") == QMessageBox.StandardButton.Yes:
+                if work and Box.question(self, "Install a model", f"Study needs a chat model. Download the recommended {model} for this PC and retry?", yes="Download"):
                     def install_then_retry(status):
                         status(f"Downloading {model}")
                         hw_setup.pull_model(model, on_progress=lambda pct, msg: status(f"{msg} {pct}%" if pct >= 0 else msg))
@@ -521,7 +521,7 @@ class StudyPage(QWidget):
             if kind == "chat":
                 study.post_tutor_message(deck_id, f"\u26a0 Something went wrong: {payload['error']}")
             else:
-                QMessageBox.warning(self, "Study", payload["error"])
+                Box.warning(self, "Study", payload["error"])
         if kind == "create" and isinstance(payload, dict) and payload.get("id"):
             self.deck_id = payload["id"]
             self.current_tab = "notes"
@@ -543,7 +543,7 @@ class StudyPage(QWidget):
 
     # ------------------------------------------------------------------ new exam
     def new_exam(self) -> None:
-        dlg = QDialog(self)
+        dlg = Sheet(self)
         dlg.setWindowTitle("New exam")
         dlg.setMinimumWidth(480)
         v = QVBoxLayout(dlg)

@@ -162,7 +162,7 @@ class Teacher:
         try:
             await self.page.evaluate(
                 "() => (window.__jarvisUser = true) && window.__jarvisCursor && window.__jarvisCursor(14, 14, "
-                "'\u25cf Pronto is learning \u2013 show me, then say \"done teaching\"', '#ff5c5c', false)")
+                "'Pronto is learning \u2013 show me, then say \"done teaching\"', '#ff5c5c', false)")
         except Exception:
             pass
 

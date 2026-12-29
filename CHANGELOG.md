@@ -9,6 +9,8 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - The blue character is now the app icon and logo.
 - Answers start sooner. In our test, the first words came after 2.9 s instead of 20.3 s without a graphics card, and after 0.45 s instead of 0.60 s with one ([details](benchmarks/README.md#speed)).
 - The whole interface is calmer and more even: four text sizes, one accent colour, short fades that follow Windows' animation setting (or **Settings → Appearance & replies**), long answers that stay in view while they are written, and windows down to 880×560.
+- Questions and messages have their own look: a rounded card with the agent's creature over a dimmed window, buttons that say what they do, and Enter never deletes anything.
+- No more status dots. The creature spins while Pronto works, also at the bottom of the sidebar.
 - The code is now a Python package, `openpronto`, instead of 75 files in the top folder. `main.py` still starts the app. The installer removes the old files when you update.
 - An update keeps the old install folder, so chats, settings, sign-ins and models stay where they are. `BUDDY.md` files and `BUDDY_...` settings still work.
 - Pronto's file tools now work only in its workspace and in folders you allowed. Name a folder in your request and it may look there. Other places ask, once or always for that folder. Your Coder project, library folders and the folders your routines watch are taken over; library and routine folders for looking only.

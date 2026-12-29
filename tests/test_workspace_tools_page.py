@@ -89,3 +89,13 @@ def test_the_search_finds_a_service_and_the_button_shows_them_all():
         finally:
             window.close()
             window.deleteLater()
+
+
+def test_no_status_dots_only_the_creature():
+    from pathlib import Path
+
+    from openpronto.ui import main, workspace_ui
+    for module in (main, workspace_ui):
+        code = Path(module.__file__).read_text(encoding="utf-8")
+        assert "StatusDot" not in code and "_orb_icon" not in code and "\\u25cf" not in code
+    assert "foot_mascot.force_working = busy" in code

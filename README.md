@@ -22,7 +22,7 @@
 
 ![Pronto compares two leases, lists what got worse for the tenant, and saves a polite reply to the landlord](docs/job-lease.png)
 
-*"Compare the two leases, say what is worse for me, and write to the landlord." 37 seconds.*
+*"Compare the two leases, say what is worse for me, and write to the landlord." 46 seconds.*
 
 | Twelve receipts, PDFs too, into a spreadsheet: 60 seconds | 1,200 orders: which product lost the most? 50 seconds |
 | --- | --- |

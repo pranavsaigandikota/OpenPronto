@@ -142,6 +142,7 @@ QPushButton:disabled { color: rgba(@INK@,0.4); background: @SOFT@; }
 QPushButton#primary, QPushButton[accent="true"] { background: @TEXT@; color: @APP@; font-weight: 600; }
 QPushButton#primary:disabled, QPushButton[accent="true"]:disabled { background: rgba(@INK@,0.11); color: rgba(@INK@,0.4); }
 QPushButton#destructive { background: transparent; color: @BAD@; }
+QPushButton#danger { background: @BAD@; color: #FFFFFF; font-weight: 600; }
 QPushButton#endCall { background: rgba(255,69,58,0.18); color: @BAD@; border-radius: 17px; padding: 6px 16px; font-weight: 600; }
 QPushButton#nav { background: transparent; text-align: left; padding: 5px 10px; color: @TEXT@; }
 QPushButton#nav:checked { background: rgba(@INK@,0.11); }
@@ -161,6 +162,7 @@ QListWidget::item:hover { background: @SOFT@; }
 QListWidget::item:selected { background: rgba(@INK@,0.11); color: @TEXT@; }
 QTextBrowser { background: @CARD@; color: @TEXT@; border: 1px solid @LINE@; border-radius: 14px; padding: 12px; }
 QDialog, QMessageBox, QInputDialog { background: @APP@; color: @TEXT@; }
+QDialog#sheet { background: transparent; }
 QMessageBox QLabel#qt_msgbox_label { min-width: 360px; }
 QMessageBox QLabel#qt_msgbox_informativelabel { color: @MUTED@; min-width: 360px; }
 QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; border: none; }

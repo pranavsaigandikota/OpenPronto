@@ -35,8 +35,8 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import (
     QAbstractButton, QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame,
-    QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget,
+    QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+    QMenu, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget,
 )
 
 from openpronto.config import ASSISTANT_NAME, AUDIO, DATA_DIR, LLM, VOICE
@@ -50,6 +50,7 @@ from openpronto.coder import git_info
 from openpronto.agents import howto
 from openpronto.chat import instant
 from openpronto.memory import library
+from openpronto.ui.dialogs import Ask, Box, Sheet
 from openpronto.ui import look
 from openpronto.tools import mcp_catalog
 from openpronto.chat import chat_context
@@ -618,42 +619,6 @@ class Switch(QAbstractButton):
         p.end()
 
 
-class StatusDot(QWidget):
-    def __init__(self, size: int = 8) -> None:
-        super().__init__()
-        self._size = size
-        self.setFixedSize(size + 8, size + 8)
-        self.color = QColor("#8E8E93")
-        self.pulse = False
-        self._phase = 0.0
-        self._timer = motion.Beat(self, 50, self._tick)
-
-    def set_state(self, color: str, pulse: bool) -> None:
-        self.color = QColor(color)
-        self.pulse = pulse
-        self._timer.start() if pulse else self._timer.stop()
-        self.update()
-
-    def _tick(self) -> None:
-        self._phase = (self._phase + 0.12) % (2 * math.pi)
-        self.update()
-
-    def paintEvent(self, _e) -> None:
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setPen(Qt.PenStyle.NoPen)
-        c = self.width() / 2
-        if self.pulse:
-            halo = QColor(self.color)
-            halo.setAlpha(int(60 + 50 * math.sin(self._phase)))
-            p.setBrush(halo)
-            p.drawEllipse(QRectF(0, 0, self.width(), self.height()))
-        p.setBrush(self.color)
-        r = self._size / 2
-        p.drawEllipse(QRectF(c - r, c - r, self._size, self._size))
-        p.end()
-
-
 class Clickable(QFrame):
     clicked = pyqtSignal()
     context = pyqtSignal(object)
@@ -730,7 +695,7 @@ class MessageRow(QWidget):
         self.role = role
         self.raw = ""
         self._settled, self._parts = "", []         # see stream_text
-        self.thinking: motion.Thinking | None = None
+        self.thinking: QLabel | None = None
         self.body = TextLabel()
         self.body.setWordWrap(True)
         self.body.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
@@ -778,7 +743,7 @@ class MessageRow(QWidget):
             bubble_layout.setSpacing(0)
             self._shrink(self.body)
             bubble_layout.addWidget(self.body)
-            self.thinking = motion.Thinking()
+            self.thinking = label("Thinking\u2026", "muted")          # the creature next to the name spins
             bubble_layout.addWidget(self.thinking)
             v.addWidget(bot_bubble)
         self.set_text(text)
@@ -1217,7 +1182,7 @@ class WorkspaceWindow(QWidget):
         self._jobs_layout: QVBoxLayout | None = None
         self._rows: list[SidebarRow] = []
 
-        self._sign_in_box: tuple[str, QMessageBox] | None = None
+        self._sign_in_box: tuple[str, Box] | None = None
         self.mcp_catalog_finished.connect(self._catalog_finished)
         self.bot_routine_requested.connect(self._start_bot_routine)
         self._connect_bot_routines()
@@ -1326,7 +1291,7 @@ class WorkspaceWindow(QWidget):
     def _open_mode_wizard(self) -> None:
         from openpronto.safety import modes
 
-        dlg = QDialog(self)
+        dlg = Sheet(self)
         dlg.setWindowTitle("Welcome to OpenPronto — Choose Setup Mode")
         dlg.setMinimumWidth(540)
         lay = QVBoxLayout(dlg)
@@ -1385,7 +1350,7 @@ class WorkspaceWindow(QWidget):
             chosen = modes.SetupMode(picker.currentData())
             ok, msg = modes.mode_manager.set_mode(chosen)
             if not ok:
-                QMessageBox.warning(dlg, "Setup Mode", msg)
+                Box.warning(dlg, "Setup Mode", msg)
                 return
             self._refresh_mode_badge()
             dlg.accept()
@@ -1400,7 +1365,7 @@ class WorkspaceWindow(QWidget):
         licence = next(config.PACKAGE.parent.glob("openpronto-*.dist-info/**/LICENSE"), None) if config.FROM_PIP else config.ROOT / "LICENSE"
         files = [f for f in (docs / "PRIVACY_POLICY.md", licence, docs / "THIRD_PARTY_NOTICES.md") if f]
         text = "\n\n---\n\n".join(f.read_text(encoding="utf-8") for f in files if f.is_file())
-        dlg = QDialog(self)
+        dlg = Sheet(self)
         dlg.setWindowTitle("OpenPronto Privacy Policy, License & Disclaimers")
         dlg.setMinimumSize(560, 440)
         lay = QVBoxLayout(dlg)
@@ -1435,7 +1400,7 @@ class WorkspaceWindow(QWidget):
         rec = hw_setup.recommend_model(specs)
         installed = pc_tools.installed_models()
 
-        dlg = QDialog(self)
+        dlg = Sheet(self)
         dlg.setWindowTitle("OpenPronto Hardware Benchmark & Model Setup")
         dlg.setMinimumWidth(520)
         lay = QVBoxLayout(dlg)
@@ -1662,7 +1627,7 @@ class WorkspaceWindow(QWidget):
 
         current = auto_runtime.managed_models_dir()
         have_gb = model_store.size_gb(current) if current.exists() else 0.0
-        dlg = QDialog(parent)
+        dlg = Sheet(parent)
         dlg.setWindowTitle("Where models are installed")
         dlg.setMinimumWidth(520)
         lay = QVBoxLayout(dlg)
@@ -2088,8 +2053,9 @@ class WorkspaceWindow(QWidget):
         foot = QHBoxLayout()
         foot.setContentsMargins(6, 4, 6, 0)
         foot.setSpacing(8)
-        self.foot_dot = StatusDot(7)
-        foot.addWidget(self.foot_dot)
+        pronto = self._conv(JARVIS_KEY)
+        self.foot_mascot = Mascot(ident(pronto), pronto["color"], 26)      # it spins while Pronto works
+        foot.addWidget(self.foot_mascot)
         fv = QVBoxLayout()
         fv.setSpacing(0)
         self.foot_title = label("", "")
@@ -2168,9 +2134,7 @@ class WorkspaceWindow(QWidget):
         self.head_title = label("", "title")
         sub = QHBoxLayout()
         sub.setSpacing(2)
-        self.head_dot = StatusDot(6)
         self.head_sub = ShortLabel()
-        sub.addWidget(self.head_dot)
         sub.addWidget(self.head_sub, 1)
         tv.addWidget(self.head_title)
         tv.addLayout(sub)
@@ -2413,23 +2377,22 @@ class WorkspaceWindow(QWidget):
             self.btn_project.setToolTip(f"{folder}\nClick to work in another folder" if folder else "The folder the Coder works in")
         if self.current_key.startswith("group:"):
             names = [b["name"] for b in self._group_members(conv)]
-            self.head_dot.hide()
             self.head_sub.setText(", ".join(names) or "No members yet")
         elif conv.get("kind") == "jarvis":
-            text, color, pulse = self._jarvis_look()
-            self.head_dot.show()
-            self.head_dot.set_state(color, pulse)
-            self.head_sub.setText(text)
+            self.head_sub.setText(self._jarvis_look()[0])
         else:
             busy = self.current_key in self.busy
-            self.head_dot.show()
-            self.head_dot.set_state("#30D158" if self.ollama_ok else "#FF453A", busy)
             reach = "Uses this PC and the web" if conv.get("pc_access", True) else "Chat only"
             model = conv.get("model", LLM.model)
             if conv.get("id") == CODER_ID:
                 reach = "Works in one project folder"
                 model = coder.pick_model(model if conv.get("model_picked") else "", self.models)[0]
-            self.head_sub.setText(f"{model} \u00b7 {'Working' if busy else reach}")
+            self.head_sub.setText(f"{model} \u00b7 {'Working' if busy else reach if self.ollama_ok else 'Ollama offline'}")
+
+    def pronto_look(self) -> tuple[str, str]:
+        """The creature on the dialogs."""
+        pronto = self._conv(JARVIS_KEY)
+        return ident(pronto), pronto["color"]
 
     def _jarvis_look(self) -> tuple[str, str, bool]:
         if self.jarvis is None:
@@ -2437,8 +2400,10 @@ class WorkspaceWindow(QWidget):
         return STATUS_LOOK.get(self.jarvis_status, (str(self.jarvis_status).title(), "#8E8E93", False))
 
     def _refresh_footer(self) -> None:
-        text, color, pulse = self._jarvis_look()
-        self.foot_dot.set_state(color, pulse)
+        text, _color, busy = self._jarvis_look()
+        pronto = self._conv(JARVIS_KEY)
+        self.foot_mascot.force_working = busy
+        self.foot_mascot.set_identity(ident(pronto), pronto["color"])
         self.foot_title.setText(f"{self._conv(JARVIS_KEY)['name']} \u00b7 {text}")
         if cloud_brain.active():
             self.foot_sub.setText(f"{cloud_brain.label()} \u00b7 {pc_tools.chat_model()} offline")
@@ -2773,7 +2738,7 @@ class WorkspaceWindow(QWidget):
         if not conv or key in self.busy or not any(m is message for m in conv["messages"]):
             self._show_hint("Wait for this conversation to finish before editing it.")
             return
-        value, ok = QInputDialog.getMultiLineText(self, "Edit message", "Edit the saved text (this does not rerun the bot):", message.get("content", ""))
+        value, ok = Ask.getMultiLineText(self, "Edit message", "Edit the saved text (this does not rerun the bot):", message.get("content", ""))
         if not ok or value == message.get("content", ""):
             return
         try:
@@ -2784,7 +2749,7 @@ class WorkspaceWindow(QWidget):
             self._sync_brain(key)
             self._render()
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Edit message", f"Could not save a backup: {exc}")
+            Box.warning(self, "Edit message", f"Could not save a backup: {exc}")
 
     def _rewind_chat(self, key: str, message: dict) -> None:
         conv = self._conv(key)
@@ -2798,7 +2763,7 @@ class WorkspaceWindow(QWidget):
         if not count:
             self._show_hint("This is already the latest message.")
             return
-        if QMessageBox.question(self, "Rewind conversation", f"Remove {count} later message(s) from this chat? A restorable conversation backup will be saved. This will not undo files, web actions, or other PC activity.") != QMessageBox.StandardButton.Yes:
+        if not Box.question(self, "Rewind conversation", f"Remove {count} later message(s) from this chat? A restorable conversation backup will be saved. This will not undo files, web actions, or other PC activity.", yes="Rewind"):
             return
         try:
             self._archive_chat(key, conv, "Before chat rewind")
@@ -2807,7 +2772,7 @@ class WorkspaceWindow(QWidget):
             self._sync_brain(key)
             self._render()
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Rewind conversation", f"Could not save a backup: {exc}")
+            Box.warning(self, "Rewind conversation", f"Could not save a backup: {exc}")
 
     def _history_menu(self) -> None:
         menu = QMenu(self)
@@ -2821,16 +2786,16 @@ class WorkspaceWindow(QWidget):
         backups = _load_json(CHAT_BACKUPS_FILE, [])
         choices = [b for b in backups if isinstance(b, dict) and b.get("key") == key]
         if not choices:
-            QMessageBox.information(self, "Conversation history", "No saved backups for this chat. Right-click a message to edit or rewind it.")
+            Box.information(self, "Conversation history", "No saved backups for this chat. Right-click a message to edit or rewind it.")
             return
         labels = [f"{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(b['time']))} — {b['reason']} ({i + 1})" for i, b in enumerate(choices)]
-        selected, ok = QInputDialog.getItem(self, "Conversation history", "Choose a backup:", labels, len(labels) - 1, False)
+        selected, ok = Ask.getItem(self, "Conversation history", "Choose a backup:", labels, len(labels) - 1, False)
         if not ok or not conv:
             return
         if key in self.busy:
             self._show_hint("Wait for the conversation to finish before restoring it.")
             return
-        if QMessageBox.question(self, "Restore conversation", "Replace the current chat with this backup? The current chat will be saved first. Files and web actions are unaffected.") != QMessageBox.StandardButton.Yes:
+        if not Box.question(self, "Restore conversation", "Replace the current chat with this backup? The current chat will be saved first. Files and web actions are unaffected.", yes="Restore"):
             return
         try:
             self._archive_chat(key, conv, "Before backup restore")
@@ -2839,26 +2804,26 @@ class WorkspaceWindow(QWidget):
             self._sync_brain(key)
             self._render()
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Restore conversation", str(exc))
+            Box.warning(self, "Restore conversation", str(exc))
 
     def _file_history(self) -> None:
         from openpronto.safety.safety_gate import gate
         records = gate.undo_mgr.list_undo(limit=100)
         if not records:
-            QMessageBox.information(self, "File history", "No recorded file changes are available to undo.")
+            Box.information(self, "File history", "No recorded file changes are available to undo.")
             return
         labels = [f"{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(r['created_at']))} — {r['action']} — {r['path']} ({i + 1})" for i, r in enumerate(records)]
-        chosen, ok = QInputDialog.getItem(self, "File history", "Undo this change and all newer recorded file changes:", labels, 0, False)
+        chosen, ok = Ask.getItem(self, "File history", "Undo this change and all newer recorded file changes:", labels, 0, False)
         if not ok:
             return
         target = labels.index(chosen)
         selected = records[:target + 1]
         preview = "\n".join(f"• {r['action']}: {r['path']}" + (f" → {r['dest_path']}" if r.get('dest_path') else "") for r in selected)
-        if QMessageBox.question(self, "Confirm file undo", f"Undo these {len(selected)} recorded change(s), newest first?\n\n{preview}\n\nUndo stops if a file changed later. Unrecorded changes, browser actions and shell commands cannot be rewound. Earlier undos may already have applied if a later one fails.") != QMessageBox.StandardButton.Yes:
+        if not Box.question(self, "Confirm file undo", f"Undo these {len(selected)} recorded change(s), newest first?\n\n{preview}\n\nUndo stops if a file changed later. Unrecorded changes, browser actions and shell commands cannot be rewound. Earlier undos may already have applied if a later one fails.", yes="Undo them"):
             return
         current = gate.undo_mgr.list_undo(limit=100)
         if [r['op_id'] for r in current[:len(selected)]] != [r['op_id'] for r in selected]:
-            QMessageBox.warning(self, "File history", "File history changed. Open it again to review the latest changes.")
+            Box.warning(self, "File history", "File history changed. Open it again to review the latest changes.")
             return
         results = []
         for r in selected:
@@ -2866,7 +2831,7 @@ class WorkspaceWindow(QWidget):
             results.append(outcome)
             if not outcome.startswith("Undid "):
                 break
-        QMessageBox.information(self, "File undo results", "\n".join(results))
+        Box.information(self, "File undo results", "\n".join(results))
 
     def _hero(self, key: str, conv: dict) -> QWidget:
         box = QWidget()
@@ -3156,7 +3121,7 @@ class WorkspaceWindow(QWidget):
 
     def _login_dialog(self, site: str = "", user: str = "", password: str = "") -> str:
         """The form for a saved login. Returns the site when it was saved."""
-        dlg = QDialog(self)
+        dlg = Sheet(self)
         dlg.setWindowTitle("Save a login")
         dlg.setMinimumWidth(440)
         lay = QVBoxLayout(dlg)
@@ -3190,7 +3155,7 @@ class WorkspaceWindow(QWidget):
             try:
                 vault.save(fields[0].text(), fields[1].text(), fields[2].text())
             except (OSError, ValueError) as e:
-                QMessageBox.warning(dlg, "Save a login", str(e))
+                Box.warning(dlg, "Save a login", str(e))
                 return
             saved.append(vault.clean_site(fields[0].text()))
             dlg.accept()
@@ -4005,11 +3970,12 @@ class WorkspaceWindow(QWidget):
         if req["key"] in self.cancel:
             req["event"].set()
             return
-        box = QMessageBox(self)
+        box = Box(self)
         box.setTextFormat(Qt.TextFormat.PlainText)
         box.setWindowTitle("Pronto needs your approval")
         shown = approval_preview(req["text"])
-        box.setText(f"{req['bot']} wants to do this:\n\n{shown}")
+        box.setText(f"{req['bot']} wants to do this:")
+        box.setCode(shown)
         ask = req["text"] if isinstance(req["text"], file_guard.Ask) else file_guard.Ask(req["text"])
         about = ["Approve once counts for exactly this."]
         if ask.kind == "change":
@@ -4024,10 +3990,10 @@ class WorkspaceWindow(QWidget):
             about.append("Open Details to see all of it.")
         box.setInformativeText(" ".join(about))
         box.setDetailedText(file_guard.shown(req["text"]))
-        once = box.addButton("Approve once", QMessageBox.ButtonRole.AcceptRole)
-        all_actions = box.addButton("Approve all for this task" if ask.kind in ("change", "send") else "Approve for this job", QMessageBox.ButtonRole.YesRole) if ask.kind in ("change", "send", "repeat") else None
-        always = box.addButton("Always for this folder", QMessageBox.ButtonRole.YesRole) if ask.folder else None
-        deny = box.addButton("Deny", QMessageBox.ButtonRole.RejectRole)
+        once = box.addButton("Approve once", Box.ButtonRole.AcceptRole)
+        all_actions = box.addButton("Approve all for this task" if ask.kind in ("change", "send") else "Approve for this job", Box.ButtonRole.YesRole) if ask.kind in ("change", "send", "repeat") else None
+        always = box.addButton("Always for this folder", Box.ButtonRole.YesRole) if ask.folder else None
+        deny = box.addButton("Deny", Box.ButtonRole.RejectRole)
         box.setDefaultButton(deny)
         box.exec()
         clicked = box.clickedButton()
@@ -4073,7 +4039,7 @@ class WorkspaceWindow(QWidget):
             return False
         why = coder.not_a_project(folder)
         if why:
-            QMessageBox.information(self, "Choose a project", why)
+            Box.information(self, "Choose a project", why)
             return False
         file_guard.allow(folder, why="your Coder project")
         if str(Path(folder)) != bot.get("project"):
@@ -4320,7 +4286,7 @@ class WorkspaceWindow(QWidget):
         if brain is None:
             self._show_hint("Pronto isn't running. Open it from its shortcut.")
             return
-        if QMessageBox.question(self, "Forget past chats", "Delete Pronto's notes from all your chats? This can't be undone.") != QMessageBox.StandardButton.Yes:
+        if not Box.question(self, "Forget past chats?", "Pronto's notes from all your chats are deleted. This can't be undone.", yes="Forget them", gone=True):
             return
         self.jarvis.loop.call_soon_threadsafe(brain.forget_chats)
         button.setText("Forgotten")
@@ -4340,7 +4306,7 @@ class WorkspaceWindow(QWidget):
         return bot
 
     def _create_agent(self) -> None:
-        name, ok = QInputDialog.getText(self, "New agent", "Name")
+        name, ok = Ask.getText(self, "New agent", "Name")
         if not ok or not name.strip():
             return
         bot = {
@@ -4356,7 +4322,7 @@ class WorkspaceWindow(QWidget):
             self._toggle_inspector()
 
     def _create_group(self) -> None:
-        name, ok = QInputDialog.getText(self, "New group chat", "Name")
+        name, ok = Ask.getText(self, "New group chat", "Name")
         if not ok or not name.strip():
             return
         group = {
@@ -4432,7 +4398,7 @@ class WorkspaceWindow(QWidget):
         conv = self._conv(key)
         if conv is None or key == JARVIS_KEY:
             return
-        if QMessageBox.question(self, "Delete", f"Delete {conv['name']} and its messages?") != QMessageBox.StandardButton.Yes:
+        if not Box.question(self, f"Delete {conv['name']}?", "The messages in it are deleted too.", yes="Delete", gone=True, who=(ident(conv), conv["color"]) if conv.get("color") else None):
             return
         if key.startswith("bot:"):
             self.bots.remove(conv)
@@ -4519,9 +4485,9 @@ class WorkspaceWindow(QWidget):
 
     def _new_routine_dialog(self) -> None:
         if self.jarvis is None or not getattr(self.jarvis, "routines", None):
-            QMessageBox.information(self, "Routines", "Open Pronto from its shortcut to schedule routines.")
+            Box.information(self, "Routines", "Open Pronto from its shortcut to schedule routines.")
             return
-        dlg = QDialog(self)
+        dlg = Sheet(self)
         dlg.setWindowTitle("New routine")
         dlg.setMinimumWidth(460)
         layout = QVBoxLayout(dlg)
@@ -4548,7 +4514,7 @@ class WorkspaceWindow(QWidget):
             from openpronto.agents.routines import parse_schedule
             n, task, timing = name.text().strip(), goal.toPlainText().strip(), schedule.text().strip()
             if not n or not task or not parse_schedule(timing):
-                QMessageBox.information(dlg, "New routine", "Enter a name, a task, and a schedule such as weekdays at 8:30. To wait for a file, name a folder that exists: when a PDF is added to my Downloads.")
+                Box.information(dlg, "New routine", "Enter a name, a task, and a schedule such as weekdays at 8:30. To wait for a file, name a folder that exists: when a PDF is added to my Downloads.")
                 return
             scheduler = self.jarvis.routines
             bot_id = owner.currentData() or ""
@@ -4630,7 +4596,7 @@ class WorkspaceWindow(QWidget):
 
         def _set_offline(on: bool) -> None:
             changed, msg = net_policy.set_user_offline(on)
-            (QMessageBox.information if changed else QMessageBox.warning)(self, "Offline mode", msg)
+            (Box.information if changed else Box.warning)(self, "Offline mode", msg)
             QTimer.singleShot(0, self._fill_settings)
 
         offline_sw.toggled.connect(_set_offline)
@@ -4642,7 +4608,7 @@ class WorkspaceWindow(QWidget):
 
         def _set_pc_only(on: bool) -> None:
             changed, msg = net_policy.set_pc_only(on)
-            (QMessageBox.information if changed else QMessageBox.warning)(self, "Requests from this PC only", msg)
+            (Box.information if changed else Box.warning)(self, "Requests from this PC only", msg)
             QTimer.singleShot(0, self._fill_settings)
 
         only_sw.toggled.connect(_set_pc_only)
@@ -4662,9 +4628,9 @@ class WorkspaceWindow(QWidget):
                 return
             ok, msg, _ = data_portability.export_user_data(Path(dest))
             if ok:
-                QMessageBox.information(self, "Export Complete", msg)
+                Box.information(self, "Export Complete", msg)
             else:
-                QMessageBox.warning(self, "Export Blocked", msg)
+                Box.warning(self, "Export Blocked", msg)
 
         exp_btn.clicked.connect(_do_export)
         card_row(pcv, "Move your data to another PC", exp_btn, glyph="folder",
@@ -4678,9 +4644,9 @@ class WorkspaceWindow(QWidget):
                 return
             ok, msg, _ = data_portability.import_user_data(Path(src))
             if ok:
-                QMessageBox.information(self, "Import Complete", msg)
+                Box.information(self, "Import Complete", msg)
             else:
-                QMessageBox.warning(self, "Import Failed", msg)
+                Box.warning(self, "Import Failed", msg)
 
         imp_btn.clicked.connect(_do_import)
         card_row(pcv, "Restore data from backup", imp_btn, glyph="folder",
@@ -4804,7 +4770,7 @@ class WorkspaceWindow(QWidget):
         def save_phrase():
             value = " ".join(phrase.text().split())
             if not re.fullmatch(r"[^\W\d_]+(?:[ '-][^\W\d_]+){0,7}", value, flags=re.UNICODE):
-                QMessageBox.information(self, "Wake phrase", "Enter one to eight words, such as Hey Pronto.")
+                Box.information(self, "Wake phrase", "Enter one to eight words, such as Hey Pronto.")
                 return
             settings.set("wake_phrase", value)
             settings.set("wake_word_required", True)
@@ -4875,7 +4841,7 @@ class WorkspaceWindow(QWidget):
                 _shortcuts.set_shortcuts({aid: ed.text() for aid, ed in sc_edits.items()})
                 sc_save.setText("Saved (restart for global)")
             except ValueError as err:
-                QMessageBox.warning(self, "Invalid shortcut", str(err))
+                Box.warning(self, "Invalid shortcut", str(err))
 
         def _reset_shortcuts():
             defaults = _shortcuts.reset_defaults()
@@ -4977,14 +4943,14 @@ class WorkspaceWindow(QWidget):
             return
         from openpronto.models import hw_setup
         if VOICE.engine != "f5" or not hw_setup.gpu_voice_ok():
-            QMessageBox.information(self, "Voice cloning", "Voice cloning needs F5-TTS and a supported NVIDIA GPU. Your current voice remains available.")
+            Box.information(self, "Voice cloning", "Voice cloning needs F5-TTS and a supported NVIDIA GPU. Your current voice remains available.")
             return
         listener = getattr(getattr(self.jarvis, "audio", None), "listener", None)
         if not listener or not listener.ready.is_set():
-            QMessageBox.information(self, "Voice cloning", "Speech recognition is still starting. Try again when Pronto is ready.")
+            Box.information(self, "Voice cloning", "Speech recognition is still starting. Try again when Pronto is ready.")
             return
-        answer = QMessageBox.question(self, "Import voice", "Do you have this speaker’s permission to clone their voice?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
-        if answer != QMessageBox.StandardButton.Yes:
+        allowed = Box.question(self, "Import voice", "Do you have this speaker’s permission to clone their voice?", yes="Yes, I do", no="No", careful=True)
+        if not allowed:
             return
         if not getattr(self, "_voice_import_signal_connected", False):
             self.voice_import_finished.connect(self._voice_import_done)
@@ -5017,7 +4983,7 @@ class WorkspaceWindow(QWidget):
         elif self.pages.currentWidget() is self.settings_page:
             self._fill_settings()
         if error:
-            QMessageBox.warning(self, "Voice import failed", error)
+            Box.warning(self, "Voice import failed", error)
 
     def _logins_card(self) -> None:
         self.settings_body.addWidget(group_label("Saved logins"))
@@ -5038,10 +5004,10 @@ class WorkspaceWindow(QWidget):
                     self._copy_secret(vault.password(i))
                     b.setText("Copied for 30 s")
                 except (OSError, ValueError):
-                    QMessageBox.warning(self, "Saved logins", "Windows can't open this login. It was probably saved on another PC or account, so save it again.")
+                    Box.warning(self, "Saved logins", "Windows can't open this login. It was probably saved on another PC or account, so save it again.")
 
             def do_drop(_c=False, i=login["id"], s=login["site"]) -> None:
-                if QMessageBox.question(self, "Saved logins", f"Delete the saved login for {s}? This can't be undone.") == QMessageBox.StandardButton.Yes:
+                if Box.question(self, "Delete this login?", f"The saved login for {s} is removed from this PC. This can't be undone.", yes="Delete", gone=True):
                     vault.forget(i)
                     QTimer.singleShot(0, self._fill_settings)
 
@@ -5072,7 +5038,7 @@ class WorkspaceWindow(QWidget):
             folder = QFileDialog.getExistingDirectory(self, "Choose a folder Pronto may use", str(Path.home() / "Documents"))
             why = file_guard.allow(folder, change=False) if folder else ""
             if why:
-                QMessageBox.information(self, "What Pronto may do", why)
+                Box.information(self, "What Pronto may do", why)
             again()
 
         add.clicked.connect(do_add)
@@ -5107,7 +5073,7 @@ class WorkspaceWindow(QWidget):
                 return
             why = lib.add(folder)
             if why:
-                QMessageBox.information(self, "Your library", why)
+                Box.information(self, "Your library", why)
             self._fill_tools()
 
         add.clicked.connect(do_add)
@@ -5205,7 +5171,7 @@ class WorkspaceWindow(QWidget):
                 try:
                     link.connect(line.text())
                 except telegram.TelegramError as e:
-                    QMessageBox.warning(self, "Telegram", str(e))
+                    Box.warning(self, "Telegram", str(e))
                     return
                 again()
 
@@ -5539,7 +5505,7 @@ class WorkspaceWindow(QWidget):
     def _run_health_check_dialog(self) -> None:
         from openpronto.models import auto_runtime
 
-        dlg = QDialog(self)
+        dlg = Sheet(self)
         dlg.setWindowTitle("OpenPronto Health Check & Auto-Fix")
         dlg.setMinimumWidth(520)
         lay = QVBoxLayout(dlg)
@@ -5592,7 +5558,7 @@ class WorkspaceWindow(QWidget):
         QTimer.singleShot(0, self._fill_tools)          # not while the list that was clicked is still open
 
     def _choose_mcp_tools(self, server: dict) -> None:
-        dlg = QDialog(self)
+        dlg = Sheet(self)
         dlg.setWindowTitle(f"Tools of {server['name']}")
         dlg.setMinimumWidth(460)
         lay = QVBoxLayout(dlg)
@@ -5701,7 +5667,7 @@ class WorkspaceWindow(QWidget):
     def _toggle_cloud(self, on: bool) -> None:
         cfg = cloud_brain.settings()
         if on and not cfg["api_key"]:
-            QMessageBox.information(self, "Cloud brain", "Paste an API key first. \u201cGet a free key\u201d opens the sign-up page.")
+            Box.information(self, "Cloud brain", "Paste an API key first. \u201cGet a free key\u201d opens the sign-up page.")
             self._fill_tools()
             return
         cloud_brain.save(enabled=on)
@@ -5710,7 +5676,7 @@ class WorkspaceWindow(QWidget):
     def _test_cloud(self) -> None:
         def go() -> None:
             err = cloud_brain.test()
-            QTimer.singleShot(0, lambda: QMessageBox.information(
+            QTimer.singleShot(0, lambda: Box.information(
                 self, "Cloud brain", err or f"Connected. {cloud_brain.settings()['model']} answered."))
 
         threading.Thread(target=go, daemon=True).start()
@@ -5718,7 +5684,7 @@ class WorkspaceWindow(QWidget):
     def _add_catalog_server(self, srv: mcp_catalog.CatalogServer) -> None:
         value = address = ""
         if srv.ask == "guide":
-            QMessageBox.information(self, f"{srv.name} setup", "Pronto can\u2019t connect to this service yet. Its official guide will open in your browser.")
+            Box.information(self, f"{srv.name} setup", "Pronto can\u2019t connect to this service yet. Its official guide will open in your browser.")
             webbrowser.open(srv.setup_url)
             return
         if srv.ask in ("sign_in", "client_file"):
@@ -5730,27 +5696,22 @@ class WorkspaceWindow(QWidget):
                 return
         elif srv.ask in ("token", "address_token"):
             if srv.ask == "address_token":
-                address, ok = QInputDialog.getText(self, f"Connect {srv.name}", f"Address of {srv.name}, for example http://homeassistant.local:8123")
+                address, ok = Ask.getText(self, f"Connect {srv.name}", f"Address of {srv.name}, for example http://homeassistant.local:8123")
                 if not ok or not address.strip():
                     return
                 try:
                     address = mcp_catalog.home_address(address)
                 except ValueError as e:
-                    QMessageBox.warning(self, f"Connect {srv.name}", str(e))
+                    Box.warning(self, f"Connect {srv.name}", str(e))
                     return
-            if QMessageBox.question(self, f"Connect {srv.name}",
-                                    "Use a narrowly scoped token. Pronto stores it in its local MCP configuration file and sends it to this service. Continue?",
-                                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                                    QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+            if not Box.question(self, f"Connect {srv.name}", "Use a narrowly scoped token. Pronto stores it in its local MCP configuration file and sends it to this service.", careful=True):
                 return
-            value, ok = QInputDialog.getText(self, f"Add {srv.name}", srv.ask_label, QLineEdit.EchoMode.Password)
+            value, ok = Ask.getText(self, f"Add {srv.name}", srv.ask_label, QLineEdit.EchoMode.Password)
             if not ok or not value.strip():
                 return
             value = value.strip()
         runtime = mcp_catalog.missing_runtime(srv)
-        if runtime and QMessageBox.question(
-                self, f"Add {srv.name}", f"{srv.name} needs {runtime}. Install it now? This takes a minute or two.",
-        ) != QMessageBox.StandardButton.Yes:
+        if runtime and not Box.question(self, f"Add {srv.name}", f"{srv.name} needs {runtime}. Install it now? This takes a minute or two.", yes="Install"):
             return
 
         def go() -> None:
@@ -5771,9 +5732,9 @@ class WorkspaceWindow(QWidget):
         """Connect a service through its own sign-in page. Gmail first needs a small file from Google that names the user's own copy of Pronto."""
         client: dict[str, str] = {}
         if self._sign_in_box is not None:
-            QMessageBox.information(self, f"Connect {srv.name}", f"Finish signing in to {self._sign_in_box[0]} first, or cancel it.")
+            Box.information(self, f"Connect {srv.name}", f"Finish signing in to {self._sign_in_box[0]} first, or cancel it.")
             return
-        box = QMessageBox(self)
+        box = Box(self)
         box.setWindowTitle(f"Connect {srv.name}")
         known = mcp_catalog.google_client() if srv.ask == "client_file" else None       # one file is enough for all of Google's services
         if srv.ask == "client_file" and known is None:
@@ -5785,16 +5746,16 @@ class WorkspaceWindow(QWidget):
                 "3. Download the client file (it ends in .json).\n"
                 "4. Come back here and choose that file. Your browser then opens Google\u2019s sign-in page.\n\n"
                 "Pronto never sees your password. Pronto keeps an encrypted copy of the file, so you can delete the download afterwards. Anything that changes something in your account asks you first.")
-            page = box.addButton("Open Google\u2019s setup page", QMessageBox.ButtonRole.ActionRole)
+            page = box.addButton("Open Google\u2019s setup page", Box.ButtonRole.ActionRole)
             page.clicked.disconnect()           # keeps this window open while the user is on the page
             page.clicked.connect(lambda: webbrowser.open(srv.setup_url))
-            go_on = box.addButton("Choose the file\u2026", QMessageBox.ButtonRole.ActionRole)      # same role, so the buttons follow the steps
+            go_on = box.addButton("Choose the file\u2026", Box.ButtonRole.ActionRole)      # same role, so the buttons follow the steps
             box.setDefaultButton(page)
         else:
             box.setText(f"{srv.name}\u2019s own sign-in page opens in your browser.")
             box.setInformativeText("Pronto never sees your password. The sign-in is encrypted on this PC. Anything that changes something there asks you first.")
-            go_on = box.addButton("Open the sign-in page", QMessageBox.ButtonRole.AcceptRole)
-        box.addButton(QMessageBox.StandardButton.Cancel)
+            go_on = box.addButton("Open the sign-in page", Box.ButtonRole.AcceptRole)
+        box.addButton(Box.StandardButton.Cancel)
         box.exec()
         if box.clickedButton() is not go_on:
             return
@@ -5812,7 +5773,7 @@ class WorkspaceWindow(QWidget):
         try:
             return mcp_oauth.read_client_file(path)
         except mcp_oauth.SignInError as e:
-            QMessageBox.warning(self, f"Connect {srv.name}", look.plain(e))
+            Box.warning(self, f"Connect {srv.name}", look.plain(e))
             return None
 
     def _sign_in_again(self, entry: dict) -> None:
@@ -5828,11 +5789,11 @@ class WorkspaceWindow(QWidget):
     def _sign_in(self, srv: mcp_catalog.CatalogServer, entry: dict | None, **client: str) -> None:
         """``entry`` is the server that is there already, or None for a new one, which is added only once the sign-in has worked."""
         stop = threading.Event()
-        waiting = QMessageBox(self)
+        waiting = Box(self)
         waiting.setWindowTitle(srv.name)
         waiting.setText("Finish signing in in your browser.")
         waiting.setInformativeText("This window closes by itself.")
-        waiting.setStandardButtons(QMessageBox.StandardButton.Cancel)
+        waiting.setStandardButtons(Box.StandardButton.Cancel)
         waiting.setModal(False)
         waiting.rejected.connect(stop.set)
         self._sign_in_box = (srv.name, waiting)
@@ -5866,10 +5827,10 @@ class WorkspaceWindow(QWidget):
         if self.pages.currentWidget() is self.tools_page:
             self._fill_tools()
         if error:
-            QMessageBox.warning(self, f"{name} connection", look.plain(f"Pronto could not complete the connection. Check the setup and try again.\n\n{error}"))
+            Box.warning(self, f"{name} connection", look.plain(f"Pronto could not complete the connection. Check the setup and try again.\n\n{error}"))
 
     def _add_mcp_dialog(self) -> None:
-        dlg = QDialog(self)
+        dlg = Sheet(self)
         dlg.setWindowTitle("Add MCP server")
         dlg.setMinimumWidth(460)
         v = QVBoxLayout(dlg)
@@ -5939,7 +5900,7 @@ class WorkspaceWindow(QWidget):
         self._refresh_mcp(entry["id"])
 
     def _import_mcp_dialog(self) -> None:
-        dlg = QDialog(self)
+        dlg = Sheet(self)
         dlg.setWindowTitle("Import MCP JSON")
         dlg.setMinimumWidth(480)
         v = QVBoxLayout(dlg)
@@ -5967,7 +5928,7 @@ class WorkspaceWindow(QWidget):
             for entry in added:
                 self._refresh_mcp(entry["id"])
         except Exception as e:
-            QMessageBox.warning(self, "Import failed", f"Could not parse MCP JSON: {e}")
+            Box.warning(self, "Import failed", f"Could not parse MCP JSON: {e}")
 
     # ------------------------------------------------------------------ activity
     def _activity_header_buttons(self) -> list[QPushButton]:
@@ -5978,7 +5939,7 @@ class WorkspaceWindow(QWidget):
         return [undo, clear]
 
     def _clear_activity(self) -> None:
-        if QMessageBox.question(self, "Activity", "Delete the activity list and what Pronto learned from past jobs? Undo keeps working. This can't be undone.") != QMessageBox.StandardButton.Yes:
+        if not Box.question(self, "Activity", "Delete the activity list and what Pronto learned from past jobs? Undo keeps working. This can't be undone.", yes="Delete", gone=True):
             return
         activity().clear()
         past_jobs().clear()
@@ -6064,7 +6025,7 @@ class WorkspaceWindow(QWidget):
                 for line in c["diff"].splitlines()[:1500]:
                     rows.append(_diff_line(esc(line)))
                 out.append(f'<div style="{pre}">' + "<br>".join(rows) + "</div>")
-        dlg = QDialog(self)
+        dlg = Sheet(self)
         dlg.setWindowTitle("What Pronto did")
         dlg.resize(820, 680)
         lay = QVBoxLayout(dlg)
@@ -6083,7 +6044,7 @@ class WorkspaceWindow(QWidget):
 
             def undo_all() -> None:
                 done, left = gate.undo_mgr.undo_turn(turn["id"])
-                QMessageBox.information(dlg, "Undo", f"{done} of {len(open_changes)} changes undone." + ("\n\n" + "\n".join(left) if left else ""))
+                Box.information(dlg, "Undo", f"{done} of {len(open_changes)} changes undone." + ("\n\n" + "\n".join(left) if left else ""))
                 dlg.accept()
 
             back.clicked.connect(undo_all)
@@ -6108,7 +6069,7 @@ class WorkspaceWindow(QWidget):
         self.pages_body.addWidget(card)
 
     def _create_page(self) -> None:
-        name, ok = QInputDialog.getText(self, "New page", "File name")
+        name, ok = Ask.getText(self, "New page", "File name")
         if not ok or not name.strip():
             return
         fname = name.strip() if name.strip().endswith((".html", ".md")) else f"{name.strip()}.html"

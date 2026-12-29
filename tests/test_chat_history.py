@@ -7,7 +7,7 @@ import pytest
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows Workspace UI")
 def test_chat_edit_rewind_and_restore_backups(tmp_path, monkeypatch):
-    from PyQt6.QtWidgets import QApplication, QInputDialog, QMessageBox
+    from PyQt6.QtWidgets import QApplication
     from openpronto.ui import workspace_ui as workspace
 
     app = QApplication.instance() or QApplication([])
@@ -26,17 +26,17 @@ def test_chat_edit_rewind_and_restore_backups(tmp_path, monkeypatch):
             first = {"role": "user", "content": "old"}
             second = {"role": "assistant", "content": "answer"}
             conv["messages"] = [first, second]
-            with patch.object(QInputDialog, "getMultiLineText", return_value=("edited", True)):
+            with patch.object(workspace.Ask, "getMultiLineText", return_value=("edited", True)):
                 window._edit_message(key, first)
             assert first["content"] == "edited"
-            with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
+            with patch.object(workspace.Box, "question", return_value=True):
                 window._rewind_chat(key, first)
             assert len(conv["messages"]) == 1
             backups = workspace._load_json(workspace.CHAT_BACKUPS_FILE, [])
             assert backups[0]["messages"][0]["content"] == "old"
             assert backups[1]["messages"][1]["content"] == "answer"
-            with (patch.object(QInputDialog, "getItem", side_effect=lambda *args: (args[3][-1], True)),
-                  patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes)):
+            with (patch.object(workspace.Ask, "getItem", side_effect=lambda *args: (args[3][-1], True)),
+                  patch.object(workspace.Box, "question", return_value=True)):
                 window._restore_chat_backup()
             assert [m["content"] for m in conv["messages"]] == ["edited", "answer"]
         finally:

@@ -9,9 +9,7 @@ Fades are painted, because a QGraphicsOpacityEffect draws the whole widget twice
 from __future__ import annotations
 
 import ctypes
-import math
 import sys
-import time
 
 from PyQt6.QtCore import QAbstractAnimation, QEasingCurve, QEvent, QObject, QPointF, QRect, QRectF, Qt, QTimer, QVariantAnimation
 from PyQt6.QtGui import QColor, QPainter, QPalette
@@ -234,35 +232,6 @@ class Beat(QTimer):
             self._do()
         elif self.interval() != self.REST:
             self.setInterval(self.REST)
-
-
-class Thinking(QWidget):
-    """Three dots that light up one after the other, slowly."""
-
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.setFixedSize(40, 20)
-        self.setAccessibleName("Thinking")
-        self.beat = Beat(self, 40, self.update)
-
-    def showEvent(self, e) -> None:
-        self.beat.start()
-        super().showEvent(e)
-
-    def hideEvent(self, e) -> None:
-        self.beat.stop()
-        super().hideEvent(e)
-
-    def paintEvent(self, _e) -> None:
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setPen(Qt.PenStyle.NoPen)
-        ink, now, moving = self.palette().color(QPalette.ColorRole.WindowText), time.monotonic(), self.beat.isActive()
-        for i in range(3):
-            ink.setAlphaF(0.55 + (0.35 * math.sin(now * 4.2 - i * 0.9) if moving else 0.0))
-            p.setBrush(ink)
-            p.drawEllipse(QRectF(1 + i * 11, 7, 6, 6))
-        p.end()
 
 
 # ---------------------------------------------------------------------------- selection and scrolling

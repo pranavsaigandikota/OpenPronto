@@ -168,39 +168,6 @@ def make_hud_character():
     return HudCharacter()
 
 
-class Orb(QWidget):
-    """Status dot whose colour follows Pronto's state."""
-
-    def __init__(self, size: int = 14) -> None:
-        super().__init__()
-        self.setFixedSize(size + 8, size + 8)
-        self.color = QColor(STATUS_STYLE[Status.BOOTING][0])
-        self.pulse = True
-        self._phase = 0.0
-        t = QTimer(self)
-        t.timeout.connect(self._tick)
-        t.start(40)
-
-    def _tick(self) -> None:
-        self._phase = (self._phase + 0.08) % 6.283
-        self.update()
-
-    def paintEvent(self, _) -> None:
-        import math
-
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        r = self.width() / 2
-        if self.pulse:
-            glow = QColor(self.color)
-            glow.setAlphaF(0.25 + 0.2 * math.sin(self._phase))
-            p.setBrush(glow)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.drawEllipse(QRectF(0, 0, self.width(), self.height()))
-        p.setBrush(self.color)
-        p.drawEllipse(QRectF(r - 6, r - 6, 12, 12))
-
-
 class IconToggle(QPushButton):
     """Glyph button; when a toggle is OFF it is dimmed with a red slash."""
 
@@ -445,10 +412,10 @@ class JobsPanel(QWidget):
             lbl = self.rows.get(j["id"])
             if not lbl:
                 continue
-            dots = " ".join(f"<span style='color:{AGENT_COLORS.get(a, '#e8edf5')}'>\u25cf</span>" for a in j["agents"])
+            names = " ".join(f"<span style='color:{AGENT_COLORS.get(a, '#e8edf5')}'>{html.escape(str(a).title())}</span>" for a in j["agents"])
             goal = f"\u23f0 {j['routine']}" if j.get("routine") else j["goal"]
             goal = goal if len(goal) <= 46 else goal[:45] + "\u2026"
-            lbl.setText(f"<b style='color:#ff9f43'>Job {j['id']}</b> {dots} {html.escape(goal)} "
+            lbl.setText(f"<b style='color:#ff9f43'>Job {j['id']}</b> {names} {html.escape(goal)} "
                         f"<span style='color:#6b7a99'>\u00b7 {html.escape(str(j['stage']))} \u00b7 {int(now - j['t0'])}s</span>")
 
 
@@ -744,28 +711,23 @@ class Hud(QWidget):
 
     # ------------------------------------------------------------------ tray / background mode
     @staticmethod
-    def _orb_icon(color: str, ring: bool = False) -> QIcon:
+    def _tray_icon(muted: bool = False) -> QIcon:
+        """Pronto's creature, crossed out while the microphone is off."""
+        from openpronto.ui.mascot import paint_mascot
+
         pm = QPixmap(64, 64)
         pm.fill(Qt.GlobalColor.transparent)
         p = QPainter(pm)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setPen(Qt.PenStyle.NoPen)
-        glow = QColor(color)
-        glow.setAlpha(90)
-        p.setBrush(glow)
-        p.drawEllipse(2, 2, 60, 60)
-        p.setBrush(QColor(color))
-        p.drawEllipse(10, 10, 44, 44)
-        p.setBrush(QColor("#0e121b"))
-        p.drawEllipse(23, 23, 18, 18)
-        if ring:  # mic muted: red slash
+        paint_mascot(p, QRectF(-14, -14, 92, 92), *_jarvis_character(), working=False, now=0.5)
+        if muted:
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
             p.setPen(QPen(QColor("#ff5c5c"), 7))
             p.drawLine(10, 54, 54, 10)
         p.end()
         return QIcon(pm)
 
     def _make_tray(self) -> None:
-        icon = self._orb_icon(STATUS_STYLE[Status.BOOTING][0])
+        icon = self._tray_icon()
         self.app.setWindowIcon(icon)
         self.tray = QSystemTrayIcon(icon, self)
         self.tray.setToolTip("Pronto \u2013 starting")
@@ -881,7 +843,7 @@ class Hud(QWidget):
 
     def _refresh_tray(self) -> None:
         color, label = STATUS_STYLE.get(self.status, STATUS_STYLE[Status.IDLE])
-        self.tray.setIcon(self._orb_icon(color, ring=not settings.mic_enabled))
+        self.tray.setIcon(self._tray_icon(muted=not settings.mic_enabled))
         self.tray.setToolTip(f"Pronto \u2013 {self.status_lbl.text()}  (Ctrl+Alt+J panel)")
 
     def toggle_visible(self) -> None:
@@ -999,7 +961,7 @@ class Hud(QWidget):
                 self.tray.showMessage(
                     "Pronto is online",
                     f"Running in the background. Say \u201c{WAKE_LABEL}\u201d.\nCtrl+Alt+J panel \u00b7 Ctrl+Alt+M mute \u00b7 Ctrl+Alt+Space talk",
-                    self._orb_icon(STATUS_STYLE[Status.IDLE][0]), 6000,
+                    self._tray_icon(), 6000,
                 )
         elif name == "toast" and not self.isVisible():
             self.tray.showMessage("Pronto", str(payload), QSystemTrayIcon.MessageIcon.Warning, 6000)
@@ -1011,10 +973,10 @@ class Hud(QWidget):
             QTimer.singleShot(0, self._reanchor)
         elif name == "job_start" and not self.isVisible() and not payload.get("quiet"):
             self.tray.showMessage("Pronto agents", f"Job {payload['id']} started: {payload['goal'][:120]}\n"
-                                  "Stop it from the tray menu \u2192 Agent jobs.", self._orb_icon("#ff9f43"), 4000)
+                                  "Stop it from the tray menu \u2192 Agent jobs.", self._tray_icon(), 4000)
         elif name == "alert":
             self._show_hint(f"\U0001f514 {payload['title']}: {payload['text'][:200]}", 15000)
-            self.tray.showMessage(f"Pronto \u2013 {payload['title']}", payload["text"][:250], self._orb_icon("#ffd479"), 10000)
+            self.tray.showMessage(f"Pronto \u2013 {payload['title']}", payload["text"][:250], self._tray_icon(), 10000)
         elif name == "team_board":
             self.activity_lbl.setText(f"\u25b8 Job {payload['job']} \u00b7 {payload['from']}: {payload['text'][:140]}")
         elif name == "routines":
@@ -1023,7 +985,7 @@ class Hud(QWidget):
             self.teaching = bool(payload)
             self.teach_action.setText("Done teaching \u2013 save the skill" if self.teaching else "Teach Pronto a skill (show it once)\u2026")
             if self.teaching:
-                self._show_hint("\u25cf Recording: do the task once in the Pronto window, then say \u201cdone teaching\u201d.", 12000)
+                self._show_hint("Recording: do the task once in the Pronto window, then say \u201cdone teaching\u201d.", 12000)
         elif name == "agent_cursor":
             self.ghost.move_to(payload["x"], payload["y"], payload["label"])
         elif name == "agent_click":

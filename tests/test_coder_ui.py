@@ -15,7 +15,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows Workspa
 if sys.platform != "win32":
     pytest.skip("Windows Workspace UI", allow_module_level=True)
 
-from PyQt6.QtWidgets import QApplication, QFileDialog, QLabel, QMessageBox, QPushButton, QTextBrowser  # noqa: E402
+from PyQt6.QtWidgets import QApplication, QFileDialog, QLabel, QPushButton, QTextBrowser  # noqa: E402
 
 from openpronto.coder import coder  # noqa: E402
 from openpronto.safety import file_guard  # noqa: E402
@@ -83,10 +83,10 @@ def boxes(monkeypatch):
         box.opened += 1
         return box.folder
 
-    monkeypatch.setattr(QMessageBox, "information", lambda *a, **_k: box.said.append(a[2]))
-    monkeypatch.setattr(QMessageBox, "warning", lambda *a, **_k: box.said.append(a[2]))
-    monkeypatch.setattr(QMessageBox, "question", lambda *_a, **_k: QMessageBox.StandardButton.No)
-    monkeypatch.setattr(QMessageBox, "exec", lambda _s: pytest.fail("a box waited for a click"))
+    monkeypatch.setattr(ui.Box, "information", lambda *a, **_k: box.said.append(a[2]))
+    monkeypatch.setattr(ui.Box, "warning", lambda *a, **_k: box.said.append(a[2]))
+    monkeypatch.setattr(ui.Box, "question", lambda *_a, **_k: False)
+    monkeypatch.setattr(ui.Box, "exec", lambda _s: pytest.fail("a box waited for a click"))
     monkeypatch.setattr(ui.QDialog, "exec", lambda _s: pytest.fail("a dialog waited for a click"))
     monkeypatch.setattr(QFileDialog, "getExistingDirectory", folder)
     monkeypatch.setattr(QFileDialog, "getOpenFileNames", lambda *_a, **_k: (box.files, ""))
@@ -554,7 +554,7 @@ def test_settings_show_the_real_rules_and_the_folders(window, tmp_path, monkeypa
                                                    ("send", "", ["Approve once", "Approve all for this task", "Deny"])])
 def test_the_question_offers_only_what_a_yes_can_cover(window, monkeypatch, kind, folder, buttons):
     seen = []
-    monkeypatch.setattr(QMessageBox, "exec", lambda box: seen.append(([b.text() for b in box.buttons()], box.text(), box.defaultButton().text())))
+    monkeypatch.setattr(ui.Box, "exec", lambda box: seen.append(([b.text() for b in box.buttons()], box.text(), box.defaultButton().text())))
     req = {"key": "k", "bot": "Pronto", "event": threading.Event(), "text": file_guard.Ask("Do it\n" * 40, kind, folder, note="25 files, 100 KB in all.")}
     window._ask_approval(req)
     assert req["decision"] == "deny" and set(buttons) <= set(seen[0][0]) and len([b for b in seen[0][0] if "Details" not in b]) == len(buttons)

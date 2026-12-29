@@ -715,6 +715,8 @@ class WebAgent:
         self.job = job
         self.label = f"Job {job.id} · {name} {task.role}".strip() if job else f"{name} {task.role}".strip()
         self.skill = skills.get(task.skill) if task.skill else None
+        if self.skill and self.skill.get("added"):
+            self.skill = None           # added skills have limits that only the chat and the Coder keep
         self.steps: list[Step] = []
         self.reads: list[str] = []
         self.guide = ""

@@ -298,6 +298,10 @@ class Job:
 
     # ---- tools
     def use(self, name: str, args: dict) -> str:
+        import skill_library
+
+        if why := skill_library.refusal(name, args) or (name == "run" and not self._isolated(str(args.get("command") or "")) and skill_library.refusal("run a command outside the sandbox")):
+            return why
         try:
             if name == "read_file":
                 return self.read(str(args.get("path") or ""), args.get("start_line"))
@@ -316,9 +320,7 @@ class Job:
             if name == "look_up":
                 return look_up(self.project, str(args.get("name") or ""))
             if name == "use_skill":
-                import skills
-
-                return skills.use(str(args.get("name") or ""))
+                return skill_library.open_skill(str(args.get("name") or ""))
             if name == "run":
                 return self.run(str(args.get("command") or ""))
             return f"There is no tool called {name}."
@@ -1164,6 +1166,8 @@ def describe(name: str, args: dict) -> str:
 
 def _work(job: Job, model: Model, messages: list[dict], tools: list[dict], label: str, think: bool = False) -> str:
     """Let the model use the tools until it answers. Returns the answer."""
+    import skill_library
+
     names, seen, nudged = {t["function"]["name"] for t in tools}, {}, False
     broken = 0
     for _round in range(MAX_ROUNDS):
@@ -1173,7 +1177,7 @@ def _work(job: Job, model: Model, messages: list[dict], tools: list[dict], label
             seen.clear()                    # what was cut may be read again
         try:
             # The same words again would only bring the same broken call again.
-            got = model.reply(messages, tools, think=think, **({"warmth": 0.2 + 0.2 * broken} if broken else {}))
+            got = model.reply(messages, skill_library.offered(tools), think=think, **({"warmth": 0.2 + 0.2 * broken} if broken else {}))
         except RuntimeError as e:
             # A tool call that isn't valid JSON ends the reply with an error. One bad call must not end the job.
             broken += 1

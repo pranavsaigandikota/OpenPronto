@@ -423,22 +423,24 @@ def test_sending_does_not_wait_for_the_embedding_model(window, tmp_path, monkeyp
     assert True not in where
 
 
-def skills_card(window):
-    window._fill_tools = lambda: window.refreshed.append(1)     # the rest of the page has its own test
-    window.refreshed = []
+def test_the_skills_card_opens_the_library(window, tmp_path, monkeypatch):
+    import skill_library
+
+    monkeypatch.setattr(skill_library.Library, "load", lambda _s: [])       # no test looks at the library on the internet
+    add_skill(tmp_path, "alpha")
+    add_skill(tmp_path, "beta")
+    skills.switch("beta", False)
     ui.clear_layout(window.tools_body)
     window._skills_card()
-    return window.tools_body.itemAt(window.tools_body.count() - 1).widget()
+    card = window.tools_body.itemAt(window.tools_body.count() - 1).widget()
+    assert any("1 skill on" in t for t in texts(card))
+    next(b for b in card.findChildren(QPushButton) if b.text() == "Open the skill library").click()
+    assert window.pages.currentWidget() is window.skills_page
 
 
-def test_the_skills_card_without_skills(window):
-    card = skills_card(window)
-    shown = texts(card)
-    assert "Add folder" in shown and "Add zip" in shown and "Remove" not in shown and not card.findChildren(ui.Switch)
-    assert not any("already on this PC" in t for t in shown)
+def test_your_skills_can_be_switched_removed_and_taken_over(window, boxes, tmp_path):
+    from skill_library_ui import SkillsPage
 
-
-def test_the_skills_card_with_skills(window, tmp_path):
     add_skill(tmp_path, "alpha", "word " * 100)
     add_skill(tmp_path, "beta", "Short", "disable-model-invocation: true\n")
     skills.switch("beta", False)
@@ -446,38 +448,42 @@ def test_the_skills_card_with_skills(window, tmp_path):
         folder = Path.home() / ".tool" / "skills" / name
         folder.mkdir(parents=True)
         (folder / "SKILL.md").write_text("Do it.", encoding="utf-8")
-    card = skills_card(window)
-    shown = texts(card)
+    page = SkillsPage()
+    page.show_tab("mine")
+
+    def press(text: str) -> None:
+        next(b for b in page.holder.findChildren(QPushButton) if b.text() == text).click()
+        QApplication.sendPostedEvents(None, 52)             # the old rows go now and not later
+
+    shown = texts(page.holder)
     assert {"alpha", "beta", "Add 2"} <= set(shown) and any("only when you name it" in t for t in shown)
     assert max(len(t) for t in shown if t.startswith("word")) <= 160
-    switches = card.findChildren(ui.Switch)
+    switches = page.holder.findChildren(ui.Switch)
     assert [s.isChecked() for s in switches] == [True, False]
     switches[0].setChecked(False)
     switches[1].setChecked(True)
     assert skills.switched_off() == {"alpha"}
-    next(b for b in card.findChildren(QPushButton) if b.text() == "Remove").click()
-    assert [s["name"] for s in skills.added()] == ["beta"] and window.refreshed
+    press("Remove")
+    assert [s["name"] for s in skills.added()] == ["beta"]
+    press("Add 2")
+    assert {s["name"] for s in skills.added()} == {"beta", "one", "two"} and boxes.said == []
 
 
-def test_the_buttons_of_the_skills_card_add_skills(window, boxes, tmp_path):
-    def click(text: str) -> None:
-        next(b for b in skills_card(window).findChildren(QPushButton) if b.text() == text).click()
+def test_a_chosen_folder_without_a_skill_says_so(window, boxes, tmp_path):
+    from skill_library_ui import SkillsPage
 
-    click("Add folder")                                     # nothing chosen
+    page = SkillsPage()
+    page._choose_folder()                                   # nothing chosen
     assert boxes.said == []
     boxes.folder = str(tmp_path / "pack")
     (tmp_path / "pack").mkdir()
-    click("Add folder")
+    page._choose_folder()
     assert "Nothing was added" in boxes.said[-1] and "no SKILL.md" in boxes.said[-1]
     (tmp_path / "pack" / "SKILL.md").write_text("Do it.", encoding="utf-8")
     boxes.files = [str(tmp_path / "pack" / "SKILL.md")]
-    click("Add zip")
-    assert boxes.said[-1] == "Added: pack." and [s["name"] for s in skills.added()] == ["pack"]
-    folder = Path.home() / ".tool" / "skills" / "one"
-    folder.mkdir(parents=True)
-    (folder / "SKILL.md").write_text("Do it.", encoding="utf-8")
-    click("Add")
-    assert boxes.said[-1] == "Added: one."
+    page._choose_file()
+    next(b for b in page.detail_view.findChildren(QPushButton) if b.text() == "Add skill").click()
+    assert [s["name"] for s in skills.added()] == ["pack"]
 
 
 # ------------------------------------------------------------------ activity

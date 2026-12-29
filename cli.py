@@ -1296,8 +1296,14 @@ def cmd_routines(args: argparse.Namespace) -> int:
 def cmd_skills(args: argparse.Namespace) -> int:
     import shutil
 
+    import skill_library as lib
     import skills
 
+    if args.action != "list":
+        try:
+            return _one_skill(args)
+        except lib.LibraryError as e:
+            raise Problem(str(e), FAILED) from e
     off = skills.switched_off()
     rows = [{"name": s["name"], "about": s.get("description", ""), "added": bool(s.get("added")), "on": skills.slug(s["name"]) not in off} for s in skills.all_skills()]
     if args.json:
@@ -1308,7 +1314,58 @@ def cmd_skills(args: argparse.Namespace) -> int:
         line = f"{one_line(r['name'])}{'' if r['on'] else ' (off)'}: {one_line(r['about'])}"
         out(line if len(line) < width else line[:width - 4] + "...")
     if not rows:
-        note("No skills yet. Add one in Pronto's window, under Tools & MCP.")
+        note("No skills yet. To see the library: openpronto skills search")
+    return OK
+
+
+def _one_skill(args: argparse.Namespace) -> int:
+    """The commands for the skill library. ``add`` shows the text and what the skill may do, and asks."""
+    import skill_library as lib
+    import skills
+
+    if args.action == "search":
+        lib.library.load()
+        found = lib.library.search(" ".join(args.words))
+        if args.json:
+            print_json([{k: e[k] for k in ("name", "version", "description", "category", "needs")} | {"state": lib.library.state(e)} for e in found])
+            return OK
+        for e in found:
+            state = {"": "", "added": " (added)", "update": " (update ready)"}[lib.library.state(e)]
+            out(clean(f"{e['name']}{state}\n  {e['description']}\n  {lib.needs_words(e['needs'])}"))
+        if not found:
+            note("No skill fits.")
+        return OK
+    name = args.name.strip().lower()
+    if args.action in ("remove", "on", "off"):
+        if name not in {s["slug"] for s in skills.added()}:
+            raise Problem(f"You have added no skill called {one_line(name)}. openpronto skills shows them.", USAGE)
+        if args.action == "remove":
+            if not skills.remove(name):
+                raise Problem(f"{one_line(name)} could not be removed.", FAILED)
+        else:
+            skills.switch(name, args.action == "on")
+        out(f"{one_line(name)} is {'removed' if args.action == 'remove' else args.action}.")
+        return OK
+    lib.library.load()
+    package = lib.library.fetch(name)
+    out(clean(package.text))
+    note(f"\n{package.name} {package.entry['version']} by {package.entry['author']}. {lib.needs_words(package.entry['needs'])}. Everything else is refused while it is in use.", "0")
+    if args.action == "show":
+        return OK
+    if lib.library.state(package.entry) == "added":
+        note("You have this version already.")
+        return OK
+    if why := lib.taken(name):
+        raise Problem(why, FAILED)
+    if package.before:
+        note(f"\nWhat changes from {package.before['version']}:\n{package.changes}", "0")
+        if package.more_needs:
+            note(f"New: it now also wants to {'; '.join(lib.NEEDS[n][0] for n in package.more_needs)}.", "33")
+    if not confirm("Update it?" if package.before else "Add this skill?"):
+        note("Nothing was changed.")
+        return NOT_APPROVED
+    lib.library.add(package)
+    out(f"{package.name} is updated." if package.before else f"{package.name} is added. Try: {one_line(package.entry['examples'][0])}")
     return OK
 
 
@@ -1428,7 +1485,16 @@ def build_parser() -> argparse.ArgumentParser:
         actions.add_parser(name, help=about).add_argument("name", nargs="+")
 
     add("status", cmd_status, "show Ollama, the model, this PC, versions and offline mode")
-    add("skills", cmd_skills, "list the skills")
+    p = add("skills", cmd_skills, "list, find, add or remove skills, the guides for a kind of task")
+    actions = p.add_subparsers(dest="action", metavar="action")
+    p.set_defaults(action="list")
+    actions.add_parser("list", help="your skills").add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+    p = actions.add_parser("search", help="search the skill library on the internet. Without words it shows all")
+    p.add_argument("words", nargs="*")
+    p.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+    for name, about in (("show", "show the text of a library skill and what it may do"), ("add", "add a skill from the library, or update it. Shows it and asks first"),
+                        ("remove", "delete an added skill"), ("on", "let Pronto use it"), ("off", "keep it, but don't use it")):
+        actions.add_parser(name, help=about).add_argument("name")
     p = add("undo", cmd_undo, "take back the file changes of the last job, or of the job with this id", as_json=False)
     p.add_argument("id", nargs="?", default="")
     p.add_argument("--list", action="store_true", help="show what can be undone")

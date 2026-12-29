@@ -10,7 +10,13 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - Answers start sooner. In our test, the first words came after 2.9 s instead of 20.3 s without a graphics card, and after 0.45 s instead of 0.60 s with one ([details](benchmarks/README.md#speed)).
 - An update keeps the old install folder, so chats, settings, sign-ins and models stay where they are. `BUDDY.md` files and `BUDDY_...` settings still work.
 
+**New**
+- `openpronto ask`, `do`, `code` and `chat` work in a terminal without the window, with the same questions before a change ([all commands](docs/TERMINAL.md)).
+- Pronto can look facts up on Wikipedia before it answers. This is off until you switch it on, because the main words of your question are sent there.
+
 **Fixed**
+- Asked to add a line to a short file, a small model could replace the whole file with it. Pronto now refuses that.
+- Words inside an attached text counted as if you had typed them, so a question about a text could start a file job.
 - With a small context, Pronto forgot everything but the last message of the chat.
 - When Pronto had started Ollama on a PC without a graphics card, each message loaded the chat model again.
 - The speed of chat answers was not recorded.

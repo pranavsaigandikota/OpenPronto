@@ -3269,7 +3269,7 @@ class WorkspaceWindow(QWidget):
         last_user = next((m.get("content", "") for m in reversed(history) if m.get("role") == "user"), "")
         checked = profile["strategy"] == "verified" or (profile["strategy"] == "single" and pc_tools.routing_settings()["check_work"])
         if (checked and bot.get("pc_access", True) and not deep and not images and not key.startswith("group:")
-                and not cloud_brain.active() and not resource_monitor.monitor.paused and (folders := work_loop.fits(last_user))):
+                and not cloud_brain.active() and not resource_monitor.monitor.paused and (folders := work_loop.fits(_typed.get(last_user, last_user)))):
             model, _label, offload = pc_tools.pick_model(last_user, bot.get("model") or pc_tools.chat_model())
             ctx = pc_tools.effective_ctx()
             if not offload:
@@ -3362,7 +3362,7 @@ class WorkspaceWindow(QWidget):
             return msg
         if isinstance(capabilities, list) and "tools" not in capabilities and bot.get("pc_access", True):
             from actions_mcp import explicit_action_request
-            if explicit_action_request(last_user):
+            if explicit_action_request(typed):
                 msg = "This model can chat, but it can't use tools. Choose a tool-capable model in Settings for that task."
                 finish(msg)
                 return msg
@@ -3388,7 +3388,7 @@ class WorkspaceWindow(QWidget):
             if deep:
                 parts.append(pc_tools.DEEP_RESEARCH_PROMPT)
         from brain import wants_detail
-        detail = wants_detail(last_user, settings.reply_style)
+        detail = wants_detail(typed, settings.reply_style)
         # The way of talking is for talking. With it in a job, the model wrote mail replies into the chat instead of saving drafts (15 of 20 done, against 20 of 20).
         job = use_tools and ((key == JARVIS_KEY and not deep) or pc_tools.is_file_job(typed) or bool(mcp_client.manager.about(typed)))
         parts.append("Answer completely with runnable code and explanation when requested. Avoid filler." if detail else
@@ -3412,7 +3412,7 @@ class WorkspaceWindow(QWidget):
             if images and i == len(history) - 1 and m["role"] == "user":
                 entry["images"] = images
             msgs.append(entry)
-        if use_tools and not images and not key.startswith("group:") and pc_tools.wants_change(last_user):
+        if use_tools and not images and not key.startswith("group:") and pc_tools.wants_change(typed):
             msgs[1:] = pc_tools.clean_start(msgs[1:], _made.get(key, []))
         where = pc_tools.known_folders(last_user) if use_tools else ""
         if use_tools and (git_info.ASKS.search(typed) or pc_tools.classify_task(typed) == "coding"):
@@ -3433,7 +3433,7 @@ class WorkspaceWindow(QWidget):
             where = "\n".join(p for p in (where, known) if p)
         if where and msgs[-1].get("role") == "user":
             msgs[-1] = {**msgs[-1], "content": f"{msgs[-1]['content']}\n\n{where}"}
-        long_task = use_tools and not deep and pc_tools.is_long_task(last_user)
+        long_task = use_tools and not deep and pc_tools.is_long_task(typed)
         # Where figures about files may come from. Earlier answers don't count: one of them may have been wrong.
         seen_text = [str(m.get("content") or "") for m in msgs if m.get("role") == "user"]
         asked = len(msgs) - 1
@@ -3455,7 +3455,7 @@ class WorkspaceWindow(QWidget):
             return f"{head}\n\n{answer}" if answer else head
 
         full, nudges = "", 0
-        service = use_tools and any(t["function"]["name"].startswith("mcp__") for t in tools) and mcp_client.manager.about(last_user)
+        service = use_tools and any(t["function"]["name"].startswith("mcp__") for t in tools) and mcp_client.manager.about(typed)
         tool_nudge = use_tools and bool(tools) and (service or pc_tools.names_existing_path(last_user))
         recovering = False
         attempted_actions = set()
@@ -3465,7 +3465,7 @@ class WorkspaceWindow(QWidget):
         approve_all = bool(stage and stage.get("approve_all"))
         changes: list[tuple[str, str, str]] = []     # every step meant to change something: (tool, what, why it failed or "")
         checked_claims = False
-        asked_new = pc_tools.files_to_create(last_user) if use_tools and not long_task and not deep else []
+        asked_new = pc_tools.files_to_create(typed) if use_tools and not long_task and not deep else []
         asked_reminded = False
         places: list[Path] = []        # where this turn changed something
         opened: set[Path] = set()      # files this turn read
@@ -3473,7 +3473,7 @@ class WorkspaceWindow(QWidget):
         asked_to_act = repairing        # a repair may find that nothing is wrong after all
         looks, seen_at_look = 0, (0, 0)
         gone: set[Path] = set()        # moved or deleted this turn, so missing there is right
-        wants_change = pc_tools.wants_change(last_user)
+        wants_change = pc_tools.wants_change(typed)
 
         noted = len(msgs)
         used: list[str] = []            # the tools of this turn, in order
@@ -3481,7 +3481,10 @@ class WorkspaceWindow(QWidget):
         def unfinished() -> list[tuple[str, str, str]]:
             """Failed changes that no later working step of the same kind made up for."""
             last_ok = {tool: i for i, (tool, _what, why) in enumerate(changes) if not why}
-            return [c for i, c in enumerate(changes) if c[2] and i > last_ok.get(c[0], -1)]
+            left = [(i, c) for i, c in enumerate(changes) if c[2] and i > last_ok.get(c[0], -1)]
+            # A refused overwrite, then the line added to the same file: that is done
+            return [c for i, c in left if not (c[0] == "write_file" and any(
+                tool in ("append_text", "edit_file") and not why and what.split(" ")[-1] == c[1].split(" ")[-1] for tool, what, why in changes[i + 1:]))]
         try:
             extra_rounds = 0
             for round_no in range(budget + 2 + 12):
@@ -3564,8 +3567,8 @@ class WorkspaceWindow(QWidget):
                 full = text
                 if long_task and not calls and not recovering and key not in self.cancel and round_no < budget - 1:
                     # Do not take "finished" at its word while files the user asked for are missing.
-                    missing = pc_tools.missing_files(last_user)
-                    short = [] if missing else pc_tools.short_files(last_user)
+                    missing = pc_tools.missing_files(typed)
+                    short = [] if missing else pc_tools.short_files(typed)
                     progress = (missing, short, len(steps))
                     reminders = reminders + 1 if progress == still_missing else 0
                     still_missing = progress
@@ -3785,7 +3788,7 @@ class WorkspaceWindow(QWidget):
                     outcome = (*operation, str(result).removeprefix("[Cached receipt: already completed] "))
                     outcomes[outcome] = outcomes.get(outcome, 0) + 1
                     if outcomes[outcome] >= 3:
-                        missing = pc_tools.missing_files(last_user) if long_task else []
+                        missing = pc_tools.missing_files(typed) if long_task else []
                         todo = f"Create {missing[0]} now." if missing else "Finish the request with what you have."
                         result = (f"{str(result)[:300]}\n\nYou have now done exactly this {outcomes[outcome]} times with the same result. "
                                   f"Do not repeat it. {todo}")

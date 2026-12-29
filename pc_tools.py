@@ -1815,6 +1815,29 @@ def wants_change(text: str) -> bool:
     return bool(_FILE_NOUN.search(text) or names_existing_path(text) or _THOSE_FILES.search(text))
 
 
+_ADDS = re.compile(r"\b(?:add|append|insert|include|also (?:put|write|note)|put\b.{1,60}\b(?:on|in|into|to|at))\b", re.I)
+_MAY_DROP = re.compile(r"\b(?:replace|overwrite|rewrite|instead of|remove|delete|clear|empty|start over|from scratch|only|shorten|clean up|sort|merge|dedup\w*|swap)\b", re.I)
+
+
+def _loses_text(name: str, args: dict, request: str) -> str:
+    """Asked to add butter to a list, a small model replaced the whole list with "butter". Then nothing already in the file may go missing."""
+    if name != "write_file" or not isinstance(args.get("content"), str) or not _ADDS.search(request or "") or _MAY_DROP.search(request or ""):
+        return ""
+    p = _path(str(args.get("path") or ""))
+    if not p.is_file():
+        return ""
+    try:
+        before = [line.strip() for line in _read_exact(p)[0].splitlines() if line.strip()]
+    except (OSError, ValueError):
+        return ""
+    after = args["content"]
+    gone = [line for line in before if line not in after]
+    if len(gone) <= len(before) // 3:       # a changed line or two is normal, such as a longer total
+        return ""
+    return (f"Action withheld. You were asked to add something, but this would delete what is already in {p}, such as: {gone[0][:80]!r}. "
+            "Nothing was changed. Use append_text with only the new text, or edit_file to put it in the middle.")
+
+
 def _missing_source(name: str, args: dict) -> str:
     """A move, copy or delete of something that is not there. Refused before the user is asked to approve a made-up name."""
     raw = args.get("path" if name == "delete_path" else "source")
@@ -2076,7 +2099,8 @@ def run(
     t0 = time.perf_counter()
     if name.startswith("mcp__") and not mcp_client.manager.offers(name):
         return f"Pronto does not offer {name.rsplit('__', 1)[-1]}, so nothing was done. Use one of the tools you were given."
-    refusal = _missing_source(name, args) or _unasked_delete(name, args, user_text) or _delete_refusal(name, args) or _overwrite_refusal(name, args)
+    refusal = _missing_source(name, args) or _unasked_delete(name, args, user_text) or _delete_refusal(name, args) or _overwrite_refusal(name, args) or _loses_text(
+        name, args, user_text if typed is None else typed)
     if refusal:
         return refusal                                      # before asking the user to approve it
     action = needs_approval(name, args, user_text if typed is None else typed)

@@ -760,6 +760,7 @@ def _tidy(answer: str) -> str:
 
 # ------------------------------------------------------------------ what to send
 _HERE = re.compile(r"\b(?:here|this (?:folder|directory)|current (?:folder|directory))\b", re.I)
+_FILE_NAME = re.compile(r"(?<![\w\\/.:@])[\w-]+\.[A-Za-z][A-Za-z0-9]{0,4}\b(?![\\/(])")       # "add butter to shopping.txt" means the one here
 
 
 def compose(typed: str, files: list[str], piped: str, session: Session) -> tuple[str, list[str]]:
@@ -767,8 +768,9 @@ def compose(typed: str, files: list[str], piped: str, session: Session) -> tuple
     from safety_gate import Provenance, gate, with_reminder
 
     pc, parts, images = session.pc, [typed], []
-    if session.work_folder() and not pc._existing_paths(typed) and not pc.known_dirs(typed) and (_HERE.search(typed) or pc.is_file_job(typed)):
-        parts[0] += f"\n\n(The folder I am in is {pc.DEFAULT_WORK_DIR})"
+    if session.work_folder() and not pc._existing_paths(typed) and not pc.known_dirs(typed) and (
+            session.allow or _HERE.search(typed) or _FILE_NAME.search(typed) or pc.is_file_job(typed)):
+        parts[0] += f"\n\n(The folder I am in is {pc.DEFAULT_WORK_DIR}. A file name without a folder means a file in it.)"
 
     def attach(name: str, text: str) -> None:
         found = gate.camel.scan_untrusted(text, Provenance.UNTRUSTED_FILE, name)

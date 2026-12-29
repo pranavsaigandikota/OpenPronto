@@ -1195,6 +1195,18 @@ def version() -> str:
         return "unknown"
 
 
+START_WINDOW = [str(HERE / "main.py"), "--workspace"]
+
+
+def cmd_window(_args: argparse.Namespace) -> int:
+    """Open the window and give the terminal back."""
+    python = Path(sys.executable).with_name("pythonw.exe")
+    subprocess.Popen([str(python if python.is_file() else sys.executable), *START_WINDOW], cwd=str(HERE), stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=0x8 | 0x200 if sys.platform == "win32" else 0)
+    out("Pronto's window is opening.")
+    return OK
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     import platform
 
@@ -1429,6 +1441,7 @@ def build_parser() -> argparse.ArgumentParser:
     for name, about in (("run", "run it once, now"), ("pause", "stop running it"), ("resume", "run it on schedule again")):
         actions.add_parser(name, help=about).add_argument("name", nargs="+")
 
+    add("window", cmd_window, "open Pronto's window", as_json=False)
     add("status", cmd_status, "show Ollama, the model, this PC, versions and offline mode")
     add("skills", cmd_skills, "list the skills")
     p = add("undo", cmd_undo, "take back the file changes of the last job, or of the job with this id", as_json=False)
@@ -1440,7 +1453,7 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-COMMANDS = ("chat", "ask", "do", "code", "models", "status", "routines", "skills", "undo", "settings")
+COMMANDS = ("window", "chat", "ask", "do", "code", "models", "status", "routines", "skills", "undo", "settings")
 
 
 def main(argv: list[str] | None = None) -> int:

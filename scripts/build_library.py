@@ -235,7 +235,7 @@ def page(found: list) -> str:
       <p class="guide soft">The check finds known tricks, not all of them. A skill that may read files and use the web could still be written to mislead the model. So read the text, and read what Pronto asks.</p>
     </section>
   </main>
-  <footer class="wrap"><span>OpenPronto, a free AI assistant for your own PC. Created by Pranavsai Gandikota.</span><a href="{REPO}">Source on GitHub</a></footer>
+  <footer class="wrap"><span>OpenPronto, a AI assistant that checks its own work. Created by Pranavsai Gandikota.</span><a href="{REPO}">Source on GitHub</a></footer>
 </body>
 </html>
 """

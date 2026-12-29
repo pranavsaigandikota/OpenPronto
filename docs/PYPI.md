@@ -1,6 +1,6 @@
 # OpenPronto
 
-A private AI assistant for Windows that runs on your own PC, with local models through [Ollama](https://ollama.com). It works with your files, writes and tests small programs, and asks before it changes something.
+An AI assistant that checks its own work. Give it a job on your files or code, and it looks at what is really on your disk before it answers. When a step failed, it says so. It runs on your own Windows PC with local models through [Ollama](https://ollama.com), and asks before risky changes.
 
 ![Pronto's window](https://raw.githubusercontent.com/pranavsaigandikota/OpenPronto/main/docs/openpronto-chat.png)
 

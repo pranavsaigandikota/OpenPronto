@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "openpronto"
 dynamic = ["version"]
-description = "A private AI assistant for Windows that runs on your own PC, with local models through Ollama."
+description = "An AI assistant for Windows that checks its own work, asks before risky changes and runs on local models through Ollama."
 readme = "docs/PYPI.md"
 requires-python = ">=3.11"
 license = "MIT"

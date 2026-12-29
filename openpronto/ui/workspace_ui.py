@@ -75,6 +75,7 @@ ROUTINES_FILE = DATA_DIR / "routines.json"
 CHAT_BACKUPS_FILE = DATA_DIR / "conversation_backups.json"
 MAX_STORED = 300
 MAX_RENDERED = 150
+MORE_ROUNDS = 24         # steps a job may take beyond its limit, as long as they get it further
 JARVIS_ID = "jarvis-main"
 JARVIS_KEY = f"bot:{JARVIS_ID}"
 _made: dict[str, list[str]] = {}  # chat -> the file changes that really happened in it, newest last
@@ -3519,6 +3520,8 @@ class WorkspaceWindow(QWidget):
         checked_claims = False
         asked_new = pc_tools.files_to_create(typed) if use_tools and not long_task and not deep else []
         asked_reminded = False
+        new_things = 0                # steps in a row that worked and brought something not seen before
+        went_quiet = 0                # empty replies in the middle of a job
         places: list[Path] = []        # where this turn changed something
         opened: set[Path] = set()      # files this turn read
         looked_back = sum_checked = used_calculate = ran_command = told_denied = False
@@ -3544,7 +3547,7 @@ class WorkspaceWindow(QWidget):
                 tool in ("append_text", "edit_file") and not why and what.split(" ")[-1] == c[1].split(" ")[-1] for tool, what, why in changes[i + 1:]))]
         try:
             extra_rounds = 0
-            for round_no in range(budget + 2 + 12):
+            for round_no in range(budget + 2 + MORE_ROUNDS):
                 if round_no >= budget + 2:
                     break
                 # What Pronto's own checks told the model since the last reply, and the draft they were about.
@@ -3672,11 +3675,18 @@ class WorkspaceWindow(QWidget):
                     msgs.append({"role": "user", "content": pc_tools.SERVICE_NUDGE if service else pc_tools.TOOL_NUDGE})
                     self.stream_chunk.emit(key, shown(""))
                     continue
-                if calls and round_no >= budget - 1 and extra_rounds < 12 and len(changes) >= 3 and not any(c[2] for c in changes[-3:]):
-                    # Out of steps in the middle of a job that is going well, such as moving files one at a time: carry on rather than
+                if calls and round_no >= budget - 1 and extra_rounds < MORE_ROUNDS and (new_things >= 3 or len(changes) >= 3 and not any(c[2] for c in changes[-3:])):
+                    # Out of steps in the middle of a job that is going well, such as reading or moving files one at a time: carry on rather than
                     # stop half way and have the model describe the rest as done.
                     budget += 4
                     extra_rounds += 4
+                if not calls and not text.strip() and steps and use_tools and went_quiet < 2 and round_no < budget - 1:
+                    # Some models send an empty reply after a row of tool calls. Taking the tools away now would end a job that is half done.
+                    went_quiet += 1
+                    msgs.append({"role": "user", "content": (
+                        "Your last reply was empty. Carry on with my request from where you are: call the next tool that is needed. "
+                        "If everything I asked for is done, give the final answer.")})
+                    continue
                 if (not calls and not text.strip()) or round_no >= budget:
                     recovering = True
                     ran_out = ran_out or (bool(calls) and round_no >= budget)
@@ -3890,6 +3900,7 @@ class WorkspaceWindow(QWidget):
                     # The same step with the same outcome for the third time is a loop, even when other steps come in between.
                     outcome = (*operation, str(result).removeprefix("[Cached receipt: already completed] "))
                     outcomes[outcome] = outcomes.get(outcome, 0) + 1
+                    new_things = new_things + 1 if outcomes[outcome] == 1 and not str(result).startswith("No matches") and not pc_tools.did_not_work(name, args, str(result)) else 0
                     if outcomes[outcome] >= 3:
                         missing = pc_tools.missing_files(typed) if long_task else []
                         todo = f"Create {missing[0]} now." if missing else "Finish the request with what you have."

@@ -75,6 +75,14 @@ def test_a_model_that_loops_on_tools_is_stopped(play, tmp_path):
     assert len(bodies) <= 6 and "tools" not in bodies[-1]
 
 
+def test_a_job_that_still_reads_new_files_gets_more_steps(play, tmp_path):
+    for i in range(9):
+        (tmp_path / f"{i}.txt").write_text(f"total {i}", encoding="utf-8")
+    reads = [_call("read_file", path=str(tmp_path / f"{i}.txt")) for i in range(9)]
+    out, bodies = play("Read every file", [*reads, _say("All nine read.")], max_rounds=4)
+    assert "All nine read." in out and bodies[9]["tools"]
+
+
 def test_a_repeated_action_runs_once(play, tmp_path, monkeypatch):
     runs = []
     monkeypatch.setattr(pc_tools, "run", lambda name, args, **_k: runs.append(name) or "Verified.")
@@ -201,6 +209,15 @@ def test_an_unreadable_reply_is_retried_a_few_times(play):
     assert "Recovered." in out and "could not be read" in bodies[1]["messages"][-1]["content"]
     out, bodies = play("hello", [bad])
     assert "error parsing tool call" in out and len(bodies) == 4
+
+
+def test_an_empty_reply_in_the_middle_of_a_job_does_not_end_it(play, tmp_path):
+    (tmp_path / "x.txt").write_text("x", encoding="utf-8")
+    look = _call("read_file", path=str(tmp_path / "x.txt"))
+    out, bodies = play("Read x.txt", [look, _say(""), _say("It says x.")])
+    assert "It says x." in out and bodies[2]["tools"] and "was empty" in bodies[2]["messages"][-1]["content"]
+    out, bodies = play("Read x.txt", [look, _say("")])          # it has nothing more to say, so the job still ends
+    assert "no final answer" in out and len(bodies) == 5 and "tools" not in bodies[-1]
 
 
 def test_ollama_errors_keep_their_reason(monkeypatch):

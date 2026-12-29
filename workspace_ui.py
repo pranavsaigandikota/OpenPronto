@@ -29,13 +29,13 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-from PyQt6.QtCore import QEasingCurve, QMimeData, QObject, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QTimer, pyqtProperty, pyqtSignal
+from PyQt6.QtCore import QMimeData, QObject, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import (
     QColor, QCursor, QFont, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut,
 )
 from PyQt6.QtWidgets import (
-    QAbstractButton, QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QFileDialog, QFrame, QGraphicsDropShadowEffect,
-    QGraphicsOpacityEffect, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+    QAbstractButton, QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QFileDialog, QFrame,
+    QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget,
 )
 
@@ -54,6 +54,7 @@ import mcp_catalog
 import chat_context
 import mcp_client
 import mcp_oauth
+import motion
 import work_loop
 import net_policy
 import pc_tools
@@ -63,7 +64,7 @@ import skills
 import vault
 from activity import Turn, activity
 from past_jobs import lessons as past_job_lessons, past_jobs
-from mascot import WORKING, GroupMascot, Mascot, mascot_pixmap
+from mascot import WORKING, GroupMascot, Mascot, mascot_pixmap, resolve_color_mix
 
 BOTS_FILE = DATA_DIR / "workspace_bots.json"
 GROUPS_FILE = DATA_DIR / "workspace_groups.json"
@@ -94,7 +95,7 @@ STATUS_LOOK = {
 }
 
 G = {
-    "keyboard": "\ue765",
+    "keyboard": "\ue765", "pause": "\ue769", "camera": "\ue722",
     "add": "\ue710", "search": "\ue721", "mic": "\ue720", "stop": "\ue71a", "screen": "\ue7f4", "copy": "\ue8c8",
     "info": "\ue946", "routines": "\ue823", "pages": "\ue8a5", "compose": "\ue70f", "people": "\ue716",
     "globe": "\ue774", "calendar": "\ue787", "robot": "\ue99a", "play": "\ue768", "chat": "\ue8bd",
@@ -143,125 +144,11 @@ log = logging.getLogger("jarvis.workspace")
 
 ICON_FONT = "Segoe MDL2 Assets"
 
-# @INK@ is the colour of the text as three numbers, so that lines and quiet surfaces fit a dark and a light look alike.
-# Buttons have no :hover here: look.py fades them.
-CSS = """
-QWidget#app { background: @APP@; color: @TEXT@; font-family: '@FONT@'; font-size: 10.5pt; }
-QWidget#sidebar { background: @SIDEBAR@; border-right: 1px solid rgba(@INK@,0.08); }
-QWidget#main { background: @APP@; }
-QScrollArea#inspector { background: @APP@; border-left: 1px solid rgba(@INK@,0.08); }
-QWidget#topbar { background: transparent; }
-QWidget#windowControls { background: @FIELD@; border: 1px solid rgba(@INK@,0.10); border-radius: 10px; }
-QWidget#windowControls QPushButton { background: transparent; border-radius: 7px; padding: 2px 8px; }
-QLabel, QCheckBox, QRadioButton { background: transparent; color: @TEXT@; }
-QLabel#brand { font-family: '@DISPLAY@'; font-size: 13pt; font-weight: 600; }
-QLabel#section { color: rgba(@INK@,0.45); font-size: 9pt; font-weight: 600; }
-QLabel#groupLabel { color: rgba(@INK@,0.72); font-size: 10pt; font-weight: 600; }
-QLabel#title { font-size: 11pt; font-weight: 600; }
-QLabel#muted { color: @MUTED@; }
-QLabel#caption { color: @MUTED@; font-size: 9.5pt; }
-QLabel#largeTitle { font-family: '@DISPLAY@'; font-size: 22pt; font-weight: 600; }
-QLabel#hero { font-family: '@DISPLAY@'; font-size: 26pt; font-weight: 600; }
-QLabel#heroSub { font-family: '@DISPLAY@'; font-size: 12pt; color: @MUTED@; }
-QLabel#glyph { font-family: '@ICON@'; font-size: 13pt; color: rgba(@INK@,0.7); }
-QLabel#hint { color: #FFD60A; font-size: 9pt; }
-QLabel#speaker { font-size: 10pt; font-weight: 600; }
-QLabel#kbd { color: rgba(@INK@,0.4); font-size: 8.5pt; }
-QLabel#rowName { color: rgba(@INK@,0.9); }
-QFrame#userBubble { border-radius: 18px; }
-QFrame#botBubble { background: transparent; border: none; }
-QFrame#card { background: @CARD@; border: 1px solid rgba(@INK@,0.09); border-radius: 14px; }
-QCheckBox, QRadioButton { spacing: 10px; padding: 7px 4px; font-size: 10.5pt; }
-QCheckBox:disabled, QRadioButton:disabled { color: rgba(@INK@,0.4); }
-QCheckBox::indicator, QRadioButton::indicator {
-    width: 18px; height: 18px; border: 1px solid rgba(@INK@,0.32); border-radius: 6px; background: rgba(@INK@,0.04);
-}
-QRadioButton::indicator { border-radius: 10px; }
-QCheckBox::indicator:hover, QRadioButton::indicator:hover { border-color: rgba(@INK@,0.55); }
-QCheckBox::indicator:checked { background: #0A84FF; border-color: #0A84FF; image: url(@CHECK@); }
-QRadioButton::indicator:checked { background: #FFFFFF; border: 6px solid #0A84FF; width: 8px; height: 8px; }
-QFrame#sep { background: rgba(@INK@,0.08); border: none; }
-QFrame#suggestion { background: @CARD@; border: 1px solid rgba(@INK@,0.09); border-radius: 14px; }
-QFrame#composer { background: @FIELD@; border: 1px solid rgba(@INK@,0.12); border-radius: 26px; }
-QFrame#voiceBar { background: @FIELD@; border: 1px solid rgba(@INK@,0.12); border-radius: 22px; }
-QFrame#palette { background: @FIELD@; border: 1px solid rgba(@INK@,0.14); border-radius: 16px; }
-QFrame#chip { background: rgba(@INK@,0.07); border: 1px solid rgba(@INK@,0.08); border-radius: 14px; }
-QFrame#navRow { background: transparent; border-radius: 10px; }
-QFrame#navRow[selected="true"] { background: rgba(@INK@,0.11); }
-QPlainTextEdit, QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QTimeEdit {
-    background: rgba(@INK@,0.05); color: @TEXT@; border: 1px solid rgba(@INK@,0.11);
-    border-radius: 10px; padding: 7px 10px; selection-background-color: #0A84FF; selection-color: #FFFFFF;
-}
-QPlainTextEdit:hover, QLineEdit:hover, QComboBox:hover { border-color: rgba(@INK@,0.22); }
-QPlainTextEdit:focus, QLineEdit:focus, QComboBox:focus { border-color: #0A84FF; }
-QPlainTextEdit#composerEdit { background: transparent; border: none; padding: 0; font-size: 11pt; }
-QLineEdit#paletteEdit { background: transparent; border: none; font-size: 13pt; padding: 6px 2px; }
-QLineEdit#flatTitle {
-    background: transparent; border: 1px solid transparent; border-radius: 10px;
-    font-family: '@DISPLAY@'; font-size: 15pt; font-weight: 600; padding: 2px 6px;
-}
-QLineEdit#flatTitle:hover { border-color: rgba(@INK@,0.14); }
-QLineEdit#flatTitle:focus { border-color: #0A84FF; background: rgba(@INK@,0.04); }
-QComboBox::drop-down { border: none; width: 28px; }
-QComboBox::down-arrow { image: url(@CHEVRON@); width: 12px; height: 12px; }
-QComboBoxPrivateContainer { background: transparent; border: none; }
-QComboBox QAbstractItemView {
-    background: @FIELD@; color: @TEXT@; border: 1px solid rgba(@INK@,0.14); border-radius: 10px; outline: none; padding: 5px;
-    selection-background-color: rgba(@INK@,0.12); selection-color: @TEXT@;
-}
-QComboBox QAbstractItemView::item { min-height: 28px; padding: 2px 8px; border-radius: 7px; color: @TEXT@; }
-QComboBox QAbstractItemView::item:hover, QComboBox QAbstractItemView::item:selected { background: rgba(@INK@,0.12); }
-QPushButton {
-    background: rgba(@INK@,0.09); color: @TEXT@; border: none; border-radius: 10px;
-    padding: 8px 15px; font-weight: 500;
-}
-QPushButton:disabled { color: rgba(@INK@,0.32); background: rgba(@INK@,0.05); }
-QPushButton#primary { background: @TEXT@; color: @APP@; font-weight: 600; }
-QPushButton#primary:disabled { background: rgba(@INK@,0.12); color: rgba(@INK@,0.4); }
-QPushButton#destructive { background: transparent; color: #FF453A; }
-QPushButton#endCall { background: #FF453A; color: #FFFFFF; border-radius: 16px; padding: 6px 16px; font-weight: 600; }
-QPushButton#nav {
-    background: transparent; text-align: left; padding: 8px 10px; border-radius: 8px;
-    color: rgba(@INK@,0.85); font-weight: 500;
-}
-QPushButton#nav:checked { background: rgba(@INK@,0.11); color: @TEXT@; }
-QPushButton#search { background: rgba(@INK@,0.06); border: 1px solid rgba(@INK@,0.09); border-radius: 10px; padding: 0; }
-QPushButton#icon {
-    background: transparent; font-family: '@ICON@'; font-size: 11pt; color: rgba(@INK@,0.7);
-    border-radius: 17px; padding: 0;
-}
-QPushButton#icon:checked { background: rgba(@INK@,0.13); color: @TEXT@; }
-QPushButton#swatch { border-radius: 12px; padding: 0; }
-QListWidget { background: transparent; border: none; outline: none; }
-QListWidget::item { padding: 7px 9px; border-radius: 8px; color: rgba(@INK@,0.88); margin: 1px 0; }
-QListWidget::item:hover { background: rgba(@INK@,0.06); }
-QListWidget::item:selected { background: rgba(@INK@,0.12); color: @TEXT@; }
-QListWidget#paletteList { font-size: 10.5pt; }
-QListWidget#paletteList::item { padding: 9px 10px; }
-QTextBrowser { background: @CARD@; color: @TEXT@; border: none; border-radius: 12px; padding: 10px; }
-QDialog, QMessageBox, QInputDialog { background: @APP@; color: @TEXT@; }
-QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; border: none; }
-QScrollBar:vertical { width: 10px; background: transparent; margin: 2px; }
-QScrollBar:horizontal { height: 10px; background: transparent; margin: 2px; }
-QScrollBar::handle { background: rgba(@INK@,0.18); border-radius: 3px; }
-QScrollBar::handle:vertical { min-height: 34px; }
-QScrollBar::handle:horizontal { min-width: 34px; }
-QScrollBar::handle:hover { background: rgba(@INK@,0.34); }
-QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
-QScrollBar::add-page, QScrollBar::sub-page { background: none; }
-QProgressBar { background: rgba(@INK@,0.09); border: none; border-radius: 4px; text-align: center; color: @TEXT@; }
-QProgressBar::chunk { background: #0A84FF; border-radius: 4px; }
-QToolTip { background: @FIELD@; color: @TEXT@; border: 1px solid rgba(@INK@,0.16); border-radius: 6px; padding: 5px 9px; }
-QMenu { background: @FIELD@; color: @TEXT@; border: 1px solid rgba(@INK@,0.14); border-radius: 12px; padding: 6px; font-size: 10.5pt; }
-QMenu::item { padding: 8px 20px 8px 12px; border-radius: 7px; }
-QMenu::item:selected { background: rgba(@INK@,0.11); }
-QMenu::item:disabled { color: rgba(@INK@,0.35); }
-QMenu::separator { height: 1px; background: rgba(@INK@,0.09); margin: 5px 6px; }
-"""
+CSS = look.SHEET
 
 # name: window, sidebar, cards, menus and fields, text, quiet text
 LOOKS = {
-    "black": ("#000000", "#000000", "#0C0C0C", "#141414", "#F5F5F5", "#A1A1A6"),
+    "black": look.BLACK,
     "green": ("#101915", "#17241e", "#1a2922", "#1f3029", "#f5f2e9", "#b9c7bc"),
     "aegean": ("#132b34", "#1b3540", "#223c47", "#294651", "#f6f4ed", "#b9ced2"),
     "terracotta": ("#2a201c", "#392920", "#46332a", "#4f3a30", "#fff7ed", "#d8c3b4"),
@@ -368,7 +255,7 @@ def round_corners(win: QWidget) -> None:
         log.debug("no rounded corners", exc_info=True)
 
 
-def glyph_icon(glyph: str, color: str = "#D8D8DC", px: int = 16) -> QIcon:
+def glyph_icon(glyph: str, color: str = "", px: int = 16) -> QIcon:
     pm = QPixmap(px * 2, px * 2)
     pm.setDevicePixelRatio(2)
     pm.fill(Qt.GlobalColor.transparent)
@@ -377,7 +264,7 @@ def glyph_icon(glyph: str, color: str = "#D8D8DC", px: int = 16) -> QIcon:
     f = QFont(ICON_FONT)
     f.setPixelSize(int(px * 0.85))
     p.setFont(f)
-    p.setPen(QColor(color))
+    p.setPen(QColor(color or look.MARKS["TEXT"]))
     p.drawText(QRectF(0, 0, px, px), Qt.AlignmentFlag.AlignCenter, glyph)
     p.end()
     return QIcon(pm)
@@ -402,8 +289,7 @@ def rounded(pm: QPixmap, radius: float) -> QPixmap:
     return out
 
 
-_LINK_STYLE = "color:#459FFE; text-decoration:none"
-_HEADING_PT = {1: 15, 2: 13.5, 3: 12}
+_HEADING_PT = {1: look.HEAD, 2: look.HEAD}
 _BULLETS = ("\u2022", "\u25e6", "\u25aa")
 _LIST_RE = re.compile(r"^(\s*)([-*+\u2022]|\d{1,3}[.)])\s+(.*)$")
 _RULE_RE = re.compile(r"^\s*(?:([-*_])\s*(?:\1\s*){2,}|[\u2014\u2013]+)\s*$")
@@ -418,12 +304,13 @@ def _inline(raw: str) -> str:
         keep.append(html_text)
         return f"\x00{len(keep) - 1}\x00"
 
+    link = f"color:{look.MARKS['LINK']}; text-decoration:none"
     s = re.sub(r"`([^`]+)`", lambda m: stash(
-        f"<code style=\"background:#1E1E1E; font-family:'Cascadia Code','Consolas'\">&nbsp;{html.escape(m.group(1))}&nbsp;</code>"), raw)
+        f"<code style=\"background:{look.MARKS['CODE']}; font-family:'Cascadia Code','Consolas'\">&nbsp;{html.escape(m.group(1))}&nbsp;</code>"), raw)
     s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", lambda m: stash(
-        f"<a style='{_LINK_STYLE}' href='{html.escape(m.group(2), quote=True)}'>{html.escape(m.group(1))}</a>"), s)
+        f"<a style='{link}' href='{html.escape(m.group(2), quote=True)}'>{html.escape(m.group(1))}</a>"), s)
     s = re.sub(r"https?://[^\s<>)\]]+[^\s<>)\].,;:!?'\"]", lambda m: stash(
-        f"<a style='{_LINK_STYLE}' href='{html.escape(m.group(0), quote=True)}'>{html.escape(m.group(0))}</a>"), s)
+        f"<a style='{link}' href='{html.escape(m.group(0), quote=True)}'>{html.escape(m.group(0))}</a>"), s)
     s = html.escape(s, quote=False)
     s = re.sub(r"\*\*(.+?)\*\*|__(.+?)__", lambda m: f"<b>{m.group(1) or m.group(2)}</b>", s)
     s = re.sub(r"(?<![\w*])\*(?![\s*])(.+?)(?<![\s*])\*(?![\w*])", r"<i>\1</i>", s)
@@ -438,7 +325,7 @@ def _md_blocks(lines: list[str]) -> str:
 
     def flush() -> None:
         if para:
-            out.append("<p style='margin-top:0; margin-bottom:10px; line-height:122%'>"
+            out.append("<p style='margin-top:0; margin-bottom:10px; line-height:130%'>"
                        + "<br>".join(_inline(x) for x in para) + "</p>")
             para.clear()
 
@@ -456,17 +343,17 @@ def _md_blocks(lines: list[str]) -> str:
                 quoted.append(re.sub(r"^\s*>\s?", "", lines[i]))
                 i += 1
             out.append("<table cellspacing='0' cellpadding='0' style='margin-bottom:10px'><tr>"
-                       "<td width='3' bgcolor='#3A3A3A'></td><td width='12'></td>"
-                       f"<td style='color:#C8C8C8'>{_md_blocks(quoted)}</td></tr></table>")
+                       f"<td width='3' bgcolor='{look.MARKS['MUTED']}'></td><td width='12'></td>"
+                       f"<td style='color:{look.MARKS['MUTED']}'>{_md_blocks(quoted)}</td></tr></table>")
         elif _RULE_RE.match(s):
             flush()
             out.append("<table width='100%' cellspacing='0' cellpadding='0' style='margin-top:2px; margin-bottom:12px'>"
-                       "<tr><td bgcolor='#2A2A2A' style='font-size:1px'>&nbsp;</td></tr></table>")
+                       f"<tr><td bgcolor='{look.MARKS['CODE']}' style='font-size:1px'>&nbsp;</td></tr></table>")
             i += 1
         elif m := re.match(r"^(#{1,6})\s+(.*)$", s):
             flush()
-            pt = _HEADING_PT.get(len(m.group(1)), 11)
-            out.append(f"<p style='margin-top:8px; margin-bottom:6px; font-size:{pt}pt; font-weight:600'>"
+            pt = _HEADING_PT.get(len(m.group(1)), look.BODY)
+            out.append(f"<p style='margin-top:12px; margin-bottom:6px; font-size:{pt}pt; font-weight:600'>"
                        f"{_inline(m.group(2).strip('# '))}</p>")
             i += 1
         elif s.startswith("|") and i + 1 < len(lines) and _TABLE_SEP_RE.match(lines[i + 1]):
@@ -479,7 +366,7 @@ def _md_blocks(lines: list[str]) -> str:
             cells = [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows]
             body = "".join(
                 "<tr>" + "".join(
-                    f"<td style='padding:6px 12px 6px 0; {'font-weight:600;' if n == 0 else ''}'>{_inline(c)}</td>"
+                    f"<td style='padding:6px 16px 6px 0; {'font-weight:600;' if n == 0 else ''}'>{_inline(c)}</td>"
                     for c in row) + "</tr>"
                 for n, row in enumerate(cells))
             out.append(f"<table cellspacing='0' style='margin-bottom:10px'>{body}</table>")
@@ -495,13 +382,19 @@ def _md_blocks(lines: list[str]) -> str:
                 i += 1
             gap = 4 if i < len(lines) and _LIST_RE.match(lines[i]) else 10
             out.append(f"<table cellspacing='0' cellpadding='0' style='margin-left:{4 + depth * 20}px; margin-bottom:{gap}px'>"
-                       f"<tr><td width='20' valign='top' style='color:#9A9A9A'>{html.escape(marker)}</td>"
-                       f"<td style='line-height:122%'>{'<br>'.join(_inline(x) for x in item)}</td></tr></table>")
+                       f"<tr><td width='20' valign='top' style='color:{look.MARKS['MUTED']}'>{html.escape(marker)}</td>"
+                       f"<td style='line-height:130%'>{'<br>'.join(_inline(x) for x in item)}</td></tr></table>")
         else:
             para.append(s)
             i += 1
     flush()
     return "".join(out)
+
+
+def _diff_line(line: str) -> str:
+    """One line of a change, already escaped, in the colour of what happened to it."""
+    mark = "" if not line else "MUTED" if line.startswith(("@@", "+++", "---")) else "GOOD" if line[0] == "+" else "BAD" if line[0] == "-" else ""
+    return f"<span style='color:{look.MARKS[mark]}'>{line}</span>" if mark else line
 
 
 def render_md(text: str) -> str:
@@ -510,10 +403,13 @@ def render_md(text: str) -> str:
     for i, part in enumerate(text.split("```")):
         if i % 2:
             code = part.split("\n", 1)[1] if "\n" in part else part
+            shown = html.escape(code.rstrip())
+            if part.split("\n", 1)[0].strip().lower() in ("diff", "patch"):
+                shown = "\n".join(_diff_line(line) for line in shown.split("\n"))
             out.append(
-                "<table width='100%' cellpadding='12' bgcolor='#161616' style='margin-top:6px; margin-bottom:10px'>"
-                "<tr><td><pre style=\"font-family:'Cascadia Code','Consolas'; font-size:9.5pt; color:#E6E6E6\">"
-                f"{html.escape(code.rstrip())}</pre></td></tr></table>"
+                f"<table width='100%' cellpadding='12' bgcolor='{look.MARKS['CODE']}' style='margin-top:6px; margin-bottom:12px'>"
+                f"<tr><td><pre style=\"white-space:pre-wrap; font-family:'Cascadia Code','Consolas'; font-size:{look.SMALL}pt; line-height:125%; color:{look.MARKS['TEXT']}\">"
+                f"{shown}</pre></td></tr></table>"
             )
         else:
             out.append(_md_blocks(part.strip("\n").split("\n")))
@@ -531,6 +427,7 @@ def icon_button(glyph: str, tip: str, size: int = 34, checkable: bool = False) -
     b = QPushButton(G[glyph])
     b.setObjectName("icon")
     b.setToolTip(tip)
+    b.setAccessibleName(tip)
     b.setFixedSize(size, size)
     b.setStyleSheet(f"border-radius: {size // 2}px;")       # a radius over half the size would make Qt draw a square
     b.setCheckable(checkable)
@@ -538,8 +435,30 @@ def icon_button(glyph: str, tip: str, size: int = 34, checkable: bool = False) -
     return b
 
 
+class TextLabel(QLabel):
+    """A label that remembers how high it is. Qt sets the whole text anew each time it asks, and it asks every message for each new word."""
+
+    def __init__(self, text: str = "") -> None:
+        super().__init__()
+        self._high: dict[int, int] = {}
+        self.setText(text)
+
+    def setText(self, text: str) -> None:
+        self._high = {}
+        super().setText(text)
+
+    def changeEvent(self, e) -> None:
+        self._high = {}
+        super().changeEvent(e)
+
+    def heightForWidth(self, width: int) -> int:
+        if width not in self._high:
+            self._high[width] = super().heightForWidth(width)
+        return self._high[width]
+
+
 def label(text: str, name: str = "", wrap: bool = False) -> QLabel:
-    lbl = QLabel(text)
+    lbl = TextLabel(text) if wrap else QLabel(text)
     if name:
         lbl.setObjectName(name)
     lbl.setWordWrap(wrap)
@@ -559,6 +478,8 @@ def clear_layout(lay) -> None:
 class CircleButton(QAbstractButton):
     """Round composer button: attach (+), voice chat (audio lines), send (arrow up) or stop (square)."""
 
+    round = True            # for look.py, which draws the light under the pointer and the line around the focus
+
     def __init__(self, kind: str, tip: str, size: int = 34) -> None:
         super().__init__()
         self.kind = kind
@@ -567,10 +488,17 @@ class CircleButton(QAbstractButton):
         self.setFixedSize(size, size)
         self.setToolTip(tip)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setAttribute(Qt.WidgetAttribute.WA_Hover)
         self._phase = 0.0
-        self._timer = QTimer(self, interval=60)
-        self._timer.timeout.connect(self._tick)
+        self._timer = motion.Beat(self, 60, self._tick)
+
+    def setToolTip(self, tip: str) -> None:
+        super().setToolTip(tip)
+        self.setAccessibleName(tip)
+
+    def fill_now(self) -> QColor:
+        if self.kind in ("send", "voice"):
+            return QColor(self.fill)
+        return QColor("#000000" if self.palette().color(self.foregroundRole()).lightness() > 128 else "#FFFFFF")
 
     def set_kind(self, kind: str, fill: str | None = None) -> None:
         self.kind = kind
@@ -593,20 +521,14 @@ class CircleButton(QAbstractButton):
         s = float(self.width())
         inset = 1.2 if self.isDown() else 0.0
         r = QRectF(inset, inset, s - 2 * inset, s - 2 * inset)
-        hover = self.underMouse() and self.isEnabled()
-        filled = self.kind in ("send", "voice")
-        if filled:
-            bg = QColor(self.fill) if self.isEnabled() else QColor(245, 245, 245, 34)
-            if hover:
-                bg = bg.lighter(112)
-            p.setPen(Qt.PenStyle.NoPen)
-            ink = QColor("#FFFFFF") if self.isEnabled() else QColor(245, 245, 245, 80)
-            if self.isEnabled() and QColor(self.fill).lightness() > 200:
-                ink = QColor("#121212")
+        p.setPen(Qt.PenStyle.NoPen)
+        bg, ink = self.palette().color(self.foregroundRole()), self.palette().color(self.foregroundRole())
+        if self.kind in ("send", "voice") and self.isEnabled():
+            bg = QColor(self.fill)
+            ink = QColor("#121212" if bg.lightness() > 200 else "#FFFFFF")
         else:
-            bg = QColor("#303030") if hover else QColor("#222222")
-            p.setPen(QPen(QColor(245, 245, 245, 26), 1))
-            ink = QColor(245, 245, 245, 230 if hover else 170)
+            bg.setAlphaF(0.09)
+            ink.setAlphaF(0.8 if self.isEnabled() else 0.35)
         p.setBrush(bg)
         p.drawEllipse(r.adjusted(0.5, 0.5, -0.5, -0.5))
         c = r.center()
@@ -637,7 +559,9 @@ class CircleButton(QAbstractButton):
 
 
 class Switch(QAbstractButton):
-    """iOS-style toggle with an animated knob."""
+    """A switch whose knob slides."""
+
+    round = True
 
     def __init__(self, checked: bool = False) -> None:
         super().__init__()
@@ -646,30 +570,20 @@ class Switch(QAbstractButton):
         self._knob = 1.0 if checked else 0.0
         self.setFixedSize(42, 24)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._anim = QPropertyAnimation(self, b"knob", self)
-        self._anim.setDuration(170)
-        self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self.toggled.connect(self._animate)
 
     def _animate(self, on: bool) -> None:
-        self._anim.stop()
-        self._anim.setStartValue(self._knob)
-        self._anim.setEndValue(1.0 if on else 0.0)
-        self._anim.start()
-
-    def _get_knob(self) -> float:
-        return self._knob
+        motion.play(self, "knob", self._knob, 1.0 if on else 0.0, self._set_knob)
 
     def _set_knob(self, v: float) -> None:
         self._knob = v
         self.update()
 
-    knob = pyqtProperty(float, _get_knob, _set_knob)
-
     def paintEvent(self, _e) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        off, on = QColor(120, 120, 128, 82), QColor("#30D158")
+        off, on = QColor(120, 120, 128, 110), QColor(look.ACCENT)
+        p.setOpacity(1.0 if self.isEnabled() else 0.45)
         t = self._knob
         track = QColor(
             int(off.red() + (on.red() - off.red()) * t), int(off.green() + (on.green() - off.green()) * t),
@@ -691,8 +605,7 @@ class StatusDot(QWidget):
         self.color = QColor("#8E8E93")
         self.pulse = False
         self._phase = 0.0
-        self._timer = QTimer(self, interval=50)
-        self._timer.timeout.connect(self._tick)
+        self._timer = motion.Beat(self, 50, self._tick)
 
     def set_state(self, color: str, pulse: bool) -> None:
         self.color = QColor(color)
@@ -724,6 +637,18 @@ class Clickable(QFrame):
     clicked = pyqtSignal()
     context = pyqtSignal(object)
 
+    def __init__(self) -> None:
+        super().__init__()
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+
+    def keyPressEvent(self, e) -> None:
+        if e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.clicked.emit()
+        elif e.key() == Qt.Key.Key_Menu or e.key() == Qt.Key.Key_F10 and e.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+            self.context.emit(self.mapToGlobal(self.rect().center()))
+        else:
+            super().keyPressEvent(e)
+
     def mousePressEvent(self, e) -> None:
         if e.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit()
@@ -737,15 +662,16 @@ class SuggestionCard(Clickable):
         self.setObjectName("suggestion")
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setMinimumHeight(72)
+        self.setAccessibleName(f"{title}. {sub}")
         h = QHBoxLayout(self)
         h.setContentsMargins(16, 12, 16, 12)
         h.setSpacing(12)
         h.addWidget(label(G[glyph], "glyph"), 0, Qt.AlignmentFlag.AlignTop)
         v = QVBoxLayout()
-        v.setSpacing(2)
-        v.addWidget(label(title, "speaker"))
-        v.addWidget(label(sub, "caption"))
+        v.setSpacing(4)
+        v.addWidget(label(title, "speaker", wrap=True))
+        v.addWidget(label(sub, "caption", wrap=True))
+        v.addStretch(1)
         h.addLayout(v, 1)
 
 
@@ -757,31 +683,20 @@ class SidebarRow(Clickable):
         self.setProperty("selected", False)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
-        self.setFixedHeight(50)
+        self.setFixedHeight(42)
+        self.setAccessibleName(name)
         h = QHBoxLayout(self)
-        h.setContentsMargins(8, 0, 8, 0)
-        h.setSpacing(10)
+        h.setContentsMargins(6, 0, 8, 0)
+        h.setSpacing(8)
         h.addWidget(avatar)
-        self.name = label(name, "rowName")
+        self.name = ShortLabel()
+        self.name.setObjectName("rowName")
+        self.name.setText(name)
         h.addWidget(self.name, 1)
 
     def set_selected(self, on: bool) -> None:
-        if self.property("selected") != on:
-            self.setProperty("selected", on)
-            self.style().unpolish(self)
-            self.style().polish(self)
-
-
-def fade_in(w: QWidget, ms: int = 220) -> None:
-    eff = QGraphicsOpacityEffect(w)
-    w.setGraphicsEffect(eff)
-    anim = QPropertyAnimation(eff, b"opacity", w)
-    anim.setDuration(ms)
-    anim.setStartValue(0.0)
-    anim.setEndValue(1.0)
-    anim.setEasingCurve(QEasingCurve.Type.OutCubic)
-    anim.finished.connect(lambda: w.setGraphicsEffect(None))
-    anim.start()
+        self.setProperty("selected", on)        # the list draws it, with a motion.Marker
+        self.setAccessibleDescription("Selected" if on else "")
 
 
 # ---------------------------------------------------------------------------- chat
@@ -793,10 +708,9 @@ class MessageRow(QWidget):
         super().__init__()
         self.role = role
         self.raw = ""
-        self._dots = 0
-        self._typing = QTimer(self, interval=320)
-        self._typing.timeout.connect(self._tick)
-        self.body = QLabel()
+        self._settled, self._parts = "", []         # see stream_text
+        self.thinking: motion.Thinking | None = None
+        self.body = TextLabel()
         self.body.setWordWrap(True)
         self.body.setAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
         self.body.setTextFormat(Qt.TextFormat.RichText)
@@ -810,7 +724,7 @@ class MessageRow(QWidget):
             self.bubble.setStyleSheet(f"QFrame#userBubble {{ background: {bubble}; }}")
             bv = QVBoxLayout(self.bubble)
             bv.setContentsMargins(16, 10, 16, 10)
-            self.body.setStyleSheet("color: #FFFFFF; font-size: 11pt;")
+            self.body.setStyleSheet("color: #FFFFFF;")
             bv.addWidget(self.body)
             h.addStretch(1)
             h.addWidget(self.bubble)
@@ -818,13 +732,13 @@ class MessageRow(QWidget):
             self.bubble = None
             v = QVBoxLayout(self)
             v.setContentsMargins(0, 0, 0, 0)
-            v.setSpacing(6)
+            v.setSpacing(4)
             head = QHBoxLayout()
             head.setSpacing(8)
             self.mascot = Mascot(identity, color, 34)
             head.addWidget(self.mascot)
             name = label(sender, "speaker")
-            name.setStyleSheet(f"color: {color};")
+            name.setStyleSheet(f"color: {look.readable(resolve_color_mix(color)[0].name())};")
             head.addWidget(name)
             head.addWidget(label(clock(ts), "caption"))
             head.addStretch(1)
@@ -836,28 +750,66 @@ class MessageRow(QWidget):
             self.copy_btn.hide()
             head.addWidget(self.copy_btn)
             v.addLayout(head)
-            self.body.setStyleSheet("font-size: 11pt;")
             bot_bubble = QFrame()
             bot_bubble.setObjectName("botBubble")
             bubble_layout = QVBoxLayout(bot_bubble)
             bubble_layout.setContentsMargins(42, 0, 0, 4)       # in line with the name, right of the character
+            bubble_layout.setSpacing(0)
+            self._shrink(self.body)
             bubble_layout.addWidget(self.body)
+            self.thinking = motion.Thinking()
+            bubble_layout.addWidget(self.thinking)
             v.addWidget(bot_bubble)
         self.set_text(text)
 
+    @staticmethod
+    def _shrink(lbl: QLabel) -> None:
+        """Without this a long word makes the whole chat wider than the window, and the end of each line is cut off."""
+        rule = lbl.sizePolicy()
+        rule.setHorizontalPolicy(QSizePolicy.Policy.Ignored)
+        lbl.setSizePolicy(rule)
+
     def set_text(self, text: str) -> None:
         self.raw = text
-        if text:
-            self._typing.stop()
-            self.body.setText(f"<span style='color:#ffffff'>{html.escape(text).replace(chr(10), '<br>')}</span>" if self.role == "user" else render_md(text))
-        else:
-            self._tick()
-            self._typing.start()
+        for part in self._parts:
+            part.hide()
+            part.deleteLater()
+        self._settled, self._parts = "", []
+        if self.role == "user":
+            self.body.setText(f"<span style='color:#ffffff'>{html.escape(text).replace(chr(10), '<br>')}</span>")
+            return
+        self.body.setText(render_md(text) if text else "")
+        self.body.setVisible(bool(text))
+        self.thinking.setVisible(not text)
 
-    def _tick(self) -> None:
-        self._dots = self._dots % 3 + 1
-        dots = "".join("\u25cf" if i < self._dots else "\u25cb" for i in range(3))
-        self.body.setText(f"<span style='color:rgba(245,245,245,0.45); letter-spacing:3px'>{dots}</span>")
+    SETTLE = 1200           # characters
+
+    def stream_text(self, text: str) -> None:
+        """The same as ``set_text`` for an answer that is still being written. Paragraphs that are finished get a label of their own,
+        because drawing a long answer anew for each word takes longer than writing it."""
+        if self.role == "user" or len(text) <= self.SETTLE or self._settled and not text.startswith(self._settled):
+            self.set_text(text)
+            if len(text) <= self.SETTLE:
+                return
+        self.raw, rest = text, text[len(self._settled):]
+        while len(rest) > self.SETTLE:
+            cut = rest.rfind("\n\n", 0, len(rest) - 1)
+            while cut > 0 and rest.count("```", 0, cut) % 2:            # not inside a block of code
+                cut = rest.rfind("\n\n", 0, rest.rfind("```", 0, cut))
+            if cut <= 0:
+                break
+            part = TextLabel(render_md(rest[:cut]))
+            part.setWordWrap(True)
+            part.setTextFormat(Qt.TextFormat.RichText)
+            part.setTextInteractionFlags(self.body.textInteractionFlags())
+            part.setOpenExternalLinks(True)
+            self._shrink(part)
+            lay = self.body.parentWidget().layout()
+            lay.insertWidget(lay.indexOf(self.body), part)
+            self._parts.append(part)
+            self._settled += rest[:cut + 2]
+            rest = rest[cut + 2:]
+        self.body.setText(render_md(rest))
 
     def enterEvent(self, e) -> None:
         if self.role != "user" and self.raw:
@@ -878,7 +830,7 @@ class ChatView(QScrollArea):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         inner = QWidget()
         outer = QHBoxLayout(inner)
-        outer.setContentsMargins(28, 24, 28, 24)
+        outer.setContentsMargins(24, 24, 24, 24)
         outer.addStretch(1)
         self.column = QWidget()
         self.column.setMaximumWidth(COLUMN_WIDTH)
@@ -892,6 +844,7 @@ class ChatView(QScrollArea):
         self.setWidget(inner)
         self.rows: list[MessageRow] = []
         self.empty = False
+        self.follow = motion.Follow(self)
 
     def clear(self) -> None:
         while self.lay.count() > 1:
@@ -901,12 +854,15 @@ class ChatView(QScrollArea):
                 item.widget().deleteLater()
         self.rows = []
         self.empty = False
+        self.follow.on, self.follow.smooth = True, False
 
     def show_widget(self, w: QWidget) -> None:
         self.clear()
         self.empty = True
         self.lay.insertWidget(0, w)
-        fade_in(w, 260)
+        self.follow.on = False
+        self.verticalScrollBar().setValue(0)
+        motion.appear(w, motion.SLOW)
 
     def add(self, row: MessageRow, animate: bool = True) -> MessageRow:
         if self.empty:
@@ -915,9 +871,19 @@ class ChatView(QScrollArea):
         self._fit(row)
         self.rows.append(row)
         if animate:
-            fade_in(row)
-        QTimer.singleShot(0, self.scroll_to_bottom)
+            motion.appear(row)
+            self.follow.smooth = True
+        if not animate or row.role == "user":       # an answer that starts doesn't pull down someone who is reading further up
+            QTimer.singleShot(0, self.scroll_to_bottom)
         return row
+
+    def swap(self, old: MessageRow, new: MessageRow) -> None:
+        """Put a row in the place of another one. The view stays where it is."""
+        self.lay.insertWidget(self.lay.indexOf(old), new)
+        self._fit(new)
+        self.rows[self.rows.index(old)] = new
+        old.hide()
+        old.deleteLater()
 
     def _fit(self, row: MessageRow) -> None:
         if row.bubble is not None:
@@ -934,12 +900,11 @@ class ChatView(QScrollArea):
             self._fit(r)
 
     def near_bottom(self) -> bool:
-        sb = self.verticalScrollBar()
-        return sb.maximum() - sb.value() < 120
+        return self.follow.on
 
     def scroll_to_bottom(self) -> None:
-        sb = self.verticalScrollBar()
-        sb.setValue(sb.maximum())
+        if not self.empty:
+            self.follow.to_end(self.follow.smooth)
 
 
 class Composer(QPlainTextEdit):
@@ -949,11 +914,23 @@ class Composer(QPlainTextEdit):
         super().__init__()
         self.setObjectName("composerEdit")
         self.document().setDocumentMargin(7)
-        pal = self.palette()
-        pal.setColor(pal.ColorRole.PlaceholderText, QColor(245, 245, 245, 100))
-        self.setPalette(pal)
+        self._hint = ""
         self.textChanged.connect(self._grow)
         self._grow()
+
+    def setPlaceholderText(self, text: str) -> None:
+        self._hint = text
+        self.setAccessibleName(text)
+        self._fit_hint()
+
+    def _fit_hint(self) -> None:
+        """One line always: a second one would be cut in half."""
+        room = max(40, self.viewport().width() - 2 * int(self.document().documentMargin()) - 4)
+        super().setPlaceholderText(self.fontMetrics().elidedText(self._hint, Qt.TextElideMode.ElideRight, room))
+
+    def resizeEvent(self, e) -> None:
+        super().resizeEvent(e)
+        self._fit_hint()
 
     def keyPressEvent(self, e) -> None:
         if e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and not e.modifiers() & Qt.KeyboardModifier.ShiftModifier:
@@ -978,19 +955,16 @@ class CommandPalette(QDialog):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.entries = entries
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(24, 24, 24, 24)
+        outer.setContentsMargins(1, 1, 1, 1)
         card = QFrame()
         card.setObjectName("palette")
-        shadow = QGraphicsDropShadowEffect(card)
-        shadow.setBlurRadius(48)
-        shadow.setOffset(0, 12)
-        shadow.setColor(QColor(0, 0, 0, 170))
-        card.setGraphicsEffect(shadow)
         outer.addWidget(card)
         v = QVBoxLayout(card)
-        v.setContentsMargins(14, 10, 10, 10)
-        v.setSpacing(6)
+        v.setContentsMargins(8, 8, 8, 8)
+        v.setSpacing(8)
         top = QHBoxLayout()
+        top.setContentsMargins(8, 0, 8, 0)
+        top.setSpacing(8)
         top.addWidget(label(G["search"], "glyph"))
         self.edit = QLineEdit()
         self.edit.setObjectName("paletteEdit")
@@ -1009,7 +983,7 @@ class CommandPalette(QDialog):
         v.addWidget(self.list, 1)
         self.edit.textChanged.connect(self._filter)
         self.edit.installEventFilter(self)
-        self.resize(640, 460)
+        self.resize(600, 440)
         self._filter("")
 
     @staticmethod
@@ -1045,7 +1019,8 @@ class CommandPalette(QDialog):
 
     def open_over(self, parent: QWidget) -> None:
         geo = parent.frameGeometry()
-        self.move(geo.x() + (geo.width() - self.width()) // 2, geo.y() + 70)
+        self.resize(min(600, geo.width() - 64), min(440, geo.height() - 104))
+        self.move(geo.x() + (geo.width() - self.width()) // 2, geo.y() + 72)
         self.edit.setFocus()
         self.exec()
 
@@ -1080,7 +1055,7 @@ def card_row(v: QVBoxLayout, title: str, right: QWidget | None = None, sub: str 
     if v.count():
         wrap = QWidget()
         wh = QHBoxLayout(wrap)
-        wh.setContentsMargins(14, 0, 0, 0)
+        wh.setContentsMargins(16, 0, 16, 0)
         sep = QFrame()
         sep.setObjectName("sep")
         sep.setFixedHeight(1)
@@ -1088,13 +1063,13 @@ def card_row(v: QVBoxLayout, title: str, right: QWidget | None = None, sub: str 
         v.addWidget(wrap)
     row = QWidget()
     h = QHBoxLayout(row)
-    h.setContentsMargins(16, 12, 14, 12)
+    h.setContentsMargins(16, 12, 16, 12)
     h.setSpacing(12)
     if lead is not None:
         h.addWidget(lead)
     elif glyph:
         icon = label(G.get(glyph, G["info"]), "glyph")
-        icon.setFixedWidth(26)
+        icon.setFixedWidth(24)
         icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
         h.addWidget(icon)
     tv = QVBoxLayout()
@@ -1113,7 +1088,7 @@ def card_row(v: QVBoxLayout, title: str, right: QWidget | None = None, sub: str 
 
 def group_label(text: str) -> QLabel:
     lbl = label(text, "groupLabel")
-    lbl.setContentsMargins(2, 8, 0, 2)
+    lbl.setContentsMargins(0, 16, 0, 0)
     return lbl
 
 
@@ -1147,7 +1122,9 @@ class WindowControlsHotspot(QWidget):
         self.controls.hide()
 
     def enterEvent(self, event) -> None:
-        self.controls.show()
+        if self.controls.isHidden():
+            self.controls.show()
+            motion.appear(self.controls, motion.FAST)
         super().enterEvent(event)
 
     def leaveEvent(self, event) -> None:
@@ -1188,7 +1165,7 @@ class WorkspaceWindow(QWidget):
         self.setWindowTitle("OpenPronto")
         self.setWindowIcon(app_icon())
         self.resize(1280, 820)
-        self.setMinimumSize(980, 620)
+        self.setMinimumSize(880, 560)          # fits a 1366x768 screen at 150 %
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         round_corners(self)
         self._apply_app_palette(settings.app_palette)
@@ -1363,6 +1340,7 @@ class WorkspaceWindow(QWidget):
             "caption", wrap=True,
         )
         lay.addWidget(legal_lbl)
+        lay.addStretch(1)
 
         btns = QHBoxLayout()
         privacy_btn = QPushButton("Privacy && Disclaimers")
@@ -1482,8 +1460,7 @@ class WorkspaceWindow(QWidget):
         lay.addWidget(presets)
         lay.addWidget(label("Recommended set: " + ", ".join(preset_models) + ". Downloads may require substantial disk space.", "caption", wrap=True))
 
-        vram_warn = label("", "caption", wrap=True)
-        vram_warn.setStyleSheet("color: #f59e0b;")
+        vram_warn = label("", "warning", wrap=True)
         lay.addWidget(vram_warn)
 
         status_lbl = label("", "caption", wrap=True)
@@ -1657,7 +1634,7 @@ class WorkspaceWindow(QWidget):
         dlg.setWindowTitle("Where models are installed")
         dlg.setMinimumWidth(520)
         lay = QVBoxLayout(dlg)
-        lay.setContentsMargins(22, 20, 22, 18)
+        lay.setContentsMargins(24, 20, 24, 20)
         lay.setSpacing(10)
         lay.addWidget(label("Where should models be installed?", "h2"))
         lay.addWidget(label(f"Now: {current}. Ollama keeps all models in one folder, so this is for every model, in Pronto and in other programs "
@@ -1909,7 +1886,7 @@ class WorkspaceWindow(QWidget):
         self.inspector = QScrollArea()
         self.inspector.setObjectName("inspector")
         self.inspector.setWidgetResizable(True)
-        self.inspector.setFixedWidth(320)
+        self.inspector.setFixedWidth(312)
         self.inspector.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.inspector.hide()
         root.addWidget(self.inspector)
@@ -1939,18 +1916,14 @@ class WorkspaceWindow(QWidget):
         self._place_window_controls()
 
     def _apply_app_palette(self, name: str) -> None:
-        window, side, card, field, text, quiet = LOOKS.get(name, LOOKS["black"])
-        style = CSS
-        for mark, value in {"APP": window, "SIDEBAR": side, "CARD": card, "FIELD": field, "TEXT": text, "MUTED": quiet, "INK": ",".join(map(str, QColor(text).getRgb()[:3])),
-                            "FONT": FONT, "DISPLAY": DISPLAY_FONT, "ICON": ICON_FONT, "CHECK": look.asset("check.svg"), "CHEVRON": look.asset("chevron.svg")}.items():
-            style = style.replace(f"@{mark}@", value)
-        look.colours(QApplication.instance(), window, card, text)
-        self.setStyleSheet(style)
+        look.dress(*LOOKS.get(name, LOOKS["black"]))
+        self.setStyleSheet(look.css(CSS))
 
     def _place_window_controls(self):
         if hasattr(self, "window_controls"):
             self.window_controls_hotspot.move(self.width() - self.window_controls_hotspot.width(), 0)
             self.window_controls_hotspot.raise_()
+            self._fit_header()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -1965,7 +1938,7 @@ class WorkspaceWindow(QWidget):
 
     def _section(self, text: str, on_add=None) -> QHBoxLayout:
         row = QHBoxLayout()
-        row.setContentsMargins(10, 14, 2, 4)
+        row.setContentsMargins(10, 16, 2, 4)
         row.addWidget(label(text, "section"), 1)
         if on_add:
             b = icon_button("add", f"New {text.lower().rstrip('s')}", 24)
@@ -1976,31 +1949,34 @@ class WorkspaceWindow(QWidget):
     def _build_sidebar(self) -> QWidget:
         side = QWidget()
         side.setObjectName("sidebar")
-        side.setFixedWidth(264)
-        v = QVBoxLayout(side)
-        v.setContentsMargins(12, 14, 12, 12)
-        v.setSpacing(4)
+        side.setFixedWidth(248)
+        whole = QVBoxLayout(side)
+        whole.setContentsMargins(0, 0, 0, 0)
+        whole.setSpacing(0)
+        v = QVBoxLayout()
+        v.setContentsMargins(12, 12, 12, 8)
+        v.setSpacing(12)
+        whole.addLayout(v)
 
         brand = QHBoxLayout()
         brand.setContentsMargins(6, 0, 0, 0)
         brand.setSpacing(8)
-        self.brand_mascot = Mascot(JARVIS_ID, BRAND_BLUE, 40)
+        self.brand_mascot = Mascot(JARVIS_ID, BRAND_BLUE, 36)
         brand.addWidget(self.brand_mascot)
         brand.addWidget(label("OpenPronto", "brand"), 1)
         compose = icon_button("compose", "New chat (Ctrl+N)", 32)
         compose.clicked.connect(self._new_chat)
         brand.addWidget(compose)
         v.addLayout(brand)
-        v.addSpacing(8)
 
         search = QPushButton()
         search.setObjectName("search")
-        search.setFixedHeight(34)
+        search.setFixedHeight(look.CONTROL)
+        search.setAccessibleName("Search")
         search.setCursor(Qt.CursorShape.PointingHandCursor)
         sh = QHBoxLayout(search)
         sh.setContentsMargins(10, 0, 10, 0)
-        g = label(G["search"], "glyph")
-        g.setStyleSheet("font-size: 10pt;")
+        g = label(G["search"], "smallGlyph")
         sh.addWidget(g)
         sh.addWidget(label("Search", "muted"), 1)
         sh.addWidget(label("Ctrl K", "kbd"))
@@ -2008,22 +1984,26 @@ class WorkspaceWindow(QWidget):
             child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         search.clicked.connect(self.open_palette)
         v.addWidget(search)
-        v.addSpacing(6)
+
+        # Everything between the search and the settings scrolls together, so that a low window cuts nothing off.
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        holder = QWidget()
+        holder.setObjectName("marked")
+        hv = QVBoxLayout(holder)
+        hv.setContentsMargins(0, 0, 10, 0)
+        hv.setSpacing(2)
+        # The scroll bar lies in the margin, so the rows keep their width when it comes and goes.
+        scroll.verticalScrollBar().rangeChanged.connect(lambda _a, most: hv.setContentsMargins(0, 0, 0 if most else 10, 0))
+        self.side_scroll, self.side_marker = scroll, motion.Marker(holder, look.CORNER)
 
         self.nav: dict[str, QPushButton] = {}
         for key, glyph, text in (("routines", "routines", "Routines"), ("computer", "screen", "Computer"),
                                  ("study", "study", "Study"), ("tools", "robot", "Tools && MCP"),
                                  ("activity", "clock", "Activity"), ("pages", "pages", "Pages")):
             self.nav[key] = self._nav_button(key, glyph, text)
-            v.addWidget(self.nav[key])
-
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        holder = QWidget()
-        hv = QVBoxLayout(holder)
-        hv.setContentsMargins(0, 0, 0, 0)
-        hv.setSpacing(2)
+            hv.addWidget(self.nav[key])
         hv.addLayout(self._section("Agents", self._create_agent))
         self.agent_box = QVBoxLayout()
         self.agent_box.setSpacing(2)
@@ -2034,20 +2014,24 @@ class WorkspaceWindow(QWidget):
         hv.addLayout(self.group_box)
         hv.addStretch(1)
         scroll.setWidget(holder)
-        v.addWidget(scroll, 1)
+        middle = QHBoxLayout()
+        middle.setContentsMargins(12, 0, 2, 0)
+        middle.addWidget(scroll)
+        whole.addLayout(middle, 1)
 
+        v = QVBoxLayout()
+        v.setContentsMargins(12, 8, 12, 12)
+        v.setSpacing(4)
+        whole.addLayout(v)
         res_row = QHBoxLayout()
-        res_row.setContentsMargins(6, 6, 6, 0)
-        res_row.setSpacing(6)
+        res_row.setContentsMargins(10, 0, 0, 0)
+        res_row.setSpacing(0)
         self.res_label = label("Checking memory\u2026", "caption", wrap=True)
         res_row.addWidget(self.res_label, 1)
-        self.pause_btn = QPushButton("Pause")
-        self.pause_btn.setMinimumHeight(32)
+        self.pause_btn = icon_button("pause", "Pause: unload the models", look.SMALL_CONTROL)
         self.pause_btn.clicked.connect(self._toggle_pause)
         res_row.addWidget(self.pause_btn)
-        self.stop_all_btn = QPushButton("Stop")
-        self.stop_all_btn.setToolTip("Stop all running tasks (Ctrl+Alt+X)")
-        self.stop_all_btn.setMinimumHeight(32)
+        self.stop_all_btn = icon_button("stop", "Stop all running tasks (Ctrl+Alt+X)", look.SMALL_CONTROL)
         self.stop_all_btn.clicked.connect(self._stop_all)
         res_row.addWidget(self.stop_all_btn)
         v.addLayout(res_row)
@@ -2055,12 +2039,11 @@ class WorkspaceWindow(QWidget):
         self.res_banner = QWidget()
         self.res_banner.setVisible(False)
         rb = QVBoxLayout(self.res_banner)
-        rb.setContentsMargins(6, 4, 6, 0)
-        rb.setSpacing(6)
+        rb.setContentsMargins(10, 0, 0, 4)
+        rb.setSpacing(8)
         self.res_reason = label("", "caption", wrap=True)
         rb.addWidget(self.res_reason)
         self.res_override_btn = QPushButton("Override")
-        self.res_override_btn.setMinimumHeight(32)
         self.res_override_btn.clicked.connect(self._toggle_override)
         rb.addWidget(self.res_override_btn, 0, Qt.AlignmentFlag.AlignLeft)
         v.addWidget(self.res_banner)
@@ -2069,8 +2052,8 @@ class WorkspaceWindow(QWidget):
         v.addWidget(self.nav["settings"])
 
         foot = QHBoxLayout()
-        foot.setContentsMargins(6, 8, 6, 0)
-        foot.setSpacing(6)
+        foot.setContentsMargins(6, 4, 6, 0)
+        foot.setSpacing(8)
         self.foot_dot = StatusDot(7)
         foot.addWidget(self.foot_dot)
         fv = QVBoxLayout()
@@ -2086,7 +2069,7 @@ class WorkspaceWindow(QWidget):
     def _nav_button(self, page: str, glyph: str, text: str) -> QPushButton:
         b = QPushButton("  " + text)
         b.setObjectName("nav")
-        b.setIcon(glyph_icon(G[glyph], "#8E8E93", 18))
+        b.setIcon(glyph_icon(G[glyph], look.MARKS["MUTED"], 18))
         b.setIconSize(QSize(18, 18))
         b.setCheckable(True)
         b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2104,7 +2087,7 @@ class WorkspaceWindow(QWidget):
         self._mark_selection()
 
     def _add_row(self, box: QVBoxLayout, key: str, name: str) -> None:
-        row = SidebarRow(key, self._avatar(key, 40), name)
+        row = SidebarRow(key, self._avatar(key, 32), name)
         row.clicked.connect(lambda k=key: self.select(k))
         row.context.connect(lambda pos, k=key: self._row_menu(k, pos))
         box.addWidget(row)
@@ -2123,6 +2106,15 @@ class WorkspaceWindow(QWidget):
         on_chat = self.pages.currentWidget() is self.chat_page
         for row in self._rows:
             row.set_selected(on_chat and row.key == self.current_key)
+        chosen = next((w for w in (*self._rows, *(b for k, b in self.nav.items() if k != "settings"))
+                       if w.property("selected") is True or isinstance(w, QPushButton) and w.isChecked()), None)
+        self.side_marker.to(chosen)
+        if chosen is not None:
+            QTimer.singleShot(0, self._show_chosen)
+
+    def _show_chosen(self) -> None:
+        if self.side_marker.target in (*self._rows, *self.nav.values()):
+            self.side_scroll.ensureWidgetVisible(self.side_marker.target, 0, 8)
 
     def _build_chat_page(self) -> QWidget:
         page = QWidget()
@@ -2132,9 +2124,9 @@ class WorkspaceWindow(QWidget):
 
         top = QWidget()
         top.setObjectName("topbar")
-        th = QHBoxLayout(top)
-        th.setContentsMargins(20, 12, 240, 8)
-        th.setSpacing(10)
+        th = self.head_layout = QHBoxLayout(top)
+        th.setContentsMargins(24, 12, 240, 8)
+        th.setSpacing(8)
         self.head_avatar_slot = QHBoxLayout()
         th.addLayout(self.head_avatar_slot)
         tv = QVBoxLayout()
@@ -2156,11 +2148,11 @@ class WorkspaceWindow(QWidget):
         self._refresh_mode_badge()
         th.addWidget(self.mode_badge, 0, Qt.AlignmentFlag.AlignVCenter)
         self.btn_project = QPushButton("Choose project")
+        self.btn_project.setMaximumWidth(180)
         self.btn_project.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_project.clicked.connect(self._choose_project)
         th.addWidget(self.btn_project)
-        history_btn = QPushButton("History")
-        history_btn.setToolTip("Restore a conversation backup or undo recorded file changes")
+        history_btn = icon_button("clock", "History: restore a conversation backup or undo recorded file changes", 32)
         history_btn.clicked.connect(self._history_menu)
         th.addWidget(history_btn)
         self.btn_inspector = icon_button("info", "Details (Ctrl+I)", 32, checkable=True)
@@ -2171,20 +2163,18 @@ class WorkspaceWindow(QWidget):
         self.chat = ChatView()
         v.addWidget(self.chat, 1)
 
-        self.hint_lbl = label("", "hint")
-        self.hint_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.hint_lbl.hide()
-        v.addWidget(self.hint_lbl)
+        self.hint_lbl = motion.Toast(self)
+        self.hint_lbl.left = 248                # centred beside the sidebar
 
         vw = QHBoxLayout()
-        vw.setContentsMargins(28, 4, 28, 6)
+        vw.setContentsMargins(24, 0, 24, 0)
         vw.addStretch(1)
         self.voice_bar = QFrame()
         self.voice_bar.setObjectName("voiceBar")
         self.voice_bar.setMaximumWidth(COLUMN_WIDTH)
         self.voice_bar.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         vh = QHBoxLayout(self.voice_bar)
-        vh.setContentsMargins(12, 8, 10, 8)
+        vh.setContentsMargins(12, 8, 12, 8)
         vh.setSpacing(12)
         jarvis = self._conv(JARVIS_KEY)
         self.voice_mascot = Mascot(ident(jarvis), jarvis["color"], 44)
@@ -2209,19 +2199,14 @@ class WorkspaceWindow(QWidget):
         v.addLayout(vw)
 
         wrap = QHBoxLayout()
-        wrap.setContentsMargins(28, 6, 28, 20)
+        wrap.setContentsMargins(24, 8, 24, 16)
         wrap.addStretch(1)
         card = QFrame()
         card.setObjectName("composer")
         card.setMaximumWidth(COLUMN_WIDTH)
         card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        shadow = QGraphicsDropShadowEffect(card)
-        shadow.setBlurRadius(28)
-        shadow.setOffset(0, 6)
-        shadow.setColor(QColor(0, 0, 0, 130))
-        card.setGraphicsEffect(shadow)
         cv = QVBoxLayout(card)
-        cv.setContentsMargins(9, 9, 9, 9)
+        cv.setContentsMargins(8, 8, 8, 8)
         cv.setSpacing(8)
         self.chips_row = QHBoxLayout()
         self.chips_row.setContentsMargins(4, 2, 4, 0)
@@ -2240,12 +2225,8 @@ class WorkspaceWindow(QWidget):
         self.btn_think.setCheckable(True)
         self.btn_think.setToolTip("Use deeper reasoning (loads your larger thinking model when needed)")
         self.btn_think.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_think.setFixedHeight(32)
-        self.btn_think.setStyleSheet(
-            "QPushButton { padding: 0 10px; border-radius: 16px; font-size: 9pt; "
-            "border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); color: rgba(245,245,245,0.8); }"
-            "QPushButton:checked { background: rgba(99,102,241,0.35); border-color: rgba(129,140,248,0.85); color: #FFFFFF; font-weight: 600; }"
-        )
+        self.btn_think.setFixedHeight(look.CONTROL)
+        self.btn_think.setObjectName("pill")
         self.btn_think.toggled.connect(self._toggle_think)
         self.btn_primary = CircleButton("voice", "Start voice chat")
         self.btn_primary.clicked.connect(self._primary_clicked)
@@ -2271,24 +2252,25 @@ class WorkspaceWindow(QWidget):
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         inner = QWidget()
         outer = QHBoxLayout(inner)
-        outer.setContentsMargins(36, 28, 36, 28)
+        outer.setContentsMargins(24, 48, 24, 32)         # below the window buttons
         outer.addStretch(1)
         col = QWidget()
-        col.setMaximumWidth(720)
+        col.setMaximumWidth(COLUMN_WIDTH)
         col.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         outer.addWidget(col, 100)
         outer.addStretch(1)
         v = QVBoxLayout(col)
         v.setContentsMargins(0, 0, 0, 0)
-        v.setSpacing(10)
+        v.setSpacing(8)
         head = QHBoxLayout()
+        head.setSpacing(8)
         head.addWidget(label(title, "largeTitle"), 1)
         for b in buttons:
             head.addWidget(b)
         v.addLayout(head)
-        v.addSpacing(6)
+        v.addSpacing(8)
         body = QVBoxLayout()
-        body.setSpacing(10)
+        body.setSpacing(8)
         v.addLayout(body)
         v.addStretch(1)
         scroll.setWidget(inner)
@@ -2324,16 +2306,20 @@ class WorkspaceWindow(QWidget):
         for k, b in self.nav.items():
             b.setChecked(k == name)
         self.inspector.hide()
+        self.btn_inspector.setChecked(False)
+        self._fit_header()
         self._mark_selection()
         self._screen_timer.stop()
         {"routines": self._fill_routines, "computer": self._fill_computer, "study": self.study_page.refresh,
          "tools": self._fill_tools, "settings": self._fill_settings, "pages": self._fill_pages, "activity": self._fill_activity}[name]()
-        fade_in(target, 180)
+        motion.page(target)
 
     def select(self, key: str) -> None:
         conv = self._conv(key)
         if conv is None:
             key, conv = JARVIS_KEY, self._conv(JARVIS_KEY)
+        moved = key != self.current_key or self.pages.currentWidget() is not self.chat_page
+        whole = self.pages.currentWidget() is not self.chat_page
         if key != self.current_key:
             self.attachments = []
         self.current_key = key
@@ -2346,7 +2332,7 @@ class WorkspaceWindow(QWidget):
         self._mark_selection()
 
         clear_layout(self.head_avatar_slot)
-        self.head_avatar_slot.addWidget(self._avatar(key, 46))
+        self.head_avatar_slot.addWidget(self._avatar(key, 40))
         self.head_title.setText(conv["name"])
         is_group = key.startswith("group:")
         is_jarvis = conv.get("kind") == "jarvis"
@@ -2363,6 +2349,8 @@ class WorkspaceWindow(QWidget):
         self._update_send_button()
         self._sync_voice_chat()
         self.composer.setFocus()
+        if moved:
+            motion.page(self.chat_page if whole else self.chat)
 
     def _toggle_inspector(self) -> None:
         if self.pages.currentWidget() is not self.chat_page:
@@ -2372,6 +2360,15 @@ class WorkspaceWindow(QWidget):
             self._build_inspector()
         self.inspector.setVisible(show)
         self.btn_inspector.setChecked(show)
+        self._fit_header()
+        if show:
+            motion.page(self.inspector)
+
+    def _fit_header(self) -> None:
+        """The buttons above the chat stay clear of the window buttons, and the mode makes room when the details are open in a narrow window."""
+        side_open = not self.inspector.isHidden()
+        self.head_layout.setContentsMargins(24, 12, 16 if side_open else self.window_controls_hotspot.width() + 8, 8)
+        self.mode_badge.setVisible(self.width() - (self.inspector.width() if side_open else 0) > 800)
 
     def _update_header(self) -> None:
         conv = self._conv(self.current_key)
@@ -2421,27 +2418,33 @@ class WorkspaceWindow(QWidget):
             self.res_label.setText(f"VRAM {v_used:.1f}/{v_tot:.0f} GB \u00b7 RAM {snap.ram_pct:.0f}%")
         else:
             self.res_label.setText(f"RAM {snap.ram_used_gb:.1f}/{snap.ram_total_gb:.0f} GB ({snap.ram_pct:.0f}%)")
-        self.pause_btn.setText("Resume" if snap.paused else "Pause")
+        tip = "Resume" if snap.paused else "Pause: unload the models"
+        self.pause_btn.setText(G["play" if snap.paused else "pause"])
+        self.pause_btn.setToolTip(tip)
+        self.pause_btn.setAccessibleName(tip)
+        was_shown = bool(self.res_banner.property("unfolded"))
         if snap.paused:
             self.res_reason.setText("Paused \u00b7 models unloaded")
             self.res_override_btn.setVisible(False)
-            self.res_banner.setVisible(True)
+            banner = True
         elif snap.override:
             self.res_reason.setText("Override on \u00b7 keeping full model")
             self.res_override_btn.setText("Auto")
             self.res_override_btn.setVisible(True)
-            self.res_banner.setVisible(True)
+            banner = True
         elif snap.downshifted and snap.reason:
             self.res_reason.setText(snap.reason)
             self.res_override_btn.setText("Override")
             self.res_override_btn.setVisible(True)
-            self.res_banner.setVisible(True)
+            banner = True
         elif snap.bg_paused and snap.ram_pct >= resource_monitor.HIGH_RAM_PCT:
             self.res_reason.setText("RAM nearly full \u00b7 background jobs paused")
             self.res_override_btn.setVisible(False)
-            self.res_banner.setVisible(True)
+            banner = True
         else:
-            self.res_banner.setVisible(False)
+            banner = False
+        if banner != was_shown:
+            motion.unfold(self.res_banner, banner)
 
     def _toggle_pause(self) -> None:
         resource_monitor.monitor.set_paused(not resource_monitor.monitor.paused)
@@ -2478,7 +2481,8 @@ class WorkspaceWindow(QWidget):
     def _sync_voice_chat(self) -> None:
         active = self._voice_active()
         show = active and self.current_key == JARVIS_KEY
-        self.voice_bar.setVisible(show)
+        if bool(self.voice_bar.property("unfolded")) != show:
+            motion.unfold(self.voice_bar, show)
         if show:
             text, _color, _pulse = self._jarvis_look()
             listening = self.jarvis_status in (Status.IDLE, Status.LISTENING)
@@ -2488,7 +2492,7 @@ class WorkspaceWindow(QWidget):
     def _build_inspector(self) -> None:
         body = QWidget()
         v = QVBoxLayout(body)
-        v.setContentsMargins(18, 22, 18, 20)
+        v.setContentsMargins(16, 24, 16, 24)
         v.setSpacing(8)
         key = self.current_key
         conv = self._conv(key)
@@ -2519,7 +2523,6 @@ class WorkspaceWindow(QWidget):
             edit_look = QPushButton("Edit avatar")
             edit_look.setToolTip("Show or hide avatar colors and character options")
             edit_look.setCheckable(True)
-            edit_look.setFixedWidth(112)
             look_options = QWidget()
             look_layout = QVBoxLayout(look_options)
             look_layout.setContentsMargins(0, 0, 0, 0)
@@ -2527,7 +2530,7 @@ class WorkspaceWindow(QWidget):
             look_options.hide()
             edit_look.setChecked(bool(getattr(self, "_avatar_edit_open", False)))
             look_options.setVisible(edit_look.isChecked())
-            edit_look.toggled.connect(look_options.setVisible)
+            edit_look.toggled.connect(lambda on: motion.unfold(look_options, on))
             edit_look.toggled.connect(lambda on: setattr(self, "_avatar_edit_open", on))
             v.addWidget(edit_look, 0, Qt.AlignmentFlag.AlignHCenter)
             v.addWidget(look_options)
@@ -2545,12 +2548,12 @@ class WorkspaceWindow(QWidget):
 
         v.addWidget(group_label("Look"))
         sw = QHBoxLayout()
-        sw.setSpacing(7)
+        sw.setSpacing(8)
         for c in BOT_PALETTE:
             b = QPushButton()
             b.setObjectName("swatch")
             b.setFixedSize(24, 24)
-            ring = "#FFFFFF" if c.lower() == conv["color"].lower() else "rgba(245,245,245,0.12)"
+            ring = look.MARKS["TEXT"] if c.lower() == conv["color"].lower() else "transparent"
             b.setStyleSheet(f"background: {c}; border: 2px solid {ring};")
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(lambda _c=False, col=c: self._recolor(col))
@@ -2561,19 +2564,19 @@ class WorkspaceWindow(QWidget):
         v.addWidget(group_label("Color mixes"))
         mix_row_1 = QHBoxLayout()
         mix_row_2 = QHBoxLayout()
-        mix_row_1.setSpacing(7)
-        mix_row_2.setSpacing(7)
+        mix_row_1.setSpacing(8)
+        mix_row_2.setSpacing(8)
         for idx, (mname, c1, c2, c3) in enumerate(COLOR_MIXES):
             mix_spec = f"{c1}|{c2}|{c3}"
             mb = QPushButton()
             mb.setObjectName("swatch")
-            mb.setFixedSize(26, 24)
+            mb.setFixedSize(24, 24)
             mb.setToolTip(mname)
             active = conv["color"].lower() in (mname.lower(), mix_spec.lower())
-            ring = "#FFFFFF" if active else "rgba(245,245,245,0.15)"
+            ring = look.MARKS["TEXT"] if active else "transparent"
             mb.setStyleSheet(
                 f"background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {c1}, stop:0.55 {c2}, stop:1 {c3}); "
-                f"border: 2px solid {ring}; border-radius: 6px;"
+                f"border: 2px solid {ring};"
             )
             mb.setCursor(Qt.CursorShape.PointingHandCursor)
             mb.clicked.connect(lambda _c=False, m=mix_spec: self._recolor(m))
@@ -2599,7 +2602,7 @@ class WorkspaceWindow(QWidget):
         v.addWidget(custom_mix)
 
         shuffle = QPushButton("New character")
-        shuffle.setIcon(glyph_icon(G["shuffle"]))
+        shuffle.setIcon(glyph_icon(G["shuffle"], look.MARKS["TEXT"]))
         shuffle.clicked.connect(self._shuffle_look)
         v.addWidget(shuffle)
 
@@ -2834,7 +2837,7 @@ class WorkspaceWindow(QWidget):
     def _hero(self, key: str, conv: dict) -> QWidget:
         box = QWidget()
         v = QVBoxLayout(box)
-        v.setContentsMargins(0, 64, 0, 0)
+        v.setContentsMargins(0, 48, 0, 0)
         v.setSpacing(8)
         av_row = QHBoxLayout()
         av_row.addStretch(1)
@@ -2864,7 +2867,7 @@ class WorkspaceWindow(QWidget):
         v.addWidget(t)
         v.addWidget(s)
         if conv.get("kind") == "jarvis":
-            v.addSpacing(26)
+            v.addSpacing(24)
             grid = QGridLayout()
             grid.setSpacing(12)
             for i, (glyph, title, sub, prompt) in enumerate(SUGGESTIONS):
@@ -2907,9 +2910,7 @@ class WorkspaceWindow(QWidget):
         self.composer.setFocus()
 
     def _show_hint(self, text: str, ms: int = 6000) -> None:
-        self.hint_lbl.setText(text)
-        self.hint_lbl.show()
-        QTimer.singleShot(ms, self.hint_lbl.hide)
+        self.hint_lbl.say(text, ms)
 
     # ------------------------------------------------------------------ attachments
     def _attach_menu(self) -> None:
@@ -2966,13 +2967,12 @@ class WorkspaceWindow(QWidget):
             chip.setToolTip("Takes its time: reads your files, searches the web several times, then writes a full report.")
             h = QHBoxLayout(chip)
             h.setContentsMargins(10, 4, 4, 4)
-            h.setSpacing(6)
-            g = label(G["globe"], "glyph")
-            g.setStyleSheet("font-size: 9pt; color: #459FFE;")
+            h.setSpacing(8)
+            g = label(G["globe"], "smallGlyph")
             h.addWidget(g)
             h.addWidget(label("Deep research"))
             x = icon_button("close", "Turn off deep research", 22)
-            x.setStyleSheet("font-size: 7pt;")
+            x.setStyleSheet("font-size: 7pt; border-radius: 11px;")
             x.clicked.connect(self._toggle_deep)
             h.addWidget(x)
             self.chips_row.addWidget(chip)
@@ -2981,13 +2981,12 @@ class WorkspaceWindow(QWidget):
             chip.setObjectName("chip")
             h = QHBoxLayout(chip)
             h.setContentsMargins(10, 4, 4, 4)
-            h.setSpacing(6)
-            g = label(G["screen"] if a["kind"] == "screen" else G["attach"], "glyph")
-            g.setStyleSheet("font-size: 9pt;")
+            h.setSpacing(8)
+            g = label(G["screen"] if a["kind"] == "screen" else G["attach"], "smallGlyph")
             h.addWidget(g)
             h.addWidget(label(a["name"][:28]))
             x = icon_button("close", f"Remove {a['name']}", 22)
-            x.setStyleSheet("font-size: 7pt;")
+            x.setStyleSheet("font-size: 7pt; border-radius: 11px;")
             x.clicked.connect(lambda _c=False, item=a: self._remove_attachment(item))
             h.addWidget(x)
             self.chips_row.addWidget(chip)
@@ -3125,7 +3124,7 @@ class WorkspaceWindow(QWidget):
         dlg.setWindowTitle("Save a login")
         dlg.setMinimumWidth(440)
         lay = QVBoxLayout(dlg)
-        lay.setContentsMargins(22, 20, 22, 18)
+        lay.setContentsMargins(24, 20, 24, 20)
         lay.setSpacing(8)
         lay.addWidget(label("Save a login", "h2"))
         lay.addWidget(label("Encrypted with your Windows account and kept on this PC. Use the website address, such as netflix.com, if Pronto should be able to sign in there.",
@@ -4033,10 +4032,7 @@ class WorkspaceWindow(QWidget):
         if key in self.live:
             self.live[key]["text"] = text
         if key == self.current_key and self.live_row is not None:
-            follow = self.chat.near_bottom()
-            self.live_row.set_text(text)
-            if follow:
-                QTimer.singleShot(0, self.chat.scroll_to_bottom)
+            self.live_row.stream_text(text)          # the view follows by itself, see motion.Follow
 
     def _on_stream_finished(self, key: str, bot_id: str, sender: str, text: str) -> None:
         self.live.pop(key, None)
@@ -4057,12 +4053,9 @@ class WorkspaceWindow(QWidget):
             if key == self.current_key and self.pages.currentWidget() is self.chat_page and self.live_row is None:
                 self.chat.add(self._make_row(key, conv, msg))
         if key == self.current_key and self.live_row is not None:
-            self.live_row.set_text(text)
-            self.live_row = None
-            if self.chat.near_bottom():
-                QTimer.singleShot(0, self.chat.scroll_to_bottom)
-            # Rebuild the completed row with its history actions.
-            QTimer.singleShot(0, self._render)
+            row, self.live_row = self.live_row, None
+            if conv is not None and row in self.chat.rows:
+                self.chat.swap(row, self._make_row(key, conv, msg))      # the stored message, with its history actions
 
     def _on_busy_changed(self, key: str, busy: bool) -> None:
         if busy:
@@ -4228,7 +4221,7 @@ class WorkspaceWindow(QWidget):
         self._save_timer.start()
         self._fill_sidebar()
         clear_layout(self.head_avatar_slot)
-        self.head_avatar_slot.addWidget(self._avatar(self.current_key, 46))
+        self.head_avatar_slot.addWidget(self._avatar(self.current_key, 40))
 
     def _group_changed(self, on: bool) -> None:
         group = self._conv(self.current_key)
@@ -4331,6 +4324,7 @@ class WorkspaceWindow(QWidget):
             return
         dlg = QDialog(self)
         dlg.setWindowTitle("New routine")
+        dlg.setMinimumWidth(460)
         layout = QVBoxLayout(dlg)
         name = QLineEdit()
         name.setPlaceholderText("Routine name")
@@ -4347,11 +4341,10 @@ class WorkspaceWindow(QWidget):
         for title, widget in (("Name", name), ("Task", goal), ("Schedule", schedule), ("Run with", owner)):
             layout.addWidget(QLabel(title))
             layout.addWidget(widget)
-        note = QLabel("Bot routines use that bot's model and instructions. Keep Pronto running; desktop actions may need approval.")
-        note.setWordWrap(True)
-        layout.addWidget(note)
+        layout.addWidget(label("Bot routines use that bot's model and instructions. Keep Pronto running; desktop actions may need approval.", "caption", wrap=True))
         create = QPushButton("Create routine")
-        layout.addWidget(create)
+        create.setObjectName("primary")
+        layout.addWidget(create, 0, Qt.AlignmentFlag.AlignRight)
         def submit() -> None:
             from routines import parse_schedule
             n, task, timing = name.text().strip(), goal.toPlainText().strip(), schedule.text().strip()
@@ -4384,7 +4377,7 @@ class WorkspaceWindow(QWidget):
         self.preview.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.computer_body.addWidget(self.preview)
         for title, rows in (
-            ("Senses", (("screen_enabled", "screen", "Screen awareness"), ("camera_enabled", "screen", "Camera"),
+            ("Senses", (("screen_enabled", "screen", "Screen awareness"), ("camera_enabled", "camera", "Camera"),
                         ("mic_enabled", "mic", "Microphone"), ("tts_enabled", "chat", "Spoken replies"))),
             ("Agents", (("agents_watch", "robot", "Watch agents work"),
                         ("agent_browser_visible", "globe", "Show the agent browser"))),
@@ -4525,7 +4518,7 @@ class WorkspaceWindow(QWidget):
         row.setSpacing(8)
         row.addWidget(mic_box)
         row.addWidget(find)
-        card_row(content, "Microphone", controls, glyph="mic",
+        card_row(content, "Microphone", controls,
                  sub="Automatic uses the Windows default and moves on if it is silent. After plugging in a new one, restart Pronto.")
 
         class _Found(QObject):
@@ -4643,7 +4636,7 @@ class WorkspaceWindow(QWidget):
         at = choices.findData(settings.voice)
         choices.setCurrentIndex(at if at >= 0 else choices.findData(VOICE.voice))
         choices.currentIndexChanged.connect(lambda index: settings.set("voice", choices.itemData(index)) if index >= 0 else None)
-        card_row(content, "Speaking voice", choices, glyph="mic")
+        card_row(content, "Speaking voice", choices)
         drop = VoiceDropButton()
         drop.setEnabled(not self._voice_importing)
         drop.file_dropped.connect(self._import_voice_clip)
@@ -4729,12 +4722,15 @@ class WorkspaceWindow(QWidget):
 
         app_colors.currentIndexChanged.connect(set_app_palette)
         card_row(content, "App colors", app_colors, sub="The colours of the whole window.")
+        moving = Switch(settings.animations)
+        moving.toggled.connect(lambda on: settings.set("animations", on))
+        card_row(content, "Animations", moving, sub="Short fades and slides. Without them, everything changes at once. They are also off when Windows' own Animation effects are off.")
         reply = QComboBox()
         reply.addItem("Balanced · brief by default, detailed when needed", "balanced")
         reply.addItem("Detailed · more explanation by default", "detailed")
         reply.setCurrentIndex(max(0, reply.findData(settings.reply_style)))
         reply.currentIndexChanged.connect(lambda _: settings.set("reply_style", reply.currentData()))
-        card_row(content, "Reply length", reply, glyph="pages")
+        card_row(content, "Reply length", reply)
         remember = Switch(settings.remember_chats)
         remember.toggled.connect(lambda on: settings.set("remember_chats", on))
         card_row(content, "Remember past chats", remember, sub="Pronto keeps short notes of what you told it and uses them in later chats. They stay on this PC unless you turn on a cloud model.")
@@ -4749,7 +4745,7 @@ class WorkspaceWindow(QWidget):
         card_row(content, "Notes from past chats", forget_chats, sub="Deletes the notes. The chat on screen and the facts Pronto knows about you stay.")
         from mascot import COLOR_MIXES
         pronto = self._conv(JARVIS_KEY)
-        creature = Mascot(ident(pronto), pronto["color"], 62)
+        creature = Mascot(ident(pronto), pronto["color"], 40)
         palette = QComboBox()
         palette.addItem("Current mix", "")
         for name, primary, secondary, outline in COLOR_MIXES:
@@ -5099,6 +5095,7 @@ class WorkspaceWindow(QWidget):
 
         self.tools_body.addWidget(group_label("Task-based model routing"))
         card_r, cv_r = make_card()
+        self.tools_body.addWidget(card_r)
         rec_btn = QPushButton("Benchmark PC && recommend")
         rec_btn.clicked.connect(self._open_setup_dialog)
         card_row(cv_r, "Hardware benchmark & model setup", rec_btn, glyph="robot",
@@ -5158,7 +5155,6 @@ class WorkspaceWindow(QWidget):
             picker.setCurrentText(cur)
             picker.currentTextChanged.connect(lambda val, k=key: pc_tools.set_routing_setting(k, val))
             card_row(cv_r, title, picker, glyph=glyph, sub=sub)
-        self.tools_body.addWidget(card_r)
 
         self.tools_body.addWidget(group_label("Add a tool"))
         card_c, cv_c = make_card()
@@ -5665,20 +5661,20 @@ class WorkspaceWindow(QWidget):
         from safety_gate import gate
 
         esc, out = html.escape, []
-        pre = "white-space:pre-wrap; font-family:Consolas,monospace; font-size:9pt; margin:2px 0 10px 0"
+        pre = "white-space:pre-wrap; font-family:'Cascadia Code','Consolas'; font-size:9pt; margin:2px 0 10px 0"
         names = {"thought": "Thought", "tool": "Tool", "check": "Pronto's check", "answer": "Answer"}
         cached = f" ({turn['tokens_cached'] / turn['tokens_in']:.0%} from cache)" if turn["tokens_cached"] and turn["tokens_in"] else ""
         out.append(f"<h3>{esc(turn['request'])}</h3><p>{esc(turn['model'])}, {turn['tokens_in']:,} tokens read{cached}, {turn['tokens_out']:,} written"
                    + (f" at {turn['speed']:.0f} per second" if turn["speed"] else "") + f", {turn['ended'] - turn['began']:.1f} s in all.</p>")
         for s in turn["steps"]:
             took = f" ({s['ms'] / 1000:.1f} s)" if s["ms"] >= 50 else ""
-            bad = "" if s["ok"] else " <span style='color:#f0655a'>did not work</span>"
+            bad = "" if s["ok"] else " <span style='color:" + look.MARKS["BAD"] + "'>did not work</span>"
             out.append(f"<p style='margin:10px 0 0 0'><b>{names.get(s['kind'], s['kind'])}</b>{took}{bad}</p>")
             if s["kind"] == "tool":
                 out.append(f"<div>{esc(s['text'])}</div>")
-                out.append(f"<div style='{pre}'>{esc(s['detail'])}</div>")
+                out.append(f'<div style="{pre}">{esc(s["detail"])}</div>')
             else:
-                out.append(f"<div style='white-space:pre-wrap; margin-bottom:10px'>{esc(s['text'])}</div>" + (f"<div style='{pre}'>{esc(s['detail'])}</div>" if s["detail"] else ""))
+                out.append(f"<div style='white-space:pre-wrap; margin-bottom:10px'>{esc(s['text'])}</div>" + (f'<div style="{pre}">{esc(s["detail"])}</div>' if s["detail"] else ""))
         changes = gate.undo_mgr.changes_of(turn["id"])
         if changes:
             out.append("<h3>File changes</h3>")
@@ -5688,14 +5684,14 @@ class WorkspaceWindow(QWidget):
             if c["diff"]:
                 rows = []
                 for line in c["diff"].splitlines()[:1500]:
-                    color = "#3fb950" if line.startswith("+") else "#f0655a" if line.startswith("-") else "#8b949e" if line.startswith("@@") else ""
-                    rows.append(f"<span style='color:{color}'>{esc(line)}</span>" if color else esc(line))
-                out.append(f"<div style='{pre}'>" + "<br>".join(rows) + "</div>")
+                    rows.append(_diff_line(esc(line)))
+                out.append(f'<div style="{pre}">' + "<br>".join(rows) + "</div>")
         dlg = QDialog(self)
         dlg.setWindowTitle("What Pronto did")
         dlg.resize(820, 680)
         lay = QVBoxLayout(dlg)
-        lay.setContentsMargins(16, 16, 16, 14)
+        lay.setContentsMargins(24, 20, 24, 20)
+        lay.setSpacing(12)
         view = QTextBrowser()
         view.setOpenLinks(False)
         view.setHtml("".join(out))

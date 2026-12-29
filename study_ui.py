@@ -7,21 +7,23 @@ import time
 from pathlib import Path
 
 from PyQt6.QtCore import QPoint, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox,
     QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget,
 )
 
+import look
+import motion
 import study
 from mascot import Mascot, bubble_color
 from workspace_ui import (
-    G, ChatView, CircleButton, Clickable, Composer, MessageRow, SidebarRow, SuggestionCard, _inline, card_row,
+    G, ChatView, CircleButton, Clickable, Composer, MessageRow, ShortLabel, SidebarRow, SuggestionCard, _inline, card_row,
     clear_layout, group_label, icon_button, label, make_card, render_md,
 )
 
 TUTOR_NAME, TUTOR_COLOR, TUTOR_LOOK = "Study Tutor", "#3EC5A8", "study-tutor"
-CALLOUTS = {"remember": ("Remember", "#3EC5A8", "#0F2420"), "tips": ("Exam tips", "#F5A03C", "#2A2012"),
-            "traps": ("Watch out", "#FF6B5E", "#2A1513")}
+CALLOUTS = {"remember": ("Remember", "#3EC5A8"), "tips": ("Exam tips", "#F5A03C"), "traps": ("Watch out", "#FF6B5E")}
 LETTERS = "ABCDEF"
 SUGGESTIONS = [
     ("study", "Teach me from the start", "Topic by topic",
@@ -34,13 +36,13 @@ SUGGESTIONS = [
 ]
 
 
-def rich(html_text: str, size: str = "10.5pt") -> QLabel:
+def rich(html_text: str, size: float = look.BODY) -> QLabel:
     lbl = QLabel(html_text)
     lbl.setWordWrap(True)
     lbl.setTextFormat(Qt.TextFormat.RichText)
     lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
     lbl.setOpenExternalLinks(True)
-    lbl.setStyleSheet(f"font-size: {size}; background: transparent;")
+    lbl.setStyleSheet(f"font-size: {size}pt; background: transparent;")
     return lbl
 
 
@@ -52,10 +54,10 @@ class OptionButton(Clickable):
     """An answer option that wraps long text."""
 
     STATES = {
-        "idle": "background:#1A1A1A; border:1px solid rgba(245,245,245,0.12);",
-        "right": "background:#153620; border:1px solid #30D158;",
-        "wrong": "background:#3A1616; border:1px solid #FF453A;",
-        "dim": "background:#141414; border:1px solid rgba(245,245,245,0.06);",
+        "idle": "",
+        "right": "background: rgba(48,209,88,0.16); border: 1px solid #30D158;",
+        "wrong": "background: rgba(255,69,58,0.16); border: 1px solid #FF453A;",
+        "dim": "background: transparent;",
     }
 
     def __init__(self, letter: str, text: str, compact: bool) -> None:
@@ -63,17 +65,20 @@ class OptionButton(Clickable):
         self.setObjectName("option")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         h = QHBoxLayout(self)
-        h.setContentsMargins(*((9, 6, 9, 6) if compact else (14, 10, 14, 10)))
+        h.setContentsMargins(*((12, 6, 12, 6) if compact else (16, 10, 16, 10)))
         h.setSpacing(8)
         h.addWidget(label(f"{letter}.", "caption"), 0, Qt.AlignmentFlag.AlignTop)
         text_lbl = label(text, wrap=True)
-        text_lbl.setStyleSheet(f"font-size: {'9pt' if compact else '10.5pt'}; background: transparent;")
+        if compact:
+            text_lbl.setStyleSheet(f"font-size: {look.SMALL}pt;")
+        self.setAccessibleName(f"{letter}. {text}")
         h.addWidget(text_lbl, 1)
         self.set_state("idle")
 
     def set_state(self, state: str) -> None:
-        self.setStyleSheet(f"QFrame#option {{ {self.STATES[state]} border-radius: 10px; }}")
+        self.setStyleSheet(f"QFrame#option {{ {self.STATES[state]} }}" if state != "idle" else "")
         if state != "idle":
+            self.setAccessibleDescription({"right": "Right answer", "wrong": "Your answer, wrong"}.get(state, ""))
             self.setCursor(Qt.CursorShape.ArrowCursor)
 
 
@@ -88,22 +93,18 @@ class QuestionCard(QFrame):
         self.deck_id, self.q, self.done = deck_id, q, False
         self.explanations_ready.connect(self._show_explanations)
         self.setObjectName("checkCard" if compact else "card")
-        if compact:
-            self.setStyleSheet("QFrame#checkCard { background: #0F0F0F; border-radius: 10px; }")
         v = QVBoxLayout(self)
-        v.setContentsMargins(*((12, 10, 12, 12) if compact else (18, 16, 18, 16)))
-        v.setSpacing(7 if compact else 10)
-        text = label(q["question"], wrap=True)
-        text.setStyleSheet(f"font-size: {'9.5pt' if compact else '12.5pt'}; font-weight: 600; background: transparent;")
+        v.setContentsMargins(*((0, 12, 0, 8) if compact else (16, 16, 16, 16)))
+        v.setSpacing(8)
+        text = label(q["question"], "title" if compact else "question", wrap=True)
         v.addWidget(text)
         self.opts: list[OptionButton] = []
-        self.feedback = label("", wrap=True)
-        self.feedback.setStyleSheet(
-            f"font-size: {'9pt' if compact else '10.5pt'}; background: #181818; border-radius: 8px; padding: 8px 10px;")
+        self.feedback = label("", "note", wrap=True)
+        if not compact:
+            self.feedback.setStyleSheet(f"font-size: {look.BODY}pt;")
         self.feedback.hide()
         if q.get("type") == "flashcard":
-            back = label(q.get("back", ""), wrap=True)
-            back.setStyleSheet("font-size: 9.5pt; background: #181818; border-radius: 8px; padding: 8px 10px;")
+            back = label(q.get("back", ""), "note", wrap=True)
             back.hide()
             show = QPushButton("Show answer")
             show.clicked.connect(lambda: (back.show(), show.hide()))
@@ -123,7 +124,7 @@ class QuestionCard(QFrame):
         if compact:
             src = q.get("source", "")
             if q.get("kind") == "online" and src.startswith("http"):
-                v.addWidget(rich(f"<a style='color:#459FFE; text-decoration:none' href='{src}'>From {host(src)}</a>", "8.5pt"))
+                v.addWidget(rich(f"<a style='color:{look.MARKS['LINK']}; text-decoration:none' href='{src}'>From {host(src)}</a>", look.SMALL))
             else:
                 v.addWidget(label("Practice question written by Pronto", "caption"))
 
@@ -209,14 +210,13 @@ class StudyPage(QWidget):
         root.setSpacing(0)
         side = QFrame()
         side.setObjectName("studyList")
-        side.setFixedWidth(236)
-        side.setStyleSheet("QFrame#studyList { background: transparent; "
-                           "border-right: 1px solid rgba(245,245,245,0.06); }")
+        side.setFixedWidth(212)
         sv = QVBoxLayout(side)
-        sv.setContentsMargins(12, 18, 12, 12)
+        sv.setContentsMargins(12, 12, 12, 12)
         sv.setSpacing(2)
         head = QHBoxLayout()
-        head.addWidget(label("Exams", "title"), 1)
+        head.setContentsMargins(6, 4, 0, 0)
+        head.addWidget(label("Exams", "h2"), 1)
         add = icon_button("add", "New exam", 28)
         add.clicked.connect(self.new_exam)
         head.addWidget(add)
@@ -225,6 +225,7 @@ class StudyPage(QWidget):
         self.list_box = QVBoxLayout()
         self.list_box.setSpacing(2)
         sv.addLayout(self.list_box)
+        self.list_marker = motion.Marker(side, look.CORNER)
         sv.addStretch(1)
         root.addWidget(side)
 
@@ -232,30 +233,39 @@ class StudyPage(QWidget):
         self.main_stack.addWidget(self._empty_state())
         main = QWidget()
         mv = QVBoxLayout(main)
-        mv.setContentsMargins(28, 16, 28, 0)
+        mv.setContentsMargins(24, 48, 24, 0)         # below the window buttons, like the other pages
         mv.setSpacing(8)
         top = QHBoxLayout()
-        top.setSpacing(10)
-        self.title = label("", "largeTitle")
-        top.addWidget(self.title)
+        top.setSpacing(12)
+        self.title = ShortLabel()
+        self.title.setObjectName("largeTitle")
+        self.title.setMinimumHeight(40)
+        top.addWidget(self.title, 1)
         self.badge = QLabel()
         top.addWidget(self.badge, 0, Qt.AlignmentFlag.AlignVCenter)
-        top.addStretch(1)
+        mv.addLayout(top)
+        tabs = QWidget()
+        tabs.setObjectName("marked")
+        tab_row = QHBoxLayout(tabs)
+        tab_row.setContentsMargins(0, 0, 0, 8)
+        tab_row.setSpacing(4)
+        self.tab_marker = motion.Marker(tabs, look.CORNER)
         self.tab_btns: dict[str, QPushButton] = {}
         for key, text in (("chat", "Chat"), ("notes", "Notes"), ("quiz", "Quiz"), ("progress", "Progress")):
             b = QPushButton(text)
             b.setObjectName("nav")
             b.setCheckable(True)
             b.clicked.connect(lambda _c=False, k=key: self.show_tab(k))
-            top.addWidget(b)
+            tab_row.addWidget(b)
             self.tab_btns[key] = b
-        mv.addLayout(top)
+        tab_row.addStretch(1)
+        mv.addWidget(tabs)
         self.status_lbl = label("", "caption")
         self.status_lbl.hide()
         mv.addWidget(self.status_lbl)
         self.tabs = QStackedWidget()
         self.chat_tab = self._build_chat_tab()
-        self.notes_scroll, self.notes_body = self._scroll_tab(1000)
+        self.notes_scroll, self.notes_body = self._scroll_tab(960)
         self.quiz_scroll, self.quiz_body = self._scroll_tab(760)
         self.progress_scroll, self.progress_body = self._scroll_tab(760)
         for w in (self.chat_tab, self.notes_scroll, self.quiz_scroll, self.progress_scroll):
@@ -297,7 +307,7 @@ class StudyPage(QWidget):
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         inner = QWidget()
         outer = QHBoxLayout(inner)
-        outer.setContentsMargins(0, 8, 0, 28)
+        outer.setContentsMargins(0, 0, 0, 32)
         outer.addStretch(1)
         col = QWidget()
         col.setMaximumWidth(width)
@@ -306,9 +316,9 @@ class StudyPage(QWidget):
         outer.addStretch(1)
         v = QVBoxLayout(col)
         v.setContentsMargins(0, 0, 0, 0)
-        v.setSpacing(12)
+        v.setSpacing(8)
         body = QVBoxLayout()
-        body.setSpacing(12)
+        body.setSpacing(8)
         v.addLayout(body)
         v.addStretch(1)
         scroll.setWidget(inner)
@@ -322,23 +332,23 @@ class StudyPage(QWidget):
         self.chat = ChatView()
         v.addWidget(self.chat, 1)
         wrap = QHBoxLayout()
-        wrap.setContentsMargins(0, 6, 0, 18)
+        wrap.setContentsMargins(0, 8, 0, 16)
         wrap.addStretch(1)
         card = QFrame()
         card.setObjectName("composer")
         card.setMaximumWidth(760)
         card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         cv = QVBoxLayout(card)
-        cv.setContentsMargins(9, 9, 9, 9)
-        cv.setSpacing(6)
+        cv.setContentsMargins(8, 8, 8, 8)
+        cv.setSpacing(8)
         self.about = QFrame()
         self.about.setObjectName("chip")
         ah = QHBoxLayout(self.about)
-        ah.setContentsMargins(10, 4, 4, 4)
+        ah.setContentsMargins(12, 4, 4, 4)
         self.about_lbl = label("")
         ah.addWidget(self.about_lbl, 1)
         x = icon_button("close", "Stop asking about this question", 22)
-        x.setStyleSheet("font-size: 7pt;")
+        x.setStyleSheet("font-size: 7pt; border-radius: 11px;")
         x.clicked.connect(lambda: self.set_ask_about(None))
         ah.addWidget(x)
         self.about.hide()
@@ -378,23 +388,28 @@ class StudyPage(QWidget):
 
     def _fill_list(self, decks: list[dict]) -> None:
         clear_layout(self.list_box)
+        chosen = None
         for d in decks:
             r = study.readiness(d)
             dot = label(G["study"], "glyph")
-            dot.setStyleSheet(f"color: {r['color']};")
+            dot.setStyleSheet(f"color: {look.readable(r['color'])};")
             row = SidebarRow(d["id"], dot, d["name"])
             row.set_selected(d["id"] == self.deck_id)
             row.setToolTip(f"{d['name']} \u00b7 {r['status']} \u00b7 {r['pct']}%")
             row.clicked.connect(lambda i=d["id"]: self.select(i))
             row.context.connect(lambda pos, i=d["id"]: self._row_menu(i, pos))
             self.list_box.addWidget(row)
+            if d["id"] == self.deck_id:
+                chosen = row
+        self.list_marker.to(chosen)
         deck = next((d for d in decks if d["id"] == self.deck_id), None)
         if deck:
             r = study.readiness(deck)
             self.title.setText(deck["name"])
+            self.title.setToolTip(deck["name"])
             self.badge.setText(r["status"])
-            self.badge.setStyleSheet(f"background: {r['color']}; color: #0A0A0A; font-weight: 600; "
-                                     "padding: 3px 10px; border-radius: 10px;")
+            self.badge.setStyleSheet(f"background: {r['color']}; color: #0A0A0A; font-size: {look.SMALL}pt; font-weight: 600; "
+                                     "padding: 4px 10px; border-radius: 12px;")
 
     def select(self, deck_id: str) -> None:
         if deck_id != self.deck_id:
@@ -430,11 +445,15 @@ class StudyPage(QWidget):
         self.current_tab = key
         for k, b in self.tab_btns.items():
             b.setChecked(k == key)
+        self.tab_marker.to(self.tab_btns[key])
+        turned = self.tabs.currentIndex() != list(self.tab_btns).index(key)
         self.tabs.setCurrentIndex(list(self.tab_btns).index(key))
         deck = self.deck()
         if deck:
             {"chat": self.render_chat, "notes": self.render_notes, "quiz": self.render_quiz,
              "progress": self.render_progress}[key](deck)
+        if turned:
+            motion.page(self.tabs.currentWidget())
 
     # ------------------------------------------------------------------ jobs
     def _start(self, kind: str, deck_id: str, first_status: str, work) -> bool:
@@ -469,9 +488,7 @@ class StudyPage(QWidget):
 
     def _on_chat_delta(self, deck_id: str, text: str) -> None:
         if deck_id == self.deck_id and self.current_tab == "chat" and self.live_row is not None:
-            self.live_row.set_text(text)
-            if self.chat.near_bottom():
-                self.chat.scroll_to_bottom()
+            self.live_row.stream_text(text)
 
     def _update_status(self) -> None:
         msgs = [m for k, m in self.jobs.items()
@@ -559,6 +576,7 @@ class StudyPage(QWidget):
         go.clicked.connect(dlg.accept)
         row.addWidget(cancel)
         row.addWidget(go)
+        v.addStretch(1)
         v.addLayout(row)
         name_ed.returnPressed.connect(dlg.accept)
         if dlg.exec() != QDialog.DialogCode.Accepted or not name_ed.text().strip():
@@ -587,14 +605,14 @@ class StudyPage(QWidget):
         if not msgs:
             w = QWidget()
             v = QVBoxLayout(w)
-            v.setContentsMargins(0, 40, 0, 0)
-            v.setSpacing(14)
+            v.setContentsMargins(0, 32, 0, 0)
+            v.setSpacing(16)
             v.addWidget(Mascot(TUTOR_LOOK, TUTOR_COLOR, 56), 0, Qt.AlignmentFlag.AlignHCenter)
-            t = label(f"Study {deck['name']} with your tutor", "title")
+            t = label(f"Study {deck['name']} with your tutor", "h2", wrap=True)
             t.setAlignment(Qt.AlignmentFlag.AlignCenter)
             v.addWidget(t)
             grid = QGridLayout()
-            grid.setSpacing(10)
+            grid.setSpacing(12)
             for i, (glyph, title, sub, prompt) in enumerate(SUGGESTIONS):
                 card = SuggestionCard(glyph, title, sub)
                 card.clicked.connect(lambda p=prompt: self.send_chat(p))
@@ -634,31 +652,31 @@ class StudyPage(QWidget):
 
     # ------------------------------------------------------------------ notes tab
     def _callout(self, key: str, items: list[str]) -> QFrame:
-        name, fg, bg = CALLOUTS[key]
+        name, colour = CALLOUTS[key]
+        fg, tint = look.readable(colour, look.MARKS["CARD"]), ",".join(map(str, QColor(colour).getRgb()[:3]))
         f = QFrame()
         f.setObjectName("callout")
-        f.setStyleSheet(f"QFrame#callout {{ background: {bg}; border-left: 3px solid {fg}; border-radius: 8px; }}")
+        f.setStyleSheet(f"QFrame#callout {{ background: rgba({tint},0.1); border: none; border-radius: 8px; }}")
         v = QVBoxLayout(f)
-        v.setContentsMargins(12, 8, 12, 10)
+        v.setContentsMargins(12, 8, 12, 8)
         v.setSpacing(4)
         t = label(name)
-        t.setStyleSheet(f"color: {fg}; font-weight: 600; font-size: 9.5pt; background: transparent;")
+        t.setStyleSheet(f"color: {fg}; font-weight: 600;")
         v.addWidget(t)
         rows = "".join(f"<tr><td width='14' valign='top' style='color:{fg}'>\u2022</td>"
                        f"<td style='padding-bottom:3px'>{_inline(i)}</td></tr>" for i in items)
-        v.addWidget(rich(f"<table cellspacing='0' cellpadding='0'>{rows}</table>", "10pt"))
+        v.addWidget(rich(f"<table cellspacing='0' cellpadding='0'>{rows}</table>"))
         return f
 
     def _section_card(self, deck_id: str, s: dict) -> QFrame:
         card = QFrame()
         card.setObjectName("card")
         h = QHBoxLayout(card)
-        h.setContentsMargins(20, 18, 16, 18)
-        h.setSpacing(18)
+        h.setContentsMargins(16, 16, 16, 16)
+        h.setSpacing(24)
         left = QVBoxLayout()
-        left.setSpacing(10)
-        t = label(s["title"], wrap=True)
-        t.setStyleSheet("font-size: 12.5pt; font-weight: 600; background: transparent;")
+        left.setSpacing(12)
+        t = label(s["title"], "h2", wrap=True)
         left.addWidget(t)
         left.addWidget(rich(render_md(s["content"])))
         for key in ("remember", "tips", "traps"):
@@ -669,11 +687,11 @@ class StudyPage(QWidget):
         left.addStretch(1)
         h.addLayout(left, 1)
         side = QWidget()
-        side.setFixedWidth(290)
+        side.setFixedWidth(max(180, min(272, self.tabs.width() // 3)))
         sv = QVBoxLayout(side)
         sv.setContentsMargins(0, 0, 0, 0)
         sv.setSpacing(8)
-        sv.addWidget(group_label("Check yourself"))
+        sv.addWidget(label("Check yourself", "groupLabel"))
         checks = s.get("checks") or []
         for c in checks[:4]:
             qc = QuestionCard(deck_id, c, compact=True)
@@ -737,8 +755,8 @@ class StudyPage(QWidget):
         self.notes_body.addWidget(group_label("Contents"))
         self.notes_body.addWidget(toc)
         for t in topics:
-            head = label(t)
-            head.setStyleSheet("font-size: 15pt; font-weight: 600; padding-top: 14px;")
+            head = label(t, "h2", wrap=True)
+            head.setContentsMargins(0, 24, 0, 0)
             headers[t] = head
             self.notes_body.addWidget(head)
             for s in sections:
@@ -773,8 +791,10 @@ class StudyPage(QWidget):
         if self.quiz and self.quiz_idx < len(self.quiz):
             q = self.quiz[self.quiz_idx]
             head = QHBoxLayout()
-            head.addWidget(label(f"Question {self.quiz_idx + 1} of {len(self.quiz)}  \u00b7  {q.get('topic', '')}", "caption"))
-            head.addStretch(1)
+            head.setSpacing(8)
+            where = ShortLabel()
+            where.setText(f"Question {self.quiz_idx + 1} of {len(self.quiz)}  \u00b7  {q.get('topic', '')}")
+            head.addWidget(where, 1)
             head.addWidget(label(f"Score {self.quiz_score}/{self.quiz_idx}", "caption"))
             ask = QPushButton("Ask the tutor")
             ask.clicked.connect(lambda: (self.set_ask_about(q), self.show_tab("chat"), self.composer.setFocus()))
@@ -857,10 +877,10 @@ class StudyPage(QWidget):
         card = QFrame()
         card.setObjectName("card")
         v = QVBoxLayout(card)
-        v.setContentsMargins(20, 18, 20, 18)
-        v.setSpacing(6)
-        big = label(r["status"])
-        big.setStyleSheet(f"color: {r['color']}; font-size: 17pt; font-weight: 700;")
+        v.setContentsMargins(16, 16, 16, 16)
+        v.setSpacing(8)
+        big = label(r["status"], "largeTitle")
+        big.setStyleSheet(f"color: {look.readable(r['color'], look.MARKS['CARD'])};")
         v.addWidget(big)
         v.addWidget(label(r["note"], wrap=True))
         cov = deck.get("coverage") or {}
@@ -875,7 +895,7 @@ class StudyPage(QWidget):
         row.addWidget(teach)
         row.addWidget(quiz)
         row.addStretch(1)
-        v.addSpacing(6)
+        v.addSpacing(4)
         v.addLayout(row)
         self.progress_body.addWidget(card)
         if f"{deck['id']}:teach" in self.jobs:
@@ -886,7 +906,7 @@ class StudyPage(QWidget):
         for t in deck.get("topics") or []:
             a, c = int(t.get("attempts", 0)), int(t.get("correct", 0))
             pct = round(100 * c / a) if a else 0
-            col = "#9A9A9A" if not a else "#30D158" if pct >= 80 and a >= 3 else "#F5A03C" if pct >= 60 else "#FF453A"
+            col = look.MARKS["MUTED"] if not a else look.readable("#30D158" if pct >= 80 and a >= 3 else "#F5A03C" if pct >= 60 else "#FF453A", look.MARKS["CARD"])
             pill = label(self._mastery_text(t))
             pill.setStyleSheet(f"color: {col}; font-weight: 600;")
             card_row(tv, t["name"], pill, sub=t.get("summary", ""))
@@ -899,11 +919,11 @@ class StudyPage(QWidget):
                if c.get("kind") == "online" and c.get("source", "").startswith("http")]))
         if sources:
             self.progress_body.addWidget(group_label("Where the material came from"))
-            links = "<br>".join(f"<a style='color:#459FFE; text-decoration:none' href='{u}'>{host(u)}</a>"
-                                f" <span style='color:#6E6E6E'>{u[len(host(u)) + 8:][:70]}</span>" for u in sources[:30])
+            links = "<br>".join(f"<a style='color:{look.MARKS['LINK']}; text-decoration:none' href='{u}'>{host(u)}</a>"
+                                f" <span style='color:{look.MARKS['MUTED']}'>{u[len(host(u)) + 8:][:70]}</span>" for u in sources[:30])
             box, bv = make_card()
-            lbl = rich(links, "9.5pt")
-            lbl.setContentsMargins(14, 10, 14, 10)
+            lbl = rich(links)
+            lbl.setContentsMargins(16, 12, 16, 12)
             bv.addWidget(lbl)
             self.progress_body.addWidget(box)
 

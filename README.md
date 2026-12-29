@@ -10,7 +10,7 @@
 
 **[Download for Windows](https://github.com/pranavsaigandikota/OpenPronto/releases/latest/download/OpenProntoSetup.exe)** · [Website](https://pranavsaig.dev/OpenPronto/) · [What leaves your PC](#what-leaves-your-pc) · [Measurements](#how-well-small-models-do) · [Troubleshooting](#troubleshooting) · [How it is built](docs/TECHNICAL.md)
 
-![A test fails, the Coder changes one line, and the test passes](docs/coder-demo.gif)
+![A test fails, the Coder corrects one line and adds two tests, and all of them pass](docs/coder-demo.gif)
 
 *A real run on one PC with an RTX 4070 Ti SUPER and Gemma 4 12B. Only the middle part is sped up, to twice the real speed.*
 
@@ -19,7 +19,7 @@
 ## What it does
 
 - **Chat and voice.** It follows a long conversation and can pick up what you told it in earlier chats. Speech works without a graphics card.
-- **Jobs on your files.** "Tidy my Downloads folder", "what is filling up drive C?" It shows each change and waits for your click. Afterwards it looks at what is really on disk, and says **Not done** when a step failed.
+- **Jobs on your files.** "Tidy my Downloads folder", "what is filling up drive C?" Outside its workspace and the folders you allowed, it shows each change and waits for your click. Afterwards it looks at what is really on disk, and says **Not done** when a step failed.
 - **[The Coder](docs/CODER.md).** Choose a project folder and say what to fix or build. It edits, runs your tests and tries to fix what fails. It doesn't ask before each edit. Say **undo** to take back the last job.
 - **Your own documents.** Add folders under **Tools & MCP → Your library** and ask what your notes say.
 - **Desktop and web.** It can use your apps with its own cursor, and send browser agents to research something after you add the browser module: tick **Browser & Desktop Agents** in **Settings → Module preferences** and run OpenProntoSetup.exe again.
@@ -50,7 +50,7 @@ Type one of these, or press **Ctrl+Alt+Space** and say it:
 | Try this | What happens |
 | --- | --- |
 | *Make a file called shopping.txt with milk, eggs and bread* | The file appears in **Documents → OpenPronto Workspace**. |
-| *Add butter to shopping.txt* | Pronto shows the change and waits for your click, because the file already exists. |
+| *Add butter to shopping.txt* | The line is added and the rest of the file stays. **History** can take it back. |
 | *Read this and explain it simply*, with a file attached | You get a short explanation. |
 | *Diagnose yourself* | Pronto checks its own setup. |
 
@@ -69,6 +69,17 @@ openpronto undo
 ```
 
 It asks before the same steps as the window. When nobody can answer, the answer is no. If you don't have the `openpronto` command, run `.venv\Scripts\python.exe main.py ask "..."` in Pronto's folder. [All commands](docs/TERMINAL.md).
+
+## What it may touch
+
+| | |
+| --- | --- |
+| Changes files without asking | In its workspace and in folders you allowed for changes, if the change can be undone |
+| Asks first | Every other place. Deleting, replacing a whole file, commands and sending ask everywhere. |
+| Stays closed, even after a yes | Windows, installed programs, startup folders, browser profiles, keys, saved passwords and Pronto's own data |
+| Runs in a sandbox | Code Pronto writes: no internet and none of your files, except copies of the ones it needs |
+
+**A command you approve is not walled in.** It runs with your own rights. Pronto refuses commands it recognises as harmful, but one can be written to get around that, so read each one. We attacked these rules ourselves and fixed what we found. [What is closed and what isn't](docs/THREAT_MODEL_AND_CONTROLS.md#your-files)
 
 ## What leaves your PC
 
@@ -118,7 +129,7 @@ Small local models get things wrong. We measured how often, on one fast desktop 
 | Gemma 4 12B | Graphics card | 41 of 42 (98%) | 3 s |
 | Qwen3-VL 8B | Graphics card | 98 of 105 (93%) | 1 s |
 
-**Ten jobs from start to finish,** such as tidying a folder or turning receipts into a spreadsheet, three times each with Qwen3-VL 8B: 28 of 30 runs passed in v0.3.1, up from 14 in v0.3.0. We fixed Pronto until most of these passed, so they are not a fair test of new jobs. The receipts job still went wrong in about half of our later tries.
+**Ten jobs from start to finish,** such as tidying a folder or turning receipts into a spreadsheet, three times each with Qwen3-VL 8B: 29 of 30 runs passed in 0.5.0, up from 14 in 0.3.0. We fixed Pronto until most of these passed, so they are not a fair test of new jobs. Rounds while we worked on 0.5.0 gave between 25 and 30.
 
 **12 small coding jobs** with [the Coder](docs/CODER.md#what-we-measured), checked by a test the model never saw. Five of them were not used while we built it:
 

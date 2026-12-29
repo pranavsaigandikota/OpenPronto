@@ -41,12 +41,26 @@ Use a cloud model for hard reasoning, large code bases and anything where a mist
 
 | Ability | Pronto | Elsewhere |
 | --- | --- | --- |
-| Asks before it changes a file | Yes. The Coder is the exception: choosing the project folder is the permission. | Common, for example in [Goose](https://goose-docs.ai/docs/guides/managing-tools/goose-permissions/) and [AnythingLLM](https://docs.anythingllm.com/agent/usage/file-system-agent) |
+| Asks before it changes a file | Outside its workspace and the folders you allowed. In the Coder, choosing the project folder is the permission. | Common, for example in [Goose](https://goose-docs.ai/docs/guides/managing-tools/goose-permissions/) and [AnythingLLM](https://docs.anythingllm.com/agent/usage/file-system-agent) |
 | Checks the files on disk after a job | Yes. [It still misses some mistakes.](../benchmarks/README.md#plan-check-do-verify) | Not found described |
 | Gives the graphics card back when another program needs it | Yes | Not found |
 | Controls Windows apps with mouse and keyboard, using a local model | Yes, but we have not measured how well | [Open Interpreter](https://www.openinterpreter.com/), [Agent S](https://github.com/simular-ai/Agent-S) |
 | Tool servers (MCP), scheduled work, phone access | Yes | Common |
 | Picks a model for your hardware | From a table for your graphics card, plus a short speed test. [fit_check.py](SELF_FITTING.md) tests models on real tasks, but only from the command line. | [llmfit](https://github.com/AlexsJones/llmfit) recommends from hardware data |
+
+## Protection, next to NemoClaw
+
+[NemoClaw](https://github.com/NVIDIA/NemoClaw) from NVIDIA runs agents such as OpenClaw and Hermes in OpenShell sandboxes. We borrowed ideas from it, such as closed places and rules per service. The two solve different problems:
+
+| | Pronto 0.5.0 | NemoClaw v1 (read 29 December 2026) |
+| --- | --- | --- |
+| Made for | One person's own files and apps on Windows | Deploying agents in containers |
+| On Windows | An installer | [Ubuntu under WSL2, with Docker for a local gateway](https://docs.nvidia.com/nemoclaw/v1/prerequisites) |
+| What is isolated | Code Pronto writes. Its file tools follow folder rules in Pronto's own code. An approved command is not held back. | **The whole agent.** The system enforces the rules, so they also hold for commands. |
+| Network rules | One switch for everything beyond the PC, a question for private words and for addresses in your network, limits per service | [Per address and per program](https://docs.nvidia.com/nemoclaw/v1/sandbox-network), with nothing allowed by default |
+| Your everyday files | It works on them directly, keeps what it deletes and can undo changes | The agent sees what you put into its sandbox |
+
+For an agent that runs by itself on a server, NemoClaw's isolation is stronger. Pronto is for the files and programs you use every day, with you there to answer its questions.
 
 We also read the pages of Msty, GPT4All, Cherry Studio, LibreChat, Clippy, UI-TARS Desktop, Screenpipe, Khoj, Leon, the Ollama app, OpenClaw, Hermes Agent and NVIDIA G-Assist.
 

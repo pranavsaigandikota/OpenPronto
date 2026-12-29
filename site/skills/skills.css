@@ -1,3 +1,4 @@
+:root{--card:var(--panel);--soft:var(--muted);--ink:var(--chalk);--link:var(--accent)}
 .skill-hero{padding-bottom:28px}
 .skill-search{display:grid;gap:8px;max-width:440px;margin-bottom:26px}
 .skill-search[hidden]{display:none}
@@ -7,7 +8,7 @@
 .skill-search p{color:var(--soft);font-size:.92rem;min-height:1.5em}
 .skill-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
 .skill{display:flex;flex-direction:column;align-items:flex-start;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;scroll-margin-top:24px;transition:border-color .2s}
-.skill:hover,.skill:focus-within{border-color:#48484a}
+.skill:hover,.skill:focus-within{border-color:var(--accent)}
 .skill[hidden]{display:none}
 .skill h2{font-size:1.45rem;letter-spacing:-.015em;line-height:1.2}
 .skill-kind,.skill-needs,.skill-more,.skill-files{color:var(--soft);font-size:.92rem}
@@ -25,3 +26,7 @@
 ul.guide{padding-left:1.3em}
 @media(max-width:800px){.skill-grid{grid-template-columns:minmax(0,1fr)}.skill{padding:20px}}
 @media(prefers-reduced-motion:reduce){.skill{transition:none}}
+.skill-hero{display:block;min-height:0}
+.skill-hero .intro{max-width:60ch}
+.soft{color:var(--muted)}
+.links{display:flex;flex-wrap:wrap;gap:8px 24px}

@@ -105,7 +105,7 @@ def page(found: list) -> str:
     needs = "\n".join(f"        <li><strong>{html.escape(n)}:</strong> {html.escape(what)}.</li>" for n, (what, _tools) in lib.NEEDS.items())
     about = "Free skills for OpenPronto, the AI assistant on your own PC. Each one is a short text you can read before you add it."
     return f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mix="black">
 <!-- Made by scripts/build_library.py from library/. Change it there. -->
 <head>
   <meta charset="UTF-8" />
@@ -122,14 +122,14 @@ def page(found: list) -> str:
   <meta property="og:title" content="OpenPronto skill library">
   <meta property="og:description" content="{about}">
   <link rel="icon" href="../openpronto.ico">
-  <link rel="stylesheet" href="../board.css?v=5">
+  <link rel="stylesheet" href="../board.css?v=8">
   <link rel="stylesheet" href="./skills.css">
   <script src="./skills.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="masthead wrap">
-    <a class="brand" href="../" aria-label="OpenPronto home"><img src="../openpronto.ico" alt="" width="34" height="34">OpenPronto</a>
+    <a class="brand" href="../" aria-label="OpenPronto home"><span class="creature mini" aria-hidden="true"><i></i><b></b></span>OpenPronto</a>
     <nav aria-label="Main navigation"><a href="#skills">Skills</a><a href="#add">Add</a><a href="#make">Make one</a><a href="#safety">Safety</a><a href="{REPO}">GitHub</a></nav>
   </header>
   <main id="main" class="wrap">

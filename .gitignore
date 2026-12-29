@@ -31,3 +31,7 @@ assets/voice_ref.txt
 *.egg-info/
 OpenPronto.exe
 .vercel/
+
+# what Pronto writes while it runs from this folder
+/reports/
+/workspace/

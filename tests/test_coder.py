@@ -977,3 +977,28 @@ def test_only_a_plain_fix_is_told_to_add_nothing():
     assert not coder.only_a_fix("Fix the total and add a test for it.")
     assert not coder.only_a_fix("Build a to-do app.")
     assert "{extra}" in coder.REVIEW
+
+
+@pytest.mark.parametrize("request_, no", [
+    ("Fix the cause everywhere, not just where the test hits it. Then write tests for it.", False),
+    ("Add a filter without tests", True), ("Add a filter. Don't write any tests", True), ("Add a filter, no new tests", True),
+])
+def test_when_somebody_wants_no_tests(request_, no):
+    assert bool(coder._NO_TESTS.search(request_)) is no
+
+
+@pytest.mark.parametrize("expected, stays", [(0, True), (9, False)])
+def test_missing_tests_get_a_round_of_their_own(root, monkeypatch, expected, stays):
+    put(root, calc=GOOD, test_calc=TEST)
+    job = make_job(root)
+    job.use("edit_file", {"path": "calc.py", "old_text": "a + b", "new_text": "b + a"})
+
+    def write(job, *_a, **_k):
+        if "test_zero" not in (root / "test_calc.py").read_text():
+            job.use("edit_file", {"path": "test_calc.py", "old_text": "add(2, 3), 5)\n", "new_text": f"add(2, 3), 5)\n\n    def test_zero(self):\n        self.assertEqual(add(0, 0), {expected})\n"})
+        return "Done"
+
+    monkeypatch.setattr(coder, "_work", write)
+    problem, _seen = coder._add_tests(job, None, "Add tests for add", lambda extra="": [], [], job.project.test_command(), True, ("", "before"))
+    assert not problem and ("test_zero" in (root / "test_calc.py").read_text()) is stays      # a wrong test is taken out again
+    assert "b + a" in (root / "calc.py").read_text()

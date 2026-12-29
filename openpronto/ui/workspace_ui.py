@@ -5158,19 +5158,90 @@ class WorkspaceWindow(QWidget):
                  sub=f"{on or 'No'} skill{'' if on == 1 else 's'} on. Pronto opens one when a request needs it, or when you name it, for example \u201cuse the study-cards skill\u201d.")
         self.tools_body.addWidget(card)
 
+    def _telegram_card(self) -> None:
+        """Link one phone through Telegram: a bot token, then a code to send."""
+        from openpronto.phone import telegram_gateway as telegram
+
+        link = telegram.link
+        self.tools_body.addWidget(group_label("Message Pronto from your phone"))
+        card, content = make_card()
+        self.tools_body.addWidget(card)
+
+        def again() -> None:
+            QTimer.singleShot(0, self._fill_tools)
+
+        def button(text: str, act) -> QPushButton:
+            b = QPushButton(text)
+            b.clicked.connect(lambda _c=False: act())
+            return b
+
+        def forget() -> None:
+            link.forget()
+            again()
+
+        if why := telegram.not_allowed():
+            card_row(content, "Not possible now", None, glyph="shield", sub=why)
+            return
+        if link.user_id and not link.code:
+            state = link.problem or ("Ready. Open the chat with your bot and write." if link.running else "Not running. Restart Pronto.")
+            card_row(content, f"Linked to {link.name or 'your phone'} through @{link.bot_name}", button("Unlink", forget), glyph="shield", sub=state)
+        elif link.code:
+            code = link.code
+            card_row(content, f"{code[:4]} {code[4:]}", button("Cancel", forget), glyph="shield",
+                     sub=f"On your phone, open @{link.bot_name} in Telegram, press Start and send this code. It works once, for ten minutes. {link.problem}".strip())
+
+            def look() -> None:
+                if self.pages.currentWidget() is self.tools_page and card.isVisible():
+                    again() if link.code != code else QTimer.singleShot(1500, look)
+
+            QTimer.singleShot(1500, look)
+        else:
+            line = QLineEdit()
+            line.setEchoMode(QLineEdit.EchoMode.Password)
+            line.setPlaceholderText("Paste the token from BotFather")
+            line.setAccessibleName("Telegram bot token")
+
+            def connect() -> None:
+                try:
+                    link.connect(line.text())
+                except telegram.TelegramError as e:
+                    QMessageBox.warning(self, "Telegram", str(e))
+                    return
+                again()
+
+            if link.problem:
+                card_row(content, link.problem, None, glyph="shield")
+            if link.bot_name:
+                def fresh() -> None:
+                    link.new_code()
+                    again()
+
+                card_row(content, f"Link again with @{link.bot_name}", button("New code", fresh), glyph="chat", sub="Your bot is still set up.")
+            card_row(content, "1. Make a bot of your own, free", button("Open BotFather", lambda: webbrowser.open("https://t.me/BotFather")), glyph="chat",
+                     sub="In Telegram, send /newbot to @BotFather and choose a name. It answers with a token.")
+            row = QHBoxLayout()
+            row.addWidget(line, 1)
+            row.addWidget(button("2. Link", connect))
+            content.addLayout(row)
+        note = label("Only the phone you link can write to Pronto, and no port is opened on this PC. File changes ask on your phone. Commands, mail and deleting outside "
+                     "your allowed folders ask at the PC only. Telegram carries the messages and can read them, so keep secrets out of this chat.", "caption")
+        note.setWordWrap(True)
+        content.addWidget(note)
+
     def _phone_connect_card(self) -> None:
         from openpronto.phone import phone_chat
 
+        self._telegram_card()
         if net_policy.current().pc_only:
-            self.tools_body.addWidget(group_label("Connect your phone"))
+            self.tools_body.addWidget(group_label("Phone page in your own private network"))
             card, content = make_card()
             open_settings = QPushButton("Open Settings")
             open_settings.clicked.connect(lambda: self.show_page("settings"))
             card_row(content, "Off: Pronto takes requests from this PC only", open_settings, glyph="shield",
-                     sub="To use Pronto from your own phone, turn off \u201cRequests from this PC only\u201d in Settings and restart Pronto.")
+                     sub="Nothing passes through another company\u2019s servers readable, but it needs Tailscale on both devices. Turn off \u201cRequests from this PC only\u201d in Settings and restart Pronto.")
             self.tools_body.addWidget(card)
             return
-        self.tools_body.addWidget(group_label("Connect your phone (works anywhere, even away from home)"))
+        self.tools_body.addWidget(group_label("Phone page in your own private network (Tailscale)"))
         card, content = make_card()
 
         ts_ip = phone_chat.detect_tailscale_ip()
@@ -5339,10 +5410,10 @@ class WorkspaceWindow(QWidget):
     def _fill_tools(self) -> None:
         clear_layout(self.tools_body)
         self._connection_cards()
+        self._phone_connect_card()
         self._voice_settings()
         self._skills_card()
         self._library_card()
-        self._phone_connect_card()
         self.tools_body.addWidget(group_label("Built-in local capabilities"))
         card, cv = make_card()
         for glyph, title, sub in (

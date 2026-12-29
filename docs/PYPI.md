@@ -1,8 +1,8 @@
 # OpenPronto
 
-An AI assistant that checks its own work. Give it a job on your files or code, and it looks at what is really on your disk before it answers. When a step failed, it says so. It runs on your own Windows PC with local models through [Ollama](https://ollama.com), and asks before risky changes.
+An AI team for the PC you already have. Give it a job on your files or code, and it looks at what is really on your disk before it answers. When a step failed, it says so. It runs on your own Windows PC with local models through [Ollama](https://ollama.com), and asks before risky changes.
 
-![Pronto's window](https://raw.githubusercontent.com/pranavsaigandikota/OpenPronto/main/docs/openpronto-chat.png)
+![Pronto compares two leases](https://raw.githubusercontent.com/pranavsaigandikota/OpenPronto/main/docs/job-lease.png)
 
 ```powershell
 pip install openpronto

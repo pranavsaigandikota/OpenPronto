@@ -1,10 +1,36 @@
-# Phone ↔ Pronto (Tailscale text channel)
+# Message Pronto from your phone
+
+There are two free ways. **Telegram** is the easy one and works from anywhere. The **phone page** needs Tailscale on both devices, and no other company can read what you write.
+
+## With Telegram
+
+Your PC has to be on, with Pronto open.
+
+1. In Telegram, open **@BotFather**, send `/newbot` and choose a name. It answers with a token. The bot is yours, and it's free.
+2. In Pronto, open **Tools & MCP → Message Pronto from your phone**, paste the token and click **Link**.
+3. Pronto shows a code. Send it to your bot within ten minutes. It works once.
+
+Now write to your bot as you would write in the window. You can send photos too. `/stop` stops what it is doing, `/new` starts a new chat, and `/unlink` removes the phone.
+
+**What keeps it safe**
+
+- Pronto answers one Telegram account, in a private chat. Groups, forwarded messages and everybody else are ignored.
+- It fetches messages from Telegram itself, so no port is opened on your PC.
+- Looking at files and changing them asks on your phone, with buttons. Commands, mail and deleting outside your allowed folders can only be approved at the PC.
+- The bot's token is encrypted with your Windows account.
+- Offline mode switches it off.
+
+**What it can't protect:** Telegram's servers carry the messages and can read them. Anyone with your unlocked phone can write as you, so use `/unlink` or the **Unlink** button if you lose it. If somebody gets the token, ask BotFather for a new one with `/revoke`.
+
+We tested this against a stand-in for Telegram's servers, with a real model, but not yet over the real service. If something fails, please [tell us](https://github.com/pranavsaigandikota/OpenPronto/issues).
+
+## With the phone page (Tailscale)
 
 Text Pronto from your phone over a private Tailscale mesh. Ollama stays on `127.0.0.1` — never exposed to the public internet.
 
 **Off by default since v0.4.1.** Pronto only takes requests from its own PC. To use your phone, turn off **Settings → Requests from this PC only** and restart Pronto.
 
-## What you get
+### What you get
 
 - Progressive web UI at `http://<tailscale-ip-or-magicdns>:8765`
 - Shared-secret auth (`X-Jarvis-Token` / `Authorization: Bearer` / `?token=`)
@@ -13,7 +39,7 @@ Text Pronto from your phone over a private Tailscale mesh. Ollama stays on `127.
 - Optional Google Drive copy when a Drive sync folder exists
 - Wake-on-LAN helpers + honest cold-boot limits
 
-## Set it up
+### Set it up
 
 ### 1. Install Tailscale (required)
 

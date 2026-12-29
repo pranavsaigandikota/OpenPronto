@@ -1367,7 +1367,8 @@ def _review(job: Job, model: Model, request: str, seen: str) -> list[str]:
 
 _WANTS_TESTS = re.compile(r"\b(?:write|add|create|make|include|with)\b[^.\n?]{0,40}?(?<!the )(?<!these )(?<!those )(?<!all )\b(?:tests|(?:a|one|another|unit) (?:unit |new )?test)\b"
                           r"(?! (?:pass|run|work|fail|green|data|server|page|form|file|user|project|button|folder))", re.I)
-_NO_TESTS = re.compile(r"\b(?:no|without|don't|do not|not)\b[^.\n]{0,25}\btests?\b", re.I)
+_NO_TESTS = re.compile(r"\b(?:no|without|skip)(?: (?:any|more|new|extra|the|adding|writing))* tests?\b"
+                       r"|\b(?:don't|do not|not to|never)\b (?:\w+ )?(?:add|write|create|make|include|need|want|touch|change)\b[^.\n]{0,15}\btests?\b", re.I)
 _ONE_TEST = re.compile(r"^\s*(?:async )?def test\w*|\b(?:it|test)(?:\.\w+)?\s*\(\s*['\"`]|^\s*func Test\w+|#\[test\]|@Test\b", re.M)
 
 
@@ -1376,6 +1377,25 @@ def tests_missing(job: Job, request: str) -> bool:
     if not _WANTS_TESTS.search(request) or _NO_TESTS.search(request):
         return False
     return not any(p.is_file() and len(_ONE_TEST.findall(job.project.read(p))) > len(_ONE_TEST.findall(was or "")) for p, was in job.before.items())
+
+
+def _add_tests(job: Job, model: Model, request: str, brief: Callable, tools: list[dict], tests: str, passed_before: bool | None, now: tuple[str, str]) -> tuple[str, str]:
+    """The code is right and the tests that were asked for are still missing: a round for them alone. Tests that stay red are taken out again."""
+    kept, trouble = job.as_now(), ""
+    for _ in range(2):
+        job.made.clear()
+        _work(job, model, brief("The code is finished and works. Only the tests the user asked for are missing. Read the code they are for and the file that holds the tests now, "
+                                "then add them to that file. Work out by hand what each test should expect. Change no other code." + (f"\n\nYour last try did not work:\n{trouble}" if trouble else "")),
+              tools, "Writing the tests")
+        problem, seen = _prove(job, tests, passed_before)
+        if not problem and not tests_missing(job, request):
+            job.step("check", "The tests that were asked for are there", seen)
+            return problem, seen
+        trouble = problem or "No test was added. Call the tool that changes the file."
+        if job.stopped():
+            break
+    job.back_to(kept)
+    return now
 
 
 def _mentions(job: Job) -> str:
@@ -1533,6 +1553,9 @@ def run(request: str, root: Path, model_name: str, ctx: int, ask_user: Callable[
             said = _work(job, model, messages, look + WRITING + [RUN], f"{label}: fixing", think=stuck or len(failures) == MAX_FIXES) or said
             if before_fix == {p: p.stat().st_mtime_ns for p in job.before if p.is_file()} and stuck:
                 break
+        if last_step and not problem and job.before and not stopped() and tests_missing(job, request):
+            problem, seen = _add_tests(job, model, request, brief, look + WRITING + [RUN], tests, passed_before, (problem, seen))
+            proven = _state(job)
         if said:
             notes.append(f"{i}. {said[:400]}")
         if problem and not last_step and "can't run" in problem:

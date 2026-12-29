@@ -1,6 +1,10 @@
 # OpenPronto
 
-**Give it a job. It checks its own work.** Many assistants say "done" and leave the checking to you. Pronto looks at what is really on your disk before it answers, and says **Not done** when a step failed. It asks before risky changes, many of them can be undone, and it does this with a small model on your own Windows PC. Open source, no account, no telemetry.
+**An AI team for the PC you already have.** Tell Pronto what you need in plain words. It compares contracts, turns receipts into a spreadsheet, sorts your files, fixes code, and sends out up to six helpers that research at the same time, each with its own cursor. It's free, it needs no account, and with a local model your files stay on your PC.
+
+**Fast without an expensive PC.** On a PC without a graphics card, we cut the wait for the first words from 20 seconds to 3, with the same model. A 35-billion-parameter model ran with only 4.7 GB of graphics memory, with the rest of it in normal memory. [How we measured](benchmarks/README.md#speed)
+
+**It doesn't just say "done".** Pronto looks at your disk after a job and tells you when a step failed. It asks before risky changes, and many can be undone.
 
 **Previously Buddy AI.** The app got its new name in version 0.5.0. If you had Buddy, updating keeps your chats, settings and models. The assistant you talk to is now called Pronto.
 
@@ -14,7 +18,19 @@
 
 *A real run on one PC with an RTX 4070 Ti SUPER and Gemma 4 12B. Only the middle part is sped up, to twice the real speed.*
 
-![Pronto planning a movie night in a chat, running on this PC](docs/openpronto-chat.png)
+## Real jobs, on one PC
+
+![Pronto compares two leases, lists what got worse for the tenant, and saves a polite reply to the landlord](docs/job-lease.png)
+
+*"Compare the two leases, say what is worse for me, and write to the landlord." 37 seconds.*
+
+| Twelve receipts, PDFs too, into a spreadsheet: 60 seconds | 1,200 orders: which product lost the most? 50 seconds |
+| --- | --- |
+| ![A list of what was spent at each shop, and the total](docs/job-receipts.png) | ![Desks in the West region, with the revenue of both quarters](docs/job-sales.png) |
+| **Hours and a client's details into a finished invoice: 49 seconds** | **Four helpers look up four apps at once** |
+| ![The invoice's lines, VAT and total](docs/job-invoice.png) | ![Four browser windows, each with a cursor of its own colour](docs/four-cursors.png) |
+
+*Gemma 4 12B on an RTX 4070 Ti SUPER, with made-up files. A script checked the four file jobs on disk. The four helpers used Qwen3-VL 8B. One website didn't open for them, and Pronto said so.*
 
 ## What it does
 
@@ -22,7 +38,8 @@
 - **Jobs on your files.** "Tidy my Downloads folder", "what is filling up drive C?" Outside its workspace and the folders you allowed, it shows each change and waits for your click. Afterwards it looks at what is really on disk, and says **Not done** when a step failed.
 - **[The Coder](docs/CODER.md).** Choose a project folder and say what to fix or build. It edits, runs your tests and tries to fix what fails. It doesn't ask before each edit. Say **undo** to take back the last job.
 - **Your own documents.** Add folders under **Tools & MCP → Your library** and ask what your notes say.
-- **Desktop and web.** It can use your apps with its own cursor, and send browser agents to research something after you add the browser module: tick **Browser & Desktop Agents** in **Settings → Module preferences** and run OpenProntoSetup.exe again.
+- **Desktop and web.** It can use your apps with its own cursor. Browser helpers each get their own window and cursor, so your mouse stays free. They are ready after you add the browser module: tick **Browser & Desktop Agents** in **Settings → Module preferences** and run OpenProntoSetup.exe again.
+- **[From your phone](docs/PHONE_CHAT.md).** Message Pronto through Telegram for free. Only the phone you link can write to it, no port is opened on your PC, and commands and mail still have to be approved at the PC.
 - **Logins.** "Remember my GitHub login" saves it encrypted on your PC. The model never sees the password.
 - **46 ready-made connections,** from [Gmail](docs/GMAIL.md) and Google Calendar to Todoist, Jira and Home Assistant, plus any other MCP server. In Gmail it writes drafts, and you press Send. Gmail is well used; [most of the others are new and untried](docs/CONNECTIONS.md#what-we-really-tried).
 - **[Skills](docs/SKILLS.md) and routines.** Add guides for kinds of tasks from the [library](https://pranavsaig.dev/OpenPronto/skills/), from [ClawHub](docs/SKILLS.md), or [write your own](docs/MAKE_A_SKILL.md). Or let Pronto act on a schedule or when a file arrives.
@@ -94,11 +111,12 @@ With a local model, your chats, files and voice stay on your PC. Pronto connects
 | Search words for picture references, to Google Images | At most three per video job, if you set up video |
 | Downloads of models, voices and Python packages | At setup, or when you add something |
 | What you ask of a connected service or MCP server | Only for servers you add |
-| Messages through Telegram, or your Tailscale network for the phone page | Only if you switch them on |
+| Messages between you and Pronto, through Telegram, which can read them | Only if you link your phone |
+| The phone page, over your own Tailscale network | Only if you switch it on |
 | Signals to Govee lights and to wake a PC, on your home network | Pronto looks for lights unless you turn that off in the tray menu |
 | Whatever a command does | Only after you approve it |
 
-By default Pronto accepts requests from your own PC only. To use the phone page, you turn off **Settings → Requests from this PC only**. The [privacy policy](docs/PRIVACY_POLICY.md) has the full list and says what is stored.
+By default Pronto accepts requests from your own PC only. Linking a phone through Telegram adds that one account and opens no port. To use the phone page instead, you turn off **Settings → Requests from this PC only**. The [privacy policy](docs/PRIVACY_POLICY.md) has the full list and says what is stored.
 
 ## Keep it offline, and check that it is
 

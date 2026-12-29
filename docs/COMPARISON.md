@@ -48,6 +48,22 @@ Use a cloud model for hard reasoning, large code bases and anything where a mist
 | Tool servers (MCP), scheduled work, phone access | Yes | Common |
 | Picks a model for your hardware | From a table for your graphics card, plus a short speed test. [fit_check.py](SELF_FITTING.md) tests models on real tasks, but only from the command line. | [llmfit](https://github.com/AlexsJones/llmfit) recommends from hardware data |
 
+## Pronto or OpenClaw?
+
+[OpenClaw](https://docs.openclaw.ai) is the best-known personal agent. We read its documentation on 29 December 2026 and have not measured the two side by side yet, so nothing here says which one does a job better.
+
+| | Pronto 0.5.0 | OpenClaw |
+| --- | --- | --- |
+| Made for | Working on the files, code and apps of one Windows PC, in its own window | An agent that is always on and that you reach from many chat apps |
+| Runs on | Windows | [Windows, macOS and Linux](https://docs.openclaw.ai/platforms/windows) |
+| Small local models | What Pronto is built around, with [published results](../benchmarks/README.md), failures included | [Supported](https://docs.openclaw.ai/gateway/local-models), with a shorter prompt for models up to 20 billion parameters |
+| Code the model writes | Always runs in a sandbox. An approved command does not. | Its [sandbox](https://docs.openclaw.ai/gateway/sandboxing) is off until you switch it on, and can then hold the whole agent |
+| From your phone | Telegram, or a page in your own network | Telegram and many other chat apps |
+| Skills | Its own library, and [skills from ClawHub](SKILLS.md#skills-from-clawhub) without their scripts and with limits you tick | ClawHub skills in full, with their scripts |
+| Phone calls and social media posts | No | Through plugins and skills |
+
+Choose OpenClaw for more chat apps, for Mac or Linux, or for skills that need scripts. Choose Pronto for everyday work on your Windows PC with a small model, without a terminal.
+
 ## Protection, next to NemoClaw
 
 [NemoClaw](https://github.com/NVIDIA/NemoClaw) from NVIDIA runs agents such as OpenClaw and Hermes in OpenShell sandboxes. We borrowed ideas from it, such as closed places and rules per service. The two solve different problems:

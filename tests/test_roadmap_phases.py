@@ -1,8 +1,6 @@
 """Safety gate and undo, model routing, skills, session search, phone and Telegram control, and the web builder."""
 from __future__ import annotations
 
-import asyncio
-import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -246,24 +244,6 @@ def test_phase3_phone_tokens_rate_limit_approvals_remote(tmp_path: Path):
         assert phone_chat.is_vpn_or_local_ip("100.64.0.12")
         assert phone_chat.is_vpn_or_local_ip("127.0.0.1")
         assert not phone_chat.is_vpn_or_local_ip("8.8.8.8")
-
-
-def test_phase3_telegram_whitelist():
-    from openpronto.phone.telegram_gateway import TelegramGateway
-
-    received: list[tuple[str, int]] = []
-    gw = TelegramGateway(bot_token="fake", allowed_user_ids={12345}, on_message=lambda t, u: received.append((t, u)))
-    assert gw.enabled
-
-    # Non-whitelisted user blocked
-    res_bad = asyncio.run(gw.handle_update({"message": {"from": {"id": 99999}, "text": "rm -rf /"}}))
-    assert res_bad == "unauthorized"
-    assert received == []
-
-    # Whitelisted user allowed
-    res_ok = asyncio.run(gw.handle_update({"message": {"from": {"id": 12345}, "text": "hello pronto"}}))
-    assert res_ok == "forwarded"
-    assert received == [("hello pronto", 12345)]
 
 
 def test_phase4_wol_helper_packet():

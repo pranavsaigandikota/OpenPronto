@@ -1369,6 +1369,12 @@ class Jarvis:
             state.set_status(Status.IDLE)
         bus.emit("boot_done", {"model": self.client.model, "voice": self.audio.speaker.engine_name, **stats})
         try:
+            from openpronto.phone.telegram_gateway import link
+
+            link.start()            # only when a phone was linked before
+        except Exception:
+            log.exception("the link to Telegram failed to start")
+        try:
             from openpronto.system.features import is_enabled
 
             if is_enabled("phone"):
@@ -1459,6 +1465,8 @@ class Jarvis:
             pass
         try:
             from openpronto.phone.phone_chat import stop_phone_chat
+            from openpronto.phone.telegram_gateway import link
+            link.stop()
             stop_phone_chat()
         except Exception:
             pass

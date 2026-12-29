@@ -15,6 +15,8 @@ These are the connections Pronto makes. **Offline mode** refuses them all, excep
 | The main words of a question about the world | Wikipedia | With every web search. For a normal question only if you switch on **Look facts up on Wikipedia**, which is off by default. Questions about you or your PC are not sent. |
 | A site or search you asked for | That site, in your own browser | "Open YouTube", "search Google for..." |
 | Search words for picture references | Google Images | At most three per video job, if the video plan uses web references |
+| Requests for the list of skills, and for the skills you open | GitHub (raw.githubusercontent.com) | When you open **Skills**, look at a skill, or use `openpronto skills search`, `show` or `add`. Nothing about you or your skills is sent. |
+| Story ideas for a film | FilmasticAI on this PC. Nothing leaves the PC. | When you use the skill `make-a-film` |
 | Setup and downloads: Python packages, Ollama and its models, voice and speech models, the agent browser, Node.js or uv | PyPI, GitHub, astral.sh, ollama.com, Hugging Face, Microsoft (winget, Playwright) | At setup, or when you add a model or a feature |
 | What you ask of a connected service or MCP server | That service, such as Gmail or Notion. Servers can also be programs on your PC, which make connections of their own. | Only for servers you add |
 | Messages, pictures and files you exchange by phone | Your own Tailscale network. If a Google Drive folder is on your PC, files you share can also be copied there. | Only if you switch the phone page on |

@@ -25,6 +25,10 @@ You don't need these to use Pronto. Run them from the project folder with Pronto
 
 The [benchmarks](../benchmarks/README.md) have their own folder.
 
+## Skill library
+
+`build_library.py` checks the skills in `library/` and writes `library/index.json` and `site/skills/`. With `--check` it changes nothing. [How to make a skill](../docs/MAKE_A_SKILL.md)
+
 ## Build a release
 
 `build_release.ps1` packs the files, `verify_installer.ps1` checks the package, and `test_clean_install.ps1` installs, opens and uninstalls it. The last one is meant for a throwaway PC.

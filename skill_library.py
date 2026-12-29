@@ -68,6 +68,13 @@ def title(name: str) -> str:
     return re.sub(r"\b(?:cv|pdf|csv|ai)\b", lambda m: m[0].upper(), words[:1].upper() + words[1:], flags=re.I)
 
 
+def one_sentence(description: str) -> str:
+    """The start of a description, for people. The rest mostly tells the model when to use the skill."""
+    words = " ".join(description.split())
+    first = re.split(r"(?<=[.!?])\s+(?=[A-Z])", words, maxsplit=1)[0]
+    return first if len(first) <= 200 else first[:200].rsplit(" ", 1)[0] + "\u2026"
+
+
 def needs_in(meta: dict) -> list[str] | None:
     """The needs a SKILL.md states. None when it says nothing about them, as skills made for other assistants do."""
     said = meta.get("needs")
@@ -423,7 +430,8 @@ class Library:
         lines: list[str] = []
         for path in sorted(p for p in {*files, *now["files"]} if not bad_path(p)):
             old, new = _text(skills.SKILLS_DIR / name / path), files.get(path, b"").decode("utf-8")
-            lines += difflib.unified_diff(old.splitlines(), new.splitlines(), f"{path} (now)", f"{path} (new)", n=1, lineterm="")
+            diff = list(difflib.unified_diff(old.splitlines(), new.splitlines(), n=1, lineterm=""))
+            lines += [f"{path}:", *("..." if line.startswith("@@") else line for line in diff[2:])] if diff else []
         return Package(entry, files, now, "\n".join(lines), [n for n in entry["needs"] if n not in now["needs"]])
 
     def add(self, package: Package) -> str:

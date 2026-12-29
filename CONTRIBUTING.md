@@ -21,6 +21,8 @@ To talk to a real model, install [Ollama](https://ollama.com) and run `python ma
 
 [TECHNICAL.md](TECHNICAL.md) explains the architecture and which file does what. [scripts/README.md](scripts/README.md) lists the scripts.
 
+No programming needed: [write a skill](docs/MAKE_A_SKILL.md) and share it in the library.
+
 Not sure where to start? Look for issues labelled **good first issue**, or run `python benchmarks/everyday.py` and pick a prompt that your model gets wrong.
 
 ## Before you open a pull request

@@ -23,6 +23,10 @@ If the `openpronto` command isn't on your PC, run `main.py` in Pronto's folder i
 | `openpronto status` | Ollama, the model, your hardware, versions and offline mode. |
 | `openpronto routines` | Your routines. `routines run NAME`, `pause NAME` and `resume NAME` work on one. |
 | `openpronto skills` | Your skills. |
+| `openpronto skills search letter` | Search the skill library. Without a word it shows all. |
+| `openpronto skills show plain-letter` | A skill's text and what it needs. |
+| `openpronto skills add plain-letter` | Add or update it. Shows it first and asks. |
+| `openpronto skills on`, `off` or `remove`, and the name | Switch an added skill on or off, or delete it. |
 | `openpronto undo` | Takes back the file changes of the last job, after a question. `undo --list` shows the jobs, `undo ID` takes back one of them. |
 | `openpronto settings` | The settings you can change here. `settings NAME` shows one, `settings NAME VALUE` changes it. |
 | `openpronto --version` | The version. |
@@ -37,7 +41,7 @@ Flags for `ask` and `do`:
 | `--allow-changes-in FOLDER` | Doesn't ask before file changes in this folder. See below. |
 | `--no-input` | Doesn't read from a pipe. Use it when a script leaves the input open and Pronto waits. |
 
-`chat` has `--model` and `--allow-changes-in`. `code` has `--model`, `--json` and `--no-input`. `models`, `status`, `routines`, `skills` and `settings` have `--json`.
+`chat` has `--model` and `--allow-changes-in`. `code` has `--model`, `--json` and `--no-input`. `models`, `status`, `routines`, `skills`, `skills search` and `settings` have `--json`.
 
 In a conversation you can type `/help`, `/new`, `/model`, `/undo` and `/exit`. Ctrl+C stops the answer. A second Ctrl+C leaves.
 

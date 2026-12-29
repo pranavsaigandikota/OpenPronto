@@ -21,8 +21,8 @@ from workspace_ui import Switch, clear_layout, fade_in, group_label, label, make
 log = logging.getLogger("jarvis.workspace")
 WIDE = 620          # from this width on, two cards fit next to each other
 STYLE = """
-QPushButton:focus, QPushButton#nav:focus { border: 1px solid #0A84FF; padding: 7px 14px; }
-QPushButton#nav { padding: 8px 14px; }
+QPushButton, QPushButton#nav, QPushButton#primary { border: 1px solid transparent; padding: 7px 14px; }
+QPushButton:focus, QPushButton#nav:focus, QPushButton#primary:focus { border-color: #0A84FF; }
 QPlainTextEdit { font-size: 10pt; padding: 10px 12px; }
 QProgressBar { max-height: 6px; min-height: 6px; border-radius: 3px; }
 QProgressBar::chunk { border-radius: 3px; }
@@ -73,6 +73,7 @@ class SkillsPage(QWidget):
         super().__init__()
         self.setStyleSheet(STYLE)
         self.setAcceptDrops(True)
+        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)          # the page itself has the keyboard until Tab is pressed, so no button looks chosen
         self.finished.connect(lambda then, result: then(result))
         self.job = 0                            # a newer view makes older answers from the internet unimportant
         self.tab = "library"
@@ -180,6 +181,7 @@ class SkillsPage(QWidget):
         """The user opened the page. This is the only time, apart from its buttons, that Pronto looks at the library."""
         self.stack.setCurrentWidget(self.list_view)
         self.show_tab(self.tab, fetch=True)
+        self.setFocus()
 
     def show_tab(self, name: str, fetch: bool = False) -> None:
         self.tab = name
@@ -246,7 +248,7 @@ class SkillsPage(QWidget):
         if state:
             head.addWidget(label("Added" if state == "added" else "Update ready", "caption"))
         v.addLayout(head)
-        v.addWidget(plain(entry["description"], "muted"))
+        v.addWidget(plain(lib.one_sentence(entry["description"]), "muted"))
         v.addStretch(1)
         v.addSpacing(4)
         v.addWidget(plain(lib.needs_words(entry["needs"])))
@@ -311,7 +313,7 @@ class SkillsPage(QWidget):
         texts = QVBoxLayout()
         texts.setSpacing(4)
         texts.addWidget(plain(r["title"], "title"))
-        about = r["description"]
+        about = lib.one_sentence(r["description"])
         texts.addWidget(plain(about[:150] + ("\u2026" if len(about) > 150 else ""), "muted"))
         facts = [lib.needs_words(r["needs"]), f"about {r['tokens']:,} tokens", *(["used only when you name it"] if r["only_by_name"] else [])]
         texts.addWidget(plain(". ".join(f[:1].upper() + f[1:] for f in facts) + "."))
@@ -367,8 +369,8 @@ class SkillsPage(QWidget):
         if state == "update":
             if got.more_needs:
                 self.detail.addWidget(plain("New in this version, it also wants to: " + "; ".join(lib.NEEDS[n][0] for n in got.more_needs) + ".", "warn"))
-            self.detail.addWidget(group_label(f"What changes from {got.before['version']} to {entry['version']}"))
-            self.detail.addWidget(self._reader(got.changes or "Only its details, not its text.", 200))
+            self.detail.addWidget(group_label(f"What changes from {got.before['version']} to {entry['version']}. Old lines start with -, new ones with +"))
+            self.detail.addWidget(self._reader(got.changes or "Only its details, not its text.", 150))
         self._needs(entry["needs"])
         self._examples(entry["examples"])
         self.detail.addWidget(group_label("The full text"))
@@ -432,7 +434,7 @@ class SkillsPage(QWidget):
         if any(facts):
             self.detail.addWidget(plain("  \u00b7  ".join(f for f in facts if f)))
         self.detail.addSpacing(8)
-        back.setFocus()
+        self.setFocus()
 
     def _needs(self, needs: list[str] | None) -> None:
         self.detail.addWidget(group_label("What it may do"))
@@ -466,6 +468,7 @@ class SkillsPage(QWidget):
     def _back(self) -> None:
         self.stack.setCurrentWidget(self.list_view)
         self.show_tab(self.tab)
+        self.setFocus()
         fade_in(self.list_view, 160)
 
     # ------------------------------------------------------------------ adding

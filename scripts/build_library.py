@@ -91,7 +91,7 @@ def card(about: dict, files: dict[str, bytes]) -> str:
     return f"""      <article class="skill" id="{name}" data-words="{words}">
         <p class="skill-kind">{e(about['category'])}</p>
         <h2>{e(lib.title(name))}</h2>
-        <p>{e(about['description'])}</p>
+        <p>{e(lib.one_sentence(about['description']))}</p>
         <p class="skill-needs">{e(lib.needs_words(about['needs']))}</p>
         <p class="skill-ask">\u201c{e(about['examples'][0])}\u201d</p>
         <code>openpronto skills add {name}</code>

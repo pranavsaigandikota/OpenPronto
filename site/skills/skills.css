@@ -14,6 +14,7 @@
 .skill-kind{margin-bottom:-6px}
 .skill-ask{color:var(--soft)}
 .skill code{display:block;max-width:100%;overflow-x:auto;white-space:nowrap;background:#000;border:1px solid var(--line);border-radius:10px;padding:9px 14px;font:0.9rem/1.5 'Cascadia Mono',Consolas,monospace}
+.skill p,.skill h2{max-width:100%;overflow-wrap:anywhere}
 .skill details{width:100%}
 .skill summary{cursor:pointer;color:var(--link);width:max-content}
 .skill summary:hover{color:var(--ink)}
@@ -22,5 +23,5 @@
 .section>ol,.section>ul{margin-top:22px}
 .section>.guide+p{margin-top:16px}
 ul.guide{padding-left:1.3em}
-@media(max-width:800px){.skill-grid{grid-template-columns:1fr}.skill{padding:20px}}
+@media(max-width:800px){.skill-grid{grid-template-columns:minmax(0,1fr)}.skill{padding:20px}}
 @media(prefers-reduced-motion:reduce){.skill{transition:none}}

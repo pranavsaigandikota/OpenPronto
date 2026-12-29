@@ -937,7 +937,6 @@ def page(web):
     from PyQt6.QtWidgets import QApplication
 
     app = QApplication.instance() or QApplication([])
-    import workspace_ui  # noqa: F401  (it loads what the page needs)
     from skill_library_ui import SkillsPage
 
     p = SkillsPage()

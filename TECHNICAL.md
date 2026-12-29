@@ -55,6 +55,7 @@ The planner makes up to 12 tasks. Independent ones run at the same time, in up t
 - `memory_engine.py` stores facts and summaries in SQLite with embeddings. A background pass merges repeats and replaces what changed.
 - `library.py` indexes the folders you add. It searches by words (SQLite FTS5) and by meaning (embeddings), then merges the two rankings.
 - `skills.py` reads `SKILL.md` guides. It scans them for known bad patterns and offers one when its description is close to the request. [Guide](docs/SKILLS.md)
+- `skill_library.py` checks and downloads the skills in `library/`, holds a skill to its stated needs, and has the film tool. `skill_library_ui.py` is the page. `scripts/build_library.py` writes the list and the website page.
 - `past_jobs.py` keeps which step failed and what worked instead, written by code, not by the model.
 
 ### Safety

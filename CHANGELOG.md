@@ -11,6 +11,9 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - An update keeps the old install folder, so chats, settings, sign-ins and models stay where they are. `BUDDY.md` files and `BUDDY_...` settings still work.
 
 **New**
+- **Skill library.** Open **Skills** to find small guides for tasks such as sorting a folder, study cards or a plain-language letter. You read each one and see what it needs before you add it. While a skill is in use, Pronto refuses everything it didn't ask for ([guide](docs/SKILLS.md)).
+- You can add a skill from a single `.md` file, write your own and share it ([how](docs/MAKE_A_SKILL.md)). `openpronto skills` has `search`, `show`, `add`, `remove`, `on` and `off`.
+- The skill `make-a-film` makes films with FilmasticAI, if you have it on this PC.
 - `openpronto ask`, `do`, `code` and `chat` work in a terminal without the window, with the same questions before a change ([all commands](docs/TERMINAL.md)).
 - Pronto can look facts up on Wikipedia before it answers. This is off until you switch it on, because the main words of your question are sent there.
 - **Keep private things on this PC**, on by default: if you use a cloud model, chats with text from your files, mail, library, notes or services are answered by the model on your PC, and the chat says so.

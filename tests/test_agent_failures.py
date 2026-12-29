@@ -414,6 +414,23 @@ def test_an_idea_is_looked_into_and_not_built(play, tmp_path):
     assert pc_tools.is_idea("Business idea - rent out tools") and not pc_tools.is_idea("Any idea why this fails?") and not pc_tools.is_idea("Good idea: do it")
 
 
+def test_a_review_hears_which_dated_point_it_left_out(play, tmp_path):
+    notes, review = tmp_path / "call.md", tmp_path / "review.md"
+    notes.write_text("Sam: the client demo is on the 14th.\nMe: I finish the export by the 12th.", encoding="utf-8")
+    short = "Open: the export, by the 12th. " * 10
+    out, bodies = play(f"Read {notes}, write my weekly review and save it as {review}",
+                       [_call("read_file", path=str(notes)), _call("write_file", path=str(review), content=short),
+                        _call("write_file", path=str(review), content=short + "Client demo on the 14th."), _say("Saved it.")])
+    told = str(bodies[2]["messages"][-1]["content"])
+    assert "client demo is on the 14th" in told and "export by the 12th" not in told
+
+
+def test_when_a_review_has_every_date():
+    ask = lambda request, text, read="Demo on 2027-01-14.": pc_tools.points_left_out(request, "write_file", {"content": text + " word" * 60}, [read])  # noqa: E731
+    assert ask("my weekly review", "No date.") and not ask("my weekly review", "Demo on the 14th.") and not ask("a poem", "No date.")
+    assert not ask("a summary", "No date.", "\n".join(f"Row on 2027-01-{d:02}." for d in range(1, 31)))
+
+
 def test_when_a_text_needs_links():
     long, web = {"content": "word " * 100}, ["web_search"]
     ask = lambda request, args=long, used=web, found=("https://a.example/x",): pc_tools.sources_left_out(request, "write_file", args, used, list(found))  # noqa: E731

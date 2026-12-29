@@ -3500,6 +3500,7 @@ class WorkspaceWindow(QWidget):
         sent_to_read = did_read = stiff_told = left_told = False
         budget = 40 if deep else pc_tools.LONG_TASK_ROUNDS if long_task else profile["max_rounds"]
         web_results: list[str] = []
+        files_read: list[str] = []
         reminders, still_missing, prompt_tokens, reply_errors, length_reminders = 0, None, 0, 0, 0
         allowed = bot.get("tools")         # a bot can be limited to some tools; None means all
         if idea:
@@ -3532,7 +3533,7 @@ class WorkspaceWindow(QWidget):
         went_quiet = 0                # empty replies in the middle of a job
         places: list[Path] = []        # where this turn changed something
         opened: set[Path] = set()      # files this turn read
-        links_asked = looked_back = sum_checked = used_calculate = ran_command = told_denied = False
+        points_asked = links_asked = looked_back = sum_checked = used_calculate = ran_command = told_denied = False
         asked_to_act = repairing        # a repair may find that nothing is wrong after all
         looks, seen_at_look = 0, (0, 0)
         gone: set[Path] = set()        # moved or deleted this turn, so missing there is right
@@ -3845,6 +3846,8 @@ class WorkspaceWindow(QWidget):
                         result = refused
                     elif not links_asked and (no_links := pc_tools.sources_left_out(typed, name, args, used, web_results)):
                         result, links_asked = no_links, True
+                    elif not points_asked and (left_out := pc_tools.points_left_out(typed, name, args, files_read)):
+                        result, points_asked = left_out, True
                     elif needs_ok and operation in attempted_actions:
                         result = "Repeated action withheld. Verify the earlier result before trying again."
                     else:
@@ -3908,6 +3911,8 @@ class WorkspaceWindow(QWidget):
                     seen_text.append(str(result))
                     if name in ("web_search", "read_webpage"):
                         web_results.append(f"{args.get('url') or ''}\n{result}")
+                    elif name == "read_file":
+                        files_read.append(str(result))
                     did_read = did_read or name in ("run_code", "search_library", "git_changes", "read_file", "search_text", "run_powershell", "pc_status", "biggest_items") or name.startswith("mcp__")
                     # The same step with the same outcome for the third time is a loop, even when other steps come in between.
                     outcome = (*operation, str(result).removeprefix("[Cached receipt: already completed] "))

@@ -2079,6 +2079,29 @@ def sources_left_out(request: str, name: str, args: dict, used: list[str], resul
             + "\n\nCall write_file again with the same text and the links of the pages you used. Use only links from this list, and leave out any source you did not open or find here.")
 
 
+_WANTS_ALL_POINTS = re.compile(r"\b(?:review|summar\w+|minutes|recap|what is (?:still )?open|still open|action items|deadlines|who has to)\b", re.I)
+_DAY = re.compile(r"\b(?:\d{4}-\d{2}-\d{2}|(?:the )?\d{1,2}(?:st|nd|rd|th)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,2}|\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\b", re.I)
+
+
+def points_left_out(request: str, name: str, args: dict, read: list[str]) -> str:
+    """What the model hears instead of saving, when a review or summary misses a date that was in the files. Small models drop a point from a long call."""
+    text = str(args.get("text") or args.get("content") or "")
+    if name != "write_file" or len(text) < 200 or not _WANTS_ALL_POINTS.search(request or ""):
+        return ""
+    written = {n for d in _DAY.findall(text) for n in re.findall(r"\d+", d)[-1:]}
+    missing = []
+    for one in read:
+        for sentence in re.split(r"(?<=[.!?])\s+|\n+", one):
+            days = [re.findall(r"\d+", d)[-1] for d in _DAY.findall(sentence)]
+            if days and not any(d in written or d.lstrip("0") in written for d in days) and len(sentence) < 400:
+                missing.append(" ".join(sentence.split()))
+    missing = list(dict.fromkeys(missing))
+    if not missing or len(missing) > 12:            # with many dates the file is a table or a log, and leaving most of them out is right
+        return ""
+    return ("Not saved yet. These sentences with a date are in the files, and your text does not have that date:\n" + "\n".join(f"- {m}" for m in missing)
+            + "\n\nCheck each one. Add what belongs in the text, then call write_file again with the whole text. Leave out what really does not matter.")
+
+
 _FOOTER_RE = re.compile(r"^[ \t]*\*(?:Sources: .*|Answered on this PC: this chat holds .*)\*[ \t]*$\n?|^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not (?:finished|checked)\.\*\* (?:Pronto|Buddy) (?:ran out of steps|did not open).*$\n?", re.M)
 
 

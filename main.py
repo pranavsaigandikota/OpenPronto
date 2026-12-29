@@ -11,6 +11,10 @@ import sys
 import threading
 
 os.environ.setdefault("PYTHONNOUSERSITE", "1")
+if __name__ == "__main__" and len(sys.argv) > 1 and (not sys.argv[1].startswith("-") or sys.argv[1] in ("--version", "--help", "-h")):
+    import cli          # "main.py ask ..." answers in the terminal, without loading the window
+
+    sys.exit(cli.main())
 try:  # trust the Windows certificate store (TLS-inspecting antivirus/proxies)
     import truststore
 

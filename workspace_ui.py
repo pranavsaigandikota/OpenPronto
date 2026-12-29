@@ -1421,7 +1421,7 @@ class WorkspaceWindow(QWidget):
     def _open_setup_dialog(self) -> None:
         import hw_setup
 
-        specs = hw_setup.detect_specs()
+        specs = hw_setup.detect_specs(fresh=True)
         rec = hw_setup.recommend_model(specs)
         installed = pc_tools.installed_models()
 

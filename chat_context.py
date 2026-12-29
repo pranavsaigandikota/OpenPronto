@@ -67,6 +67,18 @@ CHAT:
 {chat}"""
 
 
+_NEEDS_THIS_PC = re.compile(
+    r"\b(?:calendar|meetings?|appointments?|e-?mails?|inbox|unread|battery|disk space|storage|ram|memory (?:usage|am i|is)|cpu|gpu|ip address|wi-?fi|internet connection|"
+    r"clipboard|desktop|downloads?(?: folder)?|documents folder|folders?|files?|pdfs?|spreadsheets?|screenshots?|recycle bin|apps? (?:are |is )?(?:running|open)|windows? (?:are |is )?open|"
+    r"weather|forecast|news|headlines|score|stock price|bitcoin|exchange rate|flights?|prices? (?:for|of)|who won|routines?|reminders?|"
+    r"my (?:screen|pc|computer|laptop|drive|project))\b|\bis \w+ (?:running|open|installed)\b|\b(?:that|the) (?:job|task) (?:going|done|finished)\b|\bwhat's using\b", re.I)
+
+
+def needs_this_pc(text: str) -> bool:
+    """A question that can't be answered from memory: it is about this PC, the user's own things or something happening now."""
+    return bool(_NEEDS_THIS_PC.search(text or ""))
+
+
 def asks_about_before(text: str) -> bool:
     return bool(_ABOUT_BEFORE.search(text or ""))
 

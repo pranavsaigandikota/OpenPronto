@@ -251,6 +251,9 @@ def publish(job_id: str, title: str, description: str = "", privacy: str = "priv
         return {"job_id": job_id, "video_id": record["video_id"], "url": f"https://youtu.be/{record['video_id']}", "already_published": True}
 
     ch = channel(ref(job_id))
+    if not ch.get("marker_videos") and ch.get("verified"):
+        before = channel(f"ref: buddyai-{job_id}")          # uploaded before the app was renamed
+        ch = before if before.get("marker_videos") else ch
     if ch.get("error") or ch.get("verify_error") or not ch.get("verified"):
         raise RuntimeError(f"Channel not verified, not uploading: {ch.get('verify_error') or ch.get('error')}")
     if ch.get("marker_videos"):  # already on the channel (e.g. a crash after YouTube accepted it)

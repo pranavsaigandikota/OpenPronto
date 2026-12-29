@@ -7,7 +7,7 @@
   input, so desktop steps never run two at a time.
 * The orchestrator plans with the LLM (JSON), runs independent tasks in parallel and dependent
   ones after their inputs are ready (their results are handed over), then writes one spoken answer
-  plus a full report in Documents/Pronto/reports.
+  plus a full report in Documents/OpenPronto/reports.
 * Anything that publishes, sends, spends or deletes is blocked; agents only read and prepare.
 * Several jobs can run at once (each its own plan and agents); every job can be stopped on its own.
 * When an agent doesn't know how to do something it looks the steps up online (howto.py) and keeps going.

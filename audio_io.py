@@ -38,6 +38,8 @@ def voice_chat_speech_enabled() -> bool:
 
 def wake_pattern(phrase: str):
     pattern = r"[\s,]+".join(re.escape(word) for word in phrase.split())
+    if phrase == AUDIO.wake_word and "BuddyAI" in DATA_DIR.parts:        # set up under the old name: "hey buddy" still works
+        pattern = rf"(?:{pattern}|hey[\s,]+buddy)"
     greeting = r"(?:(?:hey|hi|ok|okay|yo)[\s,]+)?" if len(phrase.split()) == 1 else ""
     return re.compile(rf"^\s*{greeting}{pattern}\b[\s,.!?:;-]*", re.I)
 
@@ -57,7 +59,9 @@ class _Early(NamedTuple):
     """A clip that may not be finished: its text is prepared, and used only if no more speech follows."""
 
     audio: np.ndarray
-    speech_ms: float
+    voiced_ms: float
+
+
 _VOICE_UNLOAD = object()
 _ENROLL_VOICE = re.compile(
     r"\b(this is my voice|learn my voice|enroll my voice|remember my voice|lock onto my voice)\b",
@@ -691,7 +695,7 @@ class Listener(threading.Thread):
         preroll: deque[np.ndarray] = deque(maxlen=pad_frames)
         wake_buf = np.zeros(0, np.int16)
         rec: list[np.ndarray] = []
-        silence_ms = speech_ms = start_ms = 0.0
+        silence_ms = speech_ms = voiced_ms = start_ms = 0.0
         barge_ms = 0.0
         frame_ms = AUDIO.frame_samples * 1000 / AUDIO.sample_rate
 
@@ -792,6 +796,7 @@ class Listener(threading.Thread):
                         # Confirm wake word via STT before treating as interrupt.
                         needs_wake = True
                     rec, speech_ms, silence_ms, barge_ms = list(preroll), barge_ms, 0.0, 0.0
+                    voiced_ms = speech_ms
                     for _ in range(min(len(self._echo_ratios), 12)):
                         self._echo_ratios.pop()  # the user's own voice isn't echo
                     self.mode = "recording"
@@ -832,6 +837,7 @@ class Listener(threading.Thread):
                     )
                     self.mode = "recording"
                     rec, speech_ms, silence_ms = list(preroll), start_ms, 0.0
+                    voiced_ms = speech_ms
                     start_ms = 0.0
                     if not self._rec_needs_wake:
                         state.set_status(Status.LISTENING)
@@ -840,14 +846,17 @@ class Listener(threading.Thread):
             # --- recording: count speech only when VAD + energy agree (filters room chatter)
             rec.append(frame)
             cont_thr = AUDIO.vad_threshold - 0.1
+            voiced_ms += frame_ms if prob >= cont_thr else 0.0         # quiet words too: they decide whether the early text is still right
             if loud_enough and prob >= cont_thr:
                 speech_ms += frame_ms
                 silence_ms = 0.0
             else:
                 silence_ms += frame_ms
                 # Write down what was said while waiting for more. If nothing more comes, the text is ready at once.
-                if speech_ms >= AUDIO.min_speech_ms and silence_ms - frame_ms < AUDIO.early_text_ms <= silence_ms and not self._stt_q.unfinished_tasks:
-                    self._stt_q.put(_Early(np.concatenate(rec), speech_ms))
+                # Not for long clips, such as a TV in the room: each time, everything from the start would be written down again.
+                short = len(rec) * frame_ms / 1000 <= (AUDIO.early_text_max_s / 2 if self._rec_needs_wake else AUDIO.early_text_max_s)
+                if short and speech_ms >= AUDIO.min_speech_ms and silence_ms - frame_ms < AUDIO.early_text_ms <= silence_ms and not self._stt_q.unfinished_tasks:
+                    self._stt_q.put(_Early(np.concatenate(rec), voiced_ms))
             total_s = len(rec) * frame_ms / 1000
             needs_wake = getattr(self, "_rec_needs_wake", False)
             max_s = AUDIO.max_wake_utterance_s if needs_wake else AUDIO.max_utterance_s
@@ -861,7 +870,7 @@ class Listener(threading.Thread):
                 if speech_ms >= AUDIO.min_speech_ms:
                     if not needs_wake:
                         state.set_status(Status.TRANSCRIBING)
-                    self._stt_q.put((np.concatenate(rec), needs_wake, speech_ms))
+                    self._stt_q.put((np.concatenate(rec), needs_wake, voiced_ms))
                 else:
                     self._reject_until = now + AUDIO.reject_cooldown_s
                     if not needs_wake:
@@ -885,7 +894,7 @@ class Listener(threading.Thread):
                 continue
             early, spoken_ms = isinstance(item, _Early), None
             if early:
-                audio, needs_wake, spoken_ms = item.audio, False, item.speech_ms
+                audio, needs_wake, spoken_ms = item.audio, False, item.voiced_ms
             elif isinstance(item, tuple):
                 audio, needs_wake, spoken_ms = item
             else:

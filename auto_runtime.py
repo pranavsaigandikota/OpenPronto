@@ -610,6 +610,10 @@ def plan_memory_transition(
                 to_unload.append(name)
         return to_unload
 
+    # Without a graphics card two slots are for the chat model and the memory model, not for two chat models.
+    if profile.vram_budget_gb <= 0:
+        return [m["name"] for m in non_target if not _is_embed(m["name"])]
+
     # 2. On larger GPUs, only unload if keeping existing models would blow the VRAM budget.
     if profile.vram_budget_gb > 0 and (used_other_gb + target_gb) > profile.vram_budget_gb:
         # Unload largest non-embed models first, keeping target + tiny embed model if possible.
@@ -809,7 +813,7 @@ def ensure_ollama_healthy(host: str = LLM.host, *, wait_s: float = 15.0) -> tupl
 
 def verify_and_heal(host: str = LLM.host, *, auto_start: bool = True) -> dict[str, Any]:
     """Full startup/on-demand self-check and repair report (safe for non-technical users)."""
-    specs = hw_setup.detect_specs()
+    specs = hw_setup.detect_specs(fresh=True)
     prof = build_runtime_profile(specs)
     actions: list[str] = []
     warnings: list[str] = []

@@ -443,7 +443,7 @@ _ACTION_WORDS = re.compile(
     r"complete|implement|save|copy|convert|extract|monitor|watch|open|bring up|pull up|shut|launch|start|run|execute|close|quit|press|hit|click|play|pause|resume|"
     r"skip|next|previous|stop|mute|unmute|volume|louder|quieter|turn (it )?(up|down)|switch|focus|go to|"
     r"minimi[sz]e|maximi[sz]e|search|google|look up|create|make|generate|render|install|build|commit|remember|forget|"
-    r"note|send|do it|go ahead|yes|yeah|yep|sure|please|confirm|proceed|find|check|look for|navigate|show me|"
+    r"note|send|delete|empty|cancel|restart|reboot|screenshot|translate|do it|go ahead|yes|yeah|yep|sure|please|confirm|proceed|find|check|look for|navigate|show me|"
     r"download|upload|fill|set( up)?|enable|disable|turn (on|off)|sign (in|out)|log (in|out)|reply|schedule|"
     r"book|organi[sz]e|sort|move|take (over|control)|dim|brighten|lights?|lamp|bulb|(can|could|would|will) you|i (want|need) you to|"
     r"remind|wake me|alarm|timer|alert me|notify me|(let me know|tell me) (when|if)|"

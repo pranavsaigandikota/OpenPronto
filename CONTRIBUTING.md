@@ -10,7 +10,7 @@ You need Windows 10 or 11 and Python 3.11.
 py -3.11 -m venv .venv
 .venv\Scripts\pip install -r requirements-core.txt pytest pywin32 comtypes
 .venv\Scripts\pip install fastapi "uvicorn[standard]" python-multipart playwright
-.venv\Scripts\python -m pytest -q
+.venv\Scripts\python scripts\run_tests_parallel.py
 ```
 
 This is what the build machine uses to run the tests. It is also enough for chat and files. For voice and the rest, see the module list in [`features.py`](features.py), or install everything with `requirements.txt` (NVIDIA graphics card, several GB).

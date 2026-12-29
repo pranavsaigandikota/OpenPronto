@@ -732,7 +732,7 @@ class Brain:
                          and not self.pending_alerts)
             # The full instructions and tools take about 6,000 tokens. Where that doesn't fit, talking gets a short set of its own.
             small = context_size(self.client) < 7000 and not just_chat
-            compact = small and bool(talk) and not images
+            compact = small and bool(talk) and not images and not chat_context.needs_this_pc(text)
             tool_calls_used = 0
             resamples = 0
             continuations = 0
@@ -966,6 +966,9 @@ class Brain:
                     return "", [], True
             if chunk.get("done"):       # the last one, but the client still has to note how fast it was
                 done_reason = chunk.get("done_reason") or ""
+                if (done_reason != "length" or calls or hold) and emit(streamer.flush()):       # say the last sentence before that
+                    bus.emit("reply_reset", None)
+                    return "", [], True
         if done_reason == "length" and not calls and not hold:
             self._cut_carry = streamer.buf  # speak the unfinished sentence once the continuation completes it
             return (content if continuing else content.strip()), calls, False

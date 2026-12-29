@@ -225,8 +225,11 @@ SPECS_KEPT_S = 600.0
 def detect_specs(fresh: bool = False) -> HardwareSpecs:
     """What this PC has. Kept for ten minutes: every message asks, and looking takes 0.1 s, or 0.4 s and more without an NVIDIA card."""
     global _specs
-    if fresh or _specs is None or time.monotonic() - _specs[0] > SPECS_KEPT_S:
-        _specs = (time.monotonic(), _look_at_hardware())
+    if fresh or _specs is None or time.monotonic() > _specs[0]:
+        found = _look_at_hardware()
+        # Windows names an NVIDIA card that didn't answer: it may be busy or waking up, so ask again soon.
+        silent = not found.has_nvidia and "nvidia" in found.gpu_name.lower()
+        _specs = (time.monotonic() + (5.0 if silent else SPECS_KEPT_S), found)
     return _specs[1]
 
 
@@ -347,7 +350,7 @@ def run_install_benchmark(model_name: str | None = None, *, save: bool = True) -
     from config import DATA_DIR
     from trace_logger import estimate_energy_wh, sample_gpu_watts
 
-    specs = detect_specs()
+    specs = detect_specs(fresh=True)
     rec = recommend_model(specs)
     target_model = model_name or rec.chat_model
 

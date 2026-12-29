@@ -378,6 +378,7 @@ class OllamaClient:
         """Yield raw stream chunks: ``{"message": {"content": ..., "tool_calls": [...]}, "done": bool}``."""
         from trace_logger import sample_gpu_watts, traces
 
+        self.last_metrics = {}          # an earlier reply's numbers must not be taken for this one's
         if cloud_brain.active() and not any(m.get("images") for m in messages):
             started = False
             try:
@@ -461,7 +462,7 @@ class OllamaClient:
                         except Exception:
                             pass
                         raise OllamaError(_friendly_http_error(r.status_code, err))
-                    engine_error = ""
+                    engine_error, learning, total_ms = "", None, 0.0
                     async for line in r.aiter_lines():
                         if not line.strip():
                             continue
@@ -473,7 +474,9 @@ class OllamaClient:
                         if ttft_ms == 0.0 and (msg.get("content") or msg.get("tool_calls")):
                             ttft_ms = (time.perf_counter() - t0) * 1000.0
                         if chunk.get("done"):
-                            await asyncio.to_thread(fitter.finished, active_model, chunk, body["options"])
+                            total_ms = (time.perf_counter() - t0) * 1000.0
+                            # In the background: the last sentence should be spoken at once.
+                            learning = asyncio.ensure_future(asyncio.to_thread(fitter.finished, active_model, chunk, body["options"]))
                             load_ms = (chunk.get("load_duration") or 0) / 1e6
                             prompt_eval_ms = (chunk.get("prompt_eval_duration") or 0) / 1e6
                             eval_dur_s = (chunk.get("eval_duration") or 0) / 1e9
@@ -497,7 +500,8 @@ class OllamaClient:
                         if again and ttft_ms == 0.0 and attempt < 2:
                             continue
                         raise OllamaError(engine_error)
-                    total_ms = (time.perf_counter() - t0) * 1000.0
+                    if learning is not None:
+                        await learning
                     tok_s = _speed(tokens_out, eval_dur_s)
                     self.last_metrics = {
                         "model": active_model,
@@ -511,12 +515,15 @@ class OllamaClient:
                         "tokens_per_sec": tok_s,
                         "cause_hint": cause_hint,
                     }
-                    traces.record(
-                        category=category, model=active_model, outcome="success",
-                        ttft_ms=ttft_ms, total_ms=total_ms, load_ms=load_ms,
-                        prompt_eval_ms=prompt_eval_ms, tokens_out=tokens_out,
-                        power_watts=await asyncio.to_thread(sample_gpu_watts), cause_hint=cause_hint,
-                    )
+                    try:
+                        await asyncio.to_thread(lambda: traces.record(
+                            category=category, model=active_model, outcome="success",
+                            ttft_ms=ttft_ms, total_ms=total_ms, load_ms=load_ms,
+                            prompt_eval_ms=prompt_eval_ms, tokens_out=tokens_out,
+                            power_watts=sample_gpu_watts(), cause_hint=cause_hint,
+                        ))
+                    except Exception:           # a finished answer must not fail because its notes can't be saved
+                        log.exception("could not record how fast that reply was")
                     try:
                         import auto_runtime
 

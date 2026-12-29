@@ -46,10 +46,12 @@ log = logging.getLogger("jarvis.netpolicy")
 def _admin_policy_file() -> Path:
     """The administrator's file. One written for the app's old name, BuddyAI, still counts."""
     if sys.platform != "win32":
-        return Path("/etc/openpronto/policy.json")
-    base = Path(os.environ.get("ProgramData") or r"C:\ProgramData")
-    new, old = base / "OpenPronto" / "policy.json", base / "BuddyAI" / "policy.json"
-    return old if old.exists() and not new.exists() else new
+        new, old = Path("/etc/openpronto/policy.json"), Path("/etc/buddyai/policy.json")
+    else:
+        base = Path(os.environ.get("ProgramData") or r"C:\ProgramData")
+        new, old = base / "OpenPronto" / "policy.json", base / "BuddyAI" / "policy.json"
+    # The old one wins while it exists: any user can create a new folder in ProgramData, and with it could switch a policy off.
+    return old if old.exists() else new
 
 
 ADMIN_POLICY_FILE = _admin_policy_file()

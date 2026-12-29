@@ -161,6 +161,7 @@ class AudioConfig:
     speech_pad_ms: int = 480
     speech_start_ms: int = 128
     early_text_ms: int = _env("EARLY_TEXT_MS", 350)                     # after this pause the text is already prepared, in case that was all
+    early_text_max_s: float = _env("EARLY_TEXT_MAX_S", 16.0)              # not for longer clips; half of it while waiting for the wake phrase
     end_silence_ms: int = _env("END_SILENCE_MS", 1200)                 # allow thinking pauses before committing
     min_speech_ms: int = 280                  # discard blips shorter than this
     max_utterance_s: float = 60.0
@@ -288,7 +289,7 @@ ASSISTANT_NAME = "Pronto"
 
 def documents_dir() -> Path:
     """Where Pronto saves reports, drafts and films. A folder made under the old name stays in use, so no file goes missing."""
-    documents = Path.home() / "Documents"
+    documents = shell_folder("Documents", "Personal")
     new = documents / "OpenPronto"
     old = next((p for p in (documents / "Buddy", documents / "JARVIS") if p.is_dir()), documents / "Buddy")
     return old if old.is_dir() and not new.is_dir() else new

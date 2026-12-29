@@ -1784,7 +1784,7 @@ def clean_start(history: list[dict], made: list[str]) -> list[dict]:
 
 
 _THOSE_FILES = re.compile(r"\b(?:rename|move|delete|copy) (?:it|them|those|both|all of them)\b|\bput (?:it|them|those|everything) back\b", re.I)
-_FOOTER_RE = re.compile(r"^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not (?:finished|checked)\.\*\* Pronto (?:ran out of steps|did not open).*$\n?", re.M)
+_FOOTER_RE = re.compile(r"^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not (?:finished|checked)\.\*\* (?:Pronto|Buddy) (?:ran out of steps|did not open).*$\n?", re.M)
 
 
 def without_footers(text: str) -> str:

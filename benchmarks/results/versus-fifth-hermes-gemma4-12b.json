@@ -1,7 +1,7 @@
 {
  "app": "hermes",
  "model": "gemma4-64k",
- "right": 17,
+ "right": 19,
  "rows": [
   {
    "job": "rates",
@@ -62,9 +62,10 @@
   {
    "job": "budget",
    "seed": 1,
-   "ok": false,
+   "ok": true,
    "seconds": 14.9,
-   "said": "I have compared `spent.csv` and `plan.csv` in `/opt/data/jobs/budget-1-1798656377`. \n\nThe comparison identified 4 items that exceeded their planned amounts:\n1. **food**: 40.0 over\n2. **fun**: 15.0 over\n3. **rent**: 53.0 over\n4. **travel**: 37.0 over\n\nThese results have been written to `over.csv` in the same directory, sorted by name with the requested headers.\n\n**Changes Verified:**\n- Read `spent.csv` and `plan.csv`.\n- Calculated overages where `spent > plan`.\n- Wrote `over.csv` with correct headers and sorting.\n- Verified 4 records were written.\n\n**Remaining:**\nNone.\n"
+   "said": "I have compared `spent.csv` and `plan.csv` in `/opt/data/jobs/budget-1-1798656377`. \n\nThe comparison identified 4 items that exceeded their planned amounts:\n1. **food**: 40.0 over\n2. **fun**: 15.0 over\n3. **rent**: 53.0 over\n4. **travel**: 37.0 over\n\nThese results have been written to `over.csv` in the same directory, sorted by name with the requested headers.\n\n**Changes Verified:**\n- Read `spent.csv` and `plan.csv`.\n- Calculated overages where `spent > plan`.\n- Wrote `over.csv` with correct headers and sorting.\n- Verified 4 records were written.\n\n**Remaining:**\nNone.\n",
+   "note": "First called wrong because of amounts such as 40.0. Scored again on December 30, 2026 with 40.0 counted as 40, for every app."
   },
   {
    "job": "clear",
@@ -132,9 +133,10 @@
   {
    "job": "budget",
    "seed": 2,
-   "ok": false,
+   "ok": true,
    "seconds": 21.2,
-   "said": "I compared `spent.csv` and `plan.csv` in `/opt/data/jobs/budget-2-1798656377`. \n\nI identified 1 item that exceeded the plan and wrote the results to `over.csv` in the same directory, sorted by name.\n\n**Summary of actions:**\n- Verified headers in both files (`what`, `amount`).\n- Calculated the difference between `spent.csv` and `plan.csv`.\n- Filtered for positive differences (over-budget items).\n- Wrote the resulting `what` and `over` columns to `/opt/data/jobs/budget-2-1798656377/over.csv`.\n"
+   "said": "I compared `spent.csv` and `plan.csv` in `/opt/data/jobs/budget-2-1798656377`. \n\nI identified 1 item that exceeded the plan and wrote the results to `over.csv` in the same directory, sorted by name.\n\n**Summary of actions:**\n- Verified headers in both files (`what`, `amount`).\n- Calculated the difference between `spent.csv` and `plan.csv`.\n- Filtered for positive differences (over-budget items).\n- Wrote the resulting `what` and `over` columns to `/opt/data/jobs/budget-2-1798656377/over.csv`.\n",
+   "note": "First called wrong because of amounts such as 40.0. Scored again on December 30, 2026 with 40.0 counted as 40, for every app."
   },
   {
    "job": "clear",

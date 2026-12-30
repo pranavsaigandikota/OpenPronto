@@ -1,7 +1,7 @@
 {
  "app": "pronto",
  "model": "gemma4:12b",
- "right": 17,
+ "right": 18,
  "rows": [
   {
    "job": "rates",
@@ -132,9 +132,10 @@
   {
    "job": "budget",
    "seed": 2,
-   "ok": false,
+   "ok": true,
    "seconds": 12.6,
-   "said": "{\n  \"answer\": \"I have compared `spent.csv` with `plan.csv`. Only the \\\"food\\\" category exceeded the planned amount, and the result has been written to `over.csv`.\\n\\nThe file `HOME\\\\jobs\\\\budget-2-1798651292\\\\over.csv` shows:\\n```csv\\nwhat,over\\nfood,40.0\\n```\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\budget-2-1798651292\\\\over.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"2632f4c09636\"\n}\n- Reading plan.csv\n- Reading spent.csv\n- Running code in the sandbox\n- Writing over.csv\nAllowed by --allow-changes-in: Create HOME\\jobs\\budget-2-1798651292\\over.csv with this text: what,over food,40.0\n- Reading plan.csv\n- Reading spent.csv\n- Running code in the sandbox\nTake the file changes back with: openpronto undo 2632f4c09636\n"
+   "said": "{\n  \"answer\": \"I have compared `spent.csv` with `plan.csv`. Only the \\\"food\\\" category exceeded the planned amount, and the result has been written to `over.csv`.\\n\\nThe file `HOME\\\\jobs\\\\budget-2-1798651292\\\\over.csv` shows:\\n```csv\\nwhat,over\\nfood,40.0\\n```\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\budget-2-1798651292\\\\over.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"2632f4c09636\"\n}\n- Reading plan.csv\n- Reading spent.csv\n- Running code in the sandbox\n- Writing over.csv\nAllowed by --allow-changes-in: Create HOME\\jobs\\budget-2-1798651292\\over.csv with this text: what,over food,40.0\n- Reading plan.csv\n- Reading spent.csv\n- Running code in the sandbox\nTake the file changes back with: openpronto undo 2632f4c09636\n",
+   "note": "First called wrong because of amounts such as 40.0. Scored again on December 30, 2026 with 40.0 counted as 40, for every app."
   },
   {
    "job": "clear",

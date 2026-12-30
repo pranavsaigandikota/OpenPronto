@@ -28,7 +28,7 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - **A security log that shows tampering.** Every step and refusal is signed together with the one before. See it with `openpronto security` or in Settings.
 - **Pages can't plant memories.** What Pronto learns by itself after a chat now has to rest on words you wrote. Files that assistants read as standing orders, such as `AGENTS.md`, ask before a change unless you named them.
 - **The developer key is encrypted** like the other keys. Starting the developer API shows it.
-- **File jobs take less time.** Pronto plans while it works, reads a small folder in one go, thinks only after something failed, and skips a second opinion that could change nothing.
+- **File jobs take less time.** Pronto no longer plans before a file job unless you switch that on: the look at the disk did better alone. An answer that passes that look is not written a second time. Pronto reads a small folder in one go, thinks only after something failed, and skips a second opinion that could change nothing.
 - **Pronto tries the Python it writes** in the sandbox before it calls a file job done.
 - **Files can't give orders.** If a text Pronto read says to change a file you never mentioned, Pronto asks you first, also after "Approve all" and on Autopilot. Without anybody there, it doesn't do it. Our own test had found one such trick that worked.
 - Pronto asks before it saves a memory note, and before it adds or changes a routine.

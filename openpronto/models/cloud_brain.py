@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -312,6 +313,10 @@ class ReplyError(RuntimeError):
     """Ollama is running but could not turn the model's reply into an answer, for example because of a malformed tool call."""
 
 
+# Ollama answers with 400, as if the request were wrong, when the model wrote a tool call that is not valid JSON.
+_GARBLED = re.compile(r"invalid arguments in call|valid JSON arguments|parsing tool call|invalid character .{1,12} looking for", re.I)
+
+
 def _reason(raw: bytes) -> str:
     try:
         return str(json.loads(raw).get("error") or "")[:300]
@@ -351,7 +356,7 @@ def _local_once(body: dict) -> Iterator[dict]:
         why = _reason(e.read()) or f"HTTP {e.code}"
         if e.code == 404:
             why = f"{why}. {GET_MODEL}"
-        raise (ReplyError if e.code >= 500 else RuntimeError)(why) from e
+        raise (ReplyError if e.code >= 500 or _GARBLED.search(why) else RuntimeError)(why) from e
     except urllib.error.URLError as e:
         if isinstance(e.reason, ConnectionRefusedError) and not isinstance(e.reason, net_policy.OfflineBlocked):
             raise RuntimeError(NO_OLLAMA) from e

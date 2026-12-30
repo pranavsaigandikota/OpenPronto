@@ -232,6 +232,10 @@ def test_ollama_errors_keep_their_reason(monkeypatch):
     fail(500, b'{"error": "error parsing tool call: invalid character"}')
     with pytest.raises(cloud_brain.ReplyError, match="invalid character"):
         list(cloud_brain._local_stream({"model": "x"}))
+    # Ollama blames the request, with 400, for a tool call that the model wrote badly.
+    fail(400, b'{"error": "invalid arguments in call to tool \\"run_code\\": invalid character \'p\' looking for beginning of value"}')
+    with pytest.raises(cloud_brain.ReplyError, match="run_code"):
+        list(cloud_brain._local_stream({"model": "x"}))
     fail(404, b'{"error": "model \'x\' not found"}')
     with pytest.raises(RuntimeError, match="not found") as e:
         list(cloud_brain._local_stream({"model": "x"}))
@@ -445,3 +449,21 @@ def test_a_receipts_sheet_with_a_row_twice_is_not_called_done(play, tmp_path):
     sheet = "Shop,Amount\nShop1,84.20\nShop1,84.20\nShop2,40.05\nTotal,124.25\n"
     play(f"Make a spreadsheet of the receipts in {tmp_path}, with a total.", [_call("write_file", path=str(tmp_path / "expenses.csv"), content=sheet), _say("Done, all receipts are in.")])
     assert "Not verified" in play.shown and "84.20" in play.shown
+
+
+def test_a_step_that_the_answer_only_names_is_done(play, tmp_path):
+    f = tmp_path / "oldest.txt"
+    def write(text):
+        return _call("write_file", path=str(f), content=text)
+    named = _say("Ed is the oldest. To complete the task, I need to update `oldest.txt` to contain only the name Ed.")
+    out, bodies = play(f"Write the name of the oldest person to {f}", [write("Bo Ed Gil"), named, named, write("Ed"), _say("Ed is the oldest.")])
+    assert any("You named a step that is still to do" in str(m.get("content")) for b in bodies for m in b["messages"])
+    assert f.read_text(encoding="utf-8") == "Ed" and "I need to" not in out
+
+
+def test_what_counts_as_a_step_still_to_do():
+    for said in ("I need to update oldest.txt.", "Now I will now fix it: I'll correct the file.", "Let me rewrite the total."):
+        assert pc_tools.says_more_to_do(said), said
+    for said in ("I updated oldest.txt.", "You need to save the file in Excel yourself.", "Ed is the oldest. Let me know if you want more."):
+        assert not pc_tools.says_more_to_do(said), said
+    assert pc_tools.works_out_files("Write the name of the oldest person in the files in C:/x to a.txt") or not pc_tools.sandbox.available()

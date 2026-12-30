@@ -30,6 +30,7 @@ If the `openpronto` command isn't on your PC, run `main.py` in Pronto's folder i
 | `openpronto skills add steipete/weather --allow web` | Add a skill from ClawHub. Shows it first and asks. Without `--allow` it can only write in the chat. |
 | `openpronto skills on`, `off` or `remove`, and the name | Switch an added skill on or off, or delete it. |
 | `openpronto undo` | Takes back the file changes of the last job, after a question. `undo --list` shows the jobs, `undo ID` takes back one of them. |
+| `openpronto resume` | Carries on with a job that was cut off, for example by a closed terminal or a power cut. It starts from what is already done. `resume --list` shows such jobs, `resume ID --forget` drops one. |
 | `openpronto settings` | The settings you can change here. `settings NAME` shows one, `settings NAME VALUE` changes it. |
 | `openpronto --version` | The version. |
 

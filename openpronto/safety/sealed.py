@@ -290,7 +290,7 @@ def write_json(path: Path | str, data: Any) -> None:
 
 
 # ------------------------------------------------------------------ for Settings and the security check
-DATABASES = ("memory.db", "activity.db", "past_jobs.db", "library.db", "recall.db", "safety.db")
+DATABASES = ("memory.db", "activity.db", "past_jobs.db", "library.db", "recall.db", "safety.db", "cut_off.db")
 FILES = ("open_chat.json", "workspace_bots.json", "workspace_groups.json", "conversation_backups.json", "routines.json", "routine_files.json",
          "study_decks.json", "phone_chat_auth.json", "USER.md", "MEMORY.md")
 

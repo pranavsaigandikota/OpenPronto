@@ -7,6 +7,9 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 **New**
 - **Screen control reads the controls.** Pronto asks Windows for the real names and places of buttons, fields, menus and lists instead of guessing them from a picture. It fills in a form in one go, sees what each step changed, sets sliders by number, and still uses the picture for things that are only painted.
 - **Processor only.** Settings → Performance keeps every request off the graphics card, for PCs without one or while you play. It says what the model really runs on, refuses a model that doesn't fit in free memory and names one that does. In a terminal: `openpronto models compute cpu`.
+- **Rewind or fork at any message.** Point at a message and two buttons appear. *Rewind to here* takes the chat back, puts your message in the box so you can change it, and can undo the files that were changed since. *Fork from here* opens a new chat with everything up to that point and leaves the first one alone.
+- **Carry on after a crash.** If Pronto or the PC stops in the middle of a job with files or code, Pronto offers to carry on at the next start. It knows which steps are done and which one had begun. In a terminal: `openpronto resume`.
+- **Lessons and skills that don't help are dropped.** After four tries where fewer than half of the jobs got finished, Pronto stops using a lesson from past jobs, or picking a skill by itself. You can still name the skill.
 - **Choose add-ons during setup.** Voice, study, coding, browser, phone and media can be ticked or left out.
 - **Pronto says why something takes long,** such as loading a big model for the first time.
 - **Test this PC.** A button under Settings runs ten everyday jobs on made-up files and saves a report to the Desktop, with the PC's parts, the results and whether a newer version is out.
@@ -35,6 +38,8 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - Asked to reword a message, Pronto could drop or move its deadline ("today" became "when you have a moment").
 - **Checking a finished job took too long.** With models that think, such as Gemma 4, the plan and the final check could each take up to half a minute.
 - **Counting and totals over files.** Pronto now offers the model its sandbox for these, where code runs on copies and needs no approval. Before, small models tried to do the sums themselves.
+- A garbled tool call from the model no longer ends the job. Pronto asks the model for it again.
+- When an answer names a step that is still to do, such as "I need to update the file", Pronto has it done before it answers.
 - A step you did not approve is now reported as not done, whatever the model says.
 - **Models that don't fit your graphics card read faster.** Pronto measures such a model once on your PC, a little after an answer, and keeps a larger batch only if it reads clearly faster. On our 16 GB card, a 53 GB model with 80 billion parameters and an 18 GB one read prompts about 3 times as fast and a 23 GB one 2.3 times, with writing about as fast as before. Models that fit are left alone. `openpronto models tune` does it on demand.
 

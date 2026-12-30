@@ -46,6 +46,7 @@
 - **[Skills](docs/SKILLS.md) and routines.** Add guides for kinds of tasks from the [library](https://pranavsaig.dev/OpenPronto/skills/), from [ClawHub](docs/SKILLS.md), or [write your own](docs/MAKE_A_SKILL.md). Or let Pronto act on a schedule or when a file arrives.
 - **Code in a sandbox.** Small programs Pronto writes run without internet and without access to your files, except copies of the ones they need.
 - **Activity and undo.** See every step, tool call and changed line. Many file changes can be undone under **History**.
+- **Rewind, fork, carry on.** Take a chat back to any message, with its file changes, or fork it there into a new one. A job that a crash cut off can be carried on.
 
 [How Pronto compares with other projects](docs/COMPARISON.md), and when to choose something else.
 

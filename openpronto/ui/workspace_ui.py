@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import ctypes
 import concurrent.futures
+import copy
+import ctypes
 import html
 import importlib.util
 import io
+import itertools
 import json
 import logging
 import math
@@ -31,7 +33,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import QMimeData, QObject, QPointF, QRectF, QSize, QStandardPaths, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import (
-    QColor, QCursor, QFont, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut,
+    QColor, QCursor, QFont, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut, QTextCursor,
 )
 from PyQt6.QtWidgets import (
     QAbstractButton, QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame,
@@ -51,7 +53,7 @@ from openpronto.coder import git_info
 from openpronto.agents import howto
 from openpronto.chat import instant
 from openpronto.chat import ledger_check
-from openpronto.memory import library
+from openpronto.memory import cut_off, library
 from openpronto.ui.dialogs import Ask, Box, Sheet
 from openpronto.ui import look
 from openpronto.tools import mcp_catalog
@@ -84,6 +86,7 @@ MORE_ROUNDS = 24         # steps a job may take beyond its limit, as long as the
 JARVIS_ID = "jarvis-main"
 JARVIS_KEY = f"bot:{JARVIS_ID}"
 _made: dict[str, list[str]] = {}  # chat -> the file changes that really happened in it, newest last
+_turns: dict[str, list[str]] = {}  # chat -> the ids of the runs behind the answer that is being written, for taking their file changes back
 _private: set[str] = set()       # chats whose running request holds text from files, mail, the screen or a service
 _typed: dict[str, str] = {}  # a message as it was sent -> the user's own words in it, without attached files
 COLUMN_WIDTH = 760
@@ -110,10 +113,17 @@ G = {
     "globe": "\ue774", "calendar": "\ue787", "robot": "\ue99a", "play": "\ue768", "chat": "\ue8bd",
     "attach": "\ue723", "close": "\ue711", "shuffle": "\ue8b1", "voice": "\ue767", "study": "\ue82d", "skills": "\uecaa",
     "shield": "\uea18", "folder": "\ue8b7", "memory": "\ue7c3", "clock": "\ue81c", "code": "\ue943", "settings": "\ue713",
-    "database": "\ue964", "mail": "\ue715", "terminal": "\ue756", "browser": "\ue774", "github": "\ue943",
+    "rewind": "\ue7a7", "fork": "\uf003", "database": "\ue964", "mail": "\ue715", "terminal": "\ue756", "browser": "\ue774", "github": "\ue943",
 }
 
 CODER_ID = "coder"
+
+
+def is_coder(bot: dict | None) -> bool:
+    """The Coder's own chat, or a fork of it."""
+    return CODER_ID in ((bot or {}).get("id"), (bot or {}).get("forked_from"))
+
+
 BRAND_BLUE = "#3B82F6"  # the app icon, the logo and the assistant itself
 DEFAULT_BOTS = [
     {"id": JARVIS_ID, "kind": "jarvis", "name": ASSISTANT_NAME, "color": BRAND_BLUE, "messages": []},
@@ -720,6 +730,7 @@ class MessageRow(QWidget):
                  bubble: str = GROUP_BUBBLE) -> None:
         super().__init__()
         self.role = role
+        self.can_go_back = False
         self.raw = ""
         self._settled, self._parts = "", []         # see stream_text
         self.thinking: QLabel | None = None
@@ -740,6 +751,9 @@ class MessageRow(QWidget):
             self.body.setStyleSheet("color: #FFFFFF;")
             bv.addWidget(self.body)
             h.addStretch(1)
+            for b in self._hover_buttons():
+                h.addWidget(b, 0, Qt.AlignmentFlag.AlignVCenter)
+            h.addSpacing(6)
             h.addWidget(self.bubble)
         else:
             self.bubble = None
@@ -762,6 +776,8 @@ class MessageRow(QWidget):
             self.copy_btn.setSizePolicy(pol)
             self.copy_btn.hide()
             head.addWidget(self.copy_btn)
+            for b in self._hover_buttons():
+                head.addWidget(b)
             v.addLayout(head)
             bot_bubble = QFrame()
             bot_bubble.setObjectName("botBubble")
@@ -774,6 +790,16 @@ class MessageRow(QWidget):
             bubble_layout.addWidget(self.thinking)
             v.addWidget(bot_bubble)
         self.set_text(text)
+
+    def _hover_buttons(self) -> tuple[QPushButton, QPushButton]:
+        """Rewind and fork, which show while the mouse is over the message."""
+        self.back_btn, self.fork_btn = icon_button("rewind", "Rewind to here", 26), icon_button("fork", "Fork from here", 26)
+        for b in (self.back_btn, self.fork_btn):
+            keeps = b.sizePolicy()
+            keeps.setRetainSizeWhenHidden(True)
+            b.setSizePolicy(keeps)
+            b.hide()
+        return self.back_btn, self.fork_btn
 
     @staticmethod
     def _shrink(lbl: QLabel) -> None:
@@ -827,11 +853,15 @@ class MessageRow(QWidget):
     def enterEvent(self, e) -> None:
         if self.role != "user" and self.raw:
             self.copy_btn.show()
+        self.back_btn.setVisible(self.can_go_back)
+        self.fork_btn.setVisible(self.can_go_back)
         super().enterEvent(e)
 
     def leaveEvent(self, e) -> None:
         if self.role != "user":
             self.copy_btn.hide()
+        self.back_btn.hide()
+        self.fork_btn.hide()
         super().leaveEvent(e)
 
 
@@ -1225,6 +1255,8 @@ class WorkspaceWindow(QWidget):
         self.addon_done.connect(lambda said: Box.information(self, "Pronto", said))
         QTimer.singleShot(20_000, self._look_for_update)
         QTimer.singleShot(40_000, self._empty_old_undo)
+        if not os.environ.get("PRONTO_NO_SETUP_POPUP"):
+            QTimer.singleShot(4_000, self._offer_cut_off)
         self.skill_checked.connect(self._on_skill_checked)
         self.bench_said.connect(self._bench_said)
         self._bench = None
@@ -1829,7 +1861,7 @@ class WorkspaceWindow(QWidget):
             b.setdefault("messages", [])
             if b["kind"] == "persona":
                 b.setdefault("model", LLM.model)
-                if (b["model"] == LLM.model or b["id"] != CODER_ID) and not b.get("model_picked"):   # nobody chose it, so use what Pronto uses
+                if (b["model"] == LLM.model or not is_coder(b)) and not b.get("model_picked"):   # nobody chose it, so use what Pronto uses
                     b["model"] = pc_tools.chat_model() or LLM.model
                 b.setdefault("instructions", f"You are {b['name']}, a helpful assistant.")
         return bots
@@ -1839,7 +1871,7 @@ class WorkspaceWindow(QWidget):
         if groups is None:
             groups = [{
                 "id": "group-team", "name": "Team", "coordinator": True, "messages": [],
-                "members": [b["id"] for b in self.bots if b["kind"] == "persona" and b["id"] != CODER_ID],
+                "members": [b["id"] for b in self.bots if b["kind"] == "persona" and not b.get("forked_from") and b["id"] != CODER_ID],
             }]
         for g in groups:
             g.setdefault("messages", [])
@@ -2132,7 +2164,7 @@ class WorkspaceWindow(QWidget):
     @staticmethod
     def _offered(bot: dict) -> bool:
         """The Coder is an add-on. Without it its chat is kept, but not shown."""
-        return bot.get("id") != CODER_ID or features.is_enabled("coding")
+        return not is_coder(bot) or features.is_enabled("coding")
 
     def _fill_sidebar(self) -> None:
         clear_layout(self.agent_box)
@@ -2428,8 +2460,8 @@ class WorkspaceWindow(QWidget):
 
     def _update_header(self) -> None:
         conv = self._conv(self.current_key)
-        self.btn_project.setVisible(conv.get("id") == CODER_ID)
-        if conv.get("id") == CODER_ID:
+        self.btn_project.setVisible(is_coder(conv))
+        if is_coder(conv):
             folder = conv.get("project") or ""
             self.btn_project.setText(Path(folder).name if folder else "Choose project")
             self.btn_project.setToolTip(f"{folder}\nClick to work in another folder" if folder else "The folder the Coder works in")
@@ -2442,7 +2474,7 @@ class WorkspaceWindow(QWidget):
             busy = self.current_key in self.busy
             reach = "Uses this PC and the web" if conv.get("pc_access", True) else "Chat only"
             model = conv.get("model", LLM.model)
-            if conv.get("id") == CODER_ID:
+            if is_coder(conv):
                 reach = "Works in one project folder"
                 model = coder.pick_model(model if conv.get("model_picked") else "", self.models)[0]
             self.head_sub.setText(f"{model} \u00b7 {'Working' if busy else reach if self.ollama_ok else 'Ollama offline'}")
@@ -2774,7 +2806,9 @@ class WorkspaceWindow(QWidget):
             for widget in (row, row.body):
                 widget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
                 widget.customContextMenuRequested.connect(lambda pos, w=widget: self._message_menu(key, m, w.mapToGlobal(pos)))
-            row.setToolTip("Right-click to edit this message or rewind this conversation")
+            row.can_go_back = True
+            row.back_btn.clicked.connect(lambda: self._rewind_chat(key, m))
+            row.fork_btn.clicked.connect(lambda: self._fork_chat(key, m))
         return row
 
     def _archive_chat(self, key: str, conv: dict, reason: str) -> None:
@@ -2787,8 +2821,9 @@ class WorkspaceWindow(QWidget):
 
     def _message_menu(self, key: str, message: dict, pos) -> None:
         menu = QMenu(self)
+        menu.addAction("Rewind to here…", lambda: self._rewind_chat(key, message))
+        menu.addAction("Fork from here", lambda: self._fork_chat(key, message))
         menu.addAction("Edit message…", lambda: self._edit_message(key, message))
-        menu.addAction("Rewind chat to here…", lambda: self._rewind_chat(key, message))
         menu.exec(pos)
 
     def _edit_message(self, key: str, message: dict) -> None:
@@ -2810,6 +2845,9 @@ class WorkspaceWindow(QWidget):
             Box.warning(self, "Edit message", f"Could not save a backup: {exc}")
 
     def _rewind_chat(self, key: str, message: dict) -> None:
+        """Take the chat back to a message. One of the user's own leaves the chat too, and its words go back into the box to be changed."""
+        from openpronto.safety.safety_gate import gate
+
         conv = self._conv(key)
         if not conv or key in self.busy:
             self._show_hint("Wait for this conversation to finish before rewinding it.")
@@ -2817,20 +2855,83 @@ class WorkspaceWindow(QWidget):
         index = next((i for i, m in enumerate(conv["messages"]) if m is message), -1)
         if index < 0:
             return
-        count = len(conv["messages"]) - index - 1
-        if not count:
+        own = message.get("role") == "user"
+        later = conv["messages"][index + 1:]
+        if not later and not own:
             self._show_hint("This is already the latest message.")
             return
-        if not Box.question(self, "Rewind conversation", f"Remove {count} later message(s) from this chat? A restorable conversation backup will be saved. This will not undo files, web actions, or other PC activity.", yes="Rewind"):
+        runs = [t for m in later for t in m.get("turns") or []]
+        changed = [c for t in runs for c in gate.undo_mgr.changes_of(t) if not c["undone"]]
+        box = Box(self)
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setWindowTitle("Rewind to this message?")
+        n = len(later)
+        box.setText(" ".join(p for p in (f"The {n} later messages leave the chat." if n > 1 else "The message after it leaves the chat." if n else "",
+                                         "Your message goes back into the box, where you can change it and send it again." if own else "") if p))
+        about = "A backup of the chat is saved first. The History button brings it back."
+        if changed:
+            about += f"\n\nPronto changed files {len(changed)} time{'s' if len(changed) != 1 else ''} since then. Mail, web pages and commands can't be taken back."
+        box.setInformativeText(about)
+        both = box.addButton("Rewind and undo files", Box.ButtonRole.AcceptRole) if changed else None
+        only = box.addButton("Rewind, keep files" if changed else "Rewind", Box.ButtonRole.AcceptRole)
+        box.setDefaultButton(box.addButton("Cancel", Box.ButtonRole.RejectRole))
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is None or clicked not in (both, only) or key in self.busy:
             return
         try:
             self._archive_chat(key, conv, "Before chat rewind")
-            conv["messages"] = conv["messages"][:index + 1]
+            conv["messages"] = conv["messages"][:index if own else index + 1]
             self._save_all()
-            self._sync_brain(key)
-            self._render()
         except (OSError, ValueError) as exc:
             Box.warning(self, "Rewind conversation", f"Could not save a backup: {exc}")
+            return
+        _made.pop(key, None)            # what a file job is told about earlier changes; those may be gone now
+        self._sync_brain(key)
+        self._render()
+        if own:
+            self._words_back(message)
+        if clicked is both:
+            left = [one for t in reversed(runs) for one in gate.undo_mgr.undo_turn(t)[1]]
+            if left:
+                Box.information(self, "Some files were not undone", "These changed again later or can't be taken back:\n\n" + "\n".join(left[:12]))
+            else:
+                self._show_hint("The files are back as they were.")
+
+    def _words_back(self, message: dict) -> None:
+        self.composer.setPlainText(message.get("typed") or message.get("content") or "")
+        self.composer.moveCursor(QTextCursor.MoveOperation.End)
+        self.composer.setFocus()
+
+    def _fork_chat(self, key: str, message: dict) -> None:
+        """A new chat with everything up to a message. The one it comes from stays as it is, and files are not touched."""
+        conv = self._conv(key)
+        index = next((i for i, m in enumerate((conv or {}).get("messages", [])) if m is message), -1)
+        if index < 0:
+            return
+        own = message.get("role") == "user"
+        kept = copy.deepcopy(conv["messages"][:index if own else index + 1])
+        for m in kept:
+            m.pop("turns", None)            # the files those answers changed belong to the first chat
+        group = key.startswith("group:")
+        pool = self.groups if group else self.bots
+        base = re.sub(r" \(fork(?: \d+)?\)$", "", conv["name"])
+        names = {c["name"] for c in pool}
+        name = next(n for i in itertools.count(1) if (n := f"{base} (fork{f' {i}' if i > 1 else ''})") not in names)
+        fork = {k: copy.deepcopy(v) for k, v in conv.items() if k not in ("messages", "recall", "last_job", "id", "name")}
+        fork |= {"id": f"{'group' if group else 'bot'}-{time.time_ns() // 1_000_000}", "name": name, "messages": kept}
+        if not group:
+            fork |= {"kind": "persona", "forked_from": conv.get("forked_from") or conv["id"], "look": ident(conv)}
+            fork.setdefault("model", self._main_model() or (self.models[0] if self.models else LLM.model))
+            fork.setdefault("instructions", f"You are {base}, a helpful assistant.")
+        pool.insert(pool.index(conv) + 1, fork)
+        self._save_all()
+        self._fill_sidebar()
+        self.select(f"{'group' if group else 'bot'}:{fork['id']}")
+        self._sync_trust(self.current_key)
+        if own:
+            self._words_back(message)
+        self._show_hint(f"This is a new chat, {name}. The first one is unchanged.")
 
     def _history_menu(self) -> None:
         menu = QMenu(self)
@@ -2844,7 +2945,7 @@ class WorkspaceWindow(QWidget):
         backups = _load_json(CHAT_BACKUPS_FILE, [])
         choices = [b for b in backups if isinstance(b, dict) and b.get("key") == key]
         if not choices:
-            Box.information(self, "Conversation history", "No saved backups for this chat. Right-click a message to edit or rewind it.")
+            Box.information(self, "Conversation history", "No saved backups for this chat. Point at a message to rewind or fork the chat there.")
             return
         labels = [f"{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(b['time']))} — {b['reason']} ({i + 1})" for i, b in enumerate(choices)]
         selected, ok = Ask.getItem(self, "Conversation history", "Choose a backup:", labels, len(labels) - 1, False)
@@ -2911,7 +3012,7 @@ class WorkspaceWindow(QWidget):
             title, sub = conv["name"], ", ".join(b["name"] for b in self._group_members(conv)) or "No members yet"
         else:
             title, sub = conv["name"], conv.get("model", LLM.model)
-        if conv.get("id") == CODER_ID:
+        if is_coder(conv):
             sub = ("Describe what to build, change or fix. It plans, edits, runs the tests and fixes what fails." if conv.get("project") else
                    "Choose a project folder, then describe what to build, change or fix.")
             tip = coder.advice(coder.pick_model(conv.get("model", "") if conv.get("model_picked") else "", self.models)[0], self.models) if self.models else ""
@@ -3148,7 +3249,7 @@ class WorkspaceWindow(QWidget):
             self._append(key, {"role": "assistant", "content": answer})
 
         # "Add a login page" is work for the Coder, not a login to remember.
-        if vault.wants_to_keep(text) and (key != f"bot:{CODER_ID}" or vault.holds_password(text)):
+        if vault.wants_to_keep(text) and (not is_coder(self._conv(key)) or vault.holds_password(text)):
             found = vault.parts_of(text)
             site = self._login_dialog(**found)
             if site:
@@ -3231,15 +3332,19 @@ class WorkspaceWindow(QWidget):
             return
         if text and self._about_a_password(key, text):
             return
-        if (self._conv(key) or {}).get("id") == CODER_ID and coder.not_a_project(self._conv(key).get("project") or "?") and not self._choose_project():
+        if is_coder(self._conv(key)) and coder.not_a_project(self._conv(key).get("project") or "?") and not self._choose_project():
             return
-        if (self._conv(key) or {}).get("id") == CODER_ID and any(a["kind"] != "text" for a in self.attachments):
+        mine = self._conv(key)
+        if is_coder(mine) and any(is_coder(b) and b is not mine and f"bot:{b['id']}" in self.busy and b.get("project") == mine.get("project") for b in self.bots):
+            self._show_hint("Another Coder chat is working in this project. Wait until it is done, or two jobs would change the same files.")
+            return
+        if is_coder(self._conv(key)) and any(a["kind"] != "text" for a in self.attachments):
             self._show_hint("The Coder reads text files, not pictures. Describe what you want instead.")
             return
         typed = text
         files = [a for a in self.attachments if a["kind"] == "text"]
         # A long file stays where it is, and each answer reads what it needs from it. In the chat it would be hundreds of pages.
-        long_files = [a["path"] for a in files if len(a["data"]) > 12_000 and a.get("path")] if (self._conv(key) or {}).get("id") != CODER_ID else []
+        long_files = [a["path"] for a in files if len(a["data"]) > 12_000 and a.get("path")] if not is_coder(self._conv(key)) else []
         files = [a for a in files if a.get("path") not in long_files]
         if long_files:
             text = (text or "Read this file and tell me what is in it.") + "\n\n" + "\n".join(f"\U0001f4ce {Path(f).name}" for f in long_files)
@@ -3497,9 +3602,13 @@ class WorkspaceWindow(QWidget):
         before = bot.get("_before") or {}
         if before.get("notes"):
             parts.append(before["notes"])
-        skill = skill_library.asked_for(typed) if stage is None or not stage["more"] else None
+        skill, picked = skill_library.asked_for(typed) if stage is None or not stage["more"] else None, False
         if skill is None and stage is None and use_tools and not use_cloud:
             skill = skill_library.choose(typed, model, eff_ctx)
+            if skill and (tried := past_jobs().retired().get(f"skill:{skill['name']}")):
+                record.step("check", f"Left out the skill {skill['name']}", f"It was used for {tried[0]} jobs and {tried[1]} of them got finished. Name it in your request to use it anyway.")
+                skill = None
+            picked = bool(skill)
         if skill is None and stage is None and use_tools and not use_cloud and not (routine_state or {}).get("routine"):
             offer = getattr(self, "_offer_skill", None)           # a stand-in for the window may not have it
             skill = offer(bot, key, typed, model, eff_ctx, record) if offer else None
@@ -3625,7 +3734,7 @@ class WorkspaceWindow(QWidget):
         went_quiet = 0                # empty replies in the middle of a job
         places: list[Path] = []        # where this turn changed something
         opened: set[Path] = set()      # files this turn read
-        points_asked = links_asked = looked_back = sum_checked = used_calculate = ran_command = told_denied = False
+        points_asked = links_asked = looked_back = sum_checked = used_calculate = ran_command = told_denied = step_named = False
         asked_to_act = repairing        # a repair may find that nothing is wrong after all
         looks, seen_at_look = 0, (0, 0)
         gone: set[Path] = set()        # moved or deleted this turn, so missing there is right
@@ -3889,6 +3998,14 @@ class WorkspaceWindow(QWidget):
                         + "\nDelete them now with delete_path, then give the final answer." + pc_tools.UNSEEN_DRAFT)})
                     self.stream_chunk.emit(key, shown(""))
                     continue
+                if may_go_on and changes and not step_named and not denied and pc_tools.says_more_to_do(text):
+                    step_named = True
+                    msgs.append({"role": "assistant", "content": text})
+                    msgs.append({"role": "user", "content": (
+                        "You named a step that is still to do. Do it now with your tools, then give the final answer. If it is already done, "
+                        "give the final answer without it." + pc_tools.UNSEEN_DRAFT)})
+                    self.stream_chunk.emit(key, shown(""))
+                    continue
                 if not calls and not stiff_told and not images and key not in self.cancel and round_no < budget - 1 and chat_context.is_stiff(text):
                     # Without its own earlier form letters in view, or it copies them
                     stiff_told = True
@@ -3989,7 +4106,12 @@ class WorkspaceWindow(QWidget):
                                 if routine_state is not None and "started in the background" in result:
                                     routine_state["desktop_pending"] = True
                         else:
+                            changing = pc_tools.is_change(name, args)
+                            if changing:
+                                cut_off.jobs().about_to(key, pc_tools.describe(name, args))
                             result = pc_tools.run(name, args, approve=approve_action, user_text=last_user, typed=trust.typed, turn_id=record.id, trust=trust)
+                            if changing:
+                                cut_off.jobs().did(key, "" if pc_tools.did_not_work(name, args, str(result)) else pc_tools.what_happened(name, args))
                             result = skill_library.without_private(result) if isinstance(result, str) else result       # the model can't repeat what it never saw
                             used_calculate = used_calculate or name in ("calculate", "run_code")
                             if name == "read_file" and isinstance(args.get("path"), str):
@@ -4105,9 +4227,11 @@ class WorkspaceWindow(QWidget):
         record.model = model
         record.step("answer", answer)
         activity().save(record, outcome)
+        _turns.setdefault(key, []).append(record.id)
         if used and settings.remember_chats and key not in self.cancel:
             if not vault.holds_password(typed):
                 past_jobs().record(typed, outcome, used, past_job_lessons(changes, pc_tools.NOT_APPROVED))
+                past_jobs().judge([*learned, *([f"skill:{skill['name']}"] if skill and picked else [])], outcome)
         count = stage["steps"] if stage is not None else len(steps)
         if count:
             answer += f"\n\n*Activity entries: {count}.*"
@@ -4190,8 +4314,9 @@ class WorkspaceWindow(QWidget):
 
     # ------------------------------------------------------------------ the Coder
     def _choose_project(self) -> bool:
-        bot = self._bot(CODER_ID)
-        if bot is None or f"bot:{CODER_ID}" in self.busy:
+        here = self._conv(self.current_key)
+        bot = here if is_coder(here) else self._bot(CODER_ID)
+        if bot is None or f"bot:{bot['id']}" in self.busy:
             return False
         folder = QFileDialog.getExistingDirectory(self, "Choose the project folder. The Coder may change files in it without asking. You can undo its changes.",
                                                   bot.get("project") or str(Path.home() / "Documents"))
@@ -4271,14 +4396,19 @@ class WorkspaceWindow(QWidget):
             skill_library.end()
             record.step("answer", shown)
             activity().save(record, "stopped" if key in self.cancel else "done")
+            _turns.setdefault(key, []).append(record.id)
             self.stream_finished.emit(key, bot["id"], bot["name"], shown)
 
     def _run_persona(self, key: str, text: str, images: list[str], deep: bool = False) -> None:
         _private.discard(key)
         self.busy_changed.emit(key, True)
+        job = ""
         try:
             bot = self._follow_main_model(self._conv(key))
-            if bot.get("id") == CODER_ID:
+            typed = _typed.get(text, text)
+            if not images and (is_coder(bot) or bot.get("pc_access", True) and pc_tools.is_file_job(typed)):
+                job = cut_off.jobs().begin("window", key, typed, text)
+            if is_coder(bot):
                 self._run_coder(key, bot, text)
                 return
             quick = None if images or deep or not bot.get("pc_access", True) else instant.try_run(text)
@@ -4289,8 +4419,44 @@ class WorkspaceWindow(QWidget):
                 return
             self._stream(key, bot, bot.get("instructions", ""), self._history(bot, group=False), images, deep=deep)
         finally:
+            cut_off.jobs().end(job)
             self.busy_changed.emit(key, False)
         self._tend_chat(key)
+
+    def _offer_cut_off(self) -> None:
+        """Pronto was closed in the middle of a job: ask once whether to carry on."""
+        if not self.isVisible() or QApplication.activeModalWidget() is not None or self.busy:
+            QTimer.singleShot(5_000, self._offer_cut_off)
+            return
+        rows = [r for r in cut_off.jobs().left("window") if self._conv(r["chat"])]
+        if not rows:
+            return
+        row = rows[0]
+        box = Box(self)
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setWindowTitle("Carry on with this job?")
+        box.setText("Pronto was closed before it finished this:")
+        box.setCode(row["typed"][:1500])
+        box.setInformativeText(f"{cut_off.in_words(row)} Pronto looks at what is there and does only the rest.")
+        yes = box.addButton("Carry on", Box.ButtonRole.AcceptRole)
+        no = box.addButton("Forget it", Box.ButtonRole.RejectRole)
+        box.setDefaultButton(yes)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is yes:
+            self._carry_on(row)
+        elif clicked is no:
+            cut_off.jobs().end(row["id"])
+
+    def _carry_on(self, row: dict) -> None:
+        cut_off.jobs().end(row["id"])
+        key, text = row["chat"], cut_off.request_again(row)
+        self.select(key)
+        self._append(key, {"role": "user", "content": text, "typed": row["typed"]})
+        _typed[text] = row["typed"]             # the list of finished steps can't approve anything
+        if key == JARVIS_KEY:
+            self._last_was_file_job = True
+        threading.Thread(target=self._run_persona, args=(key, text, []), daemon=True).start()
 
     def _tune_model(self, wanted: str) -> None:
         """Measure a model that doesn't fit the graphics card, once, a little after an answer and while nothing else runs."""
@@ -4304,7 +4470,7 @@ class WorkspaceWindow(QWidget):
     def _tend_chat(self, key: str) -> None:
         """After an answer, while nobody waits: notes and search data for the messages that left the model's window."""
         conv = self._conv(key)
-        if conv is None or conv.get("id") == CODER_ID or resource_monitor.monitor.paused:
+        if conv is None or is_coder(conv) or resource_monitor.monitor.paused:
             return
         try:
             history = self._history(conv, group=key.startswith("group:"))
@@ -4412,6 +4578,8 @@ class WorkspaceWindow(QWidget):
         conv = self._conv(key)
         if conv is not None:
             msg = {"role": "assistant", "bot_id": bot_id, "sender": sender, "content": text, "ts": time.time()}
+            if runs := _turns.pop(key, None):
+                msg["turns"] = runs
             if key in _private or (key == JARVIS_KEY and pc_tools.main_chat.private):
                 msg["private"] = True
             if key == JARVIS_KEY and self._to_remember:
@@ -4527,7 +4695,7 @@ class WorkspaceWindow(QWidget):
 
     def _follow_main_model(self, bot: dict) -> dict:
         """An agent for which nobody chose a model uses the one of the main chat. Before, a new one got the first in the list, often the tiny starter model."""
-        if bot.get("kind") == "persona" and bot.get("id") != CODER_ID and not bot.get("model_picked"):
+        if bot.get("kind") == "persona" and not is_coder(bot) and not bot.get("model_picked"):
             bot["model"] = self._main_model() or bot.get("model")
             if bot.get("instructions") == f"You are {bot.get('name')}, a helpful assistant.":        # what the app wrote before 0.5.0
                 bot["instructions"] = f"You are {bot['name']}. The user made you and gave you this name, so let it show a little in how you talk."
@@ -4730,7 +4898,7 @@ class WorkspaceWindow(QWidget):
         owner = QComboBox()
         owner.addItem("Pronto's agent team", "")
         for bot in self._personas():
-            if bot["id"] != CODER_ID:               # it works in a project folder with the user there to answer
+            if not is_coder(bot):               # it works in a project folder with the user there to answer
                 owner.addItem(bot["name"], bot["id"])
         for title, widget in (("Name", name), ("Task", goal), ("Schedule", schedule), ("Run with", owner)):
             layout.addWidget(QLabel(title))
@@ -6366,6 +6534,7 @@ class WorkspaceWindow(QWidget):
             return
         activity().clear()
         past_jobs().clear()
+        cut_off.jobs().clear()
         self._fill_activity()
 
     def _fill_activity(self) -> None:

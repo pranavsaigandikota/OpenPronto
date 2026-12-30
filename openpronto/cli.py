@@ -741,6 +741,11 @@ class Session:
 
         def run() -> None:
             self.mine.result = result
+            from openpronto.memory import cut_off
+
+            key, job = CODER_KEY if project else CHAT_KEY, ""
+            if self.routine is None and not images and (project or self.is_job(typed)):
+                job = cut_off.jobs().begin("terminal", key, typed, text, project or str(self.work_folder() or ""), self.model)
             try:
                 if project:
                     host._run_coder(CODER_KEY, bot, text)
@@ -751,6 +756,8 @@ class Session:
 
                 logging.getLogger("jarvis.terminal").exception("request failed")
                 result.failed, result.answer = True, f"{type(e).__name__}: {e}"
+            finally:
+                cut_off.jobs().end(job)
 
         self._wait(threading.Thread(target=run, daemon=True), host)
         host.closed = True
@@ -1113,6 +1120,41 @@ def undo(which: str) -> int:
     said = [gate.undo_mgr.undo(row["op_id"]) for row in rows]           # newest first
     out(clean("\n".join(said)))
     return OK if all(s.startswith("Undid") for s in said) else FAILED
+
+
+def cmd_resume(args: argparse.Namespace) -> int:
+    """Carry on with a job that was cut off: the terminal was closed, or the PC lost power."""
+    from openpronto.memory import cut_off
+
+    rows = cut_off.jobs().left("terminal")
+    if args.id:
+        rows = [r for r in rows if r["id"] == args.id]
+    if args.list or not rows:
+        for r in rows:
+            out(f"{r['id']}  {one_line(r['typed'])[:90]}\n    {cut_off.in_words(r)}")
+        if not rows:
+            out(f"There is no job {clean(args.id)} to carry on with." if args.id else "No job was cut off.")
+        return FAILED if args.id and not rows else OK
+    row = rows[0]
+    if args.forget:
+        cut_off.jobs().end(row["id"])
+        out(f"Forgotten: {one_line(row['typed'])[:90]}")
+        return OK
+    folder = Path(row["folder"]) if row["folder"] else None
+    if folder and not folder.is_dir():
+        raise Problem(f"The folder of that job is gone: {folder}. Forget the job with: openpronto resume {row['id']} --forget", FAILED)
+    coding = row["chat"] == CODER_KEY
+    allow = folder_to_allow(args.allow_changes_in)
+    model = model_to_use(row["model"]) if row["model"] else ""
+    note(f"Carrying on with: {one_line(row['typed'])[:200]}")
+    if folder and not coding:
+        os.chdir(folder)
+    with Session(model, allow, live=False) as session:
+        cut_off.jobs().end(row["id"])
+        result = session.ask(cut_off.request_again(row), row["typed"], [], project=str(folder) if coding else "")
+        out(clean(result.answer))
+        _undo_hint(result)
+        return result.code
 
 
 def cmd_undo(args: argparse.Namespace) -> int:
@@ -1740,6 +1782,11 @@ def build_parser() -> argparse.ArgumentParser:
         actions.add_parser(name, help=about).add_argument("name")
     p = add("update", cmd_update, "look for a newer Pronto", as_json=False)
     p.add_argument("--when-there-is-one", choices=("off", "tell", "install"), help="from now on: never look, tell you, or install it when Pronto closes")
+    p = add("resume", cmd_resume, "carry on with a job that was cut off, or with the job with this id", as_json=False)
+    p.add_argument("id", nargs="?", default="")
+    p.add_argument("--list", action="store_true", help="show the jobs that were cut off")
+    p.add_argument("--forget", action="store_true", help="don't carry on with it, and forget it")
+    p.add_argument("--allow-changes-in", metavar="FOLDER", help="change files in this folder without asking")
     p = add("undo", cmd_undo, "take back the file changes of the last job, or of the job with this id", as_json=False)
     p.add_argument("id", nargs="?", default="")
     p.add_argument("--list", action="store_true", help="show what can be undone")
@@ -1750,7 +1797,7 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-COMMANDS = ("window", "chat", "ask", "do", "code", "models", "status", "routines", "skills", "addons", "update", "undo", "security", "settings")
+COMMANDS = ("window", "chat", "ask", "do", "code", "models", "status", "routines", "skills", "addons", "update", "undo", "resume", "security", "settings")
 
 
 def main(argv: list[str] | None = None) -> int:

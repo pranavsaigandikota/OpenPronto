@@ -299,7 +299,7 @@ TOOLS = [
 
 # Described to the model only when the request could need them, so that ordinary requests keep their short tool list.
 RUN_CODE = _fn("run_code", "Run Python, JavaScript or PowerShell code you wrote, in a sandbox without network and without access to the user's files. No approval is needed. "
-               "Print what you want to see. To work on the user's files, name them in files: copies are put next to the script, so open them by file name only. "
+               "Print what you want to see, whole numbers without .0. To work on the user's files, name them in files: copies are put next to the script, so open them by file name only. "
                "Python has its standard library only: csv, json, statistics and datetime are there, pandas and numpy are not.", {"code": _S, "language": {"type": "string", "enum": ["python", "javascript", "powershell"]}, "files": {"type": "array", "items": _S}}, ["code"])
 SEARCH_LIBRARY = _fn("search_library", "Search the folders the user added to Pronto's library (their notes, documents and code) by meaning and by words. Returns the best "
                      "passages with file and line. Use it for any question about what the user's own files say, then name the file in your answer.", {"query": _S}, ["query"])
@@ -598,7 +598,7 @@ def wants_code_run(text: str) -> bool:
 
 
 # Work a small model gets wrong in its head and right in ten lines of code: counting, totals, joining tables.
-_WORK_OUT_RE = re.compile(r"\b(?:how (?:many|much|often)|number of|count|sums?|totals?|add (?:\w+ ){0,3}up|average|mean|median|percent(?:age)?|most|least|highest|lowest|largest|smallest"
+_WORK_OUT_RE = re.compile(r"\b(?:how (?:many|much|often)|number of|count|oldest|youngest|earliest|latest|newest|sums?|totals?|add (?:\w+ ){0,3}up|average|mean|median|percent(?:age)?|most|least|highest|lowest|largest|smallest"
                           r"|join|merge|combine|compare|group(?:ed)? by|per (?:month|week|day|region|customer|person)|duplicates?|unique|distinct|alphabetical|statistics|in common|in both|not in|(?:larger|bigger|smaller|longer|shorter|older|newer|more|less|fewer|higher|lower) than)\b", re.I)
 
 
@@ -2482,6 +2482,15 @@ COUNT_WITH_CODE = ("[This is only the first page, to show what the lines look li
                    "named in files, and match the exact column or field that is asked for.]")
 TRY_CODE = ("You wrote code and nobody has run it. Run it now with run_code: put the function from the file in, call it with an ordinary case and with a case at each limit my request names, "
             "and compare what comes out with my words, one by one. If something is off, fix the file, then answer.")
+
+
+_STILL_TO_DO = re.compile(r"\b(?:I|we)(?:\s+(?:still|now|also|then))*\s+(?:need to|have to|must|should|will now|am going to)\s+(?:now\s+)?(?:update|correct|fix|change|rewrite|write|save|create|add|move|rename|delete|remove|replace)\b"
+                          r"|\b(?:I['\u2019]ll|let me)\s+(?:now\s+)?(?:update|correct|fix|change|rewrite|write|save|create|move|rename|delete|remove|replace)\b", re.I)
+
+
+def says_more_to_do(answer: str) -> bool:
+    """"Ed is the oldest. I need to update oldest.txt to contain only his name": an answer that names a step it did not take."""
+    return bool(_STILL_TO_DO.search((answer or "").replace("**", "")[-600:]))
 
 
 def code_to_try(places: list[Path]) -> bool:

@@ -34,7 +34,7 @@ if OUT:
     OUT.mkdir(parents=True, exist_ok=True)
 from unittest.mock import patch
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication, QMessageBox
+from PyQt6.QtWidgets import QApplication
 from openpronto.phone import phone_chat
 from openpronto.tools import pc_tools
 from openpronto.ui import workspace_ui as ui
@@ -252,7 +252,7 @@ def fake_exec(box):
 
 CURRENT = [""]
 results = []
-with (patch.object(ui.WorkspaceWindow, "_check_ollama"), patch.object(ui.instant, "warm"), patch.object(QMessageBox, "exec", fake_exec),
+with (patch.object(ui.WorkspaceWindow, "_check_ollama"), patch.object(ui.instant, "warm"), patch.object(ui.Box, "exec", fake_exec),
       patch.object(phone_chat, "detect_tailscale_ip", return_value=None), patch.object(phone_chat, "phone_chat_token", return_value="")):
     pc_tools.set_chat_model(MODEL)
     if not A.keep_model_choice:

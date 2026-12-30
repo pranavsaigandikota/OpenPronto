@@ -784,9 +784,13 @@ def choose(text: str, model: str, ctx: int) -> dict | None:
     """The added skill to use for a request that names none. One short question to the model that does the job, because local
     models seldom open a guide on their own. Measured with 16 skills: right in 53 of 58 requests, a skill used without need in
     1 of 40, 0.3 s. A skill with limits is left out: it would take tools away from a user who never asked for it."""
+    return _pick([s for s in skills.fitting(text) if needs_of(s) is None], text, model, ctx)
+
+
+def _pick(offers: list[dict], text: str, model: str, ctx: int) -> dict | None:
+    """The model's answer to which of these guides fits, if any."""
     from openpronto.models import cloud_brain
 
-    offers = [s for s in skills.fitting(text) if needs_of(s) is None]
     if not offers:
         return None
     names = [s["name"] for s in offers]
@@ -803,6 +807,48 @@ def choose(text: str, model: str, ctx: int) -> dict | None:
         log.info("no skill chosen: %s", e)
         return None
     return next((s for s in offers if s["name"] == picked), None)
+
+
+# ------------------------------------------------------------------ offering one that isn't added yet
+_offered: set[str] = set()              # asked about in this run of Pronto; one no is enough
+_loading = threading.Lock()
+
+
+def _fetch_list() -> None:
+    """The list of the library, once, in the background. Nothing about the request is sent."""
+    if library.entries is not None or library.refused() or not _loading.acquire(blocking=False):
+        return
+
+    def work() -> None:
+        try:
+            library.load()
+        except Exception as e:
+            log.info("no list of skills: %s", e)
+        finally:
+            _loading.release()
+
+    threading.Thread(target=work, daemon=True).start()
+
+
+def suggest(text: str, model: str, ctx: int) -> dict | None:
+    """A skill of the library that is not added and would suit this request, or None. Compared on this PC."""
+    if library.refused():
+        return None
+    if library.entries is None:
+        _fetch_list()                   # ready for the next request; this one doesn't wait
+        return None
+    others = [{"name": e["name"], "slug": e["name"], "description": e["description"], "only_by_name": False}
+              for e in library.entries if e["name"] not in _offered and not library.state(e) and not taken(e["name"])]
+    found = _pick(skills.fitting(text, closer=skills.CLEARLY, among=others), text, model, ctx) if others else None
+    if not found:
+        return None
+    _offered.add(found["name"])
+    return library.entry(found["name"])
+
+
+def offer_text(entry: dict) -> str:
+    return (f"Add the skill \u201c{title(entry['name'])}\u201d from the library, for a better result?\n\n{entry['description']}\n\n"
+            "It is a short written guide. Adding it runs nothing, and you can remove it on the Skills page.")
 
 
 # ------------------------------------------------------------------ films

@@ -645,7 +645,7 @@ class Session:
 
         class Host:
             jarvis = None
-            _stream_once, _history, _run_coder = window._stream_once, window._history, window._run_coder
+            _stream_once, _history, _run_coder, _offer_skill = window._stream_once, window._history, window._run_coder, window._offer_skill
 
             def __init__(self) -> None:
                 self.cancel: set[str] = set()
@@ -1136,6 +1136,53 @@ def _tune(args: argparse.Namespace) -> int:
     return OK
 
 
+def cmd_addons(args: argparse.Namespace) -> int:
+    from openpronto.system import addons
+
+    if args.action == "list":
+        rows = addons.listing()
+        if args.json:
+            print_json(rows)
+        else:
+            for r in rows:
+                out(f"{r['name']:<9}{'part of the app' if r['built_in'] else 'installed' if r['installed'] else 'not installed':<17}{r['about']}")
+        return OK
+    try:
+        if args.action == "remove":
+            gone = addons.remove(args.name)
+            note(f"Removed: {', '.join(gone) or 'nothing to uninstall'}.")
+        else:
+            note("Installing. This can take a while...")
+            addons.add(args.name, upgrade=args.action == "update")
+            note("Done. Restart Pronto if it is open.")
+    except addons.AddonError as e:
+        raise Problem(str(e)) from None
+    return OK
+
+
+def cmd_update(args: argparse.Namespace) -> int:
+    from openpronto.core import settings
+    from openpronto.system import updates
+
+    if args.when_there_is_one:
+        settings.set("updates", args.when_there_is_one)
+        note(f"Updates are now: {args.when_there_is_one}.")
+        return OK
+    try:
+        release = updates.newest()
+        if release is None:
+            out(f"OpenPronto {version()} is the newest version.")
+            return OK
+        out(f"OpenPronto {release['version']} is out. You have {version()}.")
+        if not updates.installed_by_setup():
+            out("Update it the way you installed it, for example: pip install -U openpronto")
+        elif confirm("Download and install it now? Pronto closes while it installs."):
+            updates.install(updates.download(release), release)
+    except updates.UpdateError as e:
+        raise Problem(str(e)) from None
+    return OK
+
+
 def cmd_models(args: argparse.Namespace) -> int:
     from openpronto.safety import net_policy
     from openpronto.tools import pc_tools
@@ -1622,6 +1669,14 @@ def build_parser() -> argparse.ArgumentParser:
     for name, about in (("show", "show the text of a library skill, or of author/skill on ClawHub, and what it may do"),
                         ("remove", "delete an added skill"), ("on", "let Pronto use it"), ("off", "keep it, but don't use it")):
         actions.add_parser(name, help=about).add_argument("name")
+    p = add("addons", cmd_addons, "list, add, update or remove the optional parts of Pronto")
+    actions = p.add_subparsers(dest="action", metavar="action")
+    p.set_defaults(action="list")
+    actions.add_parser("list", help="what there is").add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+    for name, about in (("add", "install it"), ("update", "bring it up to date"), ("remove", "uninstall it")):
+        actions.add_parser(name, help=about).add_argument("name")
+    p = add("update", cmd_update, "look for a newer Pronto", as_json=False)
+    p.add_argument("--when-there-is-one", choices=("off", "tell", "install"), help="from now on: never look, tell you, or install it when Pronto closes")
     p = add("undo", cmd_undo, "take back the file changes of the last job, or of the job with this id", as_json=False)
     p.add_argument("id", nargs="?", default="")
     p.add_argument("--list", action="store_true", help="show what can be undone")
@@ -1631,7 +1686,7 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-COMMANDS = ("window", "chat", "ask", "do", "code", "models", "status", "routines", "skills", "undo", "settings")
+COMMANDS = ("window", "chat", "ask", "do", "code", "models", "status", "routines", "skills", "addons", "update", "undo", "settings")
 
 
 def main(argv: list[str] | None = None) -> int:

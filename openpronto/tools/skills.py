@@ -449,10 +449,10 @@ def _parts(skill: dict) -> list[str]:
     return [f"search_document: {skill['name'].replace('-', ' ')}: {p}" for p in parts]
 
 
-def fitting(text: str, most: int = 3, closer: float = CLOSER) -> list[dict]:
-    """Added skills that suit the request, best first. The model sees their descriptions and decides whether to open one."""
+def fitting(text: str, most: int = 3, closer: float = CLOSER, among: list[dict] | None = None) -> list[dict]:
+    """Skills that suit the request, best first: the added ones, or those in ``among``. The model sees their descriptions and decides."""
     off = switched_off()
-    have = [s for s in added() if s["slug"] not in off and s["description"] and not s["only_by_name"]]
+    have = [s for s in (added() if among is None else among) if s["slug"] not in off and s["description"] and not s["only_by_name"]]
     if not have or len((text or "").split()) < 3:
         return []
     from openpronto.memory import library

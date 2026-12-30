@@ -81,6 +81,8 @@ class Settings:
     reply_style: str = "balanced"
     remember_chats: bool = True             # notes from one chat may be used in a later one
     look_up_facts: bool = False             # send the words of a fact question to Wikipedia before answering it
+    add_skills: str = "ask"                 # ask | auto | off: a library skill that would help with a request
+    updates: str = "off"                    # off | tell | install, see system/updates.py
     app_palette: str = "black"
     animations: bool = True                 # Windows' own "Animation effects" setting counts too
     wake_phrase: str = ""

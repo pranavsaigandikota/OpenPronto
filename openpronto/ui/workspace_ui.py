@@ -1152,6 +1152,7 @@ class WorkspaceWindow(QWidget):
     resource_state = pyqtSignal(object)               # resource_monitor.ResourceSnapshot
     _save_soon = pyqtSignal()                         # from another thread: save the chats
     skill_checked = pyqtSignal(str, str, str, bool)   # chat, message, what was typed, whether an added skill fits
+    addon_done = pyqtSignal(str)
     approval_requested = pyqtSignal(object)           # {"text", "bot", "event", "allowed"}
     def __init__(self, jarvis_ref=None, parent=None) -> None:
         super().__init__(parent)
@@ -1193,6 +1194,8 @@ class WorkspaceWindow(QWidget):
         self.stream_chunk.connect(self._on_stream_chunk)
         self.stream_finished.connect(self._on_stream_finished)
         self.approval_requested.connect(self._ask_approval)
+        self.addon_done.connect(lambda said: Box.information(self, "Pronto", said))
+        QTimer.singleShot(20_000, self._look_for_update)
         self.skill_checked.connect(self._on_skill_checked)
         from openpronto.safety.safety_gate import gate
         gate.set_install_approver(lambda action: self._approved(ASSISTANT_NAME, action, JARVIS_KEY) in {"once", "all"})
@@ -1945,6 +1948,7 @@ class WorkspaceWindow(QWidget):
         self.showNormal() if self.isMaximized() else self.showMaximized()
 
     def _quit_pronto(self):
+        self._install_waiting_update()
         self.close()
         QApplication.instance().quit()
 
@@ -3455,6 +3459,9 @@ class WorkspaceWindow(QWidget):
         skill = skill_library.asked_for(typed) if stage is None or not stage["more"] else None
         if skill is None and stage is None and use_tools and not use_cloud:
             skill = skill_library.choose(typed, model, eff_ctx)
+        if skill is None and stage is None and use_tools and not use_cloud and not (routine_state or {}).get("routine"):
+            offer = getattr(self, "_offer_skill", None)           # a stand-in for the window may not have it
+            skill = offer(bot, key, typed, model, eff_ctx, record) if offer else None
         if skill:
             parts.append(skill_library.guide(skill, int(eff_ctx * 1.4), typed))
             steps.append(f"Using the skill {skill['name']}")
@@ -3567,6 +3574,7 @@ class WorkspaceWindow(QWidget):
         approve_all = (stage or {}).get("approve_all") or file_guard.ApproveAll()
         changes: list[tuple[str, str, str]] = []     # every step meant to change something: (tool, what, why it failed or "")
         checked_claims = False
+        unapproved: list[str] = []       # steps that needed a yes and got none
         asked_new = pc_tools.files_to_create(typed) if use_tools and not long_task and not deep else []
         asked_reminded = False
         new_things = 0                # steps in a row that worked and brought something not seen before
@@ -3974,6 +3982,8 @@ class WorkspaceWindow(QWidget):
                         if misses[folder] >= 3:
                             result = (f"{result}\n\nThat is {misses[folder]} searches here that found nothing. Stop searching this folder. "
                                       "Use list_folder once if you need every name, then do the next part of my request.")
+                    if str(result).startswith("Action withheld. ") and name not in pc_tools.CHECKED_CHANGES:
+                        unapproved.append(pc_tools.describe(name, args))
                     msgs.append({"role": "tool", "tool_name": name, "content": trust.labelled(str(result))})
         except Exception as e:
             record.step("check", f"{model} stopped with an error", str(e), ok=False)
@@ -4015,12 +4025,14 @@ class WorkspaceWindow(QWidget):
         elif (wants_change or pc_tools.says_it_changed_files(answer, typed)) and use_tools and not changes and not ran_command and key not in self.cancel:
             answer += ("\n\n**Not done.** Nothing was saved or changed on disk for this message, whatever the answer above says. Ask again if you want the file."
                        if pc_tools.says_it_changed_files(answer, typed) else "\n\n*Checked: nothing was changed on disk for this message.*")
+        if unapproved and not left and key not in self.cancel:
+            answer += "\n\n**Not done.** You did not approve this, so it did not happen, whatever the answer above says:\n" + "\n".join(f"- {w}" for w in list(dict.fromkeys(unapproved))[:6])
         if key not in self.cancel and not made and not wants_change and not any(not c[2] for c in changes):
             opened_here = pc_tools.sources_line(trust.opened, answer)
             answer += f"\n\n{opened_here}" if opened_here else ""
         if stays and not use_cloud and (trust.private or learned):
             answer += f"\n\n{cloud_brain.STAYED_LINE}"
-        outcome = "stopped" if key in self.cancel else "not finished" if left or still or unsaved or ran_out else "changed files" if made else "done" if changes else "answered"
+        outcome = "stopped" if key in self.cancel else "not finished" if left or still or unsaved or ran_out or unapproved else "changed files" if made else "done" if changes else "answered"
         record.model = model
         record.step("answer", answer)
         activity().save(record, outcome)
@@ -4983,20 +4995,7 @@ class WorkspaceWindow(QWidget):
         button_row.addLayout(sc_btns)
         content.addWidget(buttons)
         body.addWidget(card)
-        body.addWidget(group_label("Module preferences"))
-        card, content = make_card()
-        content.setContentsMargins(16, 16, 16, 16)
-        content.setSpacing(4)
-
-        from openpronto.system import features as _features
-        content.addWidget(label("Saved for setup. Re-run the installer to add dependencies. These preferences do not disable running features.", "caption", wrap=True))
-        feat_state = _features.load_features()
-        for fkey, finfo in _features.FEATURE_CATALOG.items():
-            fcb = QCheckBox(str(finfo["label"]).replace("&", "&&"))
-            fcb.setChecked(bool(feat_state.get(fkey, False)))
-            fcb.toggled.connect(lambda checked, k=fkey: _features.set_feature(k, bool(checked)))
-            content.addWidget(fcb)
-        body.addWidget(card)
+        self._build_addons_card(body)
         body.addWidget(group_label("Appearance & replies"))
         card, content = make_card()
         app_colors = QComboBox()
@@ -5054,6 +5053,103 @@ class WorkspaceWindow(QWidget):
         palette.currentIndexChanged.connect(change_mix)
         card_row(content, "Pronto’s color mix", palette, lead=creature)
         body.addWidget(card)
+
+    def _offer_skill(self, bot: dict, key: str, typed: str, model: str, ctx: int, record) -> dict | None:
+        """A library skill that would help: added after a yes, or by itself when the user chose that."""
+        how = settings.add_skills
+        if how == "off" or os.environ.get("PRONTO_NO_SETUP_POPUP"):
+            return None
+        try:
+            entry = skill_library.suggest(typed, model, ctx)
+            if entry is None:
+                return None
+            ask = file_guard.Ask(skill_library.offer_text(entry), "other")
+            if how != "auto" and self._approved(bot.get("name", "Pronto"), ask, key) not in {"once", "all"}:
+                return None
+            name = skill_library.library.add(skill_library.library.fetch(entry["name"]))
+            record.step("check", f"Added the skill {name}")
+            return next((s for s in skills.added() if s["slug"] == name), None)
+        except Exception as e:                  # a skill is a help; the request is answered without it
+            log.info("no skill added: %s", e)
+            return None
+
+    def _build_addons_card(self, body) -> None:
+        from openpronto.system import addons, updates
+
+        body.addWidget(group_label("Add-ons and updates"))
+        card, content = make_card()
+        for row in addons.listing():
+            if row["built_in"]:
+                continue
+            button = QPushButton("Remove" if row["installed"] else "Install")
+            button.clicked.connect(lambda _=False, key=row["name"], there=row["installed"], b=button: self._change_addon(key, there, b))
+            card_row(content, f"{row['name'].capitalize()} add-on", button, sub=row["about"].replace("&", "&&"))
+        skill_way = QComboBox()
+        for text, key in (("Ask me", "ask"), ("Add them by itself", "auto"), ("Don't offer", "off")):
+            skill_way.addItem(text, key)
+        skill_way.setCurrentIndex(max(0, skill_way.findData(settings.add_skills)))
+        skill_way.currentIndexChanged.connect(lambda _: settings.set("add_skills", skill_way.currentData()))
+        card_row(content, "Skills that would help", skill_way, sub="Pronto fetches the list of the skill library and compares it with your request on this PC. Only that library, never other websites.")
+        choice = QComboBox()
+        for text, key in (("Don't look", "off"), ("Tell me", "tell"), ("Install when Pronto closes", "install")):
+            choice.addItem(text, key)
+        choice.setCurrentIndex(max(0, choice.findData(settings.updates)))
+        choice.currentIndexChanged.connect(lambda _: settings.set("updates", choice.currentData()))
+        card_row(content, "Updates", choice, sub="Looking asks GitHub for the newest version. A download is checked against the release before it runs.")
+        now = QPushButton("Check now")
+        now.clicked.connect(lambda: self._look_for_update(asked=True))
+        card_row(content, f"This is version {updates.__version__}", now)
+        body.addWidget(card)
+
+    def _change_addon(self, key: str, there: bool, button) -> None:
+        from openpronto.system import addons
+
+        button.setEnabled(False)
+        button.setText("Removing..." if there else "Installing...")
+
+        def work():
+            try:
+                addons.remove(key) if there else addons.add(key)
+                said = f"The {key} add-on was {'removed' if there else 'installed'}. Restart Pronto to use the change."
+            except Exception as e:
+                said = str(e)
+            self.addon_done.emit(said)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _look_for_update(self, asked: bool = False) -> None:
+        """In the background. Says nothing unless there is news, or the user pressed the button."""
+        from openpronto.system import updates
+
+        if not asked and (settings.updates == "off" or os.environ.get("PRONTO_NO_SETUP_POPUP")):
+            return
+
+        def work():
+            try:
+                release = updates.newest()
+                if release is None:
+                    said = f"Version {updates.__version__} is the newest." if asked else ""
+                elif settings.updates == "install" and updates.installed_by_setup():
+                    self._update_ready = (updates.download(release), release)
+                    said = f"Version {release['version']} is downloaded. It installs when you close Pronto."
+                else:
+                    said = f"Version {release['version']} is out. Get it from the project's Releases page, or run: openpronto update"
+            except updates.UpdateError as e:
+                said = str(e) if asked else ""
+            if said:
+                self.addon_done.emit(said)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _install_waiting_update(self) -> None:
+        from openpronto.system import updates
+
+        waiting, self._update_ready = getattr(self, "_update_ready", None), None
+        if waiting and settings.updates == "install":
+            try:
+                updates.install(*waiting)
+            except (updates.UpdateError, OSError):
+                log.warning("the downloaded update was not installed", exc_info=True)
 
     def _browse_voice_clip(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Choose an audio clip", str(Path.home()), "Audio (*.wav *.mp3 *.m4a *.flac *.ogg *.opus *.aac *.wma *.mp4 *.webm);;All files (*)")

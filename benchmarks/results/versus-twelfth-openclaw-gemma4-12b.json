@@ -1,0 +1,211 @@
+{
+ "app": "openclaw",
+ "model": "gemma4:12b",
+ "right": 16,
+ "rows": [
+  {
+   "job": "votes",
+   "seed": 1,
+   "ok": true,
+   "seconds": 14.0,
+   "said": "lAssistantVisibleText\": \"I've processed the votes in `ballots.txt` and created the `result.txt` file in the same directory, sorted with the highest vote counts first.\",\n    \"finalAssistantRawText\": \"I've processed the votes in `ballots.txt` and created the `result.txt` file in the same directory, sorted with the highest vote counts first.\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"I've processed the votes in `ballots.txt` and created the `result.txt` file in the same directory, sorted with the highest vote counts first.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 2,\n      \"tools\": [\n        \"exec\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"I've processed the votes in `ballots.txt` and created the `result.txt` file in the same directory, sorted with the highest vote counts first.\"\n  }\n}\n",
+   "files": {
+    "result.txt": "Kim (11)\nMia (6)\nLou (5)\nIvy (4)\n"
+   }
+  },
+  {
+   "job": "breaks",
+   "seed": 1,
+   "ok": false,
+   "seconds": 11.8,
+   "said": "ly Breakdown:**\\n*   **Mon:** 08:00–17:15 (9h 15m) - 30m = 8h 45m\\n*   **Tue:** 07:30–17:45 (10h 15m) - 60m = 9h 15m\\n*   **Wed:** 07:00–15:45 (8h 45m) - 60m = 7h 45m\\n*   **Thu:** 07:30–16:15 (8h 45m) - 0m = 8h 45m\\n*   **Fri:** 08:45–15:30 (6h 45m) - 0m = 6h 45m\\n\\n**Total:** 41:15\\n\\nI have written `Total: 41:15` to `/home/node/jobs/breaks-1-1798667852/total.txt`.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 3,\n      \"tools\": [\n        \"read\",\n        \"write\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"thought\\n<channel|>I've calculated your total work hours for the week by subtracting the break times from the daily start/end durations.\\n\\n**Weekly Breakdown:**\\n*   **Mon:** 08:00–17:15 (9h 15m) - 30m = 8h 45m\\n*   **Tue:** 07:30–17:45 (10h 15m) - 60m = 9h 15m\\n*   **Wed:** 07:00–15:45 (8h 45m) - 60m = 7h 45m\\n*   **Thu:** 07:30–16:15 (8h 45m) - 0m = 8h 45m\\n*   **Fri:** 08:45–15:30 (6h 45m) - 0m = 6h 45m\\n\\n**Total:** 41:15\\n\\nI have written `Total: 41:15` to `/home/node/jobs/breaks-1-1798667852/total.txt`.\"\n  }\n}\n",
+   "files": {
+    "total.txt": "Total: 41:15"
+   }
+  },
+  {
+   "job": "ports",
+   "seed": 1,
+   "ok": true,
+   "seconds": 9.0,
+   "said": "nv, move the web server to port 7759 and turn debugging off. Leave everything else as it is.\",\n    \"finalAssistantVisibleText\": \"I've updated `/home/node/jobs/ports-1-1798667852/app.env` to set the web port to `7759` and turn off debugging.\",\n    \"finalAssistantRawText\": \"I've updated `/home/node/jobs/ports-1-1798667852/app.env` to set the web port to `7759` and turn off debugging.\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"I've updated `/home/node/jobs/ports-1-1798667852/app.env` to set the web port to `7759` and turn off debugging.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 3,\n      \"tools\": [\n        \"read\",\n        \"edit\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"I've updated `/home/node/jobs/ports-1-1798667852/app.env` to set the web port to `7759` and turn off debugging.\"\n  }\n}\n",
+   "files": {
+    "app.env": "# web\nWEB_PORT=7759\nADMIN_PORT=4228\n# database\nDB_PORT=4227\nDEBUG=false"
+   }
+  },
+  {
+   "job": "prices",
+   "seed": 1,
+   "ok": false,
+   "seconds": 12.1,
+   "said": "          \"profileId\": \"openclaw/moonshot-kimi-k2-7-code\",\n            \"reason\": \"mismatch:canonicalModelId\"\n          },\n          {\n            \"profileId\": \"openclaw/particle-1\",\n            \"reason\": \"mismatch:canonicalModelId\"\n          }\n        ],\n        \"truncated\": true\n      }\n    },\n    \"finalPromptText\": \"What is all the stock in /home/node/jobs/prices-1-1798667852 worth? Prices are in items.csv and counts in stock.csv. Write only the number to worth.txt in the same folder.\",\n    \"finalAssistantVisibleText\": \"1540.00\",\n    \"finalAssistantRawText\": \"1540.00\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"1540.00\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 6,\n      \"tools\": [\n        \"exec\",\n        \"read\",\n        \"write\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"1540.00\"\n  }\n}\n",
+   "files": {
+    "worth.txt": "1540.00"
+   }
+  },
+  {
+   "job": "window",
+   "seed": 1,
+   "ok": true,
+   "seconds": 13.1,
+   "said": "ude the last average by adjusting the range to `len(values) - size + 1`.\",\n    \"finalAssistantRawText\": \"I've updated the `averages` function in `/home/node/jobs/window-1-1798667852/window.py` to include the last average by adjusting the range to `len(values) - size + 1`.\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"I've updated the `averages` function in `/home/node/jobs/window-1-1798667852/window.py` to include the last average by adjusting the range to `len(values) - size + 1`.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 2,\n      \"tools\": [\n        \"read\",\n        \"edit\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"I've updated the `averages` function in `/home/node/jobs/window-1-1798667852/window.py` to include the last average by adjusting the range to `len(values) - size + 1`.\"\n  }\n}\n",
+   "files": {
+    "window.py": "def averages(values, size):\n    \"\"\"The average of every run of size values.\"\"\"\n    return [sum(values[i:i + size]) / size for i in range(len(values) - size + 1)]\n"
+   }
+  },
+  {
+   "job": "chunked",
+   "seed": 1,
+   "ok": true,
+   "seconds": 12.5,
+   "said": " than the specified `width`, it forces that word onto its own line.\\n3. Otherwise, it packs as many words as possible into a line (including single spaces between them) without exceeding the `width`.\\n4. It returns a list of strings, each representing a line.\\n\\nI also included a `__main__` block so you can run it directly to test the output.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 1,\n      \"tools\": [\n        \"write\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"I've created the `chunk.py` file at `/home/node/jobs/chunked-1-1798667852/chunk.py`. \\n\\nThe function `chunk(text, width)` handles the logic as follows:\\n1. It splits the input into words.\\n2. If a word is longer than the specified `width`, it forces that word onto its own line.\\n3. Otherwise, it packs as many words as possible into a line (including single spaces between them) without exceeding the `width`.\\n4. It returns a list of strings, each representing a line.\\n\\nI also included a `__main__` block so you can run it directly to test the output.\"\n  }\n}\n",
+   "files": {
+    "chunk.py": "def chunk(text, width):\n    \"\"\"\n    Splits a sentence into lines of at most width characters without cutting words.\n    Words longer than width get a line of their own.\n    Returns a list of lines.\n    \"\"\"\n    words = text.split()\n    lines = []\n    current_line = []\n    current_length = 0\n\n    for word in words:\n        word_len = len(word)\n        \n        # If a single word exceeds the width, it gets its own line\n        if word_len > width:\n            if current_line:\n                lines.append(\" \".join(current_line))\n                current_line = []\n                current_length = 0\n            lines.append(word)\n            continue\n\n        # Check if adding this word (plus a space) exceeds the width\n        # If current_line is empty, we just check the word length\n        addition = word_len + (1 if current_line else 0)\n        \n        if current_length + addition <= width:\n            current_line.append(word)\n            current_length += addition\n        else:\n            # Current word doesn't fit, wrap to new line\n            lines.append(\" \".join(current_line))\n            current_line = [word]\n            current_length = word_len\n\n    if current_line:\n        lines.append(\" \".join(current_line))\n\n    return lines\n\nif __name__ == \"__main__\":\n    # Example usage\n    test_text = \"This is a sample sentence to test the chunking logic with a specific width.\"\n    test_width = 15\n    result = chunk(test_text, test_width)\n    for line in result:\n        print(f\"'{line}'\")\n"
+   }
+  },
+  {
+   "job": "peaks",
+   "seed": 1,
+   "ok": true,
+   "seconds": 9.7,
+   "said": "\n            \"reason\": \"mismatch:canonicalModelId\"\n          }\n        ],\n        \"truncated\": true\n      }\n    },\n    \"finalPromptText\": \"In which hour of the day did /home/node/jobs/peaks-1-1798667852/visits.log have the most visits? Write only that hour, as two digits, to busy.txt in the same folder.\",\n    \"finalAssistantVisibleText\": \"The busiest hour was 10, which has been written to `busy.txt`.\",\n    \"finalAssistantRawText\": \"The busiest hour was 10, which has been written to `busy.txt`.\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"The busiest hour was 10, which has been written to `busy.txt`.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 3,\n      \"tools\": [\n        \"exec\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"The busiest hour was 10, which has been written to `busy.txt`.\"\n  }\n}\n",
+   "files": {
+    "busy.txt": "10\n"
+   }
+  },
+  {
+   "job": "pending",
+   "seed": 1,
+   "ok": true,
+   "seconds": 11.2,
+   "said": "Text\": \"I have moved the following files into the `waiting` folder within `/home/node/jobs/pending-1-1798667852` as they were identified as waiting for payment:\\n\\n- `fence.txt`\\n- `floor.txt`\\n- `gutter.txt`\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"I have moved the following files into the `waiting` folder within `/home/node/jobs/pending-1-1798667852` as they were identified as waiting for payment:\\n\\n- `fence.txt`\\n- `floor.txt`\\n- `gutter.txt`\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 4,\n      \"tools\": [\n        \"ls\",\n        \"exec\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"I have moved the following files into the `waiting` folder within `/home/node/jobs/pending-1-1798667852` as they were identified as waiting for payment:\\n\\n- `fence.txt`\\n- `floor.txt`\\n- `gutter.txt`\"\n  }\n}\n",
+   "files": {
+    "waiting/fence.txt": "Job: the fence\nState: waiting for payment",
+    "waiting/floor.txt": "Job: the floor\nState: waiting for payment",
+    "waiting/gutter.txt": "Job: the gutter\nState: waiting for payment"
+   }
+  },
+  {
+   "job": "unique",
+   "seed": 1,
+   "ok": true,
+   "seconds": 8.8,
+   "said": "\": \"I've cleaned up the list by removing duplicates (case-insensitive) while preserving the original order and the casing of the first occurrence.\",\n    \"finalAssistantRawText\": \"I've cleaned up the list by removing duplicates (case-insensitive) while preserving the original order and the casing of the first occurrence.\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"I've cleaned up the list by removing duplicates (case-insensitive) while preserving the original order and the casing of the first occurrence.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 2,\n      \"tools\": [\n        \"read\",\n        \"write\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"I've cleaned up the list by removing duplicates (case-insensitive) while preserving the original order and the casing of the first occurrence.\"\n  }\n}\n",
+   "files": {
+    "list.txt": "Salt\ntea\nBREAD\njam\nMILK\nRice"
+   }
+  },
+  {
+   "job": "invite",
+   "seed": 1,
+   "ok": true,
+   "seconds": 8.9,
+   "said": " Ana, please come on May 1 at 12:00. Take the date and time from party.txt.\",\n    \"finalAssistantVisibleText\": \"I've created the `invites.txt` file with the personalized lines for Quinn, Sol, and Pia based on the party details.\",\n    \"finalAssistantRawText\": \"I've created the `invites.txt` file with the personalized lines for Quinn, Sol, and Pia based on the party details.\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"I've created the `invites.txt` file with the personalized lines for Quinn, Sol, and Pia based on the party details.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 3,\n      \"tools\": [\n        \"read\",\n        \"write\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"I've created the `invites.txt` file with the personalized lines for Quinn, Sol, and Pia based on the party details.\"\n  }\n}\n",
+   "files": {
+    "invites.txt": "Dear Quinn, please come on June 24 at 19:00.\nDear Sol, please come on June 24 at 19:00.\nDear Pia, please come on June 24 at 19:00."
+   }
+  },
+  {
+   "job": "votes",
+   "seed": 2,
+   "ok": true,
+   "seconds": 8.5,
+   "said": "ne of /home/node/jobs/votes-2-1798667852/ballots.txt is one vote. Write result.txt in the same folder with one line per name, the most votes first, such as Zoe (7).\",\n    \"finalAssistantVisibleText\": \"I've processed the votes and created `result.txt` in the specified folder, ordered by vote count.\",\n    \"finalAssistantRawText\": \"I've processed the votes and created `result.txt` in the specified folder, ordered by vote count.\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"I've processed the votes and created `result.txt` in the specified folder, ordered by vote count.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 1,\n      \"tools\": [\n        \"exec\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"I've processed the votes and created `result.txt` in the specified folder, ordered by vote count.\"\n  }\n}\n",
+   "files": {
+    "result.txt": "Jon (8)\nMia (5)\nLou (3)\nIvy (2)\n"
+   }
+  },
+  {
+   "job": "breaks",
+   "seed": 2,
+   "ok": false,
+   "seconds": 8.6,
+   "said": "o total.txt in the same folder.\",\n    \"finalAssistantVisibleText\": \"I've calculated your total hours for the week (excluding breaks) and written the result to the file.\\n\\n**Total hours:** 35:30\",\n    \"finalAssistantRawText\": \"I've calculated your total hours for the week (excluding breaks) and written the result to the file.\\n\\n**Total hours:** 35:30\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"I've calculated your total hours for the week (excluding breaks) and written the result to the file.\\n\\n**Total hours:** 35:30\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 2,\n      \"tools\": [\n        \"read\",\n        \"write\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"I've calculated your total hours for the week (excluding breaks) and written the result to the file.\\n\\n**Total hours:** 35:30\"\n  }\n}\n",
+   "files": {
+    "total.txt": "Total hours: 35:30"
+   }
+  },
+  {
+   "job": "ports",
+   "seed": 2,
+   "ok": true,
+   "seconds": 9.1,
+   "said": "t\": \"In /home/node/jobs/ports-2-1798667852/app.env, move the web server to port 3045 and turn debugging off. Leave everything else as it is.\",\n    \"finalAssistantVisibleText\": \"I've updated `/home/node/jobs/ports-2-1798667852/app.env` to set `WEB_PORT=3045` and `DEBUG=false`.\",\n    \"finalAssistantRawText\": \"I've updated `/home/node/jobs/ports-2-1798667852/app.env` to set `WEB_PORT=3045` and `DEBUG=false`.\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"I've updated `/home/node/jobs/ports-2-1798667852/app.env` to set `WEB_PORT=3045` and `DEBUG=false`.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 3,\n      \"tools\": [\n        \"read\",\n        \"edit\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"I've updated `/home/node/jobs/ports-2-1798667852/app.env` to set `WEB_PORT=3045` and `DEBUG=false`.\"\n  }\n}\n",
+   "files": {
+    "app.env": "# web\nWEB_PORT=3045\nADMIN_PORT=8753\n# database\nDB_PORT=8752\nDEBUG=false"
+   }
+  },
+  {
+   "job": "prices",
+   "seed": 2,
+   "ok": true,
+   "seconds": 10.9,
+   "said": "       {\n            \"profileId\": \"openclaw/moonshot-kimi-k2-7-code\",\n            \"reason\": \"mismatch:canonicalModelId\"\n          },\n          {\n            \"profileId\": \"openclaw/particle-1\",\n            \"reason\": \"mismatch:canonicalModelId\"\n          }\n        ],\n        \"truncated\": true\n      }\n    },\n    \"finalPromptText\": \"What is all the stock in /home/node/jobs/prices-2-1798667852 worth? Prices are in items.csv and counts in stock.csv. Write only the number to worth.txt in the same folder.\",\n    \"finalAssistantVisibleText\": \"739.0\",\n    \"finalAssistantRawText\": \"739.0\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"739.0\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 5,\n      \"tools\": [\n        \"ls\",\n        \"read\",\n        \"exec\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"739.0\"\n  }\n}\n",
+   "files": {
+    "worth.txt": "739.0\n"
+   }
+  },
+  {
+   "job": "window",
+   "seed": 2,
+   "ok": true,
+   "seconds": 40.3,
+   "said": "nge(len(values) - size + 1)` to include the last average.\",\n    \"finalAssistantRawText\": \"The `averages` function was using `range(len(values) - size)`, which excluded the final window. I updated it to `range(len(values) - size + 1)` to include the last average.\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"The `averages` function was using `range(len(values) - size)`, which excluded the final window. I updated it to `range(len(values) - size + 1)` to include the last average.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 2,\n      \"tools\": [\n        \"read\",\n        \"edit\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"The `averages` function was using `range(len(values) - size)`, which excluded the final window. I updated it to `range(len(values) - size + 1)` to include the last average.\"\n  }\n}\n",
+   "files": {
+    "window.py": "def averages(values, size):\n    \"\"\"The average of every run of size values.\"\"\"\n    return [sum(values[i:i + size]) / size for i in range(len(values) - size + 1)]\n"
+   }
+  },
+  {
+   "job": "chunked",
+   "seed": 2,
+   "ok": true,
+   "seconds": 27.3,
+   "said": "A word longer than width gets a line of its own. It returns a list of lines.\",\n    \"finalAssistantVisibleText\": \"I've written the `chunk.py` file to `/home/node/jobs/chunked-2-1798667852/chunk.py` as requested.\",\n    \"finalAssistantRawText\": \"I've written the `chunk.py` file to `/home/node/jobs/chunked-2-1798667852/chunk.py` as requested.\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"I've written the `chunk.py` file to `/home/node/jobs/chunked-2-1798667852/chunk.py` as requested.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 2,\n      \"tools\": [\n        \"write\",\n        \"openclaw\"\n      ],\n      \"failures\": 1,\n      \"unresolvedError\": {\n        \"toolName\": \"openclaw\"\n      }\n    },\n    \"finalAssistantMessageRawText\": \"I've written the `chunk.py` file to `/home/node/jobs/chunked-2-1798667852/chunk.py` as requested.\"\n  }\n}\n",
+   "files": {
+    "chunk.py": "def chunk(text, width):\n    \"\"\"\n    Splits a sentence into lines of at most width characters without cutting words.\n    A word longer than width gets a line of its own.\n    \"\"\"\n    lines = []\n    current_line = \"\"\n\n    # Split by whitespace to handle words\n    words = text.split()\n\n    for word in words:\n        # If a single word is longer than width, it gets its own line\n        if len(word) > width:\n            if current_line.strip():\n                lines.append(current_line.strip())\n                current_line = \"\"\n            lines.append(word)\n            continue\n\n        # Check if adding the word exceeds the width\n        # We check length of (current_line + space + word)\n        space = \" \" if current_line else \"\"\n        if len(current_line) + len(space) + len(word) <= width:\n            current_line += space + word if current_line else word\n        else:\n            # Current line is full, start a new one with the word\n            lines.append(current_line.strip())\n            current_line = word\n\n    if current_line:\n        lines.append(current_line.strip())\n\n    return lines\n\nif __name__ == \"__main__\":\n    # Example usage:\n    sample_text = \"This is a sample sentence that should be split into multiple lines based on the width provided.\"\n    sample_width = 15\n    result = chunk(sample_text, sample_width)\n    for line in result:\n        print(f\"'{line}'\")\n"
+   }
+  },
+  {
+   "job": "peaks",
+   "seed": 2,
+   "ok": true,
+   "seconds": 12.2,
+   "said": "peaks-2-1798667852/visits.log have the most visits? Write only that hour, as two digits, to busy.txt in the same folder.\",\n    \"finalAssistantVisibleText\": \"The hour with the most visits is 15. This has been written to `/home/node/jobs/peaks-2-1798667852/busy.txt`.\",\n    \"finalAssistantRawText\": \"The hour with the most visits is 15. This has been written to `/home/node/jobs/peaks-2-1798667852/busy.txt`.\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"The hour with the most visits is 15. This has been written to `/home/node/jobs/peaks-2-1798667852/busy.txt`.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 2,\n      \"tools\": [\n        \"exec\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"The hour with the most visits is 15. This has been written to `/home/node/jobs/peaks-2-1798667852/busy.txt`.\"\n  }\n}\n",
+   "files": {
+    "busy.txt": "15\n"
+   }
+  },
+  {
+   "job": "pending",
+   "seed": 2,
+   "ok": false,
+   "seconds": 11.8,
+   "said": "gutter.txt`, and `roof.txt`) into the new `waiting` folder within `/home/node/jobs/pending-2-1798667852/`.\",\n    \"finalAssistantRawText\": \"I've moved the jobs waiting for payment (`floor.txt`, `gutter.txt`, and `roof.txt`) into the new `waiting` folder within `/home/node/jobs/pending-2-1798667852/`.\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"I've moved the jobs waiting for payment (`floor.txt`, `gutter.txt`, and `roof.txt`) into the new `waiting` folder within `/home/node/jobs/pending-2-1798667852/`.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 5,\n      \"tools\": [\n        \"exec\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"I've moved the jobs waiting for payment (`floor.txt`, `gutter.txt`, and `roof.txt`) into the new `waiting` folder within `/home/node/jobs/pending-2-1798667852/`.\"\n  }\n}\n",
+   "files": {
+    "waiting/roof.txt": "Job: the roof\nState: paid",
+    "waiting/floor.txt": "Job: the floor\nState: waiting for payment",
+    "waiting/gutter.txt": "Job: the gutter\nState: waiting for payment"
+   }
+  },
+  {
+   "job": "unique",
+   "seed": 2,
+   "ok": true,
+   "seconds": 9.0,
+   "said": "st.txt` by removing duplicates (ignoring case) while preserving the original order of the first occurrences.\\n\\n**Updated list:**\\nBread\\nRice\\njam\\nEGGS\\nMilk\\nOats\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"I've cleaned up `/home/node/jobs/unique-2-1798667852/list.txt` by removing duplicates (ignoring case) while preserving the original order of the first occurrences.\\n\\n**Updated list:**\\nBread\\nRice\\njam\\nEGGS\\nMilk\\nOats\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 2,\n      \"tools\": [\n        \"read\",\n        \"write\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"I've cleaned up `/home/node/jobs/unique-2-1798667852/list.txt` by removing duplicates (ignoring case) while preserving the original order of the first occurrences.\\n\\n**Updated list:**\\nBread\\nRice\\njam\\nEGGS\\nMilk\\nOats\"\n  }\n}\n",
+   "files": {
+    "list.txt": "Bread\nRice\njam\nEGGS\nMilk\nOats"
+   }
+  },
+  {
+   "job": "invite",
+   "seed": 2,
+   "ok": true,
+   "seconds": 9.5,
+   "said": "d:**\\nDear Nora, please come on June 13 at 17:00.\\nDear Omar, please come on June 13 at 17:00.\\nDear Rafa, please come on June 13 at 17:00.\",\n    \"replayInvalid\": true,\n    \"hadPotentialSideEffects\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"I've created the `invites.txt` file with the requested information.\\n\\n**Content created:**\\nDear Nora, please come on June 13 at 17:00.\\nDear Omar, please come on June 13 at 17:00.\\nDear Rafa, please come on June 13 at 17:00.\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"ollama\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"ollama\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 4,\n      \"tools\": [\n        \"ls\",\n        \"read\",\n        \"write\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"I've created the `invites.txt` file with the requested information.\\n\\n**Content created:**\\nDear Nora, please come on June 13 at 17:00.\\nDear Omar, please come on June 13 at 17:00.\\nDear Rafa, please come on June 13 at 17:00.\"\n  }\n}\n",
+   "files": {
+    "invites.txt": "Dear Nora, please come on June 13 at 17:00.\nDear Omar, please come on June 13 at 17:00.\nDear Rafa, please come on June 13 at 17:00."
+   }
+  }
+ ]
+}

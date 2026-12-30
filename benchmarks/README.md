@@ -259,9 +259,9 @@ Reading and writing pull in different directions, so [whole_request.py](whole_re
 | The same with a larger batch and the expert cache | **5.2** | **5.5** |
 | The same with a larger batch only | **4.2** | 7.7 |
 
-- These are the settings Pronto chooses from when a model doesn't fit on the card. It measures them on your PC and keeps one only if it is clearly faster.
+- Pronto measures these settings on your PC when a model doesn't fit on the card, and keeps one only if it is clearly faster. The larger batch then works right away. The expert cache is read when Ollama starts, so it works when Pronto starts Ollama itself; otherwise `openpronto models tune` tells you what to set.
 - For Gemma 4 12B, which fits on this card, and for Qwen3.8 27B, which has no experts, the cache changed nothing.
-- Medians of two runs of each cell. Raw results: [80B](results/whole-request-qwen3-coder-next.json), [35B](results/whole-request-qwen3.6-35b.json), [Gemma 4 12B](results/whole-request-gemma4-12b.json), [27B](results/whole-request-qwen3-8-27b.json).
+- Medians of two runs for the 80B and 35B models, one run for the other two. Raw results: [80B](results/whole-request-qwen3-coder-next.json), [35B](results/whole-request-qwen3.6-35b.json), [Gemma 4 12B](results/whole-request-gemma4-12b.json), [27B](results/whole-request-qwen3-8-27b.json).
 
 ## Files longer than the model's window
 

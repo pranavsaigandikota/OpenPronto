@@ -26,6 +26,7 @@ class CatalogServer:
     args: tuple[str, ...] = ()            # "{input}" is replaced with what the user gives
     url: str = ""
     headers: dict = field(default_factory=dict)
+    env: dict = field(default_factory=dict)      # settings for a local server; "{input}" is replaced, as in args
     ask: str = ""                         # "folder", "token", "address_token", "sign_in" or "client_file": what the user must supply
     ask_label: str = ""
     setup_url: str = ""
@@ -64,6 +65,12 @@ CATALOG: tuple[CatalogServer, ...] = (
     CatalogServer("git", "Git", "Reads history, diffs and branches of a Git repository.", "code",
                   "uvx", ("mcp-server-git", "--repository", "{input}"),
                   ask="folder", ask_label="Git repository folder", group="Code and websites"),
+    # A fixed version: it is handed the password that controls your recordings and streams.
+    CatalogServer("obs", "OBS Studio", "Switch scenes, mute sources, start and stop recording or streaming.", "play",
+                  "npx", ("-y", "obs-mcp@1.1.0"), env={"OBS_WEBSOCKET_PASSWORD": "{input}"},
+                  ask="token", ask_label="OBS WebSocket password (in OBS: Tools, WebSocket Server Settings)",
+                  setup_url="https://github.com/royshil/obs-mcp", group="Design and media",
+                  about=r"\bobs\b|\bscenes?\b|\brecording\b|\blive ?stream"),
     CatalogServer("supabase", "Supabase", "Connect a Supabase project with a scoped access token. Database SQL is read-only by default.", "database",
                   url="https://mcp.supabase.com/mcp?read_only=true", headers={"Authorization": "Bearer {input}"},
                   ask="token", ask_label="Supabase personal access token", group="Code and websites", setup_url="https://supabase.com/docs/guides/ai-tools/mcp"),
@@ -277,5 +284,5 @@ def add(server: CatalogServer, user_input: str = "", address: str = "") -> dict:
     elif server.url:
         cfg = {"transport": "http", "url": fill(server.url), "headers": {k: fill(v) for k, v in server.headers.items()}}
     else:
-        cfg = {"transport": "stdio", "command": server.command, "args": [fill(a) for a in server.args]}
+        cfg = {"transport": "stdio", "command": server.command, "args": [fill(a) for a in server.args], "env": {k: fill(v) for k, v in server.env.items()}}
     return mcp_client.manager.add_server({"id": server.id, "name": server.name, "catalog": server.id, **cfg})

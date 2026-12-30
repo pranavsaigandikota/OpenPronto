@@ -42,7 +42,7 @@
 - **Desktop and web.** It can use your apps with its own cursor. Browser helpers each get their own window and cursor, so your mouse stays free. They are ready after you add the browser module: tick **Browser & Desktop Agents** in **Settings → Module preferences** and run OpenProntoSetup.exe again.
 - **[From your phone](docs/PHONE_CHAT.md).** Message Pronto through Telegram for free. Only the phone you link can write to it, no port is opened on your PC, and commands and mail still have to be approved at the PC.
 - **Logins.** "Remember my GitHub login" saves it encrypted on your PC. The model never sees the password.
-- **46 ready-made connections,** from [Gmail](docs/GMAIL.md) and Google Calendar to Todoist, Jira and Home Assistant, plus any other MCP server. In Gmail it writes drafts, and you press Send. Gmail is well used; [most of the others are new and untried](docs/CONNECTIONS.md#what-we-really-tried).
+- **47 ready-made connections,** from [Gmail](docs/GMAIL.md) and Google Calendar to Todoist, Jira and Home Assistant, plus any other MCP server. In Gmail it writes drafts, and you press Send. Gmail is well used; [most of the others are new and untried](docs/CONNECTIONS.md#what-we-really-tried).
 - **[Skills](docs/SKILLS.md) and routines.** Add guides for kinds of tasks from the [library](https://pranavsaig.dev/OpenPronto/skills/), from [ClawHub](docs/SKILLS.md), or [write your own](docs/MAKE_A_SKILL.md). Or let Pronto act on a schedule or when a file arrives.
 - **Code in a sandbox.** Small programs Pronto writes run without internet and without access to your files, except copies of the ones they need.
 - **Activity and undo.** See every step, tool call and changed line. Many file changes can be undone under **History**.

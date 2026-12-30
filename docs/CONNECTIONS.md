@@ -8,7 +8,7 @@ Open **Tools & MCP** and search under **Connect a service**. The [catalog](https
 | --- | --- | --- |
 | With its own sign-in page | Press **Connect** and sign in there. Pronto never sees your password. | Todoist, Notion, Linear, Jira, Dropbox, Canva, Cal.com, Sentry |
 | Google | Register your own copy of Pronto once, as in the [Gmail guide](GMAIL.md). The same file is used for Calendar and Drive. | Gmail, Google Calendar, Google Drive |
-| With an access token | Paste a token from the service | GitHub, Supabase, Home Assistant |
+| With an access token | Paste a token from the service | GitHub, Supabase, Home Assistant, OBS Studio |
 | Without an account | Press **Add** | Library docs, Microsoft Learn, GitHub explained, Hugging Face |
 | Any other MCP server | **Add MCP server**, then its address or command | |
 
@@ -27,6 +27,14 @@ What you ask of a service goes to that service. What comes back stays on your PC
 **Left out on purpose:** payment services such as Stripe and PayPal. A small model shouldn't move money.
 
 **Can't be added this way yet:** Slack, Asana, HubSpot and Box accept only apps they have registered themselves. Zapier or IFTTT may reach them.
+
+## OBS Studio
+
+1. In OBS, open **Tools**, **WebSocket Server Settings**, turn the server on and copy its password.
+2. In Pronto, press **Add** next to OBS Studio and paste the password. Node.js is needed.
+3. Ask, for example, "switch OBS to my camera scene". Pronto asks before anything that changes OBS.
+
+This uses [obs-mcp](https://github.com/royshil/obs-mcp), a program by other people, at version 1.1.0. It is downloaded when you add it. We have not tried it with OBS yet.
 
 ## Home Assistant
 

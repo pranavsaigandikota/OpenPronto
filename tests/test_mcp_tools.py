@@ -206,3 +206,10 @@ def test_a_mail_search_has_no_made_up_senders():
         ("from:ana@example.com lunch", "when does she want to meet?", "from:ana@example.com lunch"),
         ('from:"City Power" bill', "how much is my City Power bill?", 'from:"City Power" bill')):
         assert manager.real_senders(query, asked) == wanted
+
+
+def test_obs_gets_its_password_as_a_setting_and_a_fixed_version(monkeypatch):
+    saved = {}
+    monkeypatch.setattr(mcp_catalog.mcp_client.manager, "add_server", lambda cfg: saved.update(cfg) or cfg)
+    mcp_catalog.add(next(s for s in mcp_catalog.CATALOG if s.id == "obs"), "hunter2")
+    assert saved["env"] == {"OBS_WEBSOCKET_PASSWORD": "hunter2"} and saved["args"] == ["-y", "obs-mcp@1.1.0"]

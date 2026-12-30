@@ -48,6 +48,13 @@ FEATURE_CATALOG: dict[str, dict[str, Any]] = {
         "default": False,
         "packages": ["yt-dlp>=2025.1.15", "opencv-contrib-python>=4.10,<5"],
     },
+    # No Python packages: it drives the Blender program you have installed. "switch" makes it an add-on all the same.
+    "blender": {
+        "label": "Blender (build and change 3D scenes; needs Blender installed)",
+        "default": False,
+        "packages": [],
+        "switch": True,
+    },
 }
 
 CORE_PACKAGES: list[str] = [

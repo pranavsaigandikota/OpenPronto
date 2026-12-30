@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from openpronto.safety import file_guard, net_policy
+from openpronto.system import features
 
 RUNNER = Path(__file__).resolve().parents[1] / "media" / "blender_kit" / "pronto_scene.py"
 SECONDS = 180                       # for one job, the picture included
@@ -280,6 +281,8 @@ def places(args: dict) -> tuple[list[Path], list[Path]]:
 
 def refusal(args: dict) -> str:
     """Why this step is not even asked about, or "". The text goes to the model, so it says what to do instead."""
+    if not features.is_enabled("blender"):
+        return "Could not use Blender: its add-on is not added. Tell the user to add it under Settings, Add-ons, or with: openpronto addons add blender"
     action = str((args or {}).get("action") or "")
     if action not in ACTIONS:
         return f"Could not do this: there is no action {action[:40] or '(empty)'}. Use look, run or render."

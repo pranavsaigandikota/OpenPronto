@@ -4,6 +4,16 @@ import pytest
 from openpronto.tools import creative
 
 
+@pytest.fixture(autouse=True)
+def blender_added(monkeypatch):
+    monkeypatch.setattr(creative.features, "is_enabled", lambda name: True)
+
+
+def test_without_the_add_on_nothing_runs_and_nothing_is_asked(monkeypatch):
+    monkeypatch.setattr(creative.features, "is_enabled", lambda name: False)
+    assert "addons add blender" in creative.refusal({"action": "run", "script": "import bpy"})
+
+
 @pytest.mark.parametrize("script", [
     "import os\nos.remove('x')", "import subprocess", "open('C:/a.txt', 'w').write('x')", "__import__('os')", "eval('1')",
     "getattr(bpy, 'ops')", "bpy.app.handlers.load_post.append(print)", "bpy.data.libraries.load('x.blend')",

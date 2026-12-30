@@ -43,12 +43,14 @@ def _has(requirement: str) -> bool:
 
 
 def installed(key: str) -> bool:
-    """Whether everything the add-on needs is there. One without packages is part of the app."""
+    """Whether everything the add-on needs is there. One without packages is part of the app, unless it is a switch."""
+    if features.FEATURE_CATALOG.get(key, {}).get("switch"):
+        return features.is_enabled(key)
     return all(map(_has, _packages(key)))
 
 
 def listing() -> list[dict]:
-    return [{"name": k, "about": v["label"], "installed": installed(k), "built_in": not v["packages"]} for k, v in features.FEATURE_CATALOG.items()]
+    return [{"name": k, "about": v["label"], "installed": installed(k), "built_in": not v["packages"] and not v.get("switch")} for k, v in features.FEATURE_CATALOG.items()]
 
 
 def _installer() -> list[str]:

@@ -437,3 +437,11 @@ def test_when_a_text_needs_links():
     assert "https://a.example/x" in ask("Write a briefing and give your sources")
     assert not ask("Write a story") and not ask("with sources", used=["read_file"]) and not ask("with sources", found=("nothing",))
     assert not ask("with sources", {"content": "word " * 100 + "https://b.example"}) and not ask("with sources", {"content": "short"})
+
+
+def test_a_receipts_sheet_with_a_row_twice_is_not_called_done(play, tmp_path):
+    for i, total in enumerate(("84.20", "40.05"), 1):
+        (tmp_path / f"r{i}.txt").write_text(f"Shop{i}\nTotal: {total}\n", encoding="utf-8")
+    sheet = "Shop,Amount\nShop1,84.20\nShop1,84.20\nShop2,40.05\nTotal,124.25\n"
+    play(f"Make a spreadsheet of the receipts in {tmp_path}, with a total.", [_call("write_file", path=str(tmp_path / "expenses.csv"), content=sheet), _say("Done, all receipts are in.")])
+    assert "Not verified" in play.shown and "84.20" in play.shown

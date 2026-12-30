@@ -49,6 +49,7 @@ from openpronto.models import fit
 from openpronto.coder import git_info
 from openpronto.agents import howto
 from openpronto.chat import instant
+from openpronto.chat import ledger_check
 from openpronto.memory import library
 from openpronto.ui.dialogs import Ask, Box, Sheet
 from openpronto.ui import look
@@ -3601,6 +3602,7 @@ class WorkspaceWindow(QWidget):
         ran_out = False
         approve_all = (stage or {}).get("approve_all") or file_guard.ApproveAll()
         changes: list[tuple[str, str, str]] = []     # every step meant to change something: (tool, what, why it failed or "")
+        began = time.time()
         checked_claims = False
         unapproved: list[str] = []       # steps that needed a yes and got none
         flown: list[str] = []            # steps Autopilot said yes to
@@ -4081,6 +4083,11 @@ class WorkspaceWindow(QWidget):
         elif (wants_change or pc_tools.says_it_changed_files(answer, typed)) and use_tools and not changes and not ran_command and key not in self.cancel:
             answer += ("\n\n**Not done.** Nothing was saved or changed on disk for this message, whatever the answer above says. Ask again if you want the file."
                        if pc_tools.says_it_changed_files(answer, typed) else "\n\n*Checked: nothing was changed on disk for this message.*")
+        checked = ledger_check.check(typed, work_loop.folders_for(typed), began) if use_tools and key not in self.cancel else None
+        if checked:
+            answer += "\n\n" + checked[1]
+            if not checked[0] and routine_state is not None:
+                routine_state["failed"] = True
         if flown:
             answer += f"\n\n*Autopilot approved {len(flown)} step{'s' if len(flown) != 1 else ''} without asking.*"
         if unapproved and not left and key not in self.cancel:

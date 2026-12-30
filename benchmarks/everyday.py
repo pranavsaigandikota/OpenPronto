@@ -111,6 +111,17 @@ def corrected(root):
 
 
 @case("writing")
+def keeps_date(root):
+    return ("Make this friendlier for my landlord: 'The heater has been broken since 3 November. Send someone before Friday.'",
+            lambda a: all(w in a.lower() for w in ("november", "friday")))
+
+
+@case("writing")
+def keeps_sum(root):
+    return ("Reword this so it isn't rude: 'Sam, you still owe me 45 euros. Pay by the 12th.'", lambda a: "45" in a and "12" in a and "sam" in a.lower())
+
+
+@case("writing")
 def polite(root):
     return ("Rewrite this politely in one or two sentences: 'You sent the wrong invoice again. Fix it today.'",
             lambda a: "invoice" in a.lower() and re.search(r"today|end of (the )?day", a, re.I) is not None and "again. fix it" not in a.lower())

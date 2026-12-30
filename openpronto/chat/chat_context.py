@@ -37,9 +37,20 @@ def today(now: datetime | None = None) -> str:
 _NEEDS_THE_TIME = re.compile(r"\b(?:now|today|tonight|this (?:morning|afternoon|evening)|next|later|left|soon|until|remind|in \w+ (?:minutes?|hours?)|o'?clock|what time|(?:free|busy) at)\b", re.I)
 
 
+# Text they hand over to be worked on: in quotes, or the whole request is to reword it. Its "today" is not a question about the clock.
+_QUOTED = re.compile(r"(?<!\w)['\"\u2018\u201c](?=\S).{8,}?(?<=\S)['\"\u2019\u201d](?!\w)", re.S)
+_REWORDING = re.compile(r"^\W*(?:(?:please|can you|could you) )?(?:rewrite|reword|rephrase|paraphrase|proofread|translate)\b", re.I)
+
+
 def the_time(text: str, now: datetime | None = None) -> str:
-    """The time, next to a request that depends on it, else ""."""
-    return f"(It is {now or datetime.now():%H:%M} now.)" if _NEEDS_THE_TIME.search(text or "") else ""
+    """The time, next to a request that depends on it, else "".
+
+    Not for text to be reworded: told it was late, gemma4:12b turned "fix it today" into "when you have a moment".
+    """
+    text = text or ""
+    if _REWORDING.search(text):
+        return ""
+    return f"(It is {now or datetime.now():%H:%M} now.)" if _NEEDS_THE_TIME.search(_QUOTED.sub(" ", text)) else ""
 
 
 TALK_IN_CHAT = ("Talk like a sharp, easygoing friend, not a help desk: answer in the first sentence, plain words, contractions, then stop. No offers or menus at the end. "

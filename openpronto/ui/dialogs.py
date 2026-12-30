@@ -12,12 +12,12 @@ from PyQt6.QtWidgets import (
 )
 
 from openpronto.ui import look, motion
-from openpronto.ui.mascot import Mascot
+from openpronto.ui.mascot import PRONTO_ID, PRONTO_LOOK, Mascot
 
 SHADOW = 28         # px around the card
 HEAD = 64           # px at the top of the card for the creature and the title
 RADIUS = 18
-PRONTO = ("jarvis-main", "#3B82F6")
+PRONTO = (PRONTO_ID, PRONTO_LOOK)
 
 
 class _Dim(QWidget):

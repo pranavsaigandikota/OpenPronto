@@ -73,7 +73,7 @@ from openpronto.tools import skills
 from openpronto.safety import vault
 from openpronto.chat.activity import Turn, activity
 from openpronto.memory.past_jobs import lessons as past_job_lessons, past_jobs
-from openpronto.ui.mascot import WORKING, GroupMascot, Mascot, mascot_pixmap, resolve_color_mix
+from openpronto.ui.mascot import OLD_PRONTO_LOOK, PRONTO_LOOK, WORKING, GroupMascot, Mascot, mascot_pixmap, resolve_color_mix
 
 BOTS_FILE = DATA_DIR / "workspace_bots.json"
 GROUPS_FILE = DATA_DIR / "workspace_groups.json"
@@ -124,9 +124,8 @@ def is_coder(bot: dict | None) -> bool:
     return CODER_ID in ((bot or {}).get("id"), (bot or {}).get("forked_from"))
 
 
-BRAND_BLUE = "#3B82F6"  # the app icon, the logo and the assistant itself
 DEFAULT_BOTS = [
-    {"id": JARVIS_ID, "kind": "jarvis", "name": ASSISTANT_NAME, "color": BRAND_BLUE, "messages": []},
+    {"id": JARVIS_ID, "kind": "jarvis", "name": ASSISTANT_NAME, "color": PRONTO_LOOK, "messages": []},
     {
         "id": "decision-helper", "kind": "persona", "name": "Decision Helper", "color": "#9B5CF6",
         "model": LLM.model, "messages": [],
@@ -290,7 +289,7 @@ def glyph_icon(glyph: str, color: str = "", px: int = 16) -> QIcon:
 
 
 def app_icon() -> QIcon:
-    return QIcon(mascot_pixmap(JARVIS_ID, BRAND_BLUE, 64))
+    return QIcon(mascot_pixmap(JARVIS_ID, PRONTO_LOOK, 64))
 
 
 def rounded(pm: QPixmap, radius: float) -> QPixmap:
@@ -1855,6 +1854,10 @@ class WorkspaceWindow(QWidget):
                 b["name"] = ASSISTANT_NAME          # saved under one of its old names
             if b["id"] == "decision-helper" and b.get("instructions"):
                 b["instructions"] = b["instructions"].replace("ask JARVIS to", "ask Pronto to").replace("ask Buddy to", "ask Pronto to")
+            if b["id"] == JARVIS_ID and not b.get("tan"):         # once, so that somebody may still choose the blue
+                b["tan"] = True
+                if (b.get("color") or "").upper() == OLD_PRONTO_LOOK:
+                    b["color"] = PRONTO_LOOK
             if not b.get("color") or b["color"].lower() in old_palette:
                 default = next((d["color"] for d in DEFAULT_BOTS if d["id"] == b["id"]), None)
                 b["color"] = default or BOT_PALETTE[i % len(BOT_PALETTE)]
@@ -2044,7 +2047,7 @@ class WorkspaceWindow(QWidget):
         brand = QHBoxLayout()
         brand.setContentsMargins(6, 0, 0, 0)
         brand.setSpacing(8)
-        self.brand_mascot = Mascot(JARVIS_ID, BRAND_BLUE, 36)
+        self.brand_mascot = Mascot(JARVIS_ID, PRONTO_LOOK, 36)
         brand.addWidget(self.brand_mascot)
         brand.addWidget(label("OpenPronto", "brand"), 1)
         compose = icon_button("compose", "New chat (Ctrl+N)", 32)
@@ -5303,7 +5306,7 @@ class WorkspaceWindow(QWidget):
         creature = Mascot(ident(pronto), pronto["color"], 40)
         palette = QComboBox()
         palette.addItem("Current mix", "")
-        for name, primary, secondary, outline in COLOR_MIXES:
+        for name, primary, secondary, outline in [("Pronto", *PRONTO_LOOK.split("|")), *COLOR_MIXES]:
             spec = f"{primary}|{secondary}|{outline}"
             palette.addItem(QIcon(mascot_pixmap(ident(pronto), spec, 23)), name, spec)
             if pronto["color"].lower() in (name.lower(), spec.lower()):

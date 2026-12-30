@@ -240,3 +240,19 @@ def test_a_long_answer_in_pieces_is_the_whole_answer(app):
     row.stream_text("Short")
     assert row._parts == [] and "Short" in row.body.text()
     row.deleteLater()
+
+
+def test_pronto_turns_tan_once_and_a_chosen_colour_stays(tmp_path, monkeypatch):
+    from openpronto.ui import mascot, workspace_ui as ui
+
+    f = tmp_path / "bots.json"
+    monkeypatch.setattr(ui, "BOTS_FILE", f)
+    monkeypatch.setattr(ui, "DATA_DIR", tmp_path)
+
+    def loaded(**saved):
+        ui._save_json(f, [{"id": ui.JARVIS_ID, "name": "Pronto", "messages": [], **saved}])
+        return next(b for b in ui.WorkspaceWindow._load_bots(None) if b["id"] == ui.JARVIS_ID)["color"]
+
+    assert loaded(color=mascot.OLD_PRONTO_LOOK) == mascot.PRONTO_LOOK
+    assert loaded(color=mascot.OLD_PRONTO_LOOK, tan=True) == mascot.OLD_PRONTO_LOOK      # chosen again after the change
+    assert loaded(color="#D9508A") == "#D9508A"

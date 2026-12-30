@@ -128,13 +128,15 @@ def _jarvis_character() -> tuple[str, str]:
 
     from openpronto.config import DATA_DIR
     from openpronto.safety import sealed
+    from openpronto.ui.mascot import OLD_PRONTO_LOOK, PRONTO_ID, PRONTO_LOOK
 
     try:
         bots = sealed.read_json(DATA_DIR / "workspace_bots.json")
         bot = next(b for b in bots if b.get("id") == "jarvis-main")
-        return bot.get("look") or bot["id"], bot.get("color") or "#3B82F6"
+        old = not bot.get("tan") and (bot.get("color") or "").upper() == OLD_PRONTO_LOOK      # the window has not been opened since the update
+        return bot.get("look") or bot["id"], PRONTO_LOOK if old else bot.get("color") or PRONTO_LOOK
     except Exception:
-        return "jarvis-main", "#3B82F6"
+        return PRONTO_ID, PRONTO_LOOK
 
 
 def make_hud_character():

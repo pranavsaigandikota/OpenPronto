@@ -23,6 +23,9 @@ EYE_R = 4.6
 EYE_CX = 11.5
 EYE_CY = -4.0
 FAMILIES = 9
+PRONTO_ID = "jarvis-main"
+PRONTO_LOOK = "#E8C985|#A0CCB2|#14251F"      # Pronto itself and the logo: a tan face with mint ears, as on the website
+OLD_PRONTO_LOOK = "#3B82F6"                  # what it was up to version 0.5
 
 # Curated multi-color mixes: (name, primary, secondary, outline/detail)
 COLOR_MIXES: list[tuple[str, str, str, str]] = [
@@ -147,6 +150,20 @@ def blink_scale(seed: int, now: float) -> float:
     """Vertical eye scale for an idle character: 1.0 open, smaller mid-blink."""
     t = (now + (seed % 997) / 997 * 5.0) % (3.4 + (seed % 30) / 10)
     return max(0.08, abs(t - 0.07) / 0.07) if t < 0.14 else 1.0
+
+
+def _draw_pronto(p: QPainter, c1: QColor, c2: QColor, c3: QColor) -> tuple[float, float]:
+    """Pronto: the shapes of site/board.css, whose percentages are units here."""
+    p.save()
+    p.rotate(-8)
+    p.setBrush(c2)
+    p.drawPolygon(_poly([(x - 50, y - 50) for x, y in ((0, 9), (37, 24), (62, 23), (100, 4), (87, 68), (16, 64))]))
+    p.restore()
+    p.setPen(QPen(c3, 3.0))
+    p.setBrush(c1)
+    p.drawEllipse(QRectF(-37, -27, 74, 73))
+    p.setPen(Qt.PenStyle.NoPen)
+    return 0.0, 6.0
 
 
 def _draw_creature(p: QPainter, family: int, c1: QColor, c2: QColor, c3: QColor) -> tuple[float, float]:
@@ -282,7 +299,7 @@ def paint_mascot(p: QPainter, rect: QRectF, identity: str, color: str, working: 
     p.translate(tx, ty)
     p.rotate((now * 65.0) % 360 if working else rot)
     p.scale(0.72 if working else sx, 0.72 if working else sy)
-    ecx, ecy = _draw_creature(p, family, c1, c2, c3)
+    ecx, ecy = _draw_pronto(p, c1, c2, c3) if identity == PRONTO_ID else _draw_creature(p, family, c1, c2, c3)
 
     # Eyes share the creature transform so they rotate with its face.
     p.save()

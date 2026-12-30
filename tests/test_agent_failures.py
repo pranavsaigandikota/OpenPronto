@@ -576,3 +576,12 @@ def test_a_forgotten_move_still_happens_when_the_model_insists(play, tmp_path):
     move = lambda n: _call("move_path", source=str(tmp_path / n), destination=str(tmp_path / "unused" / n))
     play(f"Move the pictures in {tmp_path} into a subfolder unused.", [move("a.svg"), _say("Moved."), move("b.svg"), move("b.svg"), _say("Moved both.")])
     assert (tmp_path / "unused" / "b.svg").is_file()
+
+
+@pytest.mark.parametrize("last, told", [("OK", "I wrote the word hello into it."), ("ok.", "I wrote the word hello into it."), ("It says hello.", "It says hello.")])
+def test_an_ok_after_the_disk_check_keeps_the_answer_already_written(play, tmp_path, last, told):
+    note = tmp_path / "note.txt"
+    out, bodies = play(f"write hello into {note}", [_call("write_file", path=str(note), content="hello"), _say("I wrote the word hello into it."), _say(last)])
+    assert note.read_text() == "hello" and len(bodies) == 3
+    assert "letters OK" in bodies[2]["messages"][-1]["content"]
+    assert out.startswith(told)

@@ -2793,6 +2793,11 @@ def result_on_disk(places: list[Path], opened: set[Path] | None = None) -> str:
 
 
 NOT_APPROVED = "you did not approve it"
+JUST_OK = ("If it is all done, and what you just wrote answers my request and says nothing that this result does not show, reply with the two "
+           "letters OK and nothing else: I then get what you wrote. Otherwise write the whole answer anew, without mentioning this check.")
+IS_OK = re.compile(r"\W*(?:ok|okay)\W*", re.I)
+
+
 UNSEEN_DRAFT = (" I have not seen the text you just wrote, so write a complete answer to my request, and do not mention a check, an earlier "
                 "answer or a mistake in it.")
 

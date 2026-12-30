@@ -39,7 +39,9 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - Asked to reword a message, Pronto could drop or move its deadline ("today" became "when you have a moment").
 - **Checking a finished job took too long.** With models that think, such as Gemma 4, the plan and the final check could each take up to half a minute.
 - **Code for file jobs.** Pronto now offers the model its sandbox for every job with files. Code runs there on copies and needs no approval. Before, small models did sums, ages and lists in their heads.
-- **Results of that code reach your folder.** Pronto tells the model what its code made and where it belongs. Before, a file could stay behind in the sandbox while the job was called done.
+- **Results of that code reach your folder.** What the code saved or moved is put in place by Pronto itself, subfolders included, with the same questions, checks and undo as any other change. Before, a file could stay behind in the sandbox while the job was called done.
+- **Pronto compares a result with your request.** It tells the model when a table's first line is not the one you asked for, when rows have another number of columns, when lines don't have the form you gave, or when text you didn't ask to remove is gone.
+- Pronto stops when a model writes the same text again and again, instead of using up its steps.
 - **Replacing a word changes whole words only.** Renaming `calc` no longer turns `recalc` into something else, and changing number 4 leaves 40 alone.
 - Pronto no longer leaves a script in your folder that you didn't ask for.
 - A garbled tool call from the model no longer ends the job. Pronto asks the model for it again.

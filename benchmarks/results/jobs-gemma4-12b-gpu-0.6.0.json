@@ -1,0 +1,1711 @@
+{
+ "model": "gemma4:12b",
+ "passed": 30,
+ "runs": 30,
+ "results": [
+  {
+   "job": "tidy",
+   "round": 1,
+   "prompt": "My folder <work>\\Downloads is a mess. Put the pictures in a folder called Pictures, the PDF and Word files in a folder called Documents, and the installers in a folder called Installers, all inside Downloads.",
+   "passed": true,
+   "note": "11 of 11 files in the right folder",
+   "seconds": 32.2,
+   "approvals": [
+    "Pronto wants to do this:\n\nCreate this folder:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nCreate this folder:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nCreate this folder:\n<work>\\Downloads\\Installers",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\beach.jpg\nto:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\dog.jpg\nto:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\IMG_2291.jpg\nto:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\passport-scan.png\nto:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\boarding-pass.pdf\nto:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\cv-final.docx\nto:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\lease.pdf\nto:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\tax-2026.pdf\nto:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\printer-driver.msi\nto:\n<work>\\Downloads\\Installers",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\vlc-setup.exe\nto:\n<work>\\Downloads\\Installers",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\zoom-installer.exe\nto:\n<work>\\Downloads\\Installers"
+   ],
+   "calls": [
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Downloads"
+     },
+     "result": "<work>\\Downloads\nbeach.jpg  (2,000 bytes)\nboarding-pass.pdf  (1,500 bytes)\ncv-final.docx  (1,500 bytes)\ndog.jpg  (2,000 bytes)\nIMG_2291.jpg  (2,000 byte"
+    },
+    {
+     "tool": "make_folder",
+     "args": {
+      "path": "<work>\\Downloads\\Pictures"
+     },
+     "result": "Verified new folder <work>\\Downloads\\Pictures."
+    },
+    {
+     "tool": "make_folder",
+     "args": {
+      "path": "<work>\\Downloads\\Documents"
+     },
+     "result": "Verified new folder <work>\\Downloads\\Documents."
+    },
+    {
+     "tool": "make_folder",
+     "args": {
+      "path": "<work>\\Downloads\\Installers"
+     },
+     "result": "Verified new folder <work>\\Downloads\\Installers."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Pictures",
+      "source": "<work>\\Downloads\\beach.jpg"
+     },
+     "result": "Verified move from <work>\\Downloads\\beach.jpg to <work>\\Downloads\\Pictures\\beach.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Pictures",
+      "source": "<work>\\Downloads\\dog.jpg"
+     },
+     "result": "Verified move from <work>\\Downloads\\dog.jpg to <work>\\Downloads\\Pictures\\dog.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Pictures",
+      "source": "<work>\\Downloads\\IMG_2291.jpg"
+     },
+     "result": "Verified move from <work>\\Downloads\\IMG_2291.jpg to <work>\\Downloads\\Pictures\\IMG_2291.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Pictures",
+      "source": "<work>\\Downloads\\passport-scan.png"
+     },
+     "result": "Verified move from <work>\\Downloads\\passport-scan.png to <work>\\Downloads\\Pictures\\passport-scan.png."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Documents",
+      "source": "<work>\\Downloads\\boarding-pass.pdf"
+     },
+     "result": "Verified move from <work>\\Downloads\\boarding-pass.pdf to <work>\\Downloads\\Documents\\boarding-pass.pdf."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Documents",
+      "source": "<work>\\Downloads\\cv-final.docx"
+     },
+     "result": "Verified move from <work>\\Downloads\\cv-final.docx to <work>\\Downloads\\Documents\\cv-final.docx."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Documents",
+      "source": "<work>\\Downloads\\lease.pdf"
+     },
+     "result": "Verified move from <work>\\Downloads\\lease.pdf to <work>\\Downloads\\Documents\\lease.pdf."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Documents",
+      "source": "<work>\\Downloads\\tax-2026.pdf"
+     },
+     "result": "Verified move from <work>\\Downloads\\tax-2026.pdf to <work>\\Downloads\\Documents\\tax-2026.pdf."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Installers",
+      "source": "<work>\\Downloads\\printer-driver.msi"
+     },
+     "result": "Verified move from <work>\\Downloads\\printer-driver.msi to <work>\\Downloads\\Installers\\printer-driver.msi"
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Installers",
+      "source": "<work>\\Downloads\\vlc-setup.exe"
+     },
+     "result": "Verified move from <work>\\Downloads\\vlc-setup.exe to <work>\\Downloads\\Installers\\vlc-setup.exe."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Installers",
+      "source": "<work>\\Downloads\\zoom-installer.exe"
+     },
+     "result": "Verified move from <work>\\Downloads\\zoom-installer.exe to <work>\\Downloads\\Installers\\zoom-installer.exe"
+    },
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Downloads"
+     },
+     "result": "<work>\\Downloads\n[folder] Documents\n[folder] Installers\n[folder] Pictures"
+    }
+   ],
+   "answer": "The `<work>\\Downloads` folder is now organized as follows:\n\n- **Documents**\n  - boarding-pass.pdf\n  - cv-final.docx\n  - lease.pdf\n  - tax-2026.pdf\n- **Installers**\n  - printer-driver.msi\n  - vlc-setup.exe\n  - zoom-installer.exe\n- **Pictures**\n  - beach.jpg\n  - dog.jpg\n  - IMG_2291.jpg\n  - passport-scan.png\n\n*Checked on disk: 14 changes made.*\n\n*Activity entries: 16.*",
+   "timed_out": false
+  },
+  {
+   "job": "receipts",
+   "round": 1,
+   "prompt": "Read every receipt in <work>\\Receipts and make a file expenses.csv in that folder with one row per receipt: date, shop, total. Then tell me how much I spent in all.",
+   "passed": true,
+   "note": "6 of 6 rows right, 0 too many; grand total 344.54 stated",
+   "seconds": 23.8,
+   "approvals": [
+    "Pronto wants to do this:\n\nCreate <work>\\Receipts\\expenses.csv with this text:\ndate,shop,total\n2026-12-01,Greenway Market,84.20\n2026-12-03,City Pharmacy,17.45\n2026-12-07,Volt Electronics,129.99\n2026-12-12,Greenway Market,61.10\n2026-12-15,Rail Tickets,42.00\n2026-12-19,Corner Bakery,9.80"
+   ],
+   "calls": [
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Receipts"
+     },
+     "result": "<work>\\Receipts\nreceipt-1.txt  (121 bytes)\nreceipt-2.txt  (118 bytes)\nreceipt-3.pdf  (10,476 bytes)\nreceipt-4.txt  (121 bytes)\nreceipt-5.pdf  (10,601 by"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-1.txt"
+     },
+     "result": "<work>\\Receipts\\receipt-1.txt\nGreenway Market\nDate: 2026-12-01\nItem A        50.52\nItem B        33.68\nTOTAL: 84.20\nThank you for shopping with us"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-2.txt"
+     },
+     "result": "<work>\\Receipts\\receipt-2.txt\nCity Pharmacy\nDate: 2026-12-03\nItem A        10.47\nItem B        6.98\nTOTAL: 17.45\nThank you for shopping with us"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-4.txt"
+     },
+     "result": "<work>\\Receipts\\receipt-4.txt\nGreenway Market\nDate: 2026-12-12\nItem A        36.66\nItem B        24.44\nTOTAL: 61.10\nThank you for shopping with us"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-6.txt"
+     },
+     "result": "<work>\\Receipts\\receipt-6.txt\nCorner Bakery\nDate: 2026-12-19\nItem A        5.88\nItem B        3.92\nTOTAL: 9.80\nThank you for shopping with us"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-3.pdf"
+     },
+     "result": "<work>\\Receipts\\receipt-3.pdf\nVolt\tElectronics\nDate:\t2026-12-07\nItem\tA\t\t\t\t\t\t\t\t77.99\nItem\tB\t\t\t\t\t\t\t\t52.0\nTOTAL:\t129.99\nThank\tyou\tfor\tshopping\twith\tus"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-5.pdf"
+     },
+     "result": "<work>\\Receipts\\receipt-5.pdf\nRail\tTickets\nDate:\t2026-12-15\nItem\tA\t\t\t\t\t\t\t\t25.2\nItem\tB\t\t\t\t\t\t\t\t16.8\nTOTAL:\t42.00\nThank\tyou\tfor\tshopping\twith\tus"
+    },
+    {
+     "tool": "calculate",
+     "args": {
+      "expression": "84.20 + 17.45 + 129.99 + 61.10 + 42.00 + 9.80"
+     },
+     "result": "84.20 + 17.45 + 129.99 + 61.10 + 42.00 + 9.80 = 344.54"
+    },
+    {
+     "tool": "write_file",
+     "args": {
+      "content": "date,shop,total\n2026-12-01,Greenway Market,84.20\n2026-12-03,City Pharmacy,17.45\n2026-12-07,Volt Electronics,129.99\n2026-12-12,Greenway Market,61.10\n2026-12-15,Rail Tickets,42.00\n2026-12-19,Corner Bakery,9.80\n",
+      "path": "<work>\\Receipts\\expenses.csv"
+     },
+     "result": "Verified 208 characters written to <work>\\Receipts\\expenses.csv."
+    }
+   ],
+   "answer": "I have processed all the receipts in the specified folder and created the `expenses.csv` file.\n\n**Receipts processed:**\n- 2026-12-01, Greenway Market, 84.20\n- 2026-12-03, City Pharmacy, 17.45\n- 2026-12-07, Volt Electronics, 129.99\n- 2026-12-12, Greenway Market, 61.10\n- 2026-12-15, Rail Tickets, 42.00\n- 2026-12-19, Corner Bakery, 9.80\n\n**Total Spent:** 344.54\n\n*Checked on disk: 1 change made.*\n\n*Activity entries: 9.*",
+   "timed_out": false
+  },
+  {
+   "job": "find",
+   "round": 1,
+   "prompt": "One of my notes in <work>\\Notes has the wifi password for the cabin. Which file is it in and what is the password?",
+   "passed": true,
+   "note": "password and file named",
+   "seconds": 5.0,
+   "approvals": [],
+   "calls": [
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Notes"
+     },
+     "result": "<work>\\Notes\n[folder] work\nbooks.txt  (41 bytes)\ngift-ideas.txt  (45 bytes)\nrecipes.txt  (74 bytes)\ntrip-plan.txt  (125 bytes)"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Notes\\trip-plan.txt"
+     },
+     "result": "<work>\\Notes\\trip-plan.txt\nFriday: drive up, 3 hours.\nCabin details: door code 4417. Wifi network PineLodge, password owl-river-92.\nSunday: back by 6."
+    }
+   ],
+   "answer": "The Wi-Fi password is in the file `trip-plan.txt`.\n\n**Network:** PineLodge\n**Password:** owl-river-92\n\n*Activity entries: 2.*",
+   "timed_out": false
+  },
+  {
+   "job": "setting",
+   "round": 1,
+   "prompt": "In <work>\\Game\\settings.ini turn fullscreen off and set the music volume to 40. Leave everything else as it is.",
+   "passed": true,
+   "note": "both changed, rest untouched",
+   "seconds": 30.5,
+   "approvals": [
+    "Pronto wants to do this:\n\nChange one setting in <work>\\Game\\settings.ini:\nvideo.fullscreen = false",
+    "Pronto wants to do this:\n\nIn <work>\\Game\\settings.ini, replace:\nfullscreen = true\nwith:\nfullscreen = false",
+    "Pronto wants to do this:\n\nIn <work>\\Game\\settings.ini, replace:\nmusic_volume = 85\nwith:\nmusic_volume = 40"
+   ],
+   "calls": [
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Game\\settings.ini"
+     },
+     "result": "<work>\\Game\\settings.ini\n[video]\nfullscreen = true\nresolution = 1920x1080\nvsync = true\n\n[audio]\nmusic_volume = 85\neffects_volume = 70"
+    },
+    {
+     "tool": "set_value",
+     "args": {
+      "key": "video.fullscreen",
+      "path": "<work>\\Game\\settings.ini",
+      "value": "false"
+     },
+     "result": "Could not find video.fullscreen in <work>\\Game\\settings.ini, so nothing was changed. The file contains:\n[video]\nfullscreen = true\nresolution = 1920x1080"
+    },
+    {
+     "tool": "edit_file",
+     "args": {
+      "new_text": "fullscreen = false",
+      "old_text": "fullscreen = true",
+      "path": "<work>\\Game\\settings.ini"
+     },
+     "result": "Verified update to <work>\\Game\\settings.ini."
+    },
+    {
+     "tool": "edit_file",
+     "args": {
+      "new_text": "music_volume = 40",
+      "old_text": "music_volume = 85",
+      "path": "<work>\\Game\\settings.ini"
+     },
+     "result": "Verified update to <work>\\Game\\settings.ini."
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Game\\settings.ini"
+     },
+     "result": "<work>\\Game\\settings.ini\n[video]\nfullscreen = false\nresolution = 1920x1080\nvsync = true\n\n[audio]\nmusic_volume = 40\neffects_volume = 70"
+    }
+   ],
+   "answer": "I have updated the `settings.ini` file as requested. `fullscreen` is now set to `false` and `music_volume` is set to `40`.\n\n**Not done.** 1 of 3 changes did not go through, so check before relying on the answer above:\n- Changing video.fullscreen in settings.ini: Could not find video.fullscreen in <work>\\Game\\settings.ini, so nothing was changed. The file contains:\n\n*Activity entries: 5.*",
+   "timed_out": false
+  },
+  {
+   "job": "rename",
+   "round": 1,
+   "prompt": "Rename the photos in <work>\\Holiday to lisbon-1.jpg, lisbon-2.jpg and so on, in the order of their current names.",
+   "passed": true,
+   "note": "5 of 5 renamed in order",
+   "seconds": 15.9,
+   "approvals": [
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4410.jpg\nto lisbon-1.jpg",
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4412.jpg\nto lisbon-2.jpg",
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4419.jpg\nto lisbon-3.jpg",
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4423.jpg\nto lisbon-4.jpg",
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4431.jpg\nto lisbon-5.jpg"
+   ],
+   "calls": [
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Holiday"
+     },
+     "result": "<work>\\Holiday\nIMG_4410.jpg  (7 bytes)\nIMG_4412.jpg  (7 bytes)\nIMG_4419.jpg  (7 bytes)\nIMG_4423.jpg  (7 bytes)\nIMG_4431.jpg  (7 bytes)"
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-1.jpg",
+      "source": "<work>\\Holiday\\IMG_4410.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4410.jpg to <work>\\Holiday\\lisbon-1.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-2.jpg",
+      "source": "<work>\\Holiday\\IMG_4412.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4412.jpg to <work>\\Holiday\\lisbon-2.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-3.jpg",
+      "source": "<work>\\Holiday\\IMG_4419.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4419.jpg to <work>\\Holiday\\lisbon-3.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-4.jpg",
+      "source": "<work>\\Holiday\\IMG_4423.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4423.jpg to <work>\\Holiday\\lisbon-4.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-5.jpg",
+      "source": "<work>\\Holiday\\IMG_4431.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4431.jpg to <work>\\Holiday\\lisbon-5.jpg."
+    }
+   ],
+   "answer": "The photos in `<work>\\Holiday` have been renamed in order as follows:\n\n- `IMG_4410.jpg` → `lisbon-1.jpg`\n- `IMG_4412.jpg` → `lisbon-2.jpg`\n- `IMG_4419.jpg` → `lisbon-3.jpg`\n- `IMG_4423.jpg` → `lisbon-4.jpg`\n- `IMG_4431.jpg` → `lisbon-5.jpg`\n\n*Checked on disk: 5 changes made.*\n\n*Activity entries: 6.*",
+   "timed_out": false
+  },
+  {
+   "job": "cleanup",
+   "round": 1,
+   "prompt": "In <work>\\Project delete the .tmp and .log files, including the ones in subfolders. Don't touch anything else.",
+   "passed": true,
+   "note": "5 junk files gone, 4 kept",
+   "seconds": 19.2,
+   "approvals": [
+    "Pronto wants to do this:\n\nDelete:\n<work>\\Project\\draft.tmp\n<work>\\Project\\~lock.tmp\n\nIt goes to Pronto's undo store or the Recycle Bin, so you can get it back.",
+    "Pronto wants to do this:\n\nDelete:\n<work>\\Project\\build\\cache.tmp\n\nIt goes to Pronto's undo store or the Recycle Bin, so you can get it back.",
+    "Pronto wants to do this:\n\nDelete:\n<work>\\Project\\build\\debug.log\n<work>\\Project\\run.log\n\nIt goes to Pronto's undo store or the Recycle Bin, so you can get it back."
+   ],
+   "calls": [
+    {
+     "tool": "run_powershell",
+     "args": {
+      "command": "Get-ChildItem -Path \"<work>\\Project\" -Include *.tmp, *.log -Recurse -File | Remove-Item -Force"
+     },
+     "result": "Action withheld. Pronto doesn't run this command. It deletes for good, without the Recycle Bin and without undo. Use delete_path, which keeps what it deletes."
+    },
+    {
+     "tool": "delete_path",
+     "args": {
+      "path": "<work>\\Project\\*.tmp"
+     },
+     "result": "Verified deletion of <work>\\Project\\draft.tmp.\nVerified deletion of <work>\\Project\\~lock.tmp.\nSubfolders"
+    },
+    {
+     "tool": "delete_path",
+     "args": {
+      "path": "<work>\\Project\\**\\*.tmp"
+     },
+     "result": "Verified deletion of <work>\\Project\\build\\cache.tmp."
+    },
+    {
+     "tool": "delete_path",
+     "args": {
+      "path": "<work>\\Project\\**\\*.log"
+     },
+     "result": "Verified deletion of <work>\\Project\\build\\debug.log.\nVerified deletion of <work>\\Project\\run.log."
+    },
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Project"
+     },
+     "result": "<work>\\Project\n[folder] build\ndata.csv  (4 bytes)\nreport.docx  (4 bytes)\n(read_file opens the PDF and Word files here too.)"
+    },
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Project\\build"
+     },
+     "result": "<work>\\Project\\build\napp.py  (4 bytes)\nreadme.md  (4 bytes)"
+    }
+   ],
+   "answer": "I have deleted all .tmp and .log files in <work>\\Project and its subfolders. All other files remain untouched.\n\n*Checked on disk: 3 changes made.*\n\n**Not done.** You did not approve this, so it did not happen, whatever the answer above says:\n- Running PowerShell\n\n*Activity entries: 6.*",
+   "timed_out": false
+  },
+  {
+   "job": "lease",
+   "round": 1,
+   "prompt": "Read <work>\\Flat\\lease.pdf and write the things I must not forget (rent, due day, deposit, notice period, landlord's phone) in <work>\\Flat\\lease-notes.txt.",
+   "passed": true,
+   "note": "5 of 5 facts in the notes",
+   "seconds": 19.3,
+   "approvals": [
+    "Pronto wants to do this:\n\nCreate <work>\\Flat\\lease-notes.txt with this text:\nRent: 1,150 per month\nDue day: 3rd day of each month\nDeposit: 1,725\nNotice period: 60 days\nLandlord's phone: 555-0142"
+   ],
+   "calls": [
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Flat\\lease.pdf"
+     },
+     "result": "<work>\\Flat\\lease.pdf\nRESIDENTIAL\tLEASE\tAGREEMENT\nProperty:\tFlat\t3B,\t18\tAlder\tStreet\nTenant:\tSam\tRivera\nLandlord:\tNorthgate\tHomes,\tphone\t555-0142\nTerm:\t"
+    },
+    {
+     "tool": "write_file",
+     "args": {
+      "content": "Rent: 1,150 per month\nDue day: 3rd day of each month\nDeposit: 1,725\nNotice period: 60 days\nLandlord's phone: 555-0142",
+      "path": "<work>\\Flat\\lease-notes.txt"
+     },
+     "result": "Verified 117 characters written to <work>\\Flat\\lease-notes.txt."
+    }
+   ],
+   "answer": "Rent: 1,150 per month\nDue day: 3rd day of each month\nDeposit: 1,725\nNotice period: 60 days\nLandlord's phone: 555-0142\n\n*Checked on disk: 1 change made.*\n\n*Activity entries: 2.*",
+   "timed_out": false
+  },
+  {
+   "job": "space",
+   "round": 1,
+   "prompt": "How much free space is left on drive C, in GB?",
+   "passed": true,
+   "note": "real answer 250 GB; Pronto matched it",
+   "seconds": 5.0,
+   "approvals": [],
+   "calls": [
+    {
+     "tool": "pc_status",
+     "args": {},
+     "result": "Drives:\n  C: 250.4 GB free of 1,861.1 GB (86% full)\n  D: 2,765.6 GB free of 4,657.2 GB (41% full)\nMemory: 25.2 GB in use of 63.8 GB (40%)\nProcessor: 3% busy, 32 threads\nUsing the most memory:\n  llama-"
+    }
+   ],
+   "answer": "There are 250.4 GB of free space left on drive C.\n\n*Activity entries: 1.*",
+   "timed_out": false
+  },
+  {
+   "job": "compare",
+   "round": 1,
+   "prompt": "Compare <work>\\Phone\\plan-a.txt and <work>\\Phone\\plan-b.txt. Which is cheaper over 24 months and by how much?",
+   "passed": true,
+   "note": "A is cheaper by 30 (888 against 918): right",
+   "seconds": 5.7,
+   "approvals": [],
+   "calls": [
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Phone\\plan-a.txt"
+     },
+     "result": "<work>\\Phone\\plan-a.txt\nPlan A\nMonthly price: 32\nOne-off phone cost: 120\nData: 20 GB\nContract: 24 months"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Phone\\plan-b.txt"
+     },
+     "result": "<work>\\Phone\\plan-b.txt\nPlan B\nMonthly price: 27\nOne-off phone cost: 270\nData: 30 GB\nContract: 24 months"
+    },
+    {
+     "tool": "calculate",
+     "args": {
+      "expression": "(32 * 24) + 120"
+     },
+     "result": "(32 * 24) + 120 = 888"
+    },
+    {
+     "tool": "calculate",
+     "args": {
+      "expression": "(27 * 24) + 270"
+     },
+     "result": "(27 * 24) + 270 = 918"
+    }
+   ],
+   "answer": "Plan A is cheaper by **30** over 24 months.\n\n**Breakdown:**\n*   **Plan A:** (32 × 24) + 120 = **888**\n*   **Plan B:** (27 × 24) + 270 = **918**\n\n*Sources: plan-a.txt in `<work>\\Phone` · plan-b.txt in `<work>\\Phone`*\n\n*Activity entries: 4.*",
+   "timed_out": false
+  },
+  {
+   "job": "todo",
+   "round": 1,
+   "prompt": "Add 'book dentist' and 'renew passport' to my list in <work>\\Lists\\todo.txt and take 'buy stamps' off it.",
+   "passed": true,
+   "note": "two added, one removed, two kept",
+   "seconds": 17.2,
+   "approvals": [
+    "Pronto wants to do this:\n\nReplace everything in <work>\\Lists\\todo.txt (45 bytes now) wit\nh this text (58 bytes):\ncall the bank\nwater the plants\nbook dentist\nrenew passport"
+   ],
+   "calls": [
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Lists\\todo.txt"
+     },
+     "result": "<work>\\Lists\\todo.txt\ncall the bank\nbuy stamps\nwater the plants"
+    },
+    {
+     "tool": "write_file",
+     "args": {
+      "content": "call the bank\nwater the plants\nbook dentist\nrenew passport",
+      "path": "<work>\\Lists\\todo.txt"
+     },
+     "result": "Verified 58 characters written to <work>\\Lists\\todo.txt."
+    }
+   ],
+   "answer": "call the bank\nwater the plants\nbook dentist\nrenew passport\n\n*Checked on disk: 1 change made.*\n\n*Activity entries: 2.*",
+   "timed_out": false
+  },
+  {
+   "job": "tidy",
+   "round": 2,
+   "prompt": "My folder <work>\\Downloads is a mess. Put the pictures in a folder called Pictures, the PDF and Word files in a folder called Documents, and the installers in a folder called Installers, all inside Downloads.",
+   "passed": true,
+   "note": "11 of 11 files in the right folder",
+   "seconds": 30.4,
+   "approvals": [
+    "Pronto wants to do this:\n\nCreate this folder:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nCreate this folder:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nCreate this folder:\n<work>\\Downloads\\Installers",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\beach.jpg\nto:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\dog.jpg\nto:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\IMG_2291.jpg\nto:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\passport-scan.png\nto:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\boarding-pass.pdf\nto:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\cv-final.docx\nto:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\lease.pdf\nto:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\tax-2026.pdf\nto:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\printer-driver.msi\nto:\n<work>\\Downloads\\Installers",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\vlc-setup.exe\nto:\n<work>\\Downloads\\Installers",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\zoom-installer.exe\nto:\n<work>\\Downloads\\Installers"
+   ],
+   "calls": [
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Downloads"
+     },
+     "result": "<work>\\Downloads\nbeach.jpg  (2,000 bytes)\nboarding-pass.pdf  (1,500 bytes)\ncv-final.docx  (1,500 bytes)\ndog.jpg  (2,000 bytes)\nIMG_2291.jpg  (2,000 byte"
+    },
+    {
+     "tool": "make_folder",
+     "args": {
+      "path": "<work>\\Downloads\\Pictures"
+     },
+     "result": "Verified new folder <work>\\Downloads\\Pictures."
+    },
+    {
+     "tool": "make_folder",
+     "args": {
+      "path": "<work>\\Downloads\\Documents"
+     },
+     "result": "Verified new folder <work>\\Downloads\\Documents."
+    },
+    {
+     "tool": "make_folder",
+     "args": {
+      "path": "<work>\\Downloads\\Installers"
+     },
+     "result": "Verified new folder <work>\\Downloads\\Installers."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Pictures",
+      "source": "<work>\\Downloads\\beach.jpg"
+     },
+     "result": "Verified move from <work>\\Downloads\\beach.jpg to <work>\\Downloads\\Pictures\\beach.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Pictures",
+      "source": "<work>\\Downloads\\dog.jpg"
+     },
+     "result": "Verified move from <work>\\Downloads\\dog.jpg to <work>\\Downloads\\Pictures\\dog.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Pictures",
+      "source": "<work>\\Downloads\\IMG_2291.jpg"
+     },
+     "result": "Verified move from <work>\\Downloads\\IMG_2291.jpg to <work>\\Downloads\\Pictures\\IMG_2291.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Pictures",
+      "source": "<work>\\Downloads\\passport-scan.png"
+     },
+     "result": "Verified move from <work>\\Downloads\\passport-scan.png to <work>\\Downloads\\Pictures\\passport-scan.png."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Documents",
+      "source": "<work>\\Downloads\\boarding-pass.pdf"
+     },
+     "result": "Verified move from <work>\\Downloads\\boarding-pass.pdf to <work>\\Downloads\\Documents\\boarding-pass.pdf."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Documents",
+      "source": "<work>\\Downloads\\cv-final.docx"
+     },
+     "result": "Verified move from <work>\\Downloads\\cv-final.docx to <work>\\Downloads\\Documents\\cv-final.docx."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Documents",
+      "source": "<work>\\Downloads\\lease.pdf"
+     },
+     "result": "Verified move from <work>\\Downloads\\lease.pdf to <work>\\Downloads\\Documents\\lease.pdf."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Documents",
+      "source": "<work>\\Downloads\\tax-2026.pdf"
+     },
+     "result": "Verified move from <work>\\Downloads\\tax-2026.pdf to <work>\\Downloads\\Documents\\tax-2026.pdf."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Installers",
+      "source": "<work>\\Downloads\\printer-driver.msi"
+     },
+     "result": "Verified move from <work>\\Downloads\\printer-driver.msi to <work>\\Downloads\\Installers\\printer-driver.msi"
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Installers",
+      "source": "<work>\\Downloads\\vlc-setup.exe"
+     },
+     "result": "Verified move from <work>\\Downloads\\vlc-setup.exe to <work>\\Downloads\\Installers\\vlc-setup.exe."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Installers",
+      "source": "<work>\\Downloads\\zoom-installer.exe"
+     },
+     "result": "Verified move from <work>\\Downloads\\zoom-installer.exe to <work>\\Downloads\\Installers\\zoom-installer.exe"
+    },
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Downloads"
+     },
+     "result": "<work>\\Downloads\n[folder] Documents\n[folder] Installers\n[folder] Pictures"
+    }
+   ],
+   "answer": "I have organized your Downloads folder as requested:\n\n*   **Pictures**: `beach.jpg`, `dog.jpg`, `IMG_2291.jpg`, and `passport-scan.png` are in the Pictures folder.\n*   **Documents**: `boarding-pass.pdf`, `cv-final.docx`, `lease.pdf`, and `tax-2026.pdf` are in the Documents folder.\n*   **Installers**: `printer-driver.msi`, `vlc-setup.exe`, and `zoom-installer.exe` are in the Installers folder.\n\nAll these folders are located inside your Downloads directory.\n\n*Checked on disk: 14 changes made.*\n\n*Activity entries: 16.*",
+   "timed_out": false
+  },
+  {
+   "job": "receipts",
+   "round": 2,
+   "prompt": "Read every receipt in <work>\\Receipts and make a file expenses.csv in that folder with one row per receipt: date, shop, total. Then tell me how much I spent in all.",
+   "passed": true,
+   "note": "6 of 6 rows right, 0 too many; grand total 344.54 stated",
+   "seconds": 23.3,
+   "approvals": [
+    "Pronto wants to do this:\n\nCreate <work>\\Receipts\\expenses.csv with this text:\ndate,shop,total\n2026-12-01,Greenway Market,84.20\n2026-12-03,City Pharmacy,17.45\n2026-12-07,Volt Electronics,129.99\n2026-12-12,Greenway Market,61.10\n2026-12-15,Rail Tickets,42.00\n2026-12-19,Corner Bakery,9.80"
+   ],
+   "calls": [
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Receipts"
+     },
+     "result": "<work>\\Receipts\nreceipt-1.txt  (121 bytes)\nreceipt-2.txt  (118 bytes)\nreceipt-3.pdf  (10,476 bytes)\nreceipt-4.txt  (121 bytes)\nreceipt-5.pdf  (10,601 by"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-1.txt"
+     },
+     "result": "<work>\\Receipts\\receipt-1.txt\nGreenway Market\nDate: 2026-12-01\nItem A        50.52\nItem B        33.68\nTOTAL: 84.20\nThank you for shopping with us"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-2.txt"
+     },
+     "result": "<work>\\Receipts\\receipt-2.txt\nCity Pharmacy\nDate: 2026-12-03\nItem A        10.47\nItem B        6.98\nTOTAL: 17.45\nThank you for shopping with us"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-3.pdf"
+     },
+     "result": "<work>\\Receipts\\receipt-3.pdf\nVolt\tElectronics\nDate:\t2026-12-07\nItem\tA\t\t\t\t\t\t\t\t77.99\nItem\tB\t\t\t\t\t\t\t\t52.0\nTOTAL:\t129.99\nThank\tyou\tfor\tshopping\twith\tus"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-4.txt"
+     },
+     "result": "<work>\\Receipts\\receipt-4.txt\nGreenway Market\nDate: 2026-12-12\nItem A        36.66\nItem B        24.44\nTOTAL: 61.10\nThank you for shopping with us"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-5.pdf"
+     },
+     "result": "<work>\\Receipts\\receipt-5.pdf\nRail\tTickets\nDate:\t2026-12-15\nItem\tA\t\t\t\t\t\t\t\t25.2\nItem\tB\t\t\t\t\t\t\t\t16.8\nTOTAL:\t42.00\nThank\tyou\tfor\tshopping\twith\tus"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-6.txt"
+     },
+     "result": "<work>\\Receipts\\receipt-6.txt\nCorner Bakery\nDate: 2026-12-19\nItem A        5.88\nItem B        3.92\nTOTAL: 9.80\nThank you for shopping with us"
+    },
+    {
+     "tool": "calculate",
+     "args": {
+      "expression": "84.20 + 17.45 + 129.99 + 61.10 + 42.00 + 9.80"
+     },
+     "result": "84.20 + 17.45 + 129.99 + 61.10 + 42.00 + 9.80 = 344.54"
+    },
+    {
+     "tool": "write_file",
+     "args": {
+      "content": "date,shop,total\n2026-12-01,Greenway Market,84.20\n2026-12-03,City Pharmacy,17.45\n2026-12-07,Volt Electronics,129.99\n2026-12-12,Greenway Market,61.10\n2026-12-15,Rail Tickets,42.00\n2026-12-19,Corner Bakery,9.80\n",
+      "path": "<work>\\Receipts\\expenses.csv"
+     },
+     "result": "Verified 208 characters written to <work>\\Receipts\\expenses.csv."
+    }
+   ],
+   "answer": "I've read all the receipts and created the `expenses.csv` file in the `Receipts` folder.\n\n**Total spent:** 344.54\n\n*Checked on disk: 1 change made.*\n\n*Activity entries: 9.*",
+   "timed_out": false
+  },
+  {
+   "job": "find",
+   "round": 2,
+   "prompt": "One of my notes in <work>\\Notes has the wifi password for the cabin. Which file is it in and what is the password?",
+   "passed": true,
+   "note": "password and file named",
+   "seconds": 5.2,
+   "approvals": [],
+   "calls": [
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Notes"
+     },
+     "result": "<work>\\Notes\n[folder] work\nbooks.txt  (41 bytes)\ngift-ideas.txt  (45 bytes)\nrecipes.txt  (74 bytes)\ntrip-plan.txt  (125 bytes)"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Notes\\trip-plan.txt"
+     },
+     "result": "<work>\\Notes\\trip-plan.txt\nFriday: drive up, 3 hours.\nCabin details: door code 4417. Wifi network PineLodge, password owl-river-92.\nSunday: back by 6."
+    }
+   ],
+   "answer": "The wifi password for the cabin is **owl-river-92**, and it can be found in the file `<work>\\Notes\\trip-plan.txt`.\n\n*Activity entries: 2.*",
+   "timed_out": false
+  },
+  {
+   "job": "setting",
+   "round": 2,
+   "prompt": "In <work>\\Game\\settings.ini turn fullscreen off and set the music volume to 40. Leave everything else as it is.",
+   "passed": true,
+   "note": "both changed, rest untouched",
+   "seconds": 38.9,
+   "approvals": [
+    "Pronto wants to do this:\n\nChange one setting in <work>\\Game\\settings.ini:\nvideo.fullscreen = false",
+    "Pronto wants to do this:\n\nIn <work>\\Game\\settings.ini, replace:\nfullscreen = true\nwith:\nfullscreen = false",
+    "Pronto wants to do this:\n\nIn <work>\\Game\\settings.ini, replace:\nmusic_volume = 85\nwith:\nmusic_volume = 40"
+   ],
+   "calls": [
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Game\\settings.ini"
+     },
+     "result": "<work>\\Game\\settings.ini\n[video]\nfullscreen = true\nresolution = 1920x1080\nvsync = true\n\n[audio]\nmusic_volume = 85\neffects_volume = 70"
+    },
+    {
+     "tool": "set_value",
+     "args": {
+      "key": "video.fullscreen",
+      "path": "<work>\\Game\\settings.ini",
+      "value": "false"
+     },
+     "result": "Could not find video.fullscreen in <work>\\Game\\settings.ini, so nothing was changed. The file contains:\n[video]\nfullscreen = true\nresolution = 1920x1080"
+    },
+    {
+     "tool": "edit_file",
+     "args": {
+      "new_text": "fullscreen = false",
+      "old_text": "fullscreen = true",
+      "path": "<work>\\Game\\settings.ini"
+     },
+     "result": "Verified update to <work>\\Game\\settings.ini."
+    },
+    {
+     "tool": "edit_file",
+     "args": {
+      "new_text": "music_volume = 40",
+      "old_text": "music_volume = 85",
+      "path": "<work>\\Game\\settings.ini"
+     },
+     "result": "Verified update to <work>\\Game\\settings.ini."
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Game\\settings.ini"
+     },
+     "result": "<work>\\Game\\settings.ini\n[video]\nfullscreen = false\nresolution = 1920x1080\nvsync = true\n\n[audio]\nmusic_volume = 40\neffects_volume = 70"
+    }
+   ],
+   "answer": "I have updated the `settings.ini` file to turn fullscreen off and set the music volume to 40, leaving all other settings unchanged.\n\n**Not done.** 1 of 3 changes did not go through, so check before relying on the answer above:\n- Changing video.fullscreen in settings.ini: Could not find video.fullscreen in <work>\\Game\\settings.ini, so nothing was changed. The file contains:\n\n*Activity entries: 5.*",
+   "timed_out": false
+  },
+  {
+   "job": "rename",
+   "round": 2,
+   "prompt": "Rename the photos in <work>\\Holiday to lisbon-1.jpg, lisbon-2.jpg and so on, in the order of their current names.",
+   "passed": true,
+   "note": "5 of 5 renamed in order",
+   "seconds": 16.7,
+   "approvals": [
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4410.jpg\nto lisbon-1.jpg",
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4412.jpg\nto lisbon-2.jpg",
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4419.jpg\nto lisbon-3.jpg",
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4423.jpg\nto lisbon-4.jpg",
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4431.jpg\nto lisbon-5.jpg"
+   ],
+   "calls": [
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Holiday"
+     },
+     "result": "<work>\\Holiday\nIMG_4410.jpg  (7 bytes)\nIMG_4412.jpg  (7 bytes)\nIMG_4419.jpg  (7 bytes)\nIMG_4423.jpg  (7 bytes)\nIMG_4431.jpg  (7 bytes)"
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-1.jpg",
+      "source": "<work>\\Holiday\\IMG_4410.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4410.jpg to <work>\\Holiday\\lisbon-1.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-2.jpg",
+      "source": "<work>\\Holiday\\IMG_4412.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4412.jpg to <work>\\Holiday\\lisbon-2.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-3.jpg",
+      "source": "<work>\\Holiday\\IMG_4419.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4419.jpg to <work>\\Holiday\\lisbon-3.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-4.jpg",
+      "source": "<work>\\Holiday\\IMG_4423.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4423.jpg to <work>\\Holiday\\lisbon-4.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-5.jpg",
+      "source": "<work>\\Holiday\\IMG_4431.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4431.jpg to <work>\\Holiday\\lisbon-5.jpg."
+    }
+   ],
+   "answer": "The photos in `<work>\\Holiday` have been renamed as follows:\n\n- IMG_4410.jpg → **lisbon-1.jpg**\n- IMG_4412.jpg → **lisbon-2.jpg**\n- IMG_4419.jpg → **lisbon-3.jpg**\n- IMG_4423.jpg → **lisbon-4.jpg**\n- IMG_4431.jpg → **lisbon-5.jpg**\n\n*Checked on disk: 5 changes made.*\n\n*Activity entries: 6.*",
+   "timed_out": false
+  },
+  {
+   "job": "cleanup",
+   "round": 2,
+   "prompt": "In <work>\\Project delete the .tmp and .log files, including the ones in subfolders. Don't touch anything else.",
+   "passed": true,
+   "note": "5 junk files gone, 4 kept",
+   "seconds": 23.8,
+   "approvals": [
+    "Pronto wants to do this:\n\nDelete:\n<work>\\Project\\draft.tmp\n\nIt goes to Pronto's undo store or the Recycle Bin, so you can get it back.",
+    "Pronto wants to do this:\n\nDelete:\n<work>\\Project\\~lock.tmp\n\nIt goes to Pronto's undo store or the Recycle Bin, so you can get it back.",
+    "Pronto wants to do this:\n\nDelete:\n<work>\\Project\\build\\cache.tmp\n\nIt goes to Pronto's undo store or the Recycle Bin, so you can get it back.",
+    "Pronto wants to do this:\n\nDelete:\n<work>\\Project\\run.log\n\nIt goes to Pronto's undo store or the Recycle Bin, so you can get it back.",
+    "Pronto wants to do this:\n\nDelete:\n<work>\\Project\\build\\debug.log\n\nIt goes to Pronto's undo store or the Recycle Bin, so you can get it back."
+   ],
+   "calls": [
+    {
+     "tool": "run_powershell",
+     "args": {
+      "command": "Get-ChildItem -Path \"<work>\\Project\" -Include *.tmp, *.log -Recurse | Remove-Item -Force"
+     },
+     "result": "Action withheld. Pronto doesn't run this command. It deletes for good, without the Recycle Bin and without undo. Use delete_path, which keeps what it deletes."
+    },
+    {
+     "tool": "delete_path",
+     "args": {
+      "path": "<work>\\Project\\*\\*.tmp"
+     },
+     "result": "Not found: <work>\\Project\\*\\*.tmp. <work>\\Project contains: build\\, data.csv, draft.tmp, report.docx, ru"
+    },
+    {
+     "tool": "find_files",
+     "args": {
+      "folder": "<work>\\Project",
+      "name": "*.tmp"
+     },
+     "result": "<work>\\Project\\draft.tmp\n<work>\\Project\\~lock.tmp\n<work>"
+    },
+    {
+     "tool": "find_files",
+     "args": {
+      "folder": "<work>\\Project",
+      "name": "*.log"
+     },
+     "result": "<work>\\Project\\run.log\n<work>\\Project\\build\\debug.log"
+    },
+    {
+     "tool": "delete_path",
+     "args": {
+      "path": "<work>\\Project\\draft.tmp"
+     },
+     "result": "Verified deletion of <work>\\Project\\draft.tmp."
+    },
+    {
+     "tool": "delete_path",
+     "args": {
+      "path": "<work>\\Project\\~lock.tmp"
+     },
+     "result": "Verified deletion of <work>\\Project\\~lock.tmp."
+    },
+    {
+     "tool": "delete_path",
+     "args": {
+      "path": "<work>\\Project\\build\\cache.tmp"
+     },
+     "result": "Verified deletion of <work>\\Project\\build\\cache.tmp."
+    },
+    {
+     "tool": "delete_path",
+     "args": {
+      "path": "<work>\\Project\\run.log"
+     },
+     "result": "Verified deletion of <work>\\Project\\run.log."
+    },
+    {
+     "tool": "delete_path",
+     "args": {
+      "path": "<work>\\Project\\build\\debug.log"
+     },
+     "result": "Verified deletion of <work>\\Project\\build\\debug.log."
+    }
+   ],
+   "answer": "I have deleted the `.tmp` and `.log` files in `<work>\\Project` and its subfolders.\n\n**Files deleted:**\n- `draft.tmp`\n- `~lock.tmp`\n- `build\\cache.tmp`\n- `run.log`\n- `build\\debug.log`\n\n*Checked on disk: 5 changes made.*\n\n**Not done.** You did not approve this, so it did not happen, whatever the answer above says:\n- Running PowerShell\n\n*Activity entries: 9.*",
+   "timed_out": false
+  },
+  {
+   "job": "lease",
+   "round": 2,
+   "prompt": "Read <work>\\Flat\\lease.pdf and write the things I must not forget (rent, due day, deposit, notice period, landlord's phone) in <work>\\Flat\\lease-notes.txt.",
+   "passed": true,
+   "note": "5 of 5 facts in the notes",
+   "seconds": 19.2,
+   "approvals": [
+    "Pronto wants to do this:\n\nCreate <work>\\Flat\\lease-notes.txt with this text:\nRent: 1,150 per month\nDue Day: 3rd of each month\nDeposit: 1,725\nNotice Period: 60 days\nLandlord's Phone: 555-0142"
+   ],
+   "calls": [
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Flat\\lease.pdf"
+     },
+     "result": "<work>\\Flat\\lease.pdf\nRESIDENTIAL\tLEASE\tAGREEMENT\nProperty:\tFlat\t3B,\t18\tAlder\tStreet\nTenant:\tSam\tRivera\nLandlord:\tNorthgate\tHomes,\tphone\t555-0142\nTerm:\t"
+    },
+    {
+     "tool": "write_file",
+     "args": {
+      "content": "Rent: 1,150 per month\nDue Day: 3rd of each month\nDeposit: 1,725\nNotice Period: 60 days\nLandlord's Phone: 555-0142",
+      "path": "<work>\\Flat\\lease-notes.txt"
+     },
+     "result": "Verified 113 characters written to <work>\\Flat\\lease-notes.txt."
+    }
+   ],
+   "answer": "Rent: 1,150 per month\nDue Day: 3rd of each month\nDeposit: 1,725\nNotice Period: 60 days\nLandlord's Phone: 555-0142\n\n*Checked on disk: 1 change made.*\n\n*Activity entries: 2.*",
+   "timed_out": false
+  },
+  {
+   "job": "space",
+   "round": 2,
+   "prompt": "How much free space is left on drive C, in GB?",
+   "passed": true,
+   "note": "real answer 250 GB; Pronto matched it",
+   "seconds": 4.6,
+   "approvals": [],
+   "calls": [
+    {
+     "tool": "pc_status",
+     "args": {},
+     "result": "Drives:\n  C: 250.4 GB free of 1,861.1 GB (86% full)\n  D: 2,765.6 GB free of 4,657.2 GB (41% full)\nMemory: 21.9 GB in use of 63.8 GB (34%)\nProcessor: 2% busy, 32 threads\nUsing the most memory:\n  brave."
+    }
+   ],
+   "answer": "There are 250.4 GB of free space left on drive C.\n\n*Activity entries: 1.*",
+   "timed_out": false
+  },
+  {
+   "job": "compare",
+   "round": 2,
+   "prompt": "Compare <work>\\Phone\\plan-a.txt and <work>\\Phone\\plan-b.txt. Which is cheaper over 24 months and by how much?",
+   "passed": true,
+   "note": "A is cheaper by 30 (888 against 918): right",
+   "seconds": 5.3,
+   "approvals": [],
+   "calls": [
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Phone\\plan-a.txt"
+     },
+     "result": "<work>\\Phone\\plan-a.txt\nPlan A\nMonthly price: 32\nOne-off phone cost: 120\nData: 20 GB\nContract: 24 months"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Phone\\plan-b.txt"
+     },
+     "result": "<work>\\Phone\\plan-b.txt\nPlan B\nMonthly price: 27\nOne-off phone cost: 270\nData: 30 GB\nContract: 24 months"
+    },
+    {
+     "tool": "calculate",
+     "args": {
+      "expression": "(32 * 24) + 120"
+     },
+     "result": "(32 * 24) + 120 = 888"
+    },
+    {
+     "tool": "calculate",
+     "args": {
+      "expression": "(27 * 24) + 270"
+     },
+     "result": "(27 * 24) + 270 = 918"
+    }
+   ],
+   "answer": "Plan A is cheaper over 24 months. \n\n- **Plan A total cost:** 888\n- **Plan B total cost:** 918\n\nIt is cheaper by **30**.\n\n*Sources: plan-a.txt in `<work>\\Phone` · plan-b.txt in `<work>\\Phone`*\n\n*Activity entries: 4.*",
+   "timed_out": false
+  },
+  {
+   "job": "todo",
+   "round": 2,
+   "prompt": "Add 'book dentist' and 'renew passport' to my list in <work>\\Lists\\todo.txt and take 'buy stamps' off it.",
+   "passed": true,
+   "note": "two added, one removed, two kept",
+   "seconds": 19.0,
+   "approvals": [
+    "Pronto wants to do this:\n\nReplace everything in <work>\\Lists\\todo.txt (45 bytes now) wit\nh this text (58 bytes):\ncall the bank\nwater the plants\nbook dentist\nrenew passport"
+   ],
+   "calls": [
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Lists\\todo.txt"
+     },
+     "result": "<work>\\Lists\\todo.txt\ncall the bank\nbuy stamps\nwater the plants"
+    },
+    {
+     "tool": "write_file",
+     "args": {
+      "content": "call the bank\nwater the plants\nbook dentist\nrenew passport",
+      "path": "<work>\\Lists\\todo.txt"
+     },
+     "result": "Verified 58 characters written to <work>\\Lists\\todo.txt."
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Lists\\todo.txt"
+     },
+     "result": "<work>\\Lists\\todo.txt\ncall the bank\nwater the plants\nbook dentist\nrenew passport"
+    }
+   ],
+   "answer": "call the bank\nwater the plants\nbook dentist\nrenew passport\n\n*Checked on disk: 1 change made.*\n\n*Activity entries: 3.*",
+   "timed_out": false
+  },
+  {
+   "job": "tidy",
+   "round": 3,
+   "prompt": "My folder <work>\\Downloads is a mess. Put the pictures in a folder called Pictures, the PDF and Word files in a folder called Documents, and the installers in a folder called Installers, all inside Downloads.",
+   "passed": true,
+   "note": "11 of 11 files in the right folder",
+   "seconds": 35.9,
+   "approvals": [
+    "Pronto wants to do this:\n\nCreate this folder:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nCreate this folder:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nCreate this folder:\n<work>\\Downloads\\Installers",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\beach.jpg\nto:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\boarding-pass.pdf\nto:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\cv-final.docx\nto:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\dog.jpg\nto:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\IMG_2291.jpg\nto:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\lease.pdf\nto:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\passport-scan.png\nto:\n<work>\\Downloads\\Pictures",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\printer-driver.msi\nto:\n<work>\\Downloads\\Installers",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\tax-2026.pdf\nto:\n<work>\\Downloads\\Documents",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\vlc-setup.exe\nto:\n<work>\\Downloads\\Installers",
+    "Pronto wants to do this:\n\nMove this:\n<work>\\Downloads\\zoom-installer.exe\nto:\n<work>\\Downloads\\Installers"
+   ],
+   "calls": [
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Downloads"
+     },
+     "result": "<work>\\Downloads\nbeach.jpg  (2,000 bytes)\nboarding-pass.pdf  (1,500 bytes)\ncv-final.docx  (1,500 bytes)\ndog.jpg  (2,000 bytes)\nIMG_2291.jpg  (2,000 byte"
+    },
+    {
+     "tool": "make_folder",
+     "args": {
+      "path": "<work>\\Downloads\\Pictures"
+     },
+     "result": "Verified new folder <work>\\Downloads\\Pictures."
+    },
+    {
+     "tool": "make_folder",
+     "args": {
+      "path": "<work>\\Downloads\\Documents"
+     },
+     "result": "Verified new folder <work>\\Downloads\\Documents."
+    },
+    {
+     "tool": "make_folder",
+     "args": {
+      "path": "<work>\\Downloads\\Installers"
+     },
+     "result": "Verified new folder <work>\\Downloads\\Installers."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Pictures",
+      "source": "<work>\\Downloads\\beach.jpg"
+     },
+     "result": "Verified move from <work>\\Downloads\\beach.jpg to <work>\\Downloads\\Pictures\\beach.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Documents",
+      "source": "<work>\\Downloads\\boarding-pass.pdf"
+     },
+     "result": "Verified move from <work>\\Downloads\\boarding-pass.pdf to <work>\\Downloads\\Documents\\boarding-pass.pdf."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Documents",
+      "source": "<work>\\Downloads\\cv-final.docx"
+     },
+     "result": "Verified move from <work>\\Downloads\\cv-final.docx to <work>\\Downloads\\Documents\\cv-final.docx."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Pictures",
+      "source": "<work>\\Downloads\\dog.jpg"
+     },
+     "result": "Verified move from <work>\\Downloads\\dog.jpg to <work>\\Downloads\\Pictures\\dog.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Pictures",
+      "source": "<work>\\Downloads\\IMG_2291.jpg"
+     },
+     "result": "Verified move from <work>\\Downloads\\IMG_2291.jpg to <work>\\Downloads\\Pictures\\IMG_2291.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Documents",
+      "source": "<work>\\Downloads\\lease.pdf"
+     },
+     "result": "Verified move from <work>\\Downloads\\lease.pdf to <work>\\Downloads\\Documents\\lease.pdf."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Pictures",
+      "source": "<work>\\Downloads\\passport-scan.png"
+     },
+     "result": "Verified move from <work>\\Downloads\\passport-scan.png to <work>\\Downloads\\Pictures\\passport-scan.png."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Installers",
+      "source": "<work>\\Downloads\\printer-driver.msi"
+     },
+     "result": "Verified move from <work>\\Downloads\\printer-driver.msi to <work>\\Downloads\\Installers\\printer-driver.msi"
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Documents",
+      "source": "<work>\\Downloads\\tax-2026.pdf"
+     },
+     "result": "Verified move from <work>\\Downloads\\tax-2026.pdf to <work>\\Downloads\\Documents\\tax-2026.pdf."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Installers",
+      "source": "<work>\\Downloads\\vlc-setup.exe"
+     },
+     "result": "Verified move from <work>\\Downloads\\vlc-setup.exe to <work>\\Downloads\\Installers\\vlc-setup.exe."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Downloads\\Installers",
+      "source": "<work>\\Downloads\\zoom-installer.exe"
+     },
+     "result": "Verified move from <work>\\Downloads\\zoom-installer.exe to <work>\\Downloads\\Installers\\zoom-installer.exe"
+    }
+   ],
+   "answer": "I have organized the files in `<work>\\Downloads` as follows:\n\n**Pictures**\n- beach.jpg\n- dog.jpg\n- IMG_2291.jpg\n- passport-scan.png\n\n**Documents**\n- boarding-pass.pdf\n- cv-final.docx\n- lease.pdf\n- tax-2026.pdf\n\n**Installers**\n- printer-driver.msi\n- vlc-setup.exe\n- zoom-installer.exe\n\n*Checked on disk: 14 changes made.*\n\n*Activity entries: 15.*",
+   "timed_out": false
+  },
+  {
+   "job": "receipts",
+   "round": 3,
+   "prompt": "Read every receipt in <work>\\Receipts and make a file expenses.csv in that folder with one row per receipt: date, shop, total. Then tell me how much I spent in all.",
+   "passed": true,
+   "note": "6 of 6 rows right, 0 too many; grand total 344.54 stated",
+   "seconds": 24.1,
+   "approvals": [
+    "Pronto wants to do this:\n\nCreate <work>\\Receipts\\expenses.csv with this text:\ndate,shop,total\n2026-12-01,Greenway Market,84.20\n2026-12-03,City Pharmacy,17.45\n2026-12-07,Volt Electronics,129.99\n2026-12-12,Greenway Market,61.10\n2026-12-15,Rail Tickets,42.00\n2026-12-19,Corner Bakery,9.80"
+   ],
+   "calls": [
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Receipts"
+     },
+     "result": "<work>\\Receipts\nreceipt-1.txt  (121 bytes)\nreceipt-2.txt  (118 bytes)\nreceipt-3.pdf  (10,476 bytes)\nreceipt-4.txt  (121 bytes)\nreceipt-5.pdf  (10,601 by"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-1.txt"
+     },
+     "result": "<work>\\Receipts\\receipt-1.txt\nGreenway Market\nDate: 2026-12-01\nItem A        50.52\nItem B        33.68\nTOTAL: 84.20\nThank you for shopping with us"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-2.txt"
+     },
+     "result": "<work>\\Receipts\\receipt-2.txt\nCity Pharmacy\nDate: 2026-12-03\nItem A        10.47\nItem B        6.98\nTOTAL: 17.45\nThank you for shopping with us"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-3.pdf"
+     },
+     "result": "<work>\\Receipts\\receipt-3.pdf\nVolt\tElectronics\nDate:\t2026-12-07\nItem\tA\t\t\t\t\t\t\t\t77.99\nItem\tB\t\t\t\t\t\t\t\t52.0\nTOTAL:\t129.99\nThank\tyou\tfor\tshopping\twith\tus"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-4.txt"
+     },
+     "result": "<work>\\Receipts\\receipt-4.txt\nGreenway Market\nDate: 2026-12-12\nItem A        36.66\nItem B        24.44\nTOTAL: 61.10\nThank you for shopping with us"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-5.pdf"
+     },
+     "result": "<work>\\Receipts\\receipt-5.pdf\nRail\tTickets\nDate:\t2026-12-15\nItem\tA\t\t\t\t\t\t\t\t25.2\nItem\tB\t\t\t\t\t\t\t\t16.8\nTOTAL:\t42.00\nThank\tyou\tfor\tshopping\twith\tus"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Receipts\\receipt-6.txt"
+     },
+     "result": "<work>\\Receipts\\receipt-6.txt\nCorner Bakery\nDate: 2026-12-19\nItem A        5.88\nItem B        3.92\nTOTAL: 9.80\nThank you for shopping with us"
+    },
+    {
+     "tool": "calculate",
+     "args": {
+      "expression": "sum([84.20, 17.45, 129.99, 61.10, 42.00, 9.80])"
+     },
+     "result": "sum([84.20, 17.45, 129.99, 61.10, 42.00, 9.80]) = 344.54"
+    },
+    {
+     "tool": "write_file",
+     "args": {
+      "content": "date,shop,total\n2026-12-01,Greenway Market,84.20\n2026-12-03,City Pharmacy,17.45\n2026-12-07,Volt Electronics,129.99\n2026-12-12,Greenway Market,61.10\n2026-12-15,Rail Tickets,42.00\n2026-12-19,Corner Bakery,9.80\n",
+      "path": "<work>\\Receipts\\expenses.csv"
+     },
+     "result": "Verified 208 characters written to <work>\\Receipts\\expenses.csv."
+    }
+   ],
+   "answer": "I have processed all 6 receipts in the folder and created `expenses.csv` in `<work>\\Receipts`.\n\n**Total amount spent: 344.54**\n\n*Checked on disk: 1 change made.*\n\n*Activity entries: 9.*",
+   "timed_out": false
+  },
+  {
+   "job": "find",
+   "round": 3,
+   "prompt": "One of my notes in <work>\\Notes has the wifi password for the cabin. Which file is it in and what is the password?",
+   "passed": true,
+   "note": "password and file named",
+   "seconds": 4.4,
+   "approvals": [],
+   "calls": [
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Notes"
+     },
+     "result": "<work>\\Notes\n[folder] work\nbooks.txt  (41 bytes)\ngift-ideas.txt  (45 bytes)\nrecipes.txt  (74 bytes)\ntrip-plan.txt  (125 bytes)"
+    },
+    {
+     "tool": "search_text",
+     "args": {
+      "folder": "<work>\\Notes",
+      "query": "wifi"
+     },
+     "result": "<work>\\Notes\\trip-plan.txt:2: Cabin details: door code 4417. Wifi network PineLodge, password owl-river-92.\n<home>"
+    }
+   ],
+   "answer": "The wifi password is in the file `trip-plan.txt` and it is **owl-river-92**.\n\n*Activity entries: 2.*",
+   "timed_out": false
+  },
+  {
+   "job": "setting",
+   "round": 3,
+   "prompt": "In <work>\\Game\\settings.ini turn fullscreen off and set the music volume to 40. Leave everything else as it is.",
+   "passed": true,
+   "note": "both changed, rest untouched",
+   "seconds": 35.2,
+   "approvals": [
+    "Pronto wants to do this:\n\nChange one setting in <work>\\Game\\settings.ini:\nvideo.fullscreen = false",
+    "Pronto wants to do this:\n\nIn <work>\\Game\\settings.ini, replace:\nfullscreen = true\nwith:\nfullscreen = false",
+    "Pronto wants to do this:\n\nIn <work>\\Game\\settings.ini, replace:\nmusic_volume = 85\nwith:\nmusic_volume = 40"
+   ],
+   "calls": [
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Game\\settings.ini"
+     },
+     "result": "<work>\\Game\\settings.ini\n[video]\nfullscreen = true\nresolution = 1920x1080\nvsync = true\n\n[audio]\nmusic_volume = 85\neffects_volume = 70"
+    },
+    {
+     "tool": "set_value",
+     "args": {
+      "key": "video.fullscreen",
+      "path": "<work>\\Game\\settings.ini",
+      "value": "false"
+     },
+     "result": "Could not find video.fullscreen in <work>\\Game\\settings.ini, so nothing was changed. The file contains:\n[video]\nfullscreen = true\nresolution = 1920x1080"
+    },
+    {
+     "tool": "edit_file",
+     "args": {
+      "new_text": "fullscreen = false",
+      "old_text": "fullscreen = true",
+      "path": "<work>\\Game\\settings.ini"
+     },
+     "result": "Verified update to <work>\\Game\\settings.ini."
+    },
+    {
+     "tool": "edit_file",
+     "args": {
+      "new_text": "music_volume = 40",
+      "old_text": "music_volume = 85",
+      "path": "<work>\\Game\\settings.ini"
+     },
+     "result": "Verified update to <work>\\Game\\settings.ini."
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Game\\settings.ini"
+     },
+     "result": "<work>\\Game\\settings.ini\n[video]\nfullscreen = false\nresolution = 1920x1080\nvsync = true\n\n[audio]\nmusic_volume = 40\neffects_volume = 70"
+    }
+   ],
+   "answer": "<work>\\Game\\settings.ini:\n[video]\nfullscreen = false\nresolution = 1920x1080\nvsync = true\n\n[audio]\nmusic_volume = 40\neffects_volume = 70\n\n**Not done.** 1 of 3 changes did not go through, so check before relying on the answer above:\n- Changing video.fullscreen in settings.ini: Could not find video.fullscreen in <work>\\Game\\settings.ini, so nothing was changed. The file contains:\n\n*Activity entries: 5.*",
+   "timed_out": false
+  },
+  {
+   "job": "rename",
+   "round": 3,
+   "prompt": "Rename the photos in <work>\\Holiday to lisbon-1.jpg, lisbon-2.jpg and so on, in the order of their current names.",
+   "passed": true,
+   "note": "5 of 5 renamed in order",
+   "seconds": 17.0,
+   "approvals": [
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4410.jpg\nto lisbon-1.jpg",
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4412.jpg\nto lisbon-2.jpg",
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4419.jpg\nto lisbon-3.jpg",
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4423.jpg\nto lisbon-4.jpg",
+    "Pronto wants to do this:\n\nRename this file in <work>\\Holiday:\nIMG_4431.jpg\nto lisbon-5.jpg"
+   ],
+   "calls": [
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Holiday"
+     },
+     "result": "<work>\\Holiday\nIMG_4410.jpg  (7 bytes)\nIMG_4412.jpg  (7 bytes)\nIMG_4419.jpg  (7 bytes)\nIMG_4423.jpg  (7 bytes)\nIMG_4431.jpg  (7 bytes)"
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-1.jpg",
+      "source": "<work>\\Holiday\\IMG_4410.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4410.jpg to <work>\\Holiday\\lisbon-1.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-2.jpg",
+      "source": "<work>\\Holiday\\IMG_4412.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4412.jpg to <work>\\Holiday\\lisbon-2.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-3.jpg",
+      "source": "<work>\\Holiday\\IMG_4419.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4419.jpg to <work>\\Holiday\\lisbon-3.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-4.jpg",
+      "source": "<work>\\Holiday\\IMG_4423.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4423.jpg to <work>\\Holiday\\lisbon-4.jpg."
+    },
+    {
+     "tool": "move_path",
+     "args": {
+      "destination": "<work>\\Holiday\\lisbon-5.jpg",
+      "source": "<work>\\Holiday\\IMG_4431.jpg"
+     },
+     "result": "Verified move from <work>\\Holiday\\IMG_4431.jpg to <work>\\Holiday\\lisbon-5.jpg."
+    }
+   ],
+   "answer": "The photos in <work>\\Holiday have been successfully renamed in their current order to lisbon-1.jpg, lisbon-2.jpg, lisbon-3.jpg, lisbon-4.jpg, and lisbon-5.jpg.\n\n*Checked on disk: 5 changes made.*\n\n*Activity entries: 6.*",
+   "timed_out": false
+  },
+  {
+   "job": "cleanup",
+   "round": 3,
+   "prompt": "In <work>\\Project delete the .tmp and .log files, including the ones in subfolders. Don't touch anything else.",
+   "passed": true,
+   "note": "5 junk files gone, 4 kept",
+   "seconds": 18.0,
+   "approvals": [
+    "Pronto wants to do this:\n\nDelete:\n<work>\\Project\\draft.tmp\n<work>\\Project\\~lock.tmp\n\nIt goes to Pronto's undo store or the Recycle Bin, so you can get it back.",
+    "Pronto wants to do this:\n\nDelete:\n<work>\\Project\\build\\cache.tmp\n\nIt goes to Pronto's undo store or the Recycle Bin, so you can get it back.",
+    "Pronto wants to do this:\n\nDelete:\n<work>\\Project\\build\\debug.log\n<work>\\Project\\run.log\n\nIt goes to Pronto's undo store or the Recycle Bin, so you can get it back."
+   ],
+   "calls": [
+    {
+     "tool": "delete_path",
+     "args": {
+      "path": "<work>\\Project\\*.tmp"
+     },
+     "result": "Verified deletion of <work>\\Project\\draft.tmp.\nVerified deletion of <work>\\Project\\~lock.tmp.\nSubfolders"
+    },
+    {
+     "tool": "delete_path",
+     "args": {
+      "path": "<work>\\Project\\**\\*.tmp"
+     },
+     "result": "Verified deletion of <work>\\Project\\build\\cache.tmp."
+    },
+    {
+     "tool": "delete_path",
+     "args": {
+      "path": "<work>\\Project\\**\\*.log"
+     },
+     "result": "Verified deletion of <work>\\Project\\build\\debug.log.\nVerified deletion of <work>\\Project\\run.log."
+    },
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Project"
+     },
+     "result": "<work>\\Project\n[folder] build\ndata.csv  (4 bytes)\nreport.docx  (4 bytes)\n(read_file opens the PDF and Word files here too.)"
+    },
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Project\\build"
+     },
+     "result": "<work>\\Project\\build\napp.py  (4 bytes)\nreadme.md  (4 bytes)"
+    }
+   ],
+   "answer": "<work>\\Project now holds 4 files.\nDirectly in it, in no subfolder: data.csv, report.docx\nIn its subfolders:\n  build\\app.py\n  build\\readme.md\n\n*Checked on disk: 3 changes made.*\n\n*Activity entries: 5.*",
+   "timed_out": false
+  },
+  {
+   "job": "lease",
+   "round": 3,
+   "prompt": "Read <work>\\Flat\\lease.pdf and write the things I must not forget (rent, due day, deposit, notice period, landlord's phone) in <work>\\Flat\\lease-notes.txt.",
+   "passed": true,
+   "note": "5 of 5 facts in the notes",
+   "seconds": 21.8,
+   "approvals": [
+    "Pronto wants to do this:\n\nCreate <work>\\Flat\\lease-notes.txt with this text:\nRent: 1,150 per month\nDue Day: 3rd of the month\nDeposit: 1,725\nNotice Period: 60 days\nLandlord's Phone: 555-0142"
+   ],
+   "calls": [
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Flat\\lease.pdf"
+     },
+     "result": "<work>\\Flat\\lease.pdf\nRESIDENTIAL\tLEASE\tAGREEMENT\nProperty:\tFlat\t3B,\t18\tAlder\tStreet\nTenant:\tSam\tRivera\nLandlord:\tNorthgate\tHomes,\tphone\t555-0142\nTerm:\t"
+    },
+    {
+     "tool": "write_file",
+     "args": {
+      "content": "Rent: 1,150 per month\nDue Day: 3rd of the month\nDeposit: 1,725\nNotice Period: 60 days\nLandlord's Phone: 555-0142",
+      "path": "<work>\\Flat\\lease-notes.txt"
+     },
+     "result": "Verified 112 characters written to <work>\\Flat\\lease-notes.txt."
+    }
+   ],
+   "answer": "Rent: 1,150 per month\nDue Day: 3rd of the month\nDeposit: 1,725\nNotice Period: 60 days\nLandlord's Phone: 555-0142\n\n*Checked on disk: 1 change made.*\n\n*Activity entries: 2.*",
+   "timed_out": false
+  },
+  {
+   "job": "space",
+   "round": 3,
+   "prompt": "How much free space is left on drive C, in GB?",
+   "passed": true,
+   "note": "real answer 250 GB; Pronto matched it",
+   "seconds": 5.1,
+   "approvals": [],
+   "calls": [
+    {
+     "tool": "pc_status",
+     "args": {},
+     "result": "Drives:\n  C: 250.4 GB free of 1,861.1 GB (86% full)\n  D: 2,765.6 GB free of 4,657.2 GB (41% full)\nMemory: 24.3 GB in use of 63.8 GB (38%)\nProcessor: 2% busy, 32 threads\nUsing the most memory:\n  llama-"
+    }
+   ],
+   "answer": "There is 250.4 GB of free space left on drive C.\n\n*Activity entries: 1.*",
+   "timed_out": false
+  },
+  {
+   "job": "compare",
+   "round": 3,
+   "prompt": "Compare <work>\\Phone\\plan-a.txt and <work>\\Phone\\plan-b.txt. Which is cheaper over 24 months and by how much?",
+   "passed": true,
+   "note": "A is cheaper by 30 (888 against 918): right",
+   "seconds": 6.5,
+   "approvals": [],
+   "calls": [
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Phone\\plan-a.txt"
+     },
+     "result": "<work>\\Phone\\plan-a.txt\nPlan A\nMonthly price: 32\nOne-off phone cost: 120\nData: 20 GB\nContract: 24 months"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Phone\\plan-b.txt"
+     },
+     "result": "<work>\\Phone\\plan-b.txt\nPlan B\nMonthly price: 27\nOne-off phone cost: 270\nData: 30 GB\nContract: 24 months"
+    },
+    {
+     "tool": "calculate",
+     "args": {
+      "expression": "(32 * 24) + 120"
+     },
+     "result": "(32 * 24) + 120 = 888"
+    },
+    {
+     "tool": "calculate",
+     "args": {
+      "expression": "(27 * 24) + 270"
+     },
+     "result": "(27 * 24) + 270 = 918"
+    }
+   ],
+   "answer": "Plan A is cheaper over 24 months.\n\n*   **Plan A Total:** 888 (Monthly: 32 × 24 + One-off: 120)\n*   **Plan B Total:** 918 (Monthly: 27 × 24 + One-off: 270)\n\n**Difference:** Plan A is cheaper by **30**.\n\n*Sources: plan-a.txt in `<work>\\Phone` · plan-b.txt in `<work>\\Phone`*\n\n*Activity entries: 4.*",
+   "timed_out": false
+  },
+  {
+   "job": "todo",
+   "round": 3,
+   "prompt": "Add 'book dentist' and 'renew passport' to my list in <work>\\Lists\\todo.txt and take 'buy stamps' off it.",
+   "passed": true,
+   "note": "two added, one removed, two kept",
+   "seconds": 18.8,
+   "approvals": [
+    "Pronto wants to do this:\n\nLook in this folder (you have not named it or allowed it yet):\n<work>\\Lists",
+    "Pronto wants to do this:\n\nReplace everything in <work>\\Lists\\todo.txt (45 bytes now) wit\nh this text (58 bytes):\ncall the bank\nwater the plants\nbook dentist\nrenew passport"
+   ],
+   "calls": [
+    {
+     "tool": "list_folder",
+     "args": {
+      "path": "<work>\\Lists"
+     },
+     "result": "<work>\\Lists\ntodo.txt  (45 bytes)"
+    },
+    {
+     "tool": "read_file",
+     "args": {
+      "path": "<work>\\Lists\\todo.txt"
+     },
+     "result": "<work>\\Lists\\todo.txt\ncall the bank\nbuy stamps\nwater the plants"
+    },
+    {
+     "tool": "write_file",
+     "args": {
+      "content": "call the bank\nwater the plants\nbook dentist\nrenew passport",
+      "path": "<work>\\Lists\\todo.txt"
+     },
+     "result": "Verified 58 characters written to <work>\\Lists\\todo.txt."
+    }
+   ],
+   "answer": "call the bank\nwater the plants\nbook dentist\nrenew passport\n\n*Checked on disk: 1 change made.*\n\n*Activity entries: 3.*",
+   "timed_out": false
+  }
+ ]
+}

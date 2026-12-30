@@ -189,6 +189,8 @@ The raw results are in [results/](results/).
 
 Qwen3-VL 8B on an RTX 4070 Ti SUPER, 28 and 29 December 2026. Raw runs: [v0.3.1](results/jobs-qwen3-vl-8b-gpu.json), [v0.5.0](results/jobs-qwen3-vl-8b-gpu-0.5.0.json), [v0.6.0](results/jobs-qwen3-vl-8b-gpu-0.6.0.json). The 0.6.0 receipts job is checked more strictly: an extra or repeated row now fails it. Earlier columns were scored without that check.
 
+Gemma 4 12B on the same ten jobs in 0.6.0 also passed 30 of 30, at a typical 19 s against 10 s: [raw runs](results/jobs-gemma4-12b-gpu-0.6.0.json). On ten other jobs kept out of development, one run each, Gemma 4 12B passed 10 and Qwen3-VL 8B passed 6. All four Qwen3-VL failures gave a wrong result without saying so, so check its answers. Those jobs are private, so you cannot rerun them.
+
 What the failures were, and what changed:
 
 - **Said "moved" when nothing moved.** The model sent two patterns in one value (`*.jpg; *.png`). Move, copy and delete now accept that, and a failed step is put back to the model before its answer is shown. If it still stands, the answer ends with **Not done** and the reason.

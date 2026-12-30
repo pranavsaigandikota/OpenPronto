@@ -1,3 +1,5 @@
+<img src="assets/openpronto.png" width="112" alt="Pronto, a tan face with mint ears">
+
 # OpenPronto
 
 **An AI team for the PC you already have.** Tell Pronto what you need in plain words. It compares contracts, turns receipts into a spreadsheet, sorts your files, fixes code, and sends out up to six helpers that research at the same time, each with its own cursor. It's free, it needs no account, and with a local model your files stay on your PC.

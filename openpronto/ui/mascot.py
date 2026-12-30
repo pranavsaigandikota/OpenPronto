@@ -152,6 +152,23 @@ def blink_scale(seed: int, now: float) -> float:
     return max(0.08, abs(t - 0.07) / 0.07) if t < 0.14 else 1.0
 
 
+def _pronto_face() -> QPainterPath:
+    """A box with corners as round as in site/board.css: 43%, 49%, 45% and 42% of its sides."""
+    x, y, w, h = -37.0, -27.0, 74.0, 73.0
+    tl, tr, br, bl = 0.43, 0.49, 0.45, 0.42
+    face = QPainterPath(QPointF(x + tl * w, y))
+    face.lineTo(x + (1 - tr) * w, y)
+    face.arcTo(QRectF(x + (1 - 2 * tr) * w, y, 2 * tr * w, 2 * tr * h), 90, -90)
+    face.lineTo(x + w, y + (1 - br) * h)
+    face.arcTo(QRectF(x + (1 - 2 * br) * w, y + (1 - 2 * br) * h, 2 * br * w, 2 * br * h), 0, -90)
+    face.lineTo(x + bl * w, y + h)
+    face.arcTo(QRectF(x, y + (1 - 2 * bl) * h, 2 * bl * w, 2 * bl * h), 270, -90)
+    face.lineTo(x, y + tl * h)
+    face.arcTo(QRectF(x, y, 2 * tl * w, 2 * tl * h), 180, -90)
+    face.closeSubpath()
+    return face
+
+
 def _draw_pronto(p: QPainter, c1: QColor, c2: QColor, c3: QColor) -> tuple[float, float]:
     """Pronto: the shapes of site/board.css, whose percentages are units here."""
     p.save()
@@ -159,9 +176,14 @@ def _draw_pronto(p: QPainter, c1: QColor, c2: QColor, c3: QColor) -> tuple[float
     p.setBrush(c2)
     p.drawPolygon(_poly([(x - 50, y - 50) for x, y in ((0, 9), (37, 24), (62, 23), (100, 4), (87, 68), (16, 64))]))
     p.restore()
-    p.setPen(QPen(c3, 3.0))
+    face = _pronto_face()
     p.setBrush(c1)
-    p.drawEllipse(QRectF(-37, -27, 74, 73))
+    p.drawPath(face)
+    p.setBrush(QColor(0, 0, 0, 22))
+    p.drawPath(face.subtracted(face.translated(-3.6, -2.2)))          # the shaded side
+    p.setPen(QPen(c3, 1.6))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.drawPath(face)
     p.setPen(Qt.PenStyle.NoPen)
     return 0.0, 6.0
 

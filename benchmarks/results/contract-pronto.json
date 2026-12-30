@@ -1,0 +1,42 @@
+{
+ "app": "pronto",
+ "model": "gemma4:12b",
+ "right": 5,
+ "rows": [
+  {
+   "job": "clause",
+   "seed": 2,
+   "ok": true,
+   "seconds": 10.9,
+   "said": "{\n  \"answer\": \"81\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\clause-2-1798653454\\\\answer.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"ec03982304f7\"\n}\n- Reading contract.txt\n- Reading contract.txt\n- Searching files for “treadmill”\n- Writing answer.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\clause-2-1798653454\\answer.txt with this text: 81\nTake the file changes back with: openpronto undo ec03982304f7\n"
+  },
+  {
+   "job": "clause",
+   "seed": 3,
+   "ok": true,
+   "seconds": 10.9,
+   "said": "{\n  \"answer\": \"64\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\clause-3-1798653454\\\\answer.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"66343a0ada04\"\n}\n- Reading contract.txt\n- Reading contract.txt\n- Searching files for “tower crane”\n- Writing answer.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\clause-3-1798653454\\answer.txt with this text: 64\nTake the file changes back with: openpronto undo 66343a0ada04\n"
+  },
+  {
+   "job": "clause",
+   "seed": 4,
+   "ok": true,
+   "seconds": 18.2,
+   "said": "{\n  \"answer\": \"327\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\clause-4-1798653454\\\\answer.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"09c4f33f2d11\"\n}\n- Reading contract.txt\n- Reading contract.txt\n- Reading contract.txt\n- Reading contract.txt\n- Reading contract.txt\n- Searching files for “tower crane”\n- Writing answer.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\clause-4-1798653454\\answer.txt with this text: 327\nTake the file changes back with: openpronto undo 09c4f33f2d11\n"
+  },
+  {
+   "job": "clause",
+   "seed": 5,
+   "ok": true,
+   "seconds": 16.5,
+   "said": "{\n  \"answer\": \"46\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\clause-5-1798653454\\\\answer.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"04e57a72ff7f\"\n}\n- Reading contract.txt\n- Reading contract.txt\n- Reading contract.txt\n- Reading contract.txt\n- Reading contract.txt\n- Writing answer.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\clause-5-1798653454\\answer.txt with this text: 46\nTake the file changes back with: openpronto undo 04e57a72ff7f\n"
+  },
+  {
+   "job": "clause",
+   "seed": 6,
+   "ok": true,
+   "seconds": 43.2,
+   "said": "{\n  \"answer\": \"29434\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\clause-6-1798653454\\\\answer.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"138a4f37d486\"\n}\n- Reading contract.txt\n- Reading contract.txt\n- Reading contract.txt\n- Reading contract.txt\n- Reading contract.txt\n- Reading contract.txt\n- Searching files for “air compressor”\n- Reading contract.txt\n- Writing answer.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\clause-6-1798653454\\answer.txt with this text: 29434\nTake the file changes back with: openpronto undo 138a4f37d486\n"
+  }
+ ]
+}

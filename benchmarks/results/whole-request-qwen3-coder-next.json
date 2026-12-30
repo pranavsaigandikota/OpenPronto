@@ -1,0 +1,167 @@
+{
+ "model": "qwen3-coder-next",
+ "window": 32768,
+ "batch": 4096,
+ "median_seconds": {
+  "2048 read, 512 written": {
+   "plain": 16.93,
+   "cache and batch": 7.52
+  },
+  "8192 read, 64 written": {
+   "plain": 17.04,
+   "cache and batch": 6.42
+  }
+ },
+ "starts": [
+  {
+   "setup": "plain",
+   "round": 0,
+   "ready_after": 46.8,
+   "size_gb": 53.9,
+   "on_card_gb": 14.6
+  },
+  {
+   "setup": "cache and batch",
+   "round": 0,
+   "ready_after": 55.7,
+   "size_gb": 4.3,
+   "on_card_gb": 4.3
+  },
+  {
+   "setup": "cache and batch",
+   "round": 1,
+   "ready_after": 51.0,
+   "size_gb": 4.3,
+   "on_card_gb": 4.3
+  },
+  {
+   "setup": "plain",
+   "round": 1,
+   "ready_after": 49.2,
+   "size_gb": 53.9,
+   "on_card_gb": 14.6
+  }
+ ],
+ "runs": [
+  {
+   "setup": "plain",
+   "round": 0,
+   "want": [
+    2048,
+    512
+   ],
+   "seconds": 17.09,
+   "read": 2107,
+   "written": 512,
+   "read_s": 489,
+   "write_s": 40.3,
+   "load": 0.0,
+   "degrees": 47
+  },
+  {
+   "setup": "plain",
+   "round": 0,
+   "want": [
+    8192,
+    64
+   ],
+   "seconds": 17.3,
+   "read": 8532,
+   "written": 64,
+   "read_s": 552,
+   "write_s": 35.7,
+   "load": 0.0,
+   "degrees": 53
+  },
+  {
+   "setup": "cache and batch",
+   "round": 0,
+   "want": [
+    8192,
+    64
+   ],
+   "seconds": 6.65,
+   "read": 8520,
+   "written": 64,
+   "read_s": 1588,
+   "write_s": 51.4,
+   "load": 0.0,
+   "degrees": 60
+  },
+  {
+   "setup": "cache and batch",
+   "round": 0,
+   "want": [
+    2048,
+    512
+   ],
+   "seconds": 7.27,
+   "read": 2107,
+   "written": 512,
+   "read_s": 1174,
+   "write_s": 94.4,
+   "load": 0.0,
+   "degrees": 63
+  },
+  {
+   "setup": "cache and batch",
+   "round": 1,
+   "want": [
+    8192,
+    64
+   ],
+   "seconds": 6.18,
+   "read": 8513,
+   "written": 64,
+   "read_s": 1586,
+   "write_s": 82.5,
+   "load": 0.0,
+   "degrees": 52
+  },
+  {
+   "setup": "cache and batch",
+   "round": 1,
+   "want": [
+    2048,
+    512
+   ],
+   "seconds": 7.77,
+   "read": 2103,
+   "written": 512,
+   "read_s": 1172,
+   "write_s": 86.3,
+   "load": 0.0,
+   "degrees": 56
+  },
+  {
+   "setup": "plain",
+   "round": 1,
+   "want": [
+    2048,
+    512
+   ],
+   "seconds": 16.76,
+   "read": 2114,
+   "written": 512,
+   "read_s": 509,
+   "write_s": 40.8,
+   "load": 0.0,
+   "degrees": 49
+  },
+  {
+   "setup": "plain",
+   "round": 1,
+   "want": [
+    8192,
+    64
+   ],
+   "seconds": 16.78,
+   "read": 8509,
+   "written": 64,
+   "read_s": 572,
+   "write_s": 34.8,
+   "load": 0.0,
+   "degrees": 54
+  }
+ ]
+}

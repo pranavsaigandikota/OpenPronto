@@ -3,6 +3,7 @@ Better control of your screen, encrypted chats, a processor-only mode and add-on
 **New in v0.6.0**
 - **Screen control** reads the real buttons, fields and menus from Windows instead of guessing from a picture.
 - **Encrypted on your PC.** Chats, memory, library and routines open only with your Windows account. An older version can't read them afterwards.
+- **More file jobs come out right.** We raced Pronto against other agents with the same model, and fixed what we lost. [Results](https://github.com/pranavsaigandikota/OpenPronto/blob/main/docs/COMPARISON.md)
 - **Rewind or fork** a chat at any message, and undo the files that were changed since.
 - **Carry on after a crash.** Pronto knows how far an interrupted job got and offers to finish it.
 - **Processor only**, for PCs without a graphics card or while you play.

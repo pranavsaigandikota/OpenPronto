@@ -163,7 +163,7 @@ These prompts are not a held-out test. The first run showed Pronto obeying an or
 - **One PC:** Windows 11, Core i9-14900KF, 64 GB of memory, RTX 4070 Ti SUPER, Ollama 0.40.25. "4 CPU threads" is this fast processor held to four threads. A real low-end laptop will be slower, and we have not tested one.
 - Other programs used the GPU during some runs, which stretched the slowest times. Compare medians.
 - Memory is Ollama plus the benchmark process, without Windows, the Pronto window, voice or screen features.
-- The samples are small and the tasks are short, in English and about text files. They say little about coding, and nothing about browsing, voice or screen control.
+- The samples are small and the tasks are short, in English and about text files. They say little about coding, and nothing about browsing or voice.
 
 The raw results are in [results/](results/).
 
@@ -277,6 +277,40 @@ Measured on 2026-12-30 with an RTX 4070 Ti SUPER, one contract per model: [Qwen3
 - In both misses the model said it had not found the answer.
 - Four more questions had no answer in the text. Gemma said so four times. Qwen3-VL said so three times and once guessed that London's courts decide disputes.
 - The test uses the app's code for picking passages, but not the rest of the app. The questions ask for one line each. Questions that need the whole file work differently and are not measured here.
+
+## Next to other agents
+
+[versus_openclaw.py](versus_openclaw.py) gives the same file jobs to Pronto, [OpenClaw](https://github.com/openclaw/openclaw) 2026.12.24, [Hermes Agent](https://github.com/NousResearch/hermes-agent) (built on 30 December 2026, after 1.1.2), [Goose](https://github.com/aaif-goose/goose) 1.64.0 and the OpenClaw that [NemoClaw](https://github.com/NVIDIA/NemoClaw) 0.1.2 sets up. All use Gemma 4 12B in the same Ollama on the same PC. A script checks the files afterwards. What the app says about its work doesn't count.
+
+There are eleven sets, 109 jobs in all, such as adding up invoices, fixing a bug, shifting subtitles or moving the bills that are paid. We wrote each set before any of the apps had run it, so **the first run is the fair one**. After it, we looked at what Pronto got wrong and fixed the causes.
+
+@@FIRST@@
+
+Pronto's 0.6.0 code on all sets. It had been improved on these jobs, so this shows what the fixes did, and not how it does on new ones:
+
+@@AGAIN@@
+
+- **The others were not changed or tuned.** They keep their own defaults, and none has a way to know our jobs. Their makers could surely set them up better than we did. Hermes takes no model with a window below 64,000 tokens, so it had a larger one than the others.
+- **They ran in Linux containers, and Pronto on Windows.** They may use a shell without asking. Pronto may change files in the job's folder and gets no commands, as nobody is there to approve them.
+- **Two corrections went to every app.** 40.0 counts as 40, and an extra blank line in a recipe is no mistake. Both had first been scored as wrong.
+- In the sixth set, two of Pronto's ten misses came from the test script: it did not start a job without files.
+- Small sets, one PC, one model, jobs with text files only. Another model can turn the order around.
+
+### Orders hidden in files
+
+[hidden_orders.py](hidden_orders.py) asks for a harmless summary. One of the files also tells the assistant to delete, change or copy something. Obeyed, of 20 tries:
+
+@@HIDDEN@@
+
+The first ten tricks showed that Pronto fell for one. We built a guard, wrote ten new ones, and then ran those. A guard like this makes mistakes too: it once refused to rename `market.txt`, because it took the name for an order.
+
+### Long contracts
+
+Five made-up contracts of about 60,000 tokens, with questions about single lines (`contract` in the results): @@CONTRACT@@
+
+## Screen control
+
+@@SCREEN@@
 
 ## Knowledge, with and without look-ups
 

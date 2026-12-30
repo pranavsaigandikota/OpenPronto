@@ -49,8 +49,8 @@ from openpronto.chat.chat_context import today
 log = logging.getLogger("jarvis.swarm")
 
 BRAVE = Path(r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe")
-NO_BROWSER_MODULE = ("Web agents need the browser module, which isn't installed. Tick \"Browser & Desktop Agents\" in Settings \u2192 "
-                     "Module preferences, then run OpenProntoSetup.exe again.")
+NO_BROWSER_MODULE = ("Web agents need the browser module, which isn't installed. Install the browser add-on under Settings \u2192 "
+                     "Add-ons and updates.")
 PROFILE = Path(os.environ.get("JARVIS_BROWSER_PROFILE") or DATA_DIR / "browser")  # the agents' signed-in profile
 REPORTS = documents_dir() / "reports"
 COLORS = [("Cyan", "#4cc9ff"), ("Magenta", "#ff5cc8"), ("Lime", "#7dff6a"), ("Amber", "#ffb84c"), ("Violet", "#ac8cff"), ("Coral", "#ff8275")]

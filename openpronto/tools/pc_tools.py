@@ -8,6 +8,7 @@ from __future__ import annotations
 import ast
 import asyncio
 import contextvars
+import csv
 import fnmatch
 import html
 import inspect
@@ -1745,7 +1746,7 @@ def says_the_same(name: str, args: dict) -> bool:
 
 
 SAME_AGAIN = ("Nothing to do: the file already says exactly this, so writing it again changes nothing. If the result on disk is what I asked for, give the final answer. "
-              "If something in it is wrong, say to yourself what, and write it with that part changed.")
+              "If something in it is wrong, write it with that part changed.")
 
 
 def _same_bytes(a: Path, b: Path) -> bool:
@@ -2665,6 +2666,72 @@ def code_to_try(places: list[Path]) -> bool:
     return any(p.suffix.lower() == ".py" and p.is_file() for p in places) and sandbox.available()
 
 
+_HEADER_ASKED = re.compile(r"\b(?:header|headings?|columns?|first line)\b[^.\n]{0,24}?\s((?:[A-Za-z_][\w-]*,)+[A-Za-z_][\w-]*)(?![\w,])", re.I)
+_FORM_SHOWN = re.compile(r"\b(?:such as|for example|in the form|like this:?)\s+([^\s,;]+(?: [^\s,;:=]+)?)(\s*[:=]\s*)(\w+)", re.I)
+_MEANT_TO_GO = re.compile(r"\b(?:replac|overwrit|rewrit|remov|delet|take out|tak(?:e|es|ing) .{1,30} out|clear|drop|translat|short|summar|from scratch|clean|leave out|swap|empty)\w*", re.I)
+_PLAIN_TEXT = (".txt", ".md", ".csv", ".tsv", ".json", ".ini", ".env", ".yaml", ".yml", ".toml", ".log", "")
+
+
+def text_before(name: str, args: dict) -> tuple[Path, str] | None:
+    """The text a step is about to change, to see afterwards what went missing."""
+    if name not in ("write_file", "edit_file", "append_text", "set_value"):
+        return None
+    try:
+        p = _path(str(args.get("path") or "."))
+        return (p, p.read_text(encoding="utf-8")) if p.is_file() and p.stat().st_size <= 200_000 else None
+    except (OSError, ValueError):
+        return None
+
+
+def looks_off(request: str, places: list[Path], before: dict[Path, str]) -> list[str]:
+    """What can be seen to be wrong in the changed files without understanding them: another header than the one asked for, lines that don't fit
+    the header, another form than the example, or text that was in a file and is nowhere now.
+
+    Asked in general words to compare its result with the request, Gemma 4 12B confirmed a table whose names it had lost."""
+    now, out = {}, []
+    for p in dict.fromkeys(places):
+        try:
+            if p.is_file() and p.suffix.lower() in _PLAIN_TEXT and p.stat().st_size <= 200_000:
+                now[p] = p.read_text(encoding="utf-8")
+        except (OSError, ValueError):
+            continue
+    tables = {p: [ln for ln in t.splitlines() if ln.strip()] for p, t in now.items() if p.suffix.lower() == ".csv"}
+    asked = _HEADER_ASKED.findall(request or "")
+    if len(asked) == 1:
+        named = [p for p in tables if p not in before and p.name.lower() in request.lower()]
+        for p in named if len(named) == 1 else []:
+            if tables[p] and tables[p][0].strip().lower() != asked[0].lower():
+                out.append(f"The first line of {p.name} is “{tables[p][0].strip()[:200]}”, but the header I gave is “{asked[0]}”: exactly these {asked[0].count(',') + 1} columns, in every line.")
+    for p, lines in tables.items():
+        try:
+            rows = list(csv.reader(lines))
+        except csv.Error:
+            continue
+        odd = [r for r in rows[1:] if len(r) != len(rows[0])]
+        was = list(csv.reader(before[p].splitlines())) if p in before else []
+        if odd and not any(r and len(r) != len(was[0]) for r in was[1:]) and not any(p.name in x for x in out):
+            out.append(f"In {p.name} the first line has {len(rows[0])} column{'s' * (len(rows[0]) != 1)} (“{lines[0].strip()[:120]}”), but {len(odd)} of the other lines have another number, such as “{','.join(odd[0])[:120]}”.")
+    if len(shown := _FORM_SHOWN.findall(request or "")) == 1:
+        example, sign = "".join(shown[0]), shown[0][1]
+        for p in [p for p in now if p not in before and p.name.lower() in request.lower() and p not in tables]:
+            signs = [m[1] for ln in now[p].splitlines() if (m := re.match(rf"[^{sign.strip()}]+?(\s*{sign.strip()}\s*)\S", ln))]
+            if signs and sign not in signs:
+                line = next(ln for ln in now[p].splitlines() if ln.strip())
+                out.append(f"The form I gave is “{example}”, and {p.name} has “{line.strip()[:80]}”. The spaces around the “{sign.strip()}” are not the same.")
+    if before and not _MEANT_TO_GO.search(request or ""):
+        words = lambda text: dict.fromkeys(re.findall(r"[^\W\d_]{2,}", text.lower()))
+        here = words("\n".join([request or "", *now.values()]))
+        for p, was in before.items():
+            if p not in now:
+                continue
+            old = words(was)
+            gone = [w for w in old if w not in here]
+            if len(gone) >= 3 or gone and len(gone) * 4 >= len(old):
+                lines = [ln.strip() for ln in was.splitlines() if set(words(ln)) & set(gone)]
+                out.append(f"{p.name} has lost text that I did not ask you to take out. These words are nowhere in it now: {', '.join(gone[:12])}. They were in these lines before:\n" + "\n".join(ln[:200] for ln in lines[:12]))
+    return out
+
+
 def result_on_disk(places: list[Path], opened: set[Path] | None = None) -> str:
     """What the changed folders and small text files hold right now, for the model to compare with the request.
 
@@ -2854,8 +2921,8 @@ def canonical(name: str, args: dict) -> tuple[str, dict]:
         src, dst = str(args.get("source") or ""), str(args.get("destination") or "")
         if src and dst and name != real and not re.search(r"[\\/]", dst) and re.search(r"[\\/]", src):
             args["destination"] = str(Path(src).parent / dst)        # rename(old path, new name)
-        if real == "copy_path" and src and dst and (kept := _results.get(str(_path(src)).lower())) and kept.is_file() and _path(dst) in (kept, kept.parent):
-            try:            # new text for a file that is there: asked about, checked and undone like any other rewrite
+        if real == "copy_path" and src and dst and (kept := _results.get(str(_path(src)).lower())) and _path(dst) in (kept, kept.parent):
+            try:            # asked about, checked and undone like any other text that is written
                 if _path(src).stat().st_size <= 2_000_000:
                     return "write_file", {"path": str(kept), "content": _path(src).read_text(encoding="utf-8")}
             except (OSError, ValueError):

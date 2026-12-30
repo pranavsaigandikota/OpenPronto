@@ -300,7 +300,7 @@ TOOLS = [
 # Described to the model only when the request could need them, so that ordinary requests keep their short tool list.
 # No list of files is asked for, although one is accepted: Gemma 4 often wrote it without quotes, and Ollama can't read such a reply. Pronto finds the files in the code.
 RUN_CODE = _fn("run_code", "Run Python, JavaScript or PowerShell code you wrote, in a sandbox without network and without access to the user's files. No approval is needed. "
-               "Print what you want to see, whole numbers without .0. To work on the user's files, open them by their full path: the code gets copies of them. "
+               "Print what you want to see, whole numbers without .0. To work on the user's files, open and save them by their full path: the code works on copies, and Pronto then puts what it saved in place. "
                "Python has its standard library only: csv, json, statistics and datetime are there, pandas and numpy are not.", {"code": _S, "language": {"type": "string", "enum": ["python", "javascript", "powershell"]}}, ["code"])
 SEARCH_LIBRARY = _fn("search_library", "Search the folders the user added to Pronto's library (their notes, documents and code) by meaning and by words. Returns the best "
                      "passages with file and line. Use it for any question about what the user's own files say, then name the file in your answer.", {"query": _S}, ["query"])
@@ -1620,112 +1620,198 @@ def run_powershell(command: str, cwd: str = "") -> str:
 _LISTS_A_FOLDER = re.compile(r"listdir|scandir|iterdir|glob|os\.walk|readdir|Get-ChildItem|\b(?:dir|ls|gci)\b")
 
 
+MOST_COPIES, MOST_BYTES = 500, 50_000_000
+
+
+def _tree(folder: Path) -> tuple[list[Path], list[Path]] | None:
+    """The files and folders in it, at any depth, or None when there are too many to copy, or links among them."""
+    files, dirs, size = [], [folder], 0
+    try:
+        for p in folder.rglob("*"):
+            if p.is_symlink():
+                return None
+            if p.is_dir():
+                dirs.append(p)
+                continue
+            files.append(p)
+            size += p.stat().st_size
+            if len(files) > MOST_COPIES or len(dirs) > MOST_COPIES or size > MOST_BYTES:
+                return None
+    except OSError:
+        return None
+    return files, dirs
+
+
+def _named_places(code: str) -> tuple[list[Path], list[Path], list[Path]]:
+    """The folders and files that the code names by their full path, and the files it names that are not there yet."""
+    dirs, files, new = [], [], []
+    for text in dict.fromkeys(_full_paths(code)):
+        try:
+            p = _path(text)
+            if p.is_dir():
+                dirs.append(p)
+            elif p.is_file():
+                files.append(p)
+            elif p.suffix and p.parent.is_dir():
+                new.append(p)
+        except (OSError, ValueError):
+            continue
+    return dirs, files, new
+
+
 def with_its_files(args: dict, seen: set[Path] | tuple = ()) -> dict:
     """The arguments of run_code with the files that its code opens by full path, when the model forgot to hand them over.
 
     It is done before the file guard looks at them, so they need the same permission as any other file. Code that lists a folder gets everything in it,
-    or nothing when there are folders in it or it is large: with a part of the files it would count wrong.
+    subfolders too, or nothing when that is a lot: with a part of the files it would count wrong.
     ``seen``: files this job has read. Code that opens one of them, or a neighbour, by its bare name means that one."""
     code, given = str(args.get("code") or ""), args.get("files")
     if args.get("language") not in (None, "", "python"):
         return args
     given = list(given) if isinstance(given, list) else _several(given) if given else []
-    lists = bool(_LISTS_A_FOLDER.search(code))
-    have, found = {str(_path(str(g))).lower() for g in given}, []
-    texts = _full_paths(code)
+    dirs, found, _new = _named_places(code)
     names = [t for _q, t in re.findall(r"""(["'])([^"'\\/:*?<>|\n]{1,120}\.\w{1,8})\1""", code)]
-    for text in dict.fromkeys(texts):
-        try:
-            p = _path(text)
-            if lists:
-                inside = list(itertools.islice(p.iterdir(), 501)) if p.is_dir() else []
-                if inside and len(inside) <= 500 and all(f.is_file() and not f.is_symlink() for f in inside) and not found:
-                    found = inside
-                    continue
-                return args
-            found += [p] if p.is_file() else [p / n for n in dict.fromkeys(names) if (p / n).is_file()] if p.is_dir() else []
-        except (OSError, ValueError):
-            continue
-    if lists:
-        return {**args, "files": [str(p) for p in found]} if found else args
     here = list(dict.fromkeys(p.parent for p in seen))
-    got = {p.name.lower() for p in found} | {Path(h).name for h in have}
+    if _LISTS_A_FOLDER.search(code):
+        for d in dirs or (here if len(here) == 1 and not found else []):
+            inside = _tree(d)
+            if inside is None:
+                return args
+            found += inside[0]
+    else:
+        found += [d / n for d in dirs for n in dict.fromkeys(names) if (d / n).is_file()]
+    got = {p.name.lower() for p in found} | {Path(str(g)).name.lower() for g in given}
     for n in dict.fromkeys(names):
         if n.lower() not in got and len(at := [d / n for d in here if (d / n).is_file()]) == 1:
             found += at
-    more = [str(p) for p in found if str(p).lower() not in have]
-    if not more or len({Path(str(f)).name.lower() for f in [*given, *more]}) < len(given) + len(more):
-        return args
-    return {**args, "files": [*given, *more]}
+    have = {str(_path(str(g))).lower() for g in given}
+    more = [str(p) for p in dict.fromkeys(found) if str(p).lower() not in have]
+    return {**args, "files": [*given, *more]} if more else args
 
 
 def _full_paths(code: str) -> list[str]:
     return [t.replace("\\\\", "\\") for _q, t in re.findall(r"""(["'])((?:[A-Za-z]:[\\/]|/)[^"'\n]{2,300})\1""", code)]
 
 
-def meant_for(code: str) -> dict[str, Path]:
-    """New files that the code wants to save on the PC, by name. In the sandbox it saves them beside itself, and the model is told how to put them in place."""
-    out: dict[str, Path] = {}
-    for text in dict.fromkeys(_full_paths(code)):
-        try:
-            p = _path(text)
-            if p.suffix and not p.exists() and p.parent.is_dir():
-                out.setdefault(p.name, p)
-        except (OSError, ValueError):
-            continue
-    return out
+def _job_folder_of(code: str, files: list[Path]) -> Path | None:
+    """The folder that holds all the places the code names. Its copy in the sandbox has the same subfolders, so every path in the code still fits."""
+    dirs, named, new = _named_places(code)
+    places = [*dirs, *(p.parent for p in (*named, *new, *files))]
+    if not places:
+        return None
+    if _LISTS_A_FOLDER.search(code):
+        have = set(files)
+        for d in dirs:
+            inside = _tree(d)
+            if inside is None or not have.issuperset(inside[0]):
+                return None             # an empty or incomplete copy would be counted as if it were the folder
+    try:
+        top = Path(os.path.commonpath([str(p) for p in places]))
+    except ValueError:                  # on two drives
+        return None
+    return top if len(top.parts) > 1 else None
 
 
-def _where_they_belong(code: str, made: list[Path], handed: list[Path], meant: dict[str, Path]) -> dict[Path, Path]:
-    """Which files on the PC the code meant when it saved these in the sandbox: one named by its full path, one it was handed a copy of,
-    or a name in a folder that the code names.
-
-    Without a word about it, Gemma 4 12B changed the copy of a list five times over, read the untouched original after each, and gave up."""
-    copies, folders = {f.name.lower(): f for f in handed}, []
-    for text in dict.fromkeys(_full_paths(code)):
-        try:
-            if (d := _path(text)).is_dir():
-                folders.append(d)
-        except (OSError, ValueError):
-            continue
-    if not folders and len({f.parent for f in handed}) == 1:
-        folders = [handed[0].parent]            # bare names all through: they belong beside the files it worked on
-    out: dict[Path, Path] = {}
-    for p in made:
-        if end := meant.get(p.name) or copies.get(p.name.lower()) or (folders[0] / p.name if len(folders) == 1 else None):
-            out[p] = end
-    return out if len(set(out.values())) == len(out) else {}
+def _from_there(code: str, top: Path) -> str:
+    """The code with ``top`` as ".", where the sandbox starts it."""
+    part = r"(?:\\\\|\\|/)"
+    return re.sub(r"""(["'])""" + part.join(re.escape(x.rstrip("\\/")) for x in top.parts) + r"""(?=[\\/]|\1)""", r"\1.", code, flags=re.I)
 
 
 _results: dict[str, Path] = {}           # what sandboxed code saved, and the file on the PC that it is the new text of
 
 
-def beside_the_script(code: str, files: list[Path]) -> str:
-    """The code with the full paths of the files that were handed over as bare names, as copies of them lie next to the script.
-
-    Small models give the full path nearly every time. The sandbox refuses it, and that cost two or three more tries."""
-    part = r"(?:\\\\|\\|/)"
-    for f in files:
-        code = re.sub(part.join(re.escape(x.rstrip("\\/")) for x in f.parts), lambda _m, name=f.name: name, code, flags=re.I)
-    if len({f.parent for f in files}) == 1:
-        code = _folder_in_code(files[0].parent).sub(r"\1.\1", code)
-    return code
+MOST_STEPS = 60
+_placing: dict[str, tuple[str, str, list[tuple[str, dict]]]] = {}       # a run of the sandbox: what the model is told, what it is told when Pronto does it, and the steps
 
 
-def _folder_in_code(folder: Path) -> re.Pattern:
-    part = r"(?:\\\\|\\|/)"
-    return re.compile(r"""(["'])""" + part.join(re.escape(x.rstrip("\\/")) for x in folder.parts) + part + r"?\1", re.I)
+_CHANGES_TEXT = re.compile(r"\b(?:chang|updat|fix|correct|convert|round|sort|fill|translat|turn|set|number|mark|split|combin|merg|rais|lower|increas|reduc|replac|remov|renam|"
+                           r"mov|clean|edit|swap|format|insert|append|add|put|delet|reorder|shorten|extend)(?:e|es|s|ing)?\b", re.I)
+_ONLY_ASKS = re.compile(r"^\W*(?:which|what|when|where|who|whose|why|how|is|are|was|were|do|does|did|has|have|tell me|show me|count|find out)\b", re.I)
 
 
-def _whole_folder(code: str, files: list[Path]) -> Path | None:
-    """The folder that the code lists, when the files are all there is in it. The copies then go into a folder of the same name, away from the script."""
-    if not files or not _LISTS_A_FOLDER.search(code) or len({f.parent for f in files}) != 1:
-        return None
+def asks_for_result_in_files(text: str) -> bool:
+    """The user wants files made or changed, so what sandboxed code did to its copies may be carried over. A question never puts anything into a folder."""
+    return not _ASKING_HOW.search(text or "") and any(
+        (_FILE_VERB.search(part) or _MAKE_RE.search(part) or _CHANGES_TEXT.search(part)) and not _ONLY_ASKS.search(part) for part in re.split(r"(?<=[.!?])\s+|\n|, then |\band then\b", text or ""))
+
+
+def says_the_same(name: str, args: dict) -> bool:
+    """Writing this would leave the file as it is."""
     try:
-        whole = {f.name for f in files} == {f.name for f in files[0].parent.iterdir()}
-    except OSError:
-        return None
-    return files[0].parent if whole and files[0].parent.name and _folder_in_code(files[0].parent).search(code) else None
+        return name == "write_file" and _read_exact(_path(str(args.get("path") or ".")))[0] == str(args.get("content")).replace("\r\n", "\n").replace("\r", "\n")
+    except (OSError, ValueError):
+        return False
+
+
+SAME_AGAIN = ("Nothing to do: the file already says exactly this, so writing it again changes nothing. If the result on disk is what I asked for, give the final answer. "
+              "If something in it is wrong, say to yourself what, and write it with that part changed.")
+
+
+def _same_bytes(a: Path, b: Path) -> bool:
+    return a.stat().st_size == b.stat().st_size and a.read_bytes() == b.read_bytes()
+
+
+def _hand_over(run: Path, work: Path, top: Path, made: list[Path], files: list[Path]) -> str:
+    """What the code did to its copies, as steps for the user's own files: moves, then new and changed files. Nothing is deleted this way.
+
+    The steps are kept for ``put_in_place``. Told to write such a result out again itself, Gemma 4 12B got a column wrong in one job of five."""
+    copies = {f: work / f.relative_to(top) for f in files}
+    left = {p: top / p.relative_to(work) for p in made if p.is_relative_to(work) and "__pycache__" not in p.parts}
+    steps, says, deleted = [], [], []
+    for f in (f for f, c in copies.items() if not c.exists()):
+        went = next((p for p, end in left.items() if not end.exists() and _same_bytes(p, f)), None)
+        if went is None:
+            deleted.append(f)
+            continue
+        end = left.pop(went)
+        steps.append(("move_path", {"source": str(f), "destination": str(end)}))
+        says.append(f"call move_path with source {f} and destination {end}")
+    room = 3000
+    for src, end in left.items():
+        if end.exists() and end in copies and _same_bytes(src, end):
+            continue
+        _results[str(src).lower()] = end
+        steps.append(("copy_path", {"source": str(src), "destination": str(end)}))
+        try:
+            text = src.read_text(encoding="utf-8") if src.stat().st_size <= 3000 else ""
+        except (OSError, ValueError):
+            text = ""
+        if text and len(text) <= 600:
+            says.append(f"call write_file with path {end} and exactly this content:\n{text}")
+        else:               # writing it all out again takes long, and a letter can go wrong
+            says.append(f"call copy_path with source {src} and destination {end}" + (f"\nIt says:\n{text}" if text else ""))
+    note = (f"\nThe code also deleted its copy of {', '.join(f.name for f in deleted[:10])}. The user's own is still there. If the user asked for that, call delete_path."
+            if deleted else "")
+    if not steps:
+        return note
+    same = [end.name for end in left.values() if end in copies]
+    told = ("\nThat is not in place yet" + (f": only a copy of {', '.join(same[:5])} was changed, and the user's own file is as it was. Don't run the code again" if same else "")
+            + ". If the result is right, " + "\nand ".join(says[:5]) + (f"\nand so on for all {len(says)}" if len(says) > 5 else "")) + note
+    shown = []
+    for name, args in steps:
+        line = f"{'Moved' if name == 'move_path' else 'Saved'}: {args['destination']}"
+        try:
+            text = Path(args["source"]).read_text(encoding="utf-8") if name == "copy_path" and Path(args["source"]).stat().st_size <= room else ""
+        except (OSError, ValueError):
+            text = ""
+        room -= len(text)
+        shown.append(line + (f"\nIt says:\n{text}" if text else ""))
+    if len(steps) <= MOST_STEPS:
+        _placing[run.name] = (told, "\nPronto now takes over what the code did, so don't do it again. The next results say whether each step worked:\n" + "\n".join(shown) + note, steps)
+        while len(_placing) > 20:
+            _placing.pop(next(iter(_placing)))
+    return told
+
+
+def put_in_place(result: str) -> tuple[str, list[tuple[str, dict]]]:
+    """The answer of run_code for a loop that carries out the steps itself, and those steps. They go through the same questions, checks and undo as any other step."""
+    run = re.search(r"\brun-\d{8}-\d{6}-[0-9a-f]{4}\b", result or "")
+    told, instead, steps = _placing.pop(run[0], ("", "", [])) if run else ("", "", [])
+    if not told or told not in result:
+        return result, []
+    text = result.replace(told, instead)
+    return re.sub(r"\nFiles it made, on this PC:(?:\n[^\n]*" + re.escape(run[0]) + r"[^\n]*)+", "", text), steps
 
 
 def stray_matches(code: str, files: list[Path], printed: str = "") -> str:
@@ -1764,13 +1850,15 @@ def run_code(code: str, language: str = "python", files: list[str] | str = "") -
     absent = [str(f) for f in wanted if not f.is_file()]
     if absent:
         return f"Nothing was run. File not found: {', '.join(absent)}"
-    if len({f.name.lower() for f in wanted}) < len(wanted):
+    top = _job_folder_of(code, wanted)
+    if not top and len({f.name.lower() for f in wanted}) < len(wanted):
         return "Nothing was run. Two of these files have the same name, and they are copied into one folder."
     try:
-        listed, meant = _whole_folder(code, wanted), meant_for(code)
-        ready = _folder_in_code(listed).sub(lambda m: f"{m[1]}{listed.name}{m[1]}", code) if listed else beside_the_script(code, wanted)
-        ready = beside_the_script(ready, list(meant.values())) if meant else ready
-        r = sandbox.run(ready, language, wanted, into=listed.name if listed else "", root=DEFAULT_WORK_DIR / "Sandbox")
+        if top:
+            dirs = [x for d in _named_places(code)[0] for x in ((_tree(d) or ([], [d]))[1] if _LISTS_A_FOLDER.search(code) else [d])]
+            r = sandbox.run(_from_there(code, top), language, wanted, into=top.name, base=top, dirs=dirs, root=DEFAULT_WORK_DIR / "Sandbox")
+        else:
+            r = sandbox.run(code, language, wanted, root=DEFAULT_WORK_DIR / "Sandbox")
     except sandbox.SandboxError as e:
         return f"Nothing was run: {e}."
     out = r["output"].strip()
@@ -1778,21 +1866,8 @@ def run_code(code: str, language: str = "python", files: list[str] | str = "") -
         out = f"{out[:TEXT_LIMIT // 2]}\n[...]\n{out[-TEXT_LIMIT // 2:]}"
     state = f"The code was stopped because {r['stopped']}." if r["stopped"] else "The code ran without an error." if r["exit"] == 0 else f"The code failed (exit code {r['exit']})."
     made = "\nFiles it made, on this PC:\n" + "\n".join(str(p) for p in r["made"][:20]) if r["made"] else ""
-    if r["exit"] == 0 and (ends := _where_they_belong(code, r["made"], wanted, meant)):
-        steps = []
-        for src, dst in list(ends.items())[:5]:
-            _results[str(src).lower()] = dst
-            try:
-                text = src.read_text(encoding="utf-8") if src.stat().st_size <= 3000 else ""
-            except (OSError, ValueError):
-                text = ""
-            if text and len(text) <= 600:
-                steps.append(f"call write_file with path {dst} and exactly this content:\n{text}")
-            else:           # writing it all out again takes long, and a letter can go wrong
-                steps.append(f"call copy_path with source {src} and destination {dst}" + (f"\nIt says:\n{text}" if text else ""))
-        same = [d.name for d in ends.values() if d.is_file()]
-        made += ("\nThat is not in place yet" + (f": only a copy of {', '.join(same[:5])} was changed, and the user's own file is as it was. Don't run the code again" if same else "")
-                 + ". If the result is right, " + "\nand ".join(steps))
+    if r["exit"] == 0 and top:
+        made += _hand_over(r["folder"], r["folder"] / top.name, top, r["made"], wanted)
     note = stray_matches(code, wanted, out) if r["exit"] == 0 and not r["stopped"] else ""
     return f"{state}\n{out or '(it printed nothing)'}{made}" + (f"\n{note}" if note else "")
 

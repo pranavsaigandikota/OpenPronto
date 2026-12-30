@@ -493,3 +493,31 @@ def test_figures_it_put_into_a_report_still_need_a_source(play, tmp_path):
     f, text = tmp_path / "report.txt", "Rent 913.20, power 482.75"
     _out, bodies = play(f"Write the costs from my invoices to {f}", [_call("write_file", path=str(f), content=text), _say(text), _say(text), _say(text), _say(text)])
     assert any("Some figures in that answer" in str(m["content"]) for m in bodies[-1]["messages"])
+
+
+def test_the_loop_puts_the_result_of_code_in_place_itself(play, tmp_path):
+    if not pc_tools.sandbox.available():
+        return
+    f = tmp_path / "bills.csv"
+    f.write_text("n,paid\n1,no\n2,yes\n", encoding="utf-8")
+    out = tmp_path / "late.csv"
+    code = f"rows = [r for r in open(r'{f}').read().split() if r.endswith('no')]\nopen(r'{out}', 'w').write('n\\n' + rows[0][0])"
+    _out, bodies = play(f"Write the unpaid bills in {f} to {out}", [_call("run_code", code=code), _say("Done."), _say("Done.")])
+    assert out.read_text(encoding="utf-8") == "n\n1"
+    said = [m for m in bodies[1]["messages"] if m["role"] == "tool"]
+    assert [m["tool_name"] for m in said[-2:]] == ["run_code", "copy_path"] and "Verified copy" in said[-1]["content"]
+    asked = next(m for m in reversed(bodies[1]["messages"]) if m["role"] == "assistant" and m.get("tool_calls"))
+    assert [c["function"]["name"] for c in asked["tool_calls"]] == ["run_code", "copy_path"]
+
+
+def test_a_question_never_puts_a_file_into_the_folder(play, tmp_path):
+    asks = pc_tools.asks_for_result_in_files
+    assert asks("Sort C:\\a\\b.csv by date") and asks("Raise every price in C:\\a\\b.csv by 10%") and asks("Can you save the late ones in C:\\a\\late.csv?")
+    assert asks("How many are late? Write the number to C:\\a\\n.txt.")
+    assert not asks("Which dates in C:\\a\\b.csv are Sundays?") and not asks("How many files changed in C:\\a?") and not asks("Tell me what to sort first in C:\\a\\b.csv")
+    if not pc_tools.sandbox.available():
+        return
+    f = tmp_path / "bills.csv"
+    f.write_text("n,paid\n1,no\n", encoding="utf-8")
+    play(f"How many bills in {f} are unpaid?", [_call("run_code", code=f"open(r'{tmp_path / 'help.txt'}', 'w').write('1')\nopen(r'{f}', 'a').write('x')\nprint(1)"), _say("One."), _say("One.")])
+    assert [p.name for p in tmp_path.iterdir() if p.is_file()] == ["bills.csv"] and f.read_text(encoding="utf-8") == "n,paid\n1,no\n"

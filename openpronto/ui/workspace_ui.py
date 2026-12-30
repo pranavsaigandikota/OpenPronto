@@ -3988,7 +3988,8 @@ class WorkspaceWindow(QWidget):
                     if state:
                         msgs.append({"role": "assistant", "content": text})
                         msgs.append({"role": "user", "content": (
-                            "Before I accept that, this is the result on disk right now:\n\n" + state + "\n\nCompare it with my request, part by part. "
+                            "Before I accept that, this is the result on disk right now:\n\n" + state + "\n\nCompare it with my request, part by part: "
+                            "what is in it, the order, and the form I gave, down to a column too many or a space around a sign. "
                             "If anything I asked for is missing, left over or wrong, fix it now with your tools. If it is all done, give "
                             "your final answer, and say only what this result shows."
                             + (" It came out of your code, which ran without an error, so don't work it out or open the files a second time unless you see a mistake here." if pc_tools.worked_out_by_code(msgs) else "")
@@ -4072,7 +4073,7 @@ class WorkspaceWindow(QWidget):
                     elif not points_asked and (left_out := pc_tools.points_left_out(typed, name, args, files_read)):
                         result, points_asked = left_out, True
                     elif needs_ok and operation in attempted_actions:
-                        result = "Repeated action withheld. Verify the earlier result before trying again."
+                        result = pc_tools.SAME_AGAIN if pc_tools.says_the_same(name, args) else "Repeated action withheld. Verify the earlier result before trying again."
                     else:
                         if needs_ok:
                             # A different action changes the situation, so an earlier one may be worth repeating.
@@ -4117,6 +4118,10 @@ class WorkspaceWindow(QWidget):
                             result = pc_tools.run(name, args, approve=approve_action, user_text=last_user, typed=trust.typed, turn_id=record.id, trust=trust)
                             if changing:
                                 cut_off.jobs().did(key, "" if pc_tools.did_not_work(name, args, str(result)) else pc_tools.what_happened(name, args))
+                            if name == "run_code" and isinstance(result, str) and pc_tools.asks_for_result_in_files(typed):
+                                # Carried out like steps the model asked for: the same questions, checks and undo. The list grows while it is walked.
+                                result, more = pc_tools.put_in_place(result)
+                                calls.extend({"function": {"name": n, "arguments": a}} for n, a in more)
                             result = skill_library.without_private(result) if isinstance(result, str) else result       # the model can't repeat what it never saw
                             used_calculate = used_calculate or name in ("calculate", "run_code")
                             if name == "read_file" and isinstance(args.get("path"), str):

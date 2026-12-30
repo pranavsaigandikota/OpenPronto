@@ -239,7 +239,7 @@ def _folder_size(folder: Path) -> int:
 
 
 def _launch(argv: list[str], folder: Path, exe: Path, out_path: Path, seconds: float, stopped,
-            extra: dict[str, str] | None = None) -> tuple[int, str]:
+            extra: dict[str, str] | None = None, cwd: Path | None = None) -> tuple[int, str]:
     """(exit code, why it was stopped or "")."""
     sid = ctypes.c_void_p()
     if not _adv.ConvertStringSidToSidW(_container_sid(), ctypes.byref(sid)):
@@ -287,7 +287,7 @@ def _launch(argv: list[str], folder: Path, exe: Path, out_path: Path, seconds: f
         info = _ProcessInfo()
         line = ctypes.create_unicode_buffer(subprocess.list2cmdline(argv))
         flags = 0x00080000 | 0x00000400 | 0x00000004 | 0x08000000   # extended start info, unicode environment, suspended, no window
-        if not _k32.CreateProcessW(str(exe), line, None, None, True, flags, _environment(folder, exe, extra), str(folder), ctypes.byref(start), ctypes.byref(info)):
+        if not _k32.CreateProcessW(str(exe), line, None, None, True, flags, _environment(folder, exe, extra), str(cwd or folder), ctypes.byref(start), ctypes.byref(info)):
             raise SandboxError(f"Windows did not start the isolated program (error {ctypes.get_last_error()})")
         handles += [info.hProcess, info.hThread]
         if not _k32.AssignProcessToJobObject(job, info.hProcess):   # it is still suspended, so nothing has run yet
@@ -330,8 +330,10 @@ def _tidy(root: Path) -> None:
             shutil.rmtree(old, ignore_errors=True)
 
 
-def run(code: str, lang: str = "python", files: list[Path] | None = None, root: Path | None = None, seconds: float = SECONDS, stopped=None, into: str = "") -> dict:
-    """Run ``code`` in the container, with copies of ``files`` beside it or in a folder ``into`` of their own. {"exit", "stopped", "output", "folder", "made"}; raises SandboxError if it can't be isolated."""
+def run(code: str, lang: str = "python", files: list[Path] | None = None, root: Path | None = None, seconds: float = SECONDS, stopped=None, into: str = "",
+        base: Path | None = None, dirs: list[Path] | None = None) -> dict:
+    """Run ``code`` in the container, with copies of ``files`` beside it. With ``into`` they go into a folder of that name, where the code also starts,
+    in the same subfolders as below ``base``; ``dirs`` are made there too. {"exit", "stopped", "output", "folder", "made"}; raises SandboxError if it can't be isolated."""
     if not available():
         raise SandboxError("Isolated runs need Windows 8 or newer")
     lang = language(lang)
@@ -352,17 +354,21 @@ def run(code: str, lang: str = "python", files: list[Path] | None = None, root: 
         try:
             _grant(folder, "M")
             size = 0
-            if into:
-                (folder / Path(into).name).mkdir()
+            work = folder / Path(into).name if into else folder
+            work.mkdir(exist_ok=True)
+            for d in dirs or []:
+                (work / d.relative_to(base)).mkdir(parents=True, exist_ok=True)
             for f in files or []:
                 size += f.stat().st_size
                 if size > MAX_COPY_IN:
                     raise SandboxError("Those files are too big to copy into the sandbox (200 MB at most)")
-                shutil.copyfile(f, folder / Path(into).name / f.name if into else folder / f.name)
+                copy = work / (f.relative_to(base) if base else f.name)
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(f, copy)
             (folder / _SCRIPT[lang]).write_text(code, encoding="utf-8-sig" if lang == "powershell" else "utf-8")
             before = {p: (p.stat().st_mtime_ns, p.stat().st_size) for p in folder.rglob("*") if p.is_file()}
             exit_code, why = _launch(_command(lang, exe, folder), folder, exe, out_path, seconds, stopped,
-                                     _at_start(root) if lang == "python" else None)
+                                     _at_start(root) if lang == "python" else None, work)
             with out_path.open("rb") as f:
                 output = f.read(400_000).decode("utf-8", errors="replace")
             made = []

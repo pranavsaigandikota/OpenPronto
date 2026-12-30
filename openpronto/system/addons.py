@@ -65,7 +65,8 @@ def _installer() -> list[str]:
 def _run(args: list[str], run: Callable) -> None:
     tool = _installer()
     where = ["--python", sys.executable] if tool[-1] == "pip" and "uv" in tool[0].lower() else []
-    done = run([*tool, *args, *where], capture_output=True, text=True, errors="replace", timeout=3600)
+    done = run([*tool, *args, *where], capture_output=True, text=True, errors="replace", timeout=3600,
+               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))      # no console window flashes up
     if done.returncode:
         raise AddonError("The install did not finish:\n" + "\n".join((done.stderr or done.stdout or "").strip().splitlines()[-6:]))
 

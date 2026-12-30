@@ -704,8 +704,9 @@ def _big(paths: list[Path]) -> str:
     return f"{'' if whole else 'At least '}{files:,} file{'' if files == 1 else 's'}, {pc_tools._size(size)} in all."
 
 
-def _inside(paths: list[Path], most: int = 30) -> str:
-    """The names inside the folders that would be deleted, so that a yes is given knowing what goes."""
+def _inside(paths: list[Path], most: int = 5000) -> str:
+    """The names inside the folders that would be deleted, so that a yes is given knowing what goes. The window shows the start
+    and keeps the whole list under Details."""
     names, more = [], False
     for top in (p for p in paths if p.is_dir() and not is_link(p)):
         for base, dirs, files in os.walk(top):
@@ -763,6 +764,17 @@ def question(name: str, args: dict, said: str, words: Callable[[], str]) -> str:
     folder = _common([_holder(p) for p in places])
     known = bool(folder) and may_change(Path(folder))
     return Ask(text, "change", "" if known else folder, places, big)
+
+
+# What Autopilot answers by itself. Never words going out, connected services, the desktop or an install.
+_AUTOPILOT = frozenset({"change", "delete", "command", "look", "repeat", "script"})
+
+
+def autopilot_covers(action: str, on: bool, strangers: bool = False, unattended: bool = False) -> bool:
+    """Whether Autopilot may say yes. After text from the web, mail or a service, deleting and commands are asked anyway,
+    because that text may be what asks for them. A routine that runs by itself is asked as ever."""
+    kind = getattr(action, "kind", "")
+    return on and not unattended and kind in _AUTOPILOT and not (strangers and kind in ("delete", "command"))
 
 
 class ApproveAll:
@@ -1377,7 +1389,7 @@ def rules() -> list[tuple[str, str]]:
         ("Everywhere else", "Pronto asks first. Your yes counts once, for the place that is shown. If the place changes in between, nothing happens."),
         ("Never", "Even with your yes, Pronto's file tools don't change: " + "; ".join([*system, *secret]) + "; other accounts on this PC; what is inside a project's .git folder."),
         ("Never opened", "; ".join(secret)[:1].upper() + "; ".join(secret)[1:] + "; files that hold keys, such as id_rsa or .kdbx."),
-        ("Deleting", f"Always asks. What is deleted goes to Pronto's undo store, or to the Recycle Bin when it is over {KEEP_COPY // 1_000_000} MB on another drive. If neither works, the question says so."),
+        ("Deleting", f"Always asks, unless you turn on Autopilot. What is deleted goes to Pronto's undo store, or to the Recycle Bin when it is over {KEEP_COPY // 1_000_000} MB on another drive. If neither works, the question says so."),
         ("Commands", ("Each command asks. Commands that delete files, erase disks, remove backups, switch off protection, hide what they run or start things by themselves are refused. "
                       "The check reads the text of a command, so a command can be written to get around it. "
                       "An approved command runs with your own rights, and Pronto can't hold it to these folders.") if may else "Switched off while Pronto is offline."),

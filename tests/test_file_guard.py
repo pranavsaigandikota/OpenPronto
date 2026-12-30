@@ -683,4 +683,18 @@ def test_a_delete_question_lists_what_is_inside_the_folder(tmp_path):
     assert "a.txt" in listed and "b.txt" in listed and "more" not in listed
     for i in range(40):
         (tmp_path / "old" / f"{i:02}.log").write_text("", encoding="utf-8")
-    assert "and more" in file_guard._inside([tmp_path / "old"])
+    assert "39.log" in file_guard._inside([tmp_path / "old"])             # all of them, for the Details list
+    assert "and more" in file_guard._inside([tmp_path / "old"], most=10)
+
+
+def test_autopilot_answers_files_and_commands_but_never_sending_or_services():
+    from openpronto.safety import file_guard
+
+    ask = lambda kind: file_guard.Ask("x", kind)        # noqa: E731
+    for kind in ("change", "delete", "command", "look", "repeat", "script"):
+        assert file_guard.autopilot_covers(ask(kind), True) and not file_guard.autopilot_covers(ask(kind), False)
+        assert not file_guard.autopilot_covers(ask(kind), True, unattended=True)
+    assert not file_guard.autopilot_covers(ask("send"), True) and not file_guard.autopilot_covers(ask("other"), True)
+    assert not file_guard.autopilot_covers("Install something", True)
+    assert not file_guard.autopilot_covers(ask("delete"), True, strangers=True)
+    assert not file_guard.autopilot_covers(ask("command"), True, strangers=True)

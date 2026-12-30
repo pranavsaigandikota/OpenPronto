@@ -3575,6 +3575,8 @@ class WorkspaceWindow(QWidget):
         changes: list[tuple[str, str, str]] = []     # every step meant to change something: (tool, what, why it failed or "")
         checked_claims = False
         unapproved: list[str] = []       # steps that needed a yes and got none
+        flown: list[str] = []            # steps Autopilot said yes to
+        strangers = False                # text from the web, mail or a service was read for this answer
         asked_new = pc_tools.files_to_create(typed) if use_tools and not long_task and not deep else []
         asked_reminded = False
         new_things = 0                # steps in a row that worked and brought something not seen before
@@ -3907,6 +3909,10 @@ class WorkspaceWindow(QWidget):
                                 return False
                             if approve_all.covers(action):
                                 return True
+                            if file_guard.autopilot_covers(action, settings.autopilot, strangers, bool((routine_state or {}).get("routine"))):
+                                flown.append(str(action))
+                                record.step("check", "Autopilot approved a step", str(action)[:4000])
+                                return True
                             decision = self._approved(bot.get("name", "Pronto"), action, key)
                             if decision == "all":
                                 approve_all.add(action)
@@ -3984,6 +3990,7 @@ class WorkspaceWindow(QWidget):
                                       "Use list_folder once if you need every name, then do the next part of my request.")
                     if str(result).startswith("Action withheld. ") and name not in pc_tools.CHECKED_CHANGES:
                         unapproved.append(pc_tools.describe(name, args))
+                    strangers = strangers or trust.outside not in ("", "a file", "files", "a command")
                     msgs.append({"role": "tool", "tool_name": name, "content": trust.labelled(str(result))})
         except Exception as e:
             record.step("check", f"{model} stopped with an error", str(e), ok=False)
@@ -4025,6 +4032,8 @@ class WorkspaceWindow(QWidget):
         elif (wants_change or pc_tools.says_it_changed_files(answer, typed)) and use_tools and not changes and not ran_command and key not in self.cancel:
             answer += ("\n\n**Not done.** Nothing was saved or changed on disk for this message, whatever the answer above says. Ask again if you want the file."
                        if pc_tools.says_it_changed_files(answer, typed) else "\n\n*Checked: nothing was changed on disk for this message.*")
+        if flown:
+            answer += f"\n\n*Autopilot approved {len(flown)} step{'s' if len(flown) != 1 else ''} without asking.*"
         if unapproved and not left and key not in self.cancel:
             answer += "\n\n**Not done.** You did not approve this, so it did not happen, whatever the answer above says:\n" + "\n".join(f"- {w}" for w in list(dict.fromkeys(unapproved))[:6])
         if key not in self.cancel and not made and not wants_change and not any(not c[2] for c in changes):
@@ -4167,6 +4176,10 @@ class WorkspaceWindow(QWidget):
 
         def ask(action: str) -> bool:
             if action in repeat:
+                return True
+            if file_guard.autopilot_covers(action, settings.autopilot):
+                say("Autopilot approved a step")
+                record.step("check", "Autopilot approved a step", str(action)[:4000])
                 return True
             decision = self._approved(bot["name"], action, key)
             if decision == "all" and getattr(action, "kind", "") == "repeat":
@@ -5056,7 +5069,7 @@ class WorkspaceWindow(QWidget):
 
     def _offer_skill(self, bot: dict, key: str, typed: str, model: str, ctx: int, record) -> dict | None:
         """A library skill that would help: added after a yes, or by itself when the user chose that."""
-        how = settings.add_skills
+        how = "auto" if settings.autopilot and settings.add_skills != "off" else settings.add_skills
         if how == "off" or os.environ.get("PRONTO_NO_SETUP_POPUP"):
             return None
         try:
@@ -5073,6 +5086,23 @@ class WorkspaceWindow(QWidget):
             log.info("no skill added: %s", e)
             return None
 
+    def _set_autopilot(self, on: bool, switch) -> None:
+        """Turning it on takes a second yes, with what can go wrong said plainly."""
+        if on and not settings.autopilot:
+            box = Box(self)
+            box.setTextFormat(Qt.TextFormat.PlainText)
+            box.setWindowTitle("Autopilot is dangerous")
+            box.setText("Pronto will delete files, change them and run commands without asking. It can be wrong, and some of that can't be undone.")
+            box.setInformativeText("It still asks before sending or installing, using connected services or the desktop, and deleting or running commands after reading the web.")
+            yes = box.addButton("I understand, turn it on", Box.ButtonRole.AcceptRole)
+            no = box.addButton("Cancel", Box.ButtonRole.RejectRole)
+            box.setDefaultButton(no)
+            box.exec()
+            if box.clickedButton() is not yes:
+                switch.setChecked(False)
+                return
+        settings.set("autopilot", on)
+
     def _build_addons_card(self, body) -> None:
         from openpronto.system import addons, updates
 
@@ -5083,7 +5113,7 @@ class WorkspaceWindow(QWidget):
                 continue
             button = QPushButton("Remove" if row["installed"] else "Install")
             button.clicked.connect(lambda _=False, key=row["name"], there=row["installed"], b=button: self._change_addon(key, there, b))
-            card_row(content, f"{row['name'].capitalize()} add-on", button, sub=row["about"].replace("&", "&&"))
+            card_row(content, f"{row['name'].capitalize()} add-on", button, sub=row["about"])
         skill_way = QComboBox()
         for text, key in (("Ask me", "ask"), ("Add them by itself", "auto"), ("Don't offer", "off")):
             skill_way.addItem(text, key)
@@ -5617,10 +5647,10 @@ class WorkspaceWindow(QWidget):
         rcfg = pc_tools.routing_settings()
         self.tools_body.addWidget(group_label("Safety"))
         card_s, cv_s = make_card()
-        pilot_sw = Switch(False)
-        pilot_sw.setEnabled(False)
-        pilot_sub = "Not available. Pronto asks before each change."
-        card_row(cv_s, "Autopilot", pilot_sw, glyph="shield", sub=pilot_sub)
+        pilot_sw = Switch(settings.autopilot)
+        pilot_sw.toggled.connect(lambda on: self._set_autopilot(on, pilot_sw))
+        card_row(cv_s, "Autopilot (risky)", pilot_sw, glyph="shield",
+                 sub="DANGEROUS. Pronto changes and deletes files and runs commands without asking, and adds skills by itself. Mistakes may not be undoable.")
         from openpronto.orchestrator.ledger_bridge import ledger_runtime
         ledger_sw = Switch(ledger_runtime.is_enabled())
         ledger_sw.toggled.connect(lambda on: (ledger_runtime.set_enabled(on), self._fill_tools()))

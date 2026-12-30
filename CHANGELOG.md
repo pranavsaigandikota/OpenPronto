@@ -5,6 +5,12 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 ## Not released yet
 
 **New**
+- **Autopilot (risky).** Off unless you turn it on. Pronto then changes and deletes files and runs commands without asking. It still asks before sending anything, using connected services or the desktop, installing, and before deleting or running a command after it read the web. Mistakes may not be undoable.
+- **Add-ons.** Add, update or remove voice, study, browser, phone and media after setup, in Settings or with `openpronto addons`.
+- **Updates.** The setup version now downloads a newer release, checks it against the release's checksum and installs it when you quit. Turn it off or choose "Tell me" under Settings.
+- **Skill offers.** When a skill in the library fits your request, Pronto offers to add it.
+- A delete question lists everything inside the folder, under Details.
+- A step you did not approve is now reported as not done, whatever the model says.
 - **Models that don't fit your graphics card read faster.** Pronto measures such a model once on your PC, a little after an answer, and keeps a larger batch only if it reads clearly faster. On our 16 GB card, a 23 GB model read prompts 2.3 times as fast and an 18 GB one about 3 times, with writing about as fast as before. Models that fit are left alone. `openpronto models tune` does it on demand.
 
 ## 0.5.0

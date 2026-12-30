@@ -123,7 +123,9 @@ _ABS_FILE_RE = re.compile(r"[A-Za-z]:[\\/][^\s\"<>|*?,;]*?\.[A-Za-z0-9]{1,5}(?![
 def files_to_create(text: str) -> list[Path]:
     """Files the request asks Pronto to make that are not there yet. Called before the work starts and again before the answer."""
     folder, found = _job_folder(text), {}
-    for sentence in re.split(r"(?<=[.!?])\s+|\n", text or ""):
+    # "In this form: - [Title](file.md)" and "names such as Blue Door.txt" show what something looks like. No file of that name is wanted.
+    text = re.sub(r"\[[^\]\n]*\]\([^)\n]*\)|\b(?:such as|for example|for instance|e\.g\.)[,:]?\s+(?:(?!\.\s|\.$)[^;\n])*", " ", text or "", flags=re.I)
+    for sentence in re.split(r"(?<=[.!?])\s+|\n", text):
         if not _MAKE_RE.search(sentence):
             continue
         absolute = _ABS_FILE_RE.findall(sentence)
@@ -258,11 +260,11 @@ TOOLS = [
         "automatically). To add to a file, use append_text.", {"path": _S, "content": _S}, ["path", "content"]),
     _fn("append_text", "Add new lines at the end of an existing text file and keep everything already in it. text holds only the new lines.",
         {"path": _S, "text": _S}, ["path", "text"]),
-    _fn("set_value", "Change one setting in a .json, .ini, .cfg, .conf, .env, .toml or .yaml file and leave the rest as it is. For nested JSON use "
-        "dots in the key, such as backup.keep.", {"path": _S, "key": _S, "value": _S}, ["path", "key", "value"]),
-    _fn("edit_file", "Replace an exact piece of text in a file on this PC with new text. If path is a folder or a wildcard such as "
+    _fn("set_value", "Change one setting in a .json, .ini, .cfg, .conf, .env, .toml or .yaml file and leave the rest as it is. For nested JSON and for "
+        "a [section] use dots in the key, such as backup.keep.", {"path": _S, "key": _S, "value": _S}, ["path", "key", "value"]),
+    _fn("edit_file", "Replace an exact piece of text in a file on this PC with new text. If it stands in the file more than once, copy the line before it too, or set everywhere to replace all of them. If path is a folder or a wildcard such as "
         "C:\\folder\\*.txt, it replaces the text everywhere in all matching files, including subfolders.",
-        {"path": _S, "old_text": _S, "new_text": _S}, ["path", "old_text", "new_text"]),
+        {"path": _S, "old_text": _S, "new_text": _S, "everywhere": {"type": "boolean"}}, ["path", "old_text", "new_text"]),
     _fn("move_path", "Move or rename a file or folder on this PC. The source may use a wildcard such as C:\\folder\\*.log to move "
         "several files into a destination folder, which is created if needed.",
         {"source": _S, "destination": _S}, ["source", "destination"]),
@@ -596,7 +598,7 @@ def wants_code_run(text: str) -> bool:
 
 # Work a small model gets wrong in its head and right in ten lines of code: counting, totals, joining tables.
 _WORK_OUT_RE = re.compile(r"\b(?:how (?:many|much|often)|number of|count|sums?|totals?|add (?:\w+ ){0,3}up|average|mean|median|percent(?:age)?|most|least|highest|lowest|largest|smallest"
-                          r"|join|merge|combine|compare|group(?:ed)? by|per (?:month|week|day|region|customer|person)|duplicates?|unique|distinct|alphabetical|statistics)\b", re.I)
+                          r"|join|merge|combine|compare|group(?:ed)? by|per (?:month|week|day|region|customer|person)|duplicates?|unique|distinct|alphabetical|statistics|in common|in both|not in|(?:larger|bigger|smaller|longer|shorter|older|newer|more|less|fewer|higher|lower) than)\b", re.I)
 
 
 def acts_first(model: str, typed: str, use_tools: bool, trouble: bool) -> bool:
@@ -1083,7 +1085,7 @@ MAX_GROUP_EDIT = 200
 
 
 @file_guard.one_at_a_time
-def edit_file(path: str, old_text: str, new_text: str) -> str:
+def edit_file(path: str, old_text: str, new_text: str, everywhere: bool = False) -> str:
     from openpronto.safety.safety_gate import gate
     p = _path(path)
     if _is_group(p):
@@ -1117,10 +1119,20 @@ def edit_file(path: str, old_text: str, new_text: str) -> str:
         why = "old_text was empty" if not old_text else "Could not find the exact old_text"
         shown = f"The file contains:\n{text[:1500]}" if len(text) <= 1500 else "Read the file first."
         return f"Could not edit {p}. {why}. Copy old_text exactly from the file. {shown}"
-    at = text.index(old_text)
+    at, all_of_them = text.index(old_text), everywhere is True or str(everywhere).lower() == "true"
+    if text.count(old_text) > 1 and not all_of_them:
+        # The first one used to be changed, whichever was meant: the timeout of the server instead of that of the mail.
+        lines, spots, start = text.split("\n"), [], 0
+        while len(spots) < 5 and (hit := text.find(old_text, start)) >= 0:
+            n = text.count("\n", 0, hit)
+            above = next((lines[i] for i in range(n - 1, -1, -1) if lines[i].strip()), "")
+            spots.append(f"- line {n + 1}, after the line: {above.strip()[:120]}" if above else f"- line {n + 1}")
+            start = hit + len(old_text)
+        return (f"Could not edit {p}. That text stands in the file {text.count(old_text)} times, so nothing was changed:\n" + "\n".join(spots)
+                + "\nTo change one of them, call edit_file again with old_text and new_text that also hold the line before it. To change all, set everywhere to true.")
     if not new_text and not old_text.endswith("\n") and (at == 0 or text[at - 1] == "\n") and text[at + len(old_text):][:1] == "\n":
         old_text += "\n"            # a whole line was taken out: don't leave an empty one behind
-    updated = text.replace(old_text, new_text, 1)
+    updated = text.replace(old_text, new_text, -1 if all_of_them else 1)
     problem = _broken_syntax(p, text, updated)
     if problem:
         shown = f" The file still contains:\n{text[:1500]}" if len(text) <= 1500 else ""
@@ -1179,11 +1191,19 @@ def set_value(path: str, key: str, value: str) -> str:
             return f"Could not change {key} in {p} safely, so nothing was changed."
     else:
         pattern = re.compile(rf"^(\s*(?:export\s+)?{re.escape(key)}\s*[=:]\s*)([^\r\n#;]*?)([ \t]*(?:[#;][^\r\n]*)?)$", re.M)
-        hits = pattern.findall(text)
+        hits, start, end = pattern.findall(text), 0, len(text)
+        if not hits and "." in key:
+            section, _dot, inside = key.rpartition(".")
+            if head := re.search(rf"^[ \t]*\[{re.escape(section)}\][^\n]*$", text, re.M | re.I):
+                after = re.search(r"^[ \t]*\[", text[head.end():], re.M)
+                start, end = head.end(), head.end() + after.start() if after else len(text)
+                pattern = re.compile(pattern.pattern.replace(re.escape(key), re.escape(inside)), re.M)
+                hits = pattern.findall(text[start:end])
         if len(hits) != 1:
             why = "Could not find" if not hits else f"Found {len(hits)} settings named"
-            return f"{why} {key} in {p}, so nothing was changed. The file contains:\n{text[:1500]}"
-        updated = pattern.sub(lambda m: m[1] + _like(m[2], str(value)) + m[3], text)
+            how = " Put the section before the name, such as mail.timeout." if len(hits) > 1 and re.search(r"^\s*\[", text, re.M) else ""
+            return f"{why} {key} in {p}, so nothing was changed.{how} The file contains:\n{text[:1500]}"
+        updated = text[:start] + pattern.sub(lambda m: m[1] + _like(m[2], str(value)) + m[3], text[start:end]) + text[end:]
     if updated == text:
         return f"{key} in {p} already has that value."
     return write_file(str(p), updated).replace(f"{len(updated):,} characters written to", f"{key} = {value} in")
@@ -1574,10 +1594,12 @@ def with_its_files(args: dict) -> dict:
     It is done before the file guard looks at them, so they need the same permission as any other file. Code that lists a folder gets everything in it,
     or nothing when there are folders in it or it is large: with a part of the files it would count wrong."""
     code, given = str(args.get("code") or ""), args.get("files")
+    if args.get("language") not in (None, "", "python"):
+        return args
     given = list(given) if isinstance(given, list) else _several(given) if given else []
     lists = bool(_LISTS_A_FOLDER.search(code))
     have, found = {str(_path(str(g))).lower() for g in given}, []
-    texts = [t.replace("\\\\", "\\") for _q, t in re.findall(r"""(["'])((?:[A-Za-z]:[\\/]|/)[^"'\n]{2,300})\1""", code)]
+    texts = _full_paths(code)
     names = [t for _q, t in re.findall(r"""(["'])([^"'\\/:*?<>|\n]{1,120}\.\w{1,8})\1""", code)]
     for text in dict.fromkeys(texts):
         try:
@@ -1597,6 +1619,23 @@ def with_its_files(args: dict) -> dict:
     if not more or len({Path(str(f)).name.lower() for f in [*given, *more]}) < len(given) + len(more):
         return args
     return {**args, "files": [*given, *more]}
+
+
+def _full_paths(code: str) -> list[str]:
+    return [t.replace("\\\\", "\\") for _q, t in re.findall(r"""(["'])((?:[A-Za-z]:[\\/]|/)[^"'\n]{2,300})\1""", code)]
+
+
+def meant_for(code: str) -> dict[str, Path]:
+    """New files that the code wants to save on the PC, by name. In the sandbox it saves them beside itself, and the model is told how to put them in place."""
+    out: dict[str, Path] = {}
+    for text in dict.fromkeys(_full_paths(code)):
+        try:
+            p = _path(text)
+            if p.suffix and not p.exists() and p.parent.is_dir():
+                out.setdefault(p.name, p)
+        except (OSError, ValueError):
+            continue
+    return out
 
 
 def beside_the_script(code: str, files: list[Path]) -> str:
@@ -1666,8 +1705,9 @@ def run_code(code: str, language: str = "python", files: list[str] | str = "") -
     if len({f.name.lower() for f in wanted}) < len(wanted):
         return "Nothing was run. Two of these files have the same name, and they are copied into one folder."
     try:
-        listed = _whole_folder(code, wanted)
+        listed, meant = _whole_folder(code, wanted), meant_for(code)
         ready = _folder_in_code(listed).sub(lambda m: f"{m[1]}{listed.name}{m[1]}", code) if listed else beside_the_script(code, wanted)
+        ready = beside_the_script(ready, list(meant.values())) if meant else ready
         r = sandbox.run(ready, language, wanted, into=listed.name if listed else "", root=DEFAULT_WORK_DIR / "Sandbox")
     except sandbox.SandboxError as e:
         return f"Nothing was run: {e}."
@@ -1676,6 +1716,15 @@ def run_code(code: str, language: str = "python", files: list[str] | str = "") -
         out = f"{out[:TEXT_LIMIT // 2]}\n[...]\n{out[-TEXT_LIMIT // 2:]}"
     state = f"The code was stopped because {r['stopped']}." if r["stopped"] else "The code ran without an error." if r["exit"] == 0 else f"The code failed (exit code {r['exit']})."
     made = "\nFiles it made, on this PC:\n" + "\n".join(str(p) for p in r["made"][:20]) if r["made"] else ""
+    if r["exit"] == 0 and (ends := {p: meant[p.name] for p in r["made"] if p.name in meant}):
+        steps = []
+        for src, dst in list(ends.items())[:5]:
+            try:
+                text = src.read_text(encoding="utf-8") if src.stat().st_size <= 3000 else ""
+            except (OSError, ValueError):
+                text = ""
+            steps.append(f"call write_file with path {dst} and exactly this content:\n{text}" if text else f"call copy_path with source {src} and destination {dst}")
+        made += "\nThat is not in place yet. If the result is right, " + "\nand ".join(steps)
     note = stray_matches(code, wanted, out) if r["exit"] == 0 and not r["stopped"] else ""
     return f"{state}\n{out or '(it printed nothing)'}{made}" + (f"\n{note}" if note else "")
 
@@ -2591,7 +2640,7 @@ def in_words(name: str, args: dict) -> str:
     if name == "write_file":
         return f"Create {_path(a.get('path', ''))} with this text:\n{a.get('content', '')}"
     if name == "edit_file":
-        return f"In {_path(a.get('path', ''))}, replace:\n{a.get('old_text', '')}\nwith:\n{a.get('new_text', '')}"
+        return f"In {_path(a.get('path', ''))}, replace{' everywhere' if str(a.get('everywhere')).lower() == 'true' else ''}:\n{a.get('old_text', '')}\nwith:\n{a.get('new_text', '')}"
     if name == "run_powershell":
         where = f" in {_path(a['cwd'])}" if a.get("cwd") else ""
         return f"Run this command{where}:\n{a.get('command', '')}"

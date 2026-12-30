@@ -465,3 +465,49 @@ def test_a_comma_between_two_columns_is_not_part_of_a_number():
     assert pc_tools.unread_numbers("720.60 + 158.06 + 705.71", "Sort stock.csv by price", [table]) == []
     assert pc_tools.unread_numbers("1150 + 2300", "Add up the invoices in the folder", ["due 1,150 and 2,300"]) == []
     assert len(pc_tools.unread_numbers("720.61 + 158.07", "Sort stock.csv by price", [table])) == 2
+
+
+INI = "[server]\nport = 5328\ntimeout = 60\n\n[mail]\ntimeout = 60\nfrom = shop@oak.example\n"
+
+
+def test_text_that_stands_twice_is_not_guessed(tmp_path):
+    f = tmp_path / "app.ini"
+    f.write_text(INI, encoding="utf-8")
+    said = pc_tools.edit_file(str(f), "timeout = 60", "timeout = 90")
+    assert "2 times" in said and "after the line: port = 5328" in said and "after the line: [mail]" in said and f.read_text(encoding="utf-8") == INI
+    pc_tools.edit_file(str(f), "[mail]\ntimeout = 60", "[mail]\ntimeout = 90")
+    assert f.read_text(encoding="utf-8") == INI.replace("[mail]\ntimeout = 60", "[mail]\ntimeout = 90")
+    f.write_text(INI, encoding="utf-8")
+    pc_tools.edit_file(str(f), "timeout = 60", "timeout = 90", everywhere=True)
+    assert f.read_text(encoding="utf-8") == INI.replace("= 60", "= 90")
+
+
+def test_a_setting_in_a_section(tmp_path):
+    f = tmp_path / "app.ini"
+    f.write_text(INI, encoding="utf-8")
+    assert "Put the section before the name" in pc_tools.set_value(str(f), "timeout", "90") and f.read_text(encoding="utf-8") == INI
+    pc_tools.set_value(str(f), "mail.timeout", "90")
+    assert f.read_text(encoding="utf-8") == INI.replace("[mail]\ntimeout = 60", "[mail]\ntimeout = 90")
+    pc_tools.set_value(str(f), "server.timeout", "30")
+    assert f.read_text(encoding="utf-8") == INI.replace("[mail]\ntimeout = 60", "[mail]\ntimeout = 90").replace("5328\ntimeout = 60", "5328\ntimeout = 30")
+    assert "Could not find" in pc_tools.set_value(str(f), "web.timeout", "1")
+
+
+def test_a_name_that_only_shows_the_form_is_no_file_to_make(tmp_path):
+    made = lambda said: [p.name for p in pc_tools.files_to_create(said)]  # noqa: E731
+    assert made(f"Make a file index.md in {tmp_path} with links in this form: - [Title](file.md).") == ["index.md"]
+    assert made(f"Save each page in {tmp_path} under its title, such as Door.txt. Then write list.txt there.") == ["list.txt"]
+
+
+def test_a_result_saved_in_the_sandbox_can_be_put_in_place(tmp_path):
+    if not pc_tools.sandbox.available():
+        return
+    src, target = tmp_path / "in.csv", tmp_path / "out.txt"
+    src.write_text("b\na\n", encoding="utf-8")
+    code = f"rows = sorted(open(r'{src}').read().split())\nwith open(r'{target}', 'w') as f:\n    f.write(' '.join(rows))\nprint(len(rows))"
+    said = pc_tools.run_code(**pc_tools.with_its_files({"code": code}))
+    assert "without an error" in said and not target.exists()              # the sandbox still can't write there
+    assert f"call write_file with path {target} and exactly this content:\na b" in said
+    said = pc_tools.run_code(**pc_tools.with_its_files({"code": code.replace("' '.join(rows)", "'x' * 9000")}))
+    made = pc_tools.re.search(r"copy_path with source (.+?) and destination (.+)$", said, pc_tools.re.M)
+    assert made and Path(made[2]) == target and Path(made[1]).stat().st_size == 9000

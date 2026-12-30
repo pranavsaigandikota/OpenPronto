@@ -153,8 +153,8 @@ def test_a_new_file_that_could_not_be_written_is_not_left_behind(pc, monkeypatch
 
 def test_an_undo_on_a_full_disk_leaves_the_file_as_it_was(pc, monkeypatch):
     f = pc.ws / "a.txt"
-    f.write_text("one\n" * 100, encoding="utf-8")
-    attack("edit_file", {"path": "a.txt", "old_text": "one\none\none", "new_text": "two"})
+    f.write_text("start\n" + "one\n" * 100, encoding="utf-8")
+    attack("edit_file", {"path": "a.txt", "old_text": "start\none\none", "new_text": "two"})
     now, real = f.read_bytes(), safety_gate.shutil.copy2
 
     def half(src, dst, **k):

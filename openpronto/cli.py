@@ -204,7 +204,7 @@ def ask_approval(who: str, action: str, most: int = 30) -> str:
 
 # Nobody refused the command, there was only nobody to ask. The model gave the whole job up all the same.
 NO_COMMANDS = ("Nobody is here to approve commands, so none will run. The rest of the job can still be done with the other tools: read_file and search_text to look, "
-               "run_code to count or calculate if you have it, write_file, move_path and copy_path to change files.")
+               "run_code to count, calculate or compare lists if you have it, write_file, move_path and copy_path to change files.")
 
 
 _NAMES_A_COMMAND = re.compile(r"\b(?:commands?|power ?shell|terminal|cmd|run|install|execute|script|git|winget|pip|npm)\b", re.I)

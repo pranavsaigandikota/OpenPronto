@@ -206,7 +206,8 @@ def test_the_switch_in_settings_decides(folder, monkeypatch, on):
     ("Rename a.txt to c.txt and tell me.", True), ("Delete a.txt and write n.txt.", True), ("Move a.txt and b.txt to Old.", True), ("Delete the drafts, then list the rest.", True),
     ("Read a.txt. Write the names of who paid to paid.txt.", False), ("Remove the desk from a.txt and write total.txt.", False), ("Copy a.txt to Old and delete b.txt.", False),
     ("Write the names in a.txt to paid.txt. Then delete b.txt.", False), ("Don't delete a.txt, but rename b.txt to z.txt.", False), ("Merge a.txt and b.txt into n.txt.", False),
-    ("Change the name in a.txt, then rename a.txt to c.txt.", True), ("Count the lines and write count.txt.", False)])
+    ("Change the name in a.txt, then rename a.txt to c.txt.", True), ("Count the lines and write count.txt.", False),
+    ("Some files have exactly the same content. Keep only the first by name and delete the others.", False), ("Delete every file that mentions Greco.", False)])
 def test_a_file_only_has_to_go_when_the_request_says_so(folder, request_, goes):
     assert bool(w.usable_checks([{"kind": "file_gone", "path": "a.txt"}], [folder], request_)) is goes
 

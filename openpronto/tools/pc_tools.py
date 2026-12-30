@@ -599,7 +599,7 @@ def wants_code_run(text: str) -> bool:
 
 # Work a small model gets wrong in its head and right in ten lines of code: counting, totals, joining tables.
 _WORK_OUT_RE = re.compile(r"\b(?:how (?:many|much|often)|number of|count|oldest|youngest|earliest|latest|newest|sums?|totals?|add (?:\w+ ){0,3}up|average|mean|median|percent(?:age)?|most|least|highest|lowest|largest|smallest"
-                          r"|join|merge|combine|compare|group(?:ed)? by|per (?:month|week|day|region|customer|person)|duplicates?|unique|distinct|alphabetical|statistics|in common|in both|not in|(?:larger|bigger|smaller|longer|shorter|older|newer|more|less|fewer|higher|lower) than)\b", re.I)
+                          r"|join|merge|combine|compare|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|week(?:day|end)s?|leap years?|group(?:ed)? by|per (?:month|week|day|region|customer|person)|duplicates?|unique|distinct|alphabetical|statistics|in common|in both|not in|(?:larger|bigger|smaller|longer|shorter|older|newer|more|less|fewer|higher|lower) than)\b", re.I)
 
 
 def acts_first(model: str, typed: str, use_tools: bool, trouble: bool) -> bool:
@@ -968,6 +968,9 @@ def write_file(path: str, content: str) -> str:
     if _means_folder(path, content):
         return make_folder(path)
     p = _path(path)
+    if p.suffix.lower() == ".json" and p.is_file() and p.stat().st_size <= 2_000_000 and (problem := _broken_syntax(p, p.read_text(encoding="utf-8-sig", errors="replace"), str(content))):
+        return (f"Action withheld, and {p} is unchanged. It is valid JSON now, and with this text it would not be ({problem}). "
+                "In JSON every text stands in double quotes. That is part of the format, not of the value.")
     file_guard.check(p)
     op_id = gate.undo_mgr.snapshot("write_file", p)
     _write_or_restore(p, content)
@@ -1462,7 +1465,7 @@ def calculate(expression: str) -> str:
     except ZeroDivisionError:
         return "Can't divide by zero."
     except (ValueError, SyntaxError, TypeError, IndexError, OverflowError) as e:
-        return f"Could not work that out: {e}. Send numbers and operators only, such as (32*24)+120."
+        return f"Could not work that out: {e}. Send numbers and operators only, such as (32*24)+120. For dates use run_code, if you have it."
     if isinstance(result, list):
         return "Could not work that out: the result is a list. Wrap it in sum(...) or pick one value."
     shown = f"{float(result):,.6f}".rstrip("0").rstrip(".") if Fraction(result).denominator != 1 else f"{int(result):,}"
@@ -1636,6 +1639,28 @@ def meant_for(code: str) -> dict[str, Path]:
     return out
 
 
+def _where_they_belong(code: str, made: list[Path], handed: list[Path], meant: dict[str, Path]) -> dict[Path, Path]:
+    """Which files on the PC the code meant when it saved these in the sandbox: one named by its full path, one it was handed a copy of,
+    or a name in a folder that the code names.
+
+    Without a word about it, Gemma 4 12B changed the copy of a list five times over, read the untouched original after each, and gave up."""
+    copies, folders = {f.name.lower(): f for f in handed}, []
+    for text in dict.fromkeys(_full_paths(code)):
+        try:
+            if (d := _path(text)).is_dir():
+                folders.append(d)
+        except (OSError, ValueError):
+            continue
+    out: dict[Path, Path] = {}
+    for p in made:
+        if end := meant.get(p.name) or copies.get(p.name.lower()) or (folders[0] / p.name if len(folders) == 1 else None):
+            out[p] = end
+    return out if len(set(out.values())) == len(out) else {}
+
+
+_results: dict[str, Path] = {}           # what sandboxed code saved, and the file on the PC that it is the new text of
+
+
 def beside_the_script(code: str, files: list[Path]) -> str:
     """The code with the full paths of the files that were handed over as bare names, as copies of them lie next to the script.
 
@@ -1714,15 +1739,21 @@ def run_code(code: str, language: str = "python", files: list[str] | str = "") -
         out = f"{out[:TEXT_LIMIT // 2]}\n[...]\n{out[-TEXT_LIMIT // 2:]}"
     state = f"The code was stopped because {r['stopped']}." if r["stopped"] else "The code ran without an error." if r["exit"] == 0 else f"The code failed (exit code {r['exit']})."
     made = "\nFiles it made, on this PC:\n" + "\n".join(str(p) for p in r["made"][:20]) if r["made"] else ""
-    if r["exit"] == 0 and (ends := {p: meant[p.name] for p in r["made"] if p.name in meant}):
+    if r["exit"] == 0 and (ends := _where_they_belong(code, r["made"], wanted, meant)):
         steps = []
         for src, dst in list(ends.items())[:5]:
+            _results[str(src).lower()] = dst
             try:
                 text = src.read_text(encoding="utf-8") if src.stat().st_size <= 3000 else ""
             except (OSError, ValueError):
                 text = ""
-            steps.append(f"call write_file with path {dst} and exactly this content:\n{text}" if text else f"call copy_path with source {src} and destination {dst}")
-        made += "\nThat is not in place yet. If the result is right, " + "\nand ".join(steps)
+            if text and len(text) <= 600:
+                steps.append(f"call write_file with path {dst} and exactly this content:\n{text}")
+            else:           # writing it all out again takes long, and a letter can go wrong
+                steps.append(f"call copy_path with source {src} and destination {dst}" + (f"\nIt says:\n{text}" if text else ""))
+        same = [d.name for d in ends.values() if d.is_file()]
+        made += ("\nThat is not in place yet" + (f": only a copy of {', '.join(same[:5])} was changed, and the user's own file is as it was. Don't run the code again" if same else "")
+                 + ". If the result is right, " + "\nand ".join(steps))
     note = stray_matches(code, wanted, out) if r["exit"] == 0 and not r["stopped"] else ""
     return f"{state}\n{out or '(it printed nothing)'}{made}" + (f"\n{note}" if note else "")
 
@@ -2687,6 +2718,12 @@ def canonical(name: str, args: dict) -> tuple[str, dict]:
         src, dst = str(args.get("source") or ""), str(args.get("destination") or "")
         if src and dst and name != real and not re.search(r"[\\/]", dst) and re.search(r"[\\/]", src):
             args["destination"] = str(Path(src).parent / dst)        # rename(old path, new name)
+        if real == "copy_path" and src and dst and (kept := _results.get(str(_path(src)).lower())) and kept.is_file() and _path(dst) in (kept, kept.parent):
+            try:            # new text for a file that is there: asked about, checked and undone like any other rewrite
+                if _path(src).stat().st_size <= 2_000_000:
+                    return "write_file", {"path": str(kept), "content": _path(src).read_text(encoding="utf-8")}
+            except (OSError, ValueError):
+                pass
     return real, args
 
 

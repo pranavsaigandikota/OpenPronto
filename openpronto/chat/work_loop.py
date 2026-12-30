@@ -362,9 +362,14 @@ _REMOVES = r"move|put|take|sort|tidy|clean|rename|delete|remove|trash|throw|get 
 _STAYS = r"copy|copies|keep|leave|from|in|into|to|with|using|read|open|merge|combine|add|change|write|replace|count|list"
 
 
+_BY_WHAT_IS_IN_THEM = re.compile(r"\b(?:same|identical|equal|duplicates?|doubles|contents?|contain(?:s|ing)?|empty|mention(?:s|ing)?|except|others?|whose|unless|if)\b")
+
+
 def _should_go(said: str, name: str) -> bool:
     """Whether the request asks for this file to leave its place. A repair that wrongly believed so could delete a file the user needs."""
     if not _mentions(said, name):
+        if _BY_WHAT_IS_IN_THEM.search(said):
+            return False        # which files go is seen only when they are read, and the plan is made from their names
         return re.search(rf"\b(?:{_REMOVES})\b", said) is not None           # "delete the drafts" names no file
     goes = False
     for at in re.finditer(rf"(?<!\w){re.escape(name)}(?!\w)", said):

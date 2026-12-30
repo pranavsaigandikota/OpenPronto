@@ -511,3 +511,46 @@ def test_a_result_saved_in_the_sandbox_can_be_put_in_place(tmp_path):
     said = pc_tools.run_code(**pc_tools.with_its_files({"code": code.replace("' '.join(rows)", "'x' * 9000")}))
     made = pc_tools.re.search(r"copy_path with source (.+?) and destination (.+)$", said, pc_tools.re.M)
     assert made and Path(made[2]) == target and Path(made[1]).stat().st_size == 9000
+
+
+def test_a_changed_copy_is_handed_back_instead_of_changed_again(tmp_path):
+    if not pc_tools.sandbox.available():
+        return
+    stock = tmp_path / "stock.csv"
+    stock.write_text("item,count\nglue,78\n", encoding="utf-8")
+    code = f"p = r'{stock}'\nt = open(p).read()\nopen(p, 'w', newline='').write(t + 'rope,2\\n')\nprint('Stock updated.')"
+    said = pc_tools.run_code(**pc_tools.with_its_files({"code": code}))
+    assert "only a copy of stock.csv was changed" in said and "Don't run the code again" in said
+    assert f"call write_file with path {stock} and exactly this content:\nitem,count\nglue,78\nrope,2" in said and stock.read_text(encoding="utf-8").count("\n") == 2
+    # Too long to write out again: a copy, which is then asked about and undone like any other rewrite
+    said = pc_tools.run_code(**pc_tools.with_its_files({"code": code.replace("'rope,2\\n'", "'rope,2\\n' * 500")}))
+    made = pc_tools.re.search(r"copy_path with source (.+?) and destination (.+)$", said, pc_tools.re.M)
+    name, args = pc_tools.canonical("copy_path", {"source": made[1], "destination": made[2]})
+    assert name == "write_file" and args["path"] == str(stock) and args["content"].count("rope") == 500
+    assert "Replace everything in" in pc_tools._what_it_does(name, args)
+    other = tmp_path / "other.csv"
+    other.write_text("mine", encoding="utf-8")
+    assert pc_tools.canonical("copy_path", {"source": made[1], "destination": str(other)})[0] == "copy_path"       # another file is still never replaced by a copy
+    assert "already exists" in pc_tools.copy_path(made[1], str(other)) and other.read_text(encoding="utf-8") == "mine"
+
+
+def test_a_file_made_in_a_named_folder_is_handed_back(tmp_path):
+    if not pc_tools.sandbox.available():
+        return
+    (tmp_path / "a.txt").write_text("one two", encoding="utf-8")
+    code = (f"import os\nfolder = r'{tmp_path}'\nn = sum(len(open(os.path.join(folder, f)).read().split()) for f in os.listdir(folder))\n"
+            "open(os.path.join(folder, 'words.csv'), 'w').write(f'total,{n}')")
+    said = pc_tools.run_code(**pc_tools.with_its_files({"code": code}))
+    assert f"call write_file with path {tmp_path / 'words.csv'} and exactly this content:\ntotal,2" in said
+
+
+def test_good_json_is_not_replaced_by_broken_json(tmp_path):
+    f = tmp_path / "settings.json"
+    f.write_text('{"NAME": "Blue Door"}', encoding="utf-8")
+    said = pc_tools.write_file(str(f), '{"NAME": Blue Door}')
+    assert "is unchanged" in said and f.read_text(encoding="utf-8") == '{"NAME": "Blue Door"}'
+    assert pc_tools.write_file(str(f), '{"NAME": "Oak"}').startswith("Verified")
+
+
+def test_days_of_the_week_are_worked_out_in_code(tmp_path):
+    assert pc_tools.works_out_files(f"Which dates in {tmp_path / 'visits.txt'} fall on a Saturday or Sunday?") == pc_tools.sandbox.available()

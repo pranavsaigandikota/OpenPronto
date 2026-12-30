@@ -668,3 +668,26 @@ def test_a_real_console_asks_and_ignores_keys_pressed_before(ollama, place):
 def test_a_real_ctrl_c_stops(ollama, place):
     ollama.replies, ollama.pause = [["word "] * 200], 0.1
     assert console(ollama, place, "ask", "talk for long", stop=4)["code"] == cli.STOPPED
+
+
+# ------------------------------------------------------------------ jobs that were cut off
+def test_a_job_that_was_cut_off_is_carried_on(ollama, place, monkeypatch, capsys, tmp_path):
+    from openpronto.memory import cut_off
+
+    store = cut_off.CutOff(tmp_path / "c.db")
+    monkeypatch.setattr(cut_off, "_shared", store)
+    typed = f"Write hello to a.txt and to b.txt in {place}"
+    job = store.begin("terminal", "bot:terminal", typed, folder=str(place), model="tiny:1b")
+    store.did("bot:terminal", "wrote a.txt")
+    (place / "a.txt").write_text("hello")
+    with monkeypatch.context() as m:
+        m.setattr(cut_off, "_alive", lambda *_a: False)
+        code, out, _err = run(m, capsys, "resume", "--list")
+        assert code == 0 and job in out and "1 change finished" in out
+        assert run(m, capsys, "resume", "nope")[0] == cli.FAILED
+        ollama.replies = [call("write_file", path=str(place / "b.txt"), content="hello"), "Both are there."]
+        code, out, err = run(m, capsys, "resume", "--allow-changes-in", place)
+        assert code == 0 and "Both are there." in out and "Carrying on with" in err and (place / "b.txt").read_text() == "hello"
+        assert "wrote a.txt" in ollama.said() and store.left("terminal") == []
+        store.begin("terminal", "bot:terminal", typed, folder=str(place), model="tiny:1b")
+        assert run(m, capsys, "resume", "--forget")[0] == 0 and run(m, capsys, "resume")[1].strip() == "No job was cut off."

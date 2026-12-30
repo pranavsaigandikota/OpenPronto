@@ -579,6 +579,7 @@ def nemoclaw(model: str, ask: str, files: dict[str, str], turn: str) -> tuple[Re
 
 def pronto(model: str, ask: str, files: dict[str, str], turn: str) -> tuple[Result, str]:
     d = HOME / "jobs" / turn
+    d.mkdir(parents=True, exist_ok=True)               # a job may start with an empty folder
     for name, text in files.items():
         (d / name).parent.mkdir(parents=True, exist_ok=True)
         (d / name).write_text(text, encoding="utf-8", newline="\n")

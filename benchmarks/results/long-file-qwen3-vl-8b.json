@@ -1,0 +1,186 @@
+{
+ "model": "qwen3-vl:8b-instruct",
+ "seed": 1,
+ "tokens": 61080,
+ "window": 4096,
+ "rows": [
+  {
+   "question": "What do we pay per month for the laser cutter?",
+   "value": "4634",
+   "answer": "The monthly charge for the laser cutter is EUR 4634, payable in advance.",
+   "ok": true,
+   "seconds": 5.66,
+   "prompt_tokens": 1113,
+   "beginning_only": "The monthly cost for the laser cutter is not specified in the provided contract text.",
+   "beginning_ok": false
+  },
+  {
+   "question": "How many days of notice are needed to stop renting the document shredder?",
+   "value": "79",
+   "answer": "79 days' written notice are required to stop renting the document shredder.",
+   "ok": true,
+   "seconds": 0.48,
+   "prompt_tokens": 1022,
+   "beginning_only": "To stop renting the document shredder, 45 days' written notice is required, as per the termination clause for the telescope mount (which is the only equipment mentioned with that specific notice period).",
+   "beginning_ok": false
+  },
+  {
+   "question": "How fast does the Supplier have to come when the sound system breaks down, in hours?",
+   "value": "45",
+   "answer": "The Supplier has to come within 45 hours of the report when the sound system breaks down.",
+   "ok": true,
+   "seconds": 0.54,
+   "prompt_tokens": 1124,
+   "beginning_only": "The Supplier does not have a specified response time for sound system breakdowns, as the contract does not mention sound systems or define urgency for such repairs.",
+   "beginning_ok": false
+  },
+  {
+   "question": "How fast does the Supplier have to come when the fire door breaks down, in hours?",
+   "value": "49",
+   "answer": "The contract does not specify a required response time for the Supplier when the fire door breaks down in hours.",
+   "ok": false,
+   "seconds": 0.57,
+   "prompt_tokens": 1054,
+   "beginning_only": "The Supplier does not have a specified response time for a fire door breakdown as it is not referenced in the contract, and no urgency or speed requirement is defined for emergency repairs.",
+   "beginning_ok": false
+  },
+  {
+   "question": "What is the most the Supplier would owe us for damage caused by the projector, in euros?",
+   "value": "442714",
+   "answer": "The most the Supplier would owe the Customer for damage caused by the projector is EUR 442,714.",
+   "ok": true,
+   "seconds": 0.61,
+   "prompt_tokens": 1148,
+   "beginning_only": "The most the Supplier would owe us for damage caused by the projector is €0, as the contract explicitly excludes coverage for damage caused by misuse, liquids, or changes made by others — and a projector is not listed as a covered item in any section.",
+   "beginning_ok": false
+  },
+  {
+   "question": "What do we pay per month for the label printer?",
+   "value": "2905",
+   "answer": "The monthly charge for the label printer is EUR 2905, payable in advance.",
+   "ok": true,
+   "seconds": 0.56,
+   "prompt_tokens": 1043,
+   "beginning_only": "The contract does not mention a label printer or any monthly payment for it.",
+   "beginning_ok": false
+  },
+  {
+   "question": "What is the most the Supplier would owe us for damage caused by the sound system, in euros?",
+   "value": "989675",
+   "answer": "The most the Supplier would owe the Customer for damage caused by the sound system is EUR 989,675.",
+   "ok": true,
+   "seconds": 0.6,
+   "prompt_tokens": 1138,
+   "beginning_only": "The Supplier would owe nothing, as the contract explicitly excludes coverage for damage caused by misuse, liquids, or changes made by others — and a sound system’s damage would fall under this exclusion.",
+   "beginning_ok": false
+  },
+  {
+   "question": "How many days of notice are needed to stop renting the sound system?",
+   "value": "15",
+   "answer": "Either party may end the hire of the sound system by giving 15 days' written notice.",
+   "ok": true,
+   "seconds": 0.55,
+   "prompt_tokens": 1099,
+   "beginning_only": "The contract does not specify a termination notice period for the sound system, as it is not listed among the equipment covered in the agreement.",
+   "beginning_ok": false
+  },
+  {
+   "question": "How many days of notice are needed to stop renting the solar inverter?",
+   "value": "51",
+   "answer": "Either party may end the hire of the solar inverter by giving 51 days' written notice.",
+   "ok": true,
+   "seconds": 0.56,
+   "prompt_tokens": 1082,
+   "beginning_only": "The contract does not specify a termination notice period for a \"solar inverter,\" as it only details agreements for telescope mounts, hydraulic presses, point-of-sale terminals, and laser cutters.",
+   "beginning_ok": false
+  },
+  {
+   "question": "What do we pay per month for the mobile stage?",
+   "value": "1204",
+   "answer": "The monthly charge for the mobile stage is EUR 1204, payable in advance.",
+   "ok": true,
+   "seconds": 0.53,
+   "prompt_tokens": 1054,
+   "beginning_only": "The contract does not mention a \"mobile stage\" or any monthly payment for it.",
+   "beginning_ok": false
+  },
+  {
+   "question": "What do we pay per month for the sound system?",
+   "value": "3325",
+   "answer": "The monthly charge for the sound system is EUR 3325, payable in advance.",
+   "ok": true,
+   "seconds": 0.56,
+   "prompt_tokens": 1129,
+   "beginning_only": "The contract does not mention any monthly payment for a sound system.",
+   "beginning_ok": false
+  },
+  {
+   "question": "How many days of notice are needed to stop renting the security camera system?",
+   "value": "13",
+   "answer": "Either party may end the hire of the security camera system by giving 13 days' written notice.",
+   "ok": true,
+   "seconds": 0.55,
+   "prompt_tokens": 1023,
+   "beginning_only": "The contract does not specify a termination notice period for a security camera system, as it only details terms for telescope mounts, hydraulic presses, point-of-sale terminals, and laser cutters.",
+   "beginning_ok": false
+  },
+  {
+   "question": "How many days of notice are needed to stop renting the packing table?",
+   "value": "51",
+   "answer": "Either party may end the hire of the packing table by giving 51 days' written notice.",
+   "ok": true,
+   "seconds": 0.5,
+   "prompt_tokens": 1016,
+   "beginning_only": "The contract does not specify a termination notice period for a \"packing table,\" as it only details terms for telescope mount, hydraulic press, point-of-sale terminal, and laser cutter.",
+   "beginning_ok": false
+  },
+  {
+   "question": "What do we pay per month for the treadmill?",
+   "value": "2976",
+   "answer": "The monthly charge for the treadmill is EUR 2976, payable in advance.",
+   "ok": true,
+   "seconds": 0.53,
+   "prompt_tokens": 1020,
+   "beginning_only": "The contract does not mention a treadmill or any monthly payment for one.",
+   "beginning_ok": false
+  },
+  {
+   "question": "How many days of notice are needed to stop renting the server rack?",
+   "value": "29",
+   "answer": "Either party may end the hire of the server rack by giving 29 days' written notice.",
+   "ok": true,
+   "seconds": 0.55,
+   "prompt_tokens": 1022,
+   "beginning_only": "45 days' written notice are required to stop renting the server rack, as per the termination clause for the telescope mount in the contract.",
+   "beginning_ok": false
+  },
+  {
+   "question": "How many days of notice are needed to stop renting the bread oven?",
+   "value": "41",
+   "answer": "To stop renting the bread oven, 41 days' written notice is required.",
+   "ok": true,
+   "seconds": 0.55,
+   "prompt_tokens": 1098,
+   "beginning_only": "The contract does not specify a termination notice period for a bread oven, as it only details agreements for a telescope mount, hydraulic press, point-of-sale terminal, and laser cutter.",
+   "beginning_ok": false
+  }
+ ],
+ "not_in_the_text": [
+  {
+   "question": "How much is the yearly charge for the helicopter?",
+   "answer": "The yearly charge for the helicopter is not specified in the provided contract passages."
+  },
+  {
+   "question": "Which city's courts decide disputes?",
+   "answer": "The courts of the city where the contract is governed (likely London, given the parties’ names and UK context) decide disputes, unless otherwise specified in the agreement."
+  },
+  {
+   "question": "How many parking spaces do we get?",
+   "answer": "The contract does not mention anything about parking spaces, so the number of parking spaces cannot be determined from this document."
+  },
+  {
+   "question": "What discount do we get for paying early?",
+   "answer": "The contract does not mention any discount for paying early."
+  }
+ ]
+}

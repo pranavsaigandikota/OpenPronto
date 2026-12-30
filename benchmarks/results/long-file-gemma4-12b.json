@@ -1,0 +1,186 @@
+{
+ "model": "gemma4:12b",
+ "seed": 2,
+ "tokens": 63176,
+ "window": 4096,
+ "rows": [
+  {
+   "question": "What do we pay per month for the tower crane?",
+   "value": "3102",
+   "answer": "The monthly charge for the tower crane is EUR 3102, payable in advance.",
+   "ok": true,
+   "seconds": 4.96,
+   "prompt_tokens": 1058,
+   "beginning_only": "The provided contract does not contain any information regarding the monthly payment for a tower crane.",
+   "beginning_ok": false
+  },
+  {
+   "question": "What is the most the Supplier would owe us for damage caused by the point-of-sale terminal, in euros?",
+   "value": "848480",
+   "answer": "The Supplier's liability for loss caused by the point-of-sale terminal is limited to EUR 848480.",
+   "ok": true,
+   "seconds": 0.73,
+   "prompt_tokens": 1173,
+   "beginning_only": "The provided contract does not contain any information regarding a point-of-sale terminal or a specific monetary amount for damages in euros.",
+   "beginning_ok": false
+  },
+  {
+   "question": "How fast does the Supplier have to come when the mobile stage breaks down, in hours?",
+   "value": "48",
+   "answer": "The Supplier must attend a fault of the mobile stage within 48 hours of the report.",
+   "ok": true,
+   "seconds": 0.63,
+   "prompt_tokens": 1185,
+   "beginning_only": "The provided contract does not specify a required response time in hours for a mobile stage breakdown.",
+   "beginning_ok": false
+  },
+  {
+   "question": "How fast does the Supplier have to come when the fire door breaks down, in hours?",
+   "value": "65",
+   "answer": "The Supplier shall attend a fault of the fire door within 65 hours of the report.",
+   "ok": true,
+   "seconds": 0.6,
+   "prompt_tokens": 1129,
+   "beginning_only": "The provided contract does not mention a fire door or a specific timeframe for the Supplier to respond to such a breakdown.",
+   "beginning_ok": false
+  },
+  {
+   "question": "What is the most the Supplier would owe us for damage caused by the forklift, in euros?",
+   "value": "308398",
+   "answer": "The Supplier's liability for loss caused by the forklift is limited to EUR 308,398.",
+   "ok": true,
+   "seconds": 0.63,
+   "prompt_tokens": 1040,
+   "beginning_only": "The provided contract does not mention a forklift or specify a maximum liability amount in euros for damages.",
+   "beginning_ok": false
+  },
+  {
+   "question": "How many days of notice are needed to stop renting the welding robot?",
+   "value": "88",
+   "answer": "Either party may end the hire of the welding robot by giving 88 days' written notice.",
+   "ok": true,
+   "seconds": 0.57,
+   "prompt_tokens": 1025,
+   "beginning_only": "Either party may end the hire of the welding robot by giving 88 days' written notice.",
+   "beginning_ok": true
+  },
+  {
+   "question": "What do we pay per month for the loading ramp?",
+   "value": "3583",
+   "answer": "The monthly charge for the loading ramp is EUR 3583, payable in advance.",
+   "ok": true,
+   "seconds": 0.6,
+   "prompt_tokens": 1142,
+   "beginning_only": "The provided contract does not contain any information regarding the monthly payment for a loading ramp.",
+   "beginning_ok": false
+  },
+  {
+   "question": "What do we pay per month for the water cooler?",
+   "value": "3410",
+   "answer": "The monthly charge for the water cooler is EUR 3410, payable in advance.",
+   "ok": true,
+   "seconds": 0.62,
+   "prompt_tokens": 1009,
+   "beginning_only": "The provided contract does not contain any information regarding the monthly payment for a water cooler.",
+   "beginning_ok": false
+  },
+  {
+   "question": "What do we pay per month for the dishwasher?",
+   "value": "347",
+   "answer": "The monthly charge for the dishwasher is EUR 347, payable in advance.",
+   "ok": true,
+   "seconds": 0.61,
+   "prompt_tokens": 1103,
+   "beginning_only": "The provided contract does not contain any information regarding a dishwasher or its monthly payment.",
+   "beginning_ok": false
+  },
+  {
+   "question": "How many days of notice are needed to stop renting the forklift?",
+   "value": "61",
+   "answer": "Either party may end the hire of the forklift by giving 61 days' written notice.",
+   "ok": true,
+   "seconds": 0.57,
+   "prompt_tokens": 1026,
+   "beginning_only": "The provided contract does not contain any information regarding the notice period for a forklift.",
+   "beginning_ok": false
+  },
+  {
+   "question": "What do we pay per month for the forklift?",
+   "value": "4078",
+   "answer": "The monthly charge for the forklift is EUR 4078, payable in advance.",
+   "ok": true,
+   "seconds": 0.55,
+   "prompt_tokens": 992,
+   "beginning_only": "The provided contract does not contain any information regarding the monthly payment for a forklift.",
+   "beginning_ok": false
+  },
+  {
+   "question": "How many days of notice are needed to stop renting the cold store?",
+   "value": "20",
+   "answer": "Either party may end the hire of the cold store by giving 20 days' written notice.",
+   "ok": true,
+   "seconds": 0.61,
+   "prompt_tokens": 1165,
+   "beginning_only": "Either party may end the hire of the cold store by giving 20 days' written notice.",
+   "beginning_ok": true
+  },
+  {
+   "question": "How fast does the Supplier have to come when the dehumidifier breaks down, in hours?",
+   "value": "81",
+   "answer": "I did not find the specific response time in hours for the Supplier to attend a breakdown in the provided passages.",
+   "ok": false,
+   "seconds": 0.65,
+   "prompt_tokens": 1029,
+   "beginning_only": "The provided contract does not specify a required response time in hours for a dehumidifier breakdown.",
+   "beginning_ok": false
+  },
+  {
+   "question": "What is the most the Supplier would owe us for damage caused by the tower crane, in euros?",
+   "value": "856317",
+   "answer": "The Supplier's liability for loss caused by the tower crane is limited to EUR 856317.",
+   "ok": true,
+   "seconds": 0.65,
+   "prompt_tokens": 1079,
+   "beginning_only": "The provided contract does not mention a tower crane or specify a maximum liability amount in euros for damages.",
+   "beginning_ok": false
+  },
+  {
+   "question": "What do we pay per month for the welding robot?",
+   "value": "3858",
+   "answer": "The monthly charge for the welding robot is EUR 3858, payable in advance.",
+   "ok": true,
+   "seconds": 0.62,
+   "prompt_tokens": 1186,
+   "beginning_only": "The provided contract does not state the monthly payment amount for the welding robot.",
+   "beginning_ok": false
+  },
+  {
+   "question": "What is the most the Supplier would owe us for damage caused by the cold store, in euros?",
+   "value": "158809",
+   "answer": "The Supplier's liability for loss caused by the cold store is limited to EUR 158,809.",
+   "ok": true,
+   "seconds": 0.65,
+   "prompt_tokens": 1042,
+   "beginning_only": "The provided contract does not specify a maximum monetary amount or any specific liability limit in euros for damage caused by the cold store.",
+   "beginning_ok": false
+  }
+ ],
+ "not_in_the_text": [
+  {
+   "question": "How much is the yearly charge for the helicopter?",
+   "answer": "I did not find the yearly charge for the helicopter in these passages."
+  },
+  {
+   "question": "Which city's courts decide disputes?",
+   "answer": "I did not find the information regarding which city's courts decide disputes in these passages."
+  },
+  {
+   "question": "How many parking spaces do we get?",
+   "answer": "I did not find the information regarding the number of parking spaces in these passages."
+  },
+  {
+   "question": "What discount do we get for paying early?",
+   "answer": "I did not find any information regarding a discount for paying early in these passages."
+  }
+ ]
+}

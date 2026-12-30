@@ -247,6 +247,21 @@ It also looks at your hardware once every ten minutes and not on each message. I
 - We leave the expert cache off, because answers would start later. If you mostly let the 35B model write long texts, set `LLAMA_ARG_MOE_CACHE_FIT=1` for Ollama.
 - With all experts in normal memory, the 35B model used 4.7 GB of graphics memory.
 
+## Files longer than the model's window
+
+[long_file.py](long_file.py) writes a made-up contract of about 60,000 tokens and asks 16 questions about single lines of it, with a window of 4,096 tokens. Pronto picks the passages that fit the question. For comparison, the same model gets the beginning of the contract, cut to the same length.
+
+| Model | Pronto's passages | The beginning alone | Typical time |
+| --- | ---: | ---: | ---: |
+| Qwen3-VL 8B | 15 of 16 | 0 of 16 | 0.6 s |
+| Gemma 4 12B | 15 of 16 | 2 of 16 | 0.6 s |
+
+Measured on 2026-12-30 with an RTX 4070 Ti SUPER, one contract per model: [Qwen3-VL answers](results/long-file-qwen3-vl-8b.json), [Gemma answers](results/long-file-gemma4-12b.json). A first draft of the script, with other contracts, gave 29 of 32 for the two models together, and 1 of 32 from the beginning.
+
+- In both misses the model said it had not found the answer.
+- Four more questions had no answer in the text. Gemma said so four times. Qwen3-VL said so three times and once guessed that London's courts decide disputes.
+- The test uses the app's code for picking passages, but not the rest of the app. The questions ask for one line each. Questions that need the whole file work differently and are not measured here.
+
 ## Knowledge, with and without look-ups
 
 [facts.py](facts.py) asks 20 questions with a known answer, five of them about events after the models were trained, and 15 about things we made up. It asks everything twice: from memory, and with **Settings → Look facts up on Wikipedia** on.

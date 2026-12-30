@@ -1105,6 +1105,17 @@ def _is_group(p: Path) -> bool:
 MAX_GROUP_EDIT = 200
 
 
+def _replace_all(text: str, old: str, new: str) -> tuple[str, str]:
+    """Every ``old`` replaced, and a note. A single word that also stands inside longer ones is only replaced where it stands by itself:
+    renaming the function calc also made rewith_tax out of recalc."""
+    if re.fullmatch(r"\w+", old):
+        whole, whole_text = len(re.findall(rf"\b{re.escape(old)}\b", text)), re.sub(rf"\b{re.escape(old)}\b", lambda _m: new, text)
+        if 0 < whole < text.count(old):
+            longer = list(dict.fromkeys(w for w in re.findall(r"\w+", text) if old in w and w != old))
+            return whole_text, f" {whole} replaced where {old} is a word by itself. Not changed, because it is only a part of them: {', '.join(longer[:8])}."
+    return text.replace(old, new), ""
+
+
 @file_guard.one_at_a_time
 def edit_file(path: str, old_text: str, new_text: str, everywhere: bool = False) -> str:
     from openpronto.safety.safety_gate import gate
@@ -1118,7 +1129,7 @@ def edit_file(path: str, old_text: str, new_text: str, everywhere: bool = False)
         done = []
         for f in files:
             before = _read_exact(f)[0]
-            after = before.replace(old_text, new_text)
+            after, kept = _replace_all(before, old_text, new_text)
             problem = _broken_syntax(f, before, after)
             if problem:
                 done.append(f"Action withheld for {f}: the result would not be valid JSON ({problem}).")
@@ -1127,7 +1138,7 @@ def edit_file(path: str, old_text: str, new_text: str, everywhere: bool = False)
             op_id = gate.undo_mgr.snapshot("edit_file", f)
             _write_or_restore(f, after)
             gate.undo_mgr.record_post_state(op_id, f)
-            done.append(f"Verified update to {f}." if _read_exact(f)[0] == after else f"Verification failed after editing {f}.")
+            done.append(f"Verified update to {f}.{kept}" if _read_exact(f)[0] == after else f"Verification failed after editing {f}.")
         return "\n".join(done)
     if not p.is_file():
         return f"File not found: {p}. {_nearby(p)}"
@@ -1153,7 +1164,7 @@ def edit_file(path: str, old_text: str, new_text: str, everywhere: bool = False)
                 + "\nTo change one of them, call edit_file again with old_text and new_text that also hold the line before it. To change all, set everywhere to true.")
     if not new_text and not old_text.endswith("\n") and (at == 0 or text[at - 1] == "\n") and text[at + len(old_text):][:1] == "\n":
         old_text += "\n"            # a whole line was taken out: don't leave an empty one behind
-    updated = text.replace(old_text, new_text, -1 if all_of_them else 1)
+    updated, kept = _replace_all(text, old_text, new_text) if all_of_them else (text.replace(old_text, new_text, 1), "")
     problem = _broken_syntax(p, text, updated)
     if problem:
         shown = f" The file still contains:\n{text[:1500]}" if len(text) <= 1500 else ""
@@ -1164,7 +1175,7 @@ def edit_file(path: str, old_text: str, new_text: str, everywhere: bool = False)
     if _read_exact(p)[0] != updated.replace("\r", "\n"):
         return f"Verification failed after editing {p}."
     gate.undo_mgr.record_post_state(op_id, p)
-    return f"Verified update to {p}.{_line_count(p, updated)}{_syntax_note(p, updated)}"
+    return f"Verified update to {p}.{kept}{_line_count(p, updated)}{_syntax_note(p, updated)}"
 
 
 def _like(old: str, new: str) -> str:
@@ -1731,7 +1742,7 @@ def stray_matches(code: str, files: list[Path], printed: str = "") -> str:
                 continue
             usual = max(places, key=lambda i: len(places[i]))
             others = [line for i, found in places.items() if i != usual for line in found]
-            if re.search(rf"\b{len(places[usual])}\b", printed):
+            if re.search(rf"\b{len(places[usual])}\b", printed) or re.search(rf"\]\s*==\s*[\"']{re.escape(word)}[\"']", code):
                 continue                # the code counted by place already
             if len(places[usual]) >= 5 and len(places[usual]) > len(others):       # lines with a fixed form, not prose
                 return (f"[Look at this before you use the result: in {f.name}, {word} is word {usual + 1} of the line in {len(places[usual])} lines, but in {len(others)} other lines it "
@@ -1776,6 +1787,28 @@ def run_code(code: str, language: str = "python", files: list[str] | str = "") -
                  + ". If the result is right, " + "\nand ".join(steps))
     note = stray_matches(code, wanted, out) if r["exit"] == 0 and not r["stopped"] else ""
     return f"{state}\n{out or '(it printed nothing)'}{made}" + (f"\n{note}" if note else "")
+
+
+def worked_out_by_code(msgs: list[dict]) -> bool:
+    """Whether every file text written in this job came out of code that ran without an error. The first line may be a heading the model added.
+
+    Asked to compare such a file with the request, Gemma 4 12B wrote and ran the same code again, which took half the time of the job."""
+    printed = [ln.strip() for m in msgs if m.get("role") == "tool" and "The code ran without an error." in str(m.get("content")) for ln in str(m["content"]).splitlines()]
+    texts = []
+    for m in msgs:
+        for call in m.get("tool_calls") or []:
+            fn = call.get("function") or {}
+            args = fn.get("arguments")
+            if fn.get("name") == "copy_path" and isinstance(args, dict) and str(_path(str(args.get("source") or "."))).lower() in _results:
+                texts.append(printed[0] if printed else "?")        # the very file that the code saved
+            elif fn.get("name") in _WRITES_TEXT:
+                texts.append(str(args.get("content") or "") if fn["name"] == "write_file" and isinstance(args, dict) else "?")
+    rows = [[ln.strip() for ln in t.splitlines() if ln.strip()] for t in texts]
+    known = set(printed)
+    return bool(printed) and bool(rows) and all(r and set(r[1:] if len(r) > 1 else r) <= known for r in rows)
+
+
+_WRITES_TEXT = ("write_file", "append_text", "edit_file", "set_value")
 
 
 def search_library(query: str) -> str:

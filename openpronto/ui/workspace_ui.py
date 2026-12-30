@@ -3989,7 +3989,9 @@ class WorkspaceWindow(QWidget):
                         msgs.append({"role": "user", "content": (
                             "Before I accept that, this is the result on disk right now:\n\n" + state + "\n\nCompare it with my request, part by part. "
                             "If anything I asked for is missing, left over or wrong, fix it now with your tools. If it is all done, give "
-                            "your final answer, and say only what this result shows." + (f"\n\n{pc_tools.TRY_CODE}" if try_it else "") + pc_tools.UNSEEN_DRAFT)})
+                            "your final answer, and say only what this result shows."
+                            + (" It came out of your code, which ran without an error, so don't work it out or open the files a second time unless you see a mistake here." if pc_tools.worked_out_by_code(msgs) else "")
+                            + (f"\n\n{pc_tools.TRY_CODE}" if try_it else "") + pc_tools.UNSEEN_DRAFT)})
                         self.stream_chunk.emit(key, shown(""))
                         continue
                 if may_go_on and changes and not left_told and not denied and (still := pc_tools.still_there(typed, places)):

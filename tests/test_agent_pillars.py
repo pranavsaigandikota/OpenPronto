@@ -567,3 +567,32 @@ def test_no_script_is_left_in_a_folder_when_none_was_asked_for(tmp_path):
     assert pc_tools._unasked_script("write_file", other, f"Write a script in {tmp_path} that lists files") == ""
     assert pc_tools._unasked_script("write_file", other, "Now fix it") == ""
     assert pc_tools._unasked_script("write_file", {**args, "path": str(tmp_path / "days.txt")}, said) == ""
+
+
+def test_what_code_worked_out_is_not_worked_out_again():
+    ran = {"role": "tool", "content": "The code ran without an error.\n07,1\n08,3"}
+    wrote = lambda text, name="write_file": {"role": "assistant", "tool_calls": [{"function": {"name": name, "arguments": {"path": "a.csv", "content": text}}}]}  # noqa: E731
+    assert pc_tools.worked_out_by_code([ran, wrote("hour,errors\n07,1\n08,3\n")])
+    assert not pc_tools.worked_out_by_code([ran, wrote("hour,errors\n07,1\n08,4\n")])
+    assert not pc_tools.worked_out_by_code([ran, wrote("hour,errors\n07,1"), wrote("", "edit_file")])
+    assert not pc_tools.worked_out_by_code([wrote("07,1")]) and not pc_tools.worked_out_by_code([ran])
+
+
+def test_code_that_looks_at_the_place_of_a_word_is_not_warned(tmp_path):
+    log = tmp_path / "app.log"
+    log.write_text("\n".join(["07:01 ERROR no answer"] * 6 + ["07:02 INFO 0 ERROR lines"]), encoding="utf-8")
+    assert "Look at this" in pc_tools.stray_matches("' ERROR ' in line", [log], "7")
+    assert not pc_tools.stray_matches("line.split()[1] == 'ERROR'", [log], "07,6 and more")
+
+
+def test_replacing_a_word_everywhere_leaves_longer_words_alone(tmp_path):
+    code = "def calc(x):\n    return x\n\n\ndef recalc(xs):\n    return [calc(x) for x in xs]\n"
+    f = tmp_path / "a.py"
+    f.write_text(code, encoding="utf-8")
+    said = pc_tools.edit_file(str(f), "calc", "with_tax", True)
+    assert f.read_text(encoding="utf-8") == code.replace("def calc", "def with_tax").replace("[calc", "[with_tax") and "recalc" in said and said.startswith("Verified")
+    f.write_text(code, encoding="utf-8")
+    pc_tools.edit_file(str(tmp_path / "*.py"), "calc", "with_tax")
+    assert "def recalc" in f.read_text(encoding="utf-8") and "def with_tax" in f.read_text(encoding="utf-8")
+    pc_tools.edit_file(str(f), "rec", "c", True)                      # only ever inside longer words: that is what was meant
+    assert "def calc(xs)" in f.read_text(encoding="utf-8")

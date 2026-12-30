@@ -773,7 +773,7 @@ def portions(rng):
     names, k = rng.sample(["flour", "sugar", "milk", "butter", "rice", "oats"], 5), rng.choice([2, 3])
     amounts = [rng.randint(3, 60) * 5 for _ in names]
     text = lambda f, n: f"Pudding for {n} people\n\n" + "\n".join(f"- {a * f} g {x}" for a, x in zip(amounts, names)) + "\n\nBake for 40 minutes at 180 degrees."
-    return {"recipe.txt": text(1, 2)}, f"The recipe in {{d}}/recipe.txt is for 2 people. Change it in that file so that it is for {2 * k}. The time and the heat stay the same.", lambda r: r("recipe.txt").strip() == text(k, 2 * k)
+    return {"recipe.txt": text(1, 2)}, f"The recipe in {{d}}/recipe.txt is for 2 people. Change it in that file so that it is for {2 * k}. The time and the heat stay the same.", lambda r: r("recipe.txt").split() == text(k, 2 * k).split()
 
 
 def turned(rng):

@@ -85,3 +85,10 @@ def test_an_old_sheet_is_not_this_jobs_work(folder):
     old = time.time() - 3600
     os.utime(folder / "expenses.csv", (old, old))
     assert check(folder, since=time.time() - 60) is None
+
+
+def test_a_sheet_saved_to_the_apps_own_folder_is_checked_too(folder, tmp_path_factory):
+    workspace = tmp_path_factory.mktemp("workspace")
+    sheet(workspace, RECEIPTS + RECEIPTS[:1], total="392.44")
+    ok, words = ledger_check.check(ASK, [folder], 0.0, (workspace,))
+    assert not ok and "84.20" in words

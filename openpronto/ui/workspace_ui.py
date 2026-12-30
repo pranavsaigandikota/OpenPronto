@@ -4086,7 +4086,7 @@ class WorkspaceWindow(QWidget):
         elif (wants_change or pc_tools.says_it_changed_files(answer, typed)) and use_tools and not changes and not ran_command and key not in self.cancel:
             answer += ("\n\n**Not done.** Nothing was saved or changed on disk for this message, whatever the answer above says. Ask again if you want the file."
                        if pc_tools.says_it_changed_files(answer, typed) else "\n\n*Checked: nothing was changed on disk for this message.*")
-        checked = ledger_check.check(typed, work_loop.folders_for(typed), began) if use_tools and key not in self.cancel else None
+        checked = ledger_check.check(typed, work_loop.folders_for(typed), began, (pc_tools.DEFAULT_WORK_DIR,)) if use_tools and key not in self.cancel else None
         if checked:
             answer += "\n\n" + checked[1]
             if not checked[0] and routine_state is not None:

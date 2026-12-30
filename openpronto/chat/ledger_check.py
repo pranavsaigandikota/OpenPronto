@@ -75,11 +75,12 @@ def _rows(sheet: Path) -> tuple[list[tuple[int, str]], int | None]:
     return rows, total
 
 
-def check(request: str, folders: list[Path], since: float) -> tuple[bool, str] | None:
+def check(request: str, folders: list[Path], since: float, also: tuple[Path, ...] = ()) -> tuple[bool, str] | None:
     """(verified, what to tell the user), or None when this was not a receipts spreadsheet written by this job."""
     if not (folders and _ABOUT.search(request or "") and _MAKES.search(request or "")):
         return None
-    sheets = [f for folder in folders for f in folder.rglob("*.csv") if f.stat().st_mtime >= since - 2]
+    # The sheet may be saved beside the receipts or in the folder Pronto saves new files to (``also``).
+    sheets = [f for folder in [*folders, *also] if folder.is_dir() for f in folder.rglob("*.csv") if f.stat().st_mtime >= since - 2]
     if not sheets:
         return None
     sheet = max(sheets, key=lambda f: f.stat().st_mtime)

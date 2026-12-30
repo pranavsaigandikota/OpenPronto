@@ -554,3 +554,16 @@ def test_good_json_is_not_replaced_by_broken_json(tmp_path):
 
 def test_days_of_the_week_are_worked_out_in_code(tmp_path):
     assert pc_tools.works_out_files(f"Which dates in {tmp_path / 'visits.txt'} fall on a Saturday or Sunday?") == pc_tools.sandbox.available()
+
+
+def test_no_script_is_left_in_a_folder_when_none_was_asked_for(tmp_path):
+    if not pc_tools.sandbox.available():
+        return
+    said = f"Which dates in {tmp_path} fall on a Sunday? Write them to days.txt."
+    args = {"path": str(tmp_path / "script.py"), "content": "print(1)"}
+    assert "run_code" in pc_tools._unasked_script("write_file", args, said) and "run_code" in [t["function"]["name"] for t in pc_tools.extra_tools(said)]
+    assert pc_tools._unasked_script("write_file", args, said) == "", "asking twice goes through"
+    other = {**args, "path": str(tmp_path / "b.py")}
+    assert pc_tools._unasked_script("write_file", other, f"Write a script in {tmp_path} that lists files") == ""
+    assert pc_tools._unasked_script("write_file", other, "Now fix it") == ""
+    assert pc_tools._unasked_script("write_file", {**args, "path": str(tmp_path / "days.txt")}, said) == ""

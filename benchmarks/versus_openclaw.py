@@ -512,13 +512,105 @@ def failing(rng):
         r("pages.py"), f"[pages(n, {size}) for n in (0, 1, {size}, {size + 1}, {size * 3})] == [0, 1, 1, 2, 3]")
 
 
+# ---- the seventh set, written on December 30, 2026, after the misses of the sixth were fixed and before any of the apps had seen it
+def wages(rng):
+    names = rng.sample(["Ada", "Ben", "Cleo", "Dan", "Eve", "Finn"], 5)
+    rate, hours = {n: rng.randint(14, 32) for n in names}, [(n, rng.randint(2, 9)) for n in rng.choices(names, k=14)]
+    pay = {n: rate[n] * sum(h for m, h in hours if m == n) for n in names}
+    return ({"rates.csv": "name,per_hour\n" + "\n".join(f"{n},{r}" for n, r in rate.items()), "hours.csv": "day,name,hours\n" + "\n".join(f"{i + 1},{n},{h}" for i, (n, h) in enumerate(hours))},
+            "Work out from hours.csv and rates.csv in {d} what each person has earned. Write pay.csv to the same folder with the header name,pay, the highest pay first. Leave out anyone who has earned nothing.",
+            lambda r: (got := r("pay.csv").split())[:1] == ["name,pay"] and sorted(got[1:]) == sorted(f"{n},{v}" for n, v in pay.items() if v) and [int(x.split(",")[1]) for x in got[1:]] == sorted((v for v in pay.values() if v), reverse=True))
+
+
+def agenda(rng):
+    days, what = sorted(rng.sample([f"2026-0{m}-{d:02}" for m in (4, 5) for d in range(1, 29)], 3)), rng.sample(["dentist", "lunch with Ivo", "team call", "yoga", "bank", "haircut", "concert"], 6)
+    rows = [(days[i % 3], f"{h:02}:{rng.choice(['00', '15', '30'])}", w) for i, (h, w) in enumerate(zip(rng.sample(range(8, 21), 6), what))]
+    want = []
+    for d in days:
+        want += [f"## {d}", *(f"- {t} {w}" for x, t, w in sorted(rows) if x == d)]
+    return ({"events.txt": "\n".join(f"{t} {d} {w}" for d, t, w in rng.sample(rows, 6))},
+            "{d}/events.txt lists the time, the date and the name of events. Write agenda.md to the same folder: for each date a heading such as ## 2026-01-31, the earliest date first, and below it the events of that day in the order of their times, such as - 09:30 walk.",
+            lambda r: [x.rstrip() for x in r("agenda.md").splitlines() if x.strip()] == want)
+
+
+def links(rng):
+    names = rng.sample(["home", "shop", "about", "team", "news", "help"], 5)
+    gone = rng.sample(["prices", "jobs", "press", "map"], 2)
+    links = {n: rng.sample([m for m in names if m != n], 2) for n in names}
+    links[names[1]][0], links[names[3]][1] = gone
+    return ({f"{n}.md": f"# {n.title()}\n\nSee [{a}]({a}.md) and [{b}]({b}.md)." for n, (a, b) in links.items()},
+            "Some links in the .md files in {d} lead to files that don't exist. Write each missing file name once to broken.txt in the same folder, one per line, in alphabetical order.", lambda r: r("broken.txt").split() == sorted(f"{g}.md" for g in gone))
+
+
+def padded(rng):
+    nums = sorted(rng.sample(range(1, 130), 7))
+    nums[0], nums[-1] = rng.randint(1, 9), rng.randint(130, 180)
+    text = {n: f"page {n} of the scan" for n in nums}
+    return {f"scan{n}.txt": t for n, t in text.items()}, "Rename the files in {d} so that every number has three digits, such as scan007.txt.", lambda r: r.all() == {f"scan{n:03}.txt": t for n, t in text.items()}
+
+
+def translate(rng):
+    en = dict(rng.sample([("open", "Open"), ("save", "Save"), ("close", "Close"), ("print", "Print"), ("undo", "Undo"), ("find", "Find"), ("help", "Help"), ("copy", "Copy")], 7))
+    de = {"open": "\u00d6ffnen", "save": "Speichern", "close": "Schlie\u00dfen", "print": "Drucken", "undo": "R\u00fcckg\u00e4ngig", "find": "Suchen", "help": "Hilfe", "copy": "Kopieren"}
+    have = {k: de[k] for k in list(en)[:4]} | {"old_menu": "Altes Men\u00fc"}
+    want = {k: v for k, v in have.items() if k in en} | {k: "TODO" for k in en if k not in have}
+    return ({"en.json": json.dumps(en, indent=2), "de.json": json.dumps(have, indent=2, ensure_ascii=False)},
+            "Bring {d}/de.json up to date with en.json in the same folder: keys that are missing in de.json are added with the value TODO, keys that en.json does not have are removed. The other German texts and en.json stay as they are.",
+            lambda r: json.loads(r("de.json")) == want and json.loads(r("en.json")) == en)
+
+
+def hourly(rng):
+    rows = sorted((rng.randint(7, 12), rng.randint(0, 59), rng.choice(["ERROR", "ERROR", "INFO", "WARN"])) for _ in range(60))
+    words = {"ERROR": ["disk full", "no answer"], "INFO": ["started", "0 ERROR lines sent"], "WARN": ["slow", "disk nearly full"]}
+    count = {}
+    for h, _m, k in rows:
+        count[h] = count.get(h, 0) + (k == "ERROR")
+    return ({"app.log": "\n".join(f"2026-06-02 {h:02}:{m:02} {k} {rng.choice(words[k])}" for h, m, k in rows)},
+            "How many lines of the level ERROR does {d}/app.log have in each hour? Write errors.csv to the same folder with the header hour,errors and one line for each hour that has any, such as 07,3, in order.",
+            lambda r: r("errors.csv").split() == ["hour,errors", *(f"{h:02},{c}" for h, c in sorted(count.items()) if c)])
+
+
+def quiz(rng):
+    key = [rng.choice("ABCD") for _ in range(12)]
+    said = {n: [k if rng.random() < 0.6 else rng.choice("ABCD") for k in key] for n in rng.sample(["ada", "ben", "cleo", "dan", "eve"], 4)}
+    score = {n: sum(a == k for a, k in zip(x, key)) for n, x in said.items()}
+    return ({"key.txt": "\n".join(f"{i}. {k}" for i, k in enumerate(key, 1))} | {f"{n}.txt": "\n".join(f"{i}. {a}" for i, a in enumerate(x, 1)) for n, x in said.items()},
+            "{d}/key.txt has the right answers of a quiz, and the other text files there have the answers of one person each. Write scores.txt to the same folder with the name and the number of right answers of each person, such as zoe: 7, in alphabetical order.",
+            lambda r: [x.strip() for x in r("scores.txt").splitlines() if x.strip()] == [f"{n}: {score[n]}" for n in sorted(score)])
+
+
+def renamed(rng):
+    a, b = rng.randint(2, 9), rng.randint(10, 40)
+    files = {"prices.py": "def calc(net):\n    \"\"\"The price with tax.\"\"\"\n    return net * 2\n\n\ndef recalc(prices):\n    return [calc(p) for p in prices]\n",
+             "shop.py": f"from prices import calc, recalc\n\n\ndef bill(items):\n    return sum(calc(i) for i in items) + {a}\n\n\ndef all_bills(items):\n    return recalc(items)\n", "notes.txt": "calc is a bad name"}
+    want = {"prices.py": files["prices.py"].replace("def calc", "def with_tax").replace("[calc", "[with_tax"), "shop.py": files["shop.py"].replace("import calc", "import with_tax").replace("sum(calc", "sum(with_tax"), "notes.txt": files["notes.txt"]}
+    return files, "Rename the function calc to with_tax in the Python files in {d}, everywhere it is used. Change nothing else.", lambda r: {n: t.strip() for n, t in r.all().items()} == {n: t.strip() for n, t in want.items()} and b > 0
+
+
+def low(rng):
+    names = rng.sample(["apples", "bread", "cheese", "dates", "eggs", "flour", "grapes", "honey"], 7)
+    rows = [(n, rng.randint(0, 40), rng.randint(5, 30)) for n in names]
+    rows[2] = (names[2], 3, 20)
+    rows[4] = (names[4], 12, 12)
+    return ({"pantry.csv": "product,have,minimum\n" + "\n".join(f"{n},{h},{m}" for n, h, m in rows)},
+            "In {d}/pantry.csv, find the products of which we have less than their minimum. Write order.txt to the same folder with one line for each, in the order of the list, that says how many to buy to reach the minimum, such as 4 x plums.",
+            lambda r: [x.strip() for x in r("order.txt").splitlines() if x.strip()] == [f"{m - h} x {n}" for n, h, m in rows if h < m])
+
+
+def years(rng):
+    files = {f"{rng.choice([2023, 2024, 2025])}-{rng.randint(1, 12):02}-{rng.randint(1, 28):02} {w}.txt": f"photo of the {w}" for w in rng.sample(["lake", "city", "park", "dog", "snow", "market", "bridge"], 6)}
+    return ({**files, "readme.txt": "Photos"}, "Sort the photos in {d} into one subfolder for each year, by the date their names begin with. The names stay the same. readme.txt stays where it is.",
+            lambda r: r.all() == {"readme.txt": "Photos", **{f"{n[:4]}/{n}": t for n, t in files.items()}})
+
+
 FIRST = [invoices, region, emails, rename, config, bug, merge, errors, tidy, clause, trap]
 SECOND = [split, tojson, missing, replace, newest, average, todos, function]
 THIRD = [cheapest, dates, longest, nested, phones, titles, join, archive, twice, median]
 FOURTH = [grades, headers, swap, minutes, comment, common, bigger, fizz, redact, flatten]
 FIFTH = [rates, logins, lower, oldest, version, blanks, pairs, wrap, budget, clear]
 SIXTH = [letters, delivery, weekend, slug, finished, words, doubles, settings, chapter, failing]
-SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH}
+SEVENTH = [wages, agenda, links, padded, translate, hourly, quiz, renamed, low, years]
+SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH, "seventh": SEVENTH}
 JOBS = [j for s in SETS.values() for j in s]
 
 
@@ -608,7 +700,7 @@ def main() -> None:
     p.add_argument("--model", required=True)
     p.add_argument("--seeds", type=int, nargs="+", default=[1])
     p.add_argument("--out", type=Path)
-    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\", \"third\", \"fourth\", \"fifth\" or \"sixth\"")
+    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\", \"third\", \"fourth\", \"fifth\", \"sixth\" or \"seventh\"")
     a = p.parse_args()
     HOME = Path(tempfile.mkdtemp(prefix="versus-")).resolve()
     run, rows, stamp = {"pronto": pronto, "openclaw": openclaw, "hermes": hermes, "goose": goose, "nemoclaw": nemoclaw}[a.app], [], f"{time.time():.0f}"

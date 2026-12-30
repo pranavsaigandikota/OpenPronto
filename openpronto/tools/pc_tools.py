@@ -599,7 +599,7 @@ def wants_code_run(text: str) -> bool:
 
 # Work a small model gets wrong in its head and right in ten lines of code: counting, totals, joining tables.
 _WORK_OUT_RE = re.compile(r"\b(?:how (?:many|much|often)|number of|count|oldest|youngest|earliest|latest|newest|sums?|totals?|add (?:\w+ ){0,3}up|average|mean|median|percent(?:age)?|most|least|highest|lowest|largest|smallest"
-                          r"|join|merge|combine|compare|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|week(?:day|end)s?|leap years?|group(?:ed)? by|per (?:month|week|day|region|customer|person)|duplicates?|unique|distinct|alphabetical|statistics|in common|in both|not in|(?:larger|bigger|smaller|longer|shorter|older|newer|more|less|fewer|higher|lower) than)\b", re.I)
+                          r"|join|merge|combine|compare|(?:exactly )?the same (?:contents?|text|words|lines?)|identical|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|week(?:day|end)s?|leap years?|group(?:ed)? by|per (?:month|week|day|region|customer|person)|duplicates?|unique|distinct|alphabetical|statistics|in common|in both|not in|(?:larger|bigger|smaller|longer|shorter|older|newer|more|less|fewer|higher|lower) than)\b", re.I)
 
 
 def acts_first(model: str, typed: str, use_tools: bool, trouble: bool) -> bool:
@@ -981,6 +981,22 @@ def write_file(path: str, content: str) -> str:
 
 
 _warned_overwrites: set[str] = set()
+_warned_scripts: set[str] = set()
+_CODE_WORDS = re.compile(r"\b(?:scripts?|programs?|code|coding|functions?|modules?|class|python|javascript|node|powershell|batch|shell|automat\w*|tool|bot|game|calculator|tests?|build)\b|\.(?:py|js|ps1|bat|cmd|sh)\b", re.I)
+
+
+def _unasked_script(name: str, args: dict, request: str) -> str:
+    """Asked which dates fall on a weekend, a model saved a script beside the dates and called that done. In another job it left ten of them
+    in the user's folder. The sandbox runs such code at once and leaves nothing behind. Asking again goes through."""
+    if name != "write_file" or not is_file_job(request or "") or _CODE_WORDS.search(request) or _BUILD_RE.search(request) or not sandbox.available():
+        return ""
+    p = _path(str(args.get("path") or "."))
+    key = str(p).lower()
+    if p.suffix.lower() not in (".py", ".js", ".ps1", ".bat", ".cmd", ".sh") or p.exists() or key in _warned_scripts:
+        return ""
+    _warned_scripts.add(key)
+    return (f"Action withheld. The user did not ask for a script, and {p.name} would be left behind in their folder. Call run_code with this code instead: it runs at once, needs no approval, "
+            "and gets copies of the files that you name in files. Then use its result to write, move or delete the user's files with the other tools.")
 
 
 def _overwrite_refusal(name: str, args: dict) -> str:
@@ -2822,7 +2838,7 @@ def run(
         return refused
     if why := skill_library.refusal(name, args):
         return why                                          # outside of what the skill in use may do. It only narrows: everything else still applies
-    refusal = _document_by_command(name, args) or _missing_source(name, args) or _unasked_delete(name, args, said) or _delete_refusal(name, args) or _overwrite_refusal(name, args) or _loses_text(name, args, said)
+    refusal = _document_by_command(name, args) or _missing_source(name, args) or _unasked_delete(name, args, said) or _delete_refusal(name, args) or _overwrite_refusal(name, args) or _unasked_script(name, args, said) or _loses_text(name, args, said)
     if refusal:                                             # before asking the user to approve it
         if trust is not None:
             trust.private = True                            # it can hold names or a line of the user's files

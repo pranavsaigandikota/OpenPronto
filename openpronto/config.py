@@ -254,13 +254,13 @@ class ActionsConfig:
 @dataclass(frozen=True)
 class AgentConfig:
     """Computer-use agent (computer_use.py)."""
-    max_steps: int = _env("AGENT_MAX_STEPS", 25)
+    max_steps: int = _env("AGENT_MAX_STEPS", 40)
     web_max_steps: int = _env("AGENT_WEB_MAX_STEPS", 25)
     max_parallel_tasks: int = max(1, min(6, _env("AGENT_PARALLEL", 6)))
     max_plan_tasks: int = 12              # includes dependent writers and reviewers
     log_steps: int = 8                    # recent steps shown to the model each turn
     screenshot_max_side: int = 1280
-    change_min_pixels: int = 25           # changed pixels (480x270 grayscale) that count as "the screen changed"
+    change_min_pixels: int = 14           # changed pixels (960x540 grayscale) that count as "the screen changed"
     glide_ms: int = 260                   # ghost-cursor travel animation
     user_busy_timeout_s: float = 15.0     # user keeps using mouse/keyboard this long -> stop the task
     prefer_accessibility_clicks: bool = _env("AGENT_UIA", True)  # click via UI Automation, real mouse untouched

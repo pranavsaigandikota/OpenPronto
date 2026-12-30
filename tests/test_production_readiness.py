@@ -138,7 +138,7 @@ def test_hardware_recommendations_and_vram_fit():
 
     top = hw_setup.HardwareSpecs("RTX 4070 Ti SUPER", 16.0, 32.0, "Ryzen 7", 16, True)
     rec_top = hw_setup.recommend_model(top)
-    assert rec_top.chat_model == "qwen3-vl:8b-instruct"
+    assert rec_top.chat_model == "gemma4:12b"
     assert rec_top.num_ctx == 12288
 
 

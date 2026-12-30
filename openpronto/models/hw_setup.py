@@ -72,7 +72,8 @@ MODEL_CATALOG: list[tuple[str, str]] = [
     ("qwen2.5:3b", "Fast & smart · 4–6 GB VRAM (~1.9 GB, chat + simple file tasks)"),
     ("qwen3:4b", "Thinking · 4–6 GB VRAM (~2.6 GB, slower but best small model for file tasks)"),
     ("qwen2.5vl:3b", "Vision + chat · 6+ GB VRAM (~3.2 GB, sees screen + tools)"),
-    ("qwen3-vl:8b-instruct", "Top tier · 10–16 GB+ VRAM (~6.2 GB, vision + fast chat)"),
+    ("qwen3-vl:8b-instruct", "High · 10–12 GB VRAM (~6.2 GB, vision + fast chat)"),
+    ("gemma4:12b", "Top tier · 16 GB+ VRAM (~10 GB, vision, most accurate on our file jobs)"),
 ]
 
 # Approximate VRAM required (weights + small KV cache) so Pronto warns before spilling into RAM.
@@ -274,10 +275,10 @@ def recommend_model(specs: HardwareSpecs) -> ModelRecommendation:
     if vram >= 15.0:
         return ModelRecommendation(
             tier="Top tier (16 GB+ VRAM)",
-            chat_model="qwen3-vl:8b-instruct",
+            chat_model="gemma4:12b",           # 10 of 10 unseen file jobs against 6: benchmarks/README.md
             reasoning_model="gpt-oss:20b",
             coding_model="gemma4:12b",       # measured with the Coder, and it fits: docs/CODER.md
-            reason=f"{specs.gpu_name} ({vram:.0f} GB VRAM) can run the full top-tier vision chat model comfortably in VRAM with room for specialist thinking models.",
+            reason=f"{specs.gpu_name} ({vram:.0f} GB VRAM) runs Gemma 4 12B in VRAM. It was right more often than the smaller vision model in our file jobs, and about twice as slow.",
             profile_tier="Full",
             num_ctx=ctx,
         )

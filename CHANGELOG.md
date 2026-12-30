@@ -5,6 +5,7 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 ## 0.6.0
 
 **New**
+- **Test this PC.** A button under Settings runs ten everyday jobs on made-up files and saves a report to the Desktop, with the PC's parts, the results and whether a newer version is out.
 - **Receipts are checked.** After making a spreadsheet of receipts or invoices, Pronto reads it back against the files. A row that is missing, extra or wrong, a total that doesn't add up, or a receipt it can't read is reported as Not verified.
 - **Autopilot (risky).** Off unless you turn it on. Pronto then changes and deletes files and runs commands without asking. It still asks before sending anything, using connected services or the desktop, installing, and before deleting or running a command after it read the web. Mistakes may not be undoable.
 - **Add-ons.** Add, update or remove voice, study, browser, phone and media after setup, in Settings or with `openpronto addons`.

@@ -29,7 +29,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-from PyQt6.QtCore import QMimeData, QObject, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QMimeData, QObject, QPointF, QRectF, QSize, QStandardPaths, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import (
     QColor, QCursor, QFont, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut,
 )
@@ -1175,6 +1175,7 @@ class WorkspaceWindow(QWidget):
     resource_state = pyqtSignal(object)               # resource_monitor.ResourceSnapshot
     _save_soon = pyqtSignal()                         # from another thread: save the chats
     skill_checked = pyqtSignal(str, str, str, bool)   # chat, message, what was typed, whether an added skill fits
+    bench_said = pyqtSignal(str, bool)                # how the test of this PC is going, and whether it is over
     addon_done = pyqtSignal(str)
     approval_requested = pyqtSignal(object)           # {"text", "bot", "event", "allowed"}
     def __init__(self, jarvis_ref=None, parent=None) -> None:
@@ -1221,6 +1222,8 @@ class WorkspaceWindow(QWidget):
         QTimer.singleShot(20_000, self._look_for_update)
         QTimer.singleShot(40_000, self._empty_old_undo)
         self.skill_checked.connect(self._on_skill_checked)
+        self.bench_said.connect(self._bench_said)
+        self._bench = None
         from openpronto.safety.safety_gate import gate
         gate.set_install_approver(lambda action: self._approved(ASSISTANT_NAME, action, JARVIS_KEY) in {"once", "all"})
         self.busy_changed.connect(self._on_busy_changed)
@@ -5193,7 +5196,44 @@ class WorkspaceWindow(QWidget):
         now = QPushButton("Check now")
         now.clicked.connect(lambda: self._look_for_update(asked=True))
         card_row(content, f"This is version {updates.__version__}", now)
+        test = QPushButton("Stop" if self._bench else "Run")
+        test.clicked.connect(lambda _=False, b=test: self._test_this_pc(b))
+        card_row(content, "Test this PC", test, sub="Runs ten everyday jobs on made-up files with your chat model and saves a report to your Desktop, saying also whether a newer version is out. Takes a few minutes, longer on a slow PC.")
         body.addWidget(card)
+
+    def _test_this_pc(self, button) -> None:
+        from openpronto.system import pc_benchmark
+
+        if self._bench:
+            self._bench.kill()       # the runner this window started
+            return
+        report = pc_benchmark.report_path(Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation)))
+        model = pc_tools.chat_model()
+        self._bench = run = pc_benchmark.start(model, report)
+        button.setText("Stop")
+        self._show_hint(f"Testing this PC with {model}. You can keep the window open and do nothing else for a fair result.")
+
+        def follow():
+            results, last = [], ""
+            for line in run.stdout:
+                passed = pc_benchmark.done(line)
+                if passed is not None:
+                    results.append(passed)
+                    self.bench_said.emit(f"Testing this PC: {len(results)} of {pc_benchmark.JOBS} jobs done.", False)
+                last = line.strip() or last
+            run.wait()
+            if report.is_file():
+                version = pc_benchmark.add_version_check(report)
+                self.bench_said.emit(f"{sum(results)} of {len(results)} jobs passed. {version} The report is on your Desktop: {report.name}", True)
+            else:
+                self.bench_said.emit(f"The test stopped before a report was written. {last[:200]}", True)
+
+        threading.Thread(target=follow, daemon=True).start()
+
+    def _bench_said(self, words: str, over: bool) -> None:
+        if over:
+            self._bench = None
+        self._show_hint(words)
 
     def _change_addon(self, key: str, there: bool, button) -> None:
         from openpronto.system import addons

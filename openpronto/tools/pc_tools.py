@@ -298,13 +298,10 @@ TOOLS = [
 
 
 # Described to the model only when the request could need them, so that ordinary requests keep their short tool list.
+# No list of files is asked for, although one is accepted: Gemma 4 often wrote it without quotes, and Ollama can't read such a reply. Pronto finds the files in the code.
 RUN_CODE = _fn("run_code", "Run Python, JavaScript or PowerShell code you wrote, in a sandbox without network and without access to the user's files. No approval is needed. "
-               "Print what you want to see, whole numbers without .0. To work on the user's files, name them in files: copies are put next to the script, so open them by file name only. "
-               "Python has its standard library only: csv, json, statistics and datetime are there, pandas and numpy are not.", {"code": _S, "language": {"type": "string", "enum": ["python", "javascript", "powershell"]}, "files": {"type": "array", "items": _S}}, ["code"])
-# The same without the list of files. Gemma 4 sometimes writes a list without quotes, which Ollama can't read, and does it again when asked again.
-RUN_CODE_BY_PATH = _fn("run_code", "Run Python, JavaScript or PowerShell code you wrote, in a sandbox without network. No approval is needed. Print what you want to see, whole numbers without .0. "
-                       "Open the user's files by their full path: the code then gets copies of them. Python has its standard library only.",
-                       {"code": _S, "language": {"type": "string", "enum": ["python", "javascript", "powershell"]}}, ["code"])
+               "Print what you want to see, whole numbers without .0. To work on the user's files, open them by their full path: the code gets copies of them. "
+               "Python has its standard library only: csv, json, statistics and datetime are there, pandas and numpy are not.", {"code": _S, "language": {"type": "string", "enum": ["python", "javascript", "powershell"]}}, ["code"])
 SEARCH_LIBRARY = _fn("search_library", "Search the folders the user added to Pronto's library (their notes, documents and code) by meaning and by words. Returns the best "
                      "passages with file and line. Use it for any question about what the user's own files say, then name the file in your answer.", {"query": _S}, ["query"])
 GIT_CHANGES = _fn("git_changes", "What changed in the Git project at a folder: branch, uncommitted files, the changes line by line, and the last commits.", {"folder": _S}, ["folder"])
@@ -1000,7 +997,7 @@ def _unasked_script(name: str, args: dict, request: str) -> str:
         return ""
     _warned_scripts.add(key)
     return (f"Action withheld. The user did not ask for a script, and {p.name} would be left behind in their folder. Call run_code with this code instead: it runs at once, needs no approval, "
-            "and gets copies of the files that you name in files. Then use its result to write, move or delete the user's files with the other tools.")
+            "and gets copies of the files that it opens by their full path. Then use its result to write, move or delete the user's files with the other tools.")
 
 
 def _overwrite_refusal(name: str, args: dict) -> str:
@@ -1620,11 +1617,12 @@ def run_powershell(command: str, cwd: str = "") -> str:
 _LISTS_A_FOLDER = re.compile(r"listdir|scandir|iterdir|glob|os\.walk|readdir|Get-ChildItem|\b(?:dir|ls|gci)\b")
 
 
-def with_its_files(args: dict) -> dict:
+def with_its_files(args: dict, seen: set[Path] | tuple = ()) -> dict:
     """The arguments of run_code with the files that its code opens by full path, when the model forgot to hand them over.
 
     It is done before the file guard looks at them, so they need the same permission as any other file. Code that lists a folder gets everything in it,
-    or nothing when there are folders in it or it is large: with a part of the files it would count wrong."""
+    or nothing when there are folders in it or it is large: with a part of the files it would count wrong.
+    ``seen``: files this job has read. Code that opens one of them, or a neighbour, by its bare name means that one."""
     code, given = str(args.get("code") or ""), args.get("files")
     if args.get("language") not in (None, "", "python"):
         return args
@@ -1647,6 +1645,11 @@ def with_its_files(args: dict) -> dict:
             continue
     if lists:
         return {**args, "files": [str(p) for p in found]} if found else args
+    here = list(dict.fromkeys(p.parent for p in seen))
+    got = {p.name.lower() for p in found} | {Path(h).name for h in have}
+    for n in dict.fromkeys(names):
+        if n.lower() not in got and len(at := [d / n for d in here if (d / n).is_file()]) == 1:
+            found += at
     more = [str(p) for p in found if str(p).lower() not in have]
     if not more or len({Path(str(f)).name.lower() for f in [*given, *more]}) < len(given) + len(more):
         return args
@@ -1682,6 +1685,8 @@ def _where_they_belong(code: str, made: list[Path], handed: list[Path], meant: d
                 folders.append(d)
         except (OSError, ValueError):
             continue
+    if not folders and len({f.parent for f in handed}) == 1:
+        folders = [handed[0].parent]            # bare names all through: they belong beside the files it worked on
     out: dict[Path, Path] = {}
     for p in made:
         if end := meant.get(p.name) or copies.get(p.name.lower()) or (folders[0] / p.name if len(folders) == 1 else None):
@@ -2563,7 +2568,7 @@ def column_sums(path: Path) -> str:
 
 
 COUNT_WITH_CODE = ("[This is only the first page, to show what the lines look like. Don't read on and don't count by eye: work it out with run_code over the whole file, "
-                   "named in files, and match the exact column or field that is asked for.]")
+                   "opened by its full path, and match the exact column or field that is asked for.]")
 TRY_CODE = ("You wrote code and nobody has run it. Run it now with run_code: put the function from the file in, call it with an ordinary case and with a case at each limit my request names, "
             "and compare what comes out with my words, one by one. If something is off, fix the file, then answer.")
 

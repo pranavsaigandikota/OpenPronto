@@ -3845,8 +3845,6 @@ class WorkspaceWindow(QWidget):
                     if reply_errors > 3 or key in self.cancel:
                         raise
                     logging.getLogger("jarvis.workspace").warning("unreadable reply from %s, trying again: %s", model, e)
-                    if '"run_code"' in str(e):
-                        tools = [pc_tools.RUN_CODE_BY_PATH if t["function"]["name"] == "run_code" else t for t in tools]
                     msgs.append({"role": "user", "content": (
                         "Your last reply could not be read, so nothing from it happened. Continue with one small step: "
                         "a single tool call with complete, valid arguments. Every text in them needs its quotes, also each one in a list.")})
@@ -4054,7 +4052,7 @@ class WorkspaceWindow(QWidget):
                         args = {}
                     name, args = pc_tools.canonical(name, args)
                     if name == "run_code":
-                        args = pc_tools.with_its_files(args)        # before the check of what it may read
+                        args = pc_tools.with_its_files(args, opened)        # before the check of what it may read
                     steps.append(pc_tools.describe(name, args))
                     used.append(name)
                     began = time.perf_counter()

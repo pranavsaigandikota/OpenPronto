@@ -242,20 +242,17 @@ def test_ollama_errors_keep_their_reason(monkeypatch):
     assert not isinstance(e.value, cloud_brain.ReplyError)
 
 
-def test_after_an_unreadable_list_code_runs_without_one(play, tmp_path, monkeypatch):
+def test_code_needs_no_list_of_its_files(play, tmp_path):
     if not pc_tools.sandbox.available():
         return
-    (tmp_path / "x.csv").write_text("a,1\nb,2\n", encoding="utf-8")
-
-    def unreadable():
-        raise cloud_brain.ReplyError('invalid arguments in call to tool "run_code": invalid character \'h\' looking for beginning of value')
-        yield
-
-    _out, bodies = play(f"Count the lines in {tmp_path / 'x.csv'}", [unreadable(), _call("run_code", code=f"print(len(open(r'{tmp_path / 'x.csv'}').readlines()))"), _say("2")])
-    params = lambda body: next(t for t in body["tools"] if t["function"]["name"] == "run_code")["function"]["parameters"]["properties"]  # noqa: E731
-    assert "files" in params(bodies[0]) and "files" not in params(bodies[1])
-    assert "needs its quotes" in bodies[1]["messages"][-1]["content"]
-    assert "ran without an error.\n2" in bodies[2]["messages"][-1]["content"]
+    f = tmp_path / "x.csv"
+    f.write_text("a,1\nb,2\n", encoding="utf-8")
+    code = "n = len(open('x.csv').readlines())\nopen('n.txt', 'w').write(str(n))\nprint(n)"
+    _out, bodies = play(f"Count the lines in {f}", [_call("read_file", path=str(f)), _call("run_code", code=code), _say("2")])
+    tool = next(t for t in bodies[0]["tools"] if t["function"]["name"] == "run_code")["function"]
+    assert "files" not in tool["parameters"]["properties"]
+    said = next(m["content"] for m in reversed(bodies[2]["messages"]) if m["role"] == "tool")
+    assert "ran without an error.\n2" in said and f"write_file with path {tmp_path / 'n.txt'}" in said
 
 
 def test_a_loop_of_several_steps_is_pointed_out(play, tmp_path, monkeypatch):

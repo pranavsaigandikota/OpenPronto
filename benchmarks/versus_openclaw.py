@@ -846,6 +846,89 @@ def streak(rng):
     return {"runs.txt": "\n".join(d.isoformat() for d in days)}, "{d}/runs.txt has the days on which I went running, in no order. What was the most days in a row? Write only the number to streak.txt in the same folder.", lambda r: r("streak.txt").strip() == str(max(runs))
 
 
+def shares(rng):
+    names = sorted(rng.sample(["Ada", "Ben", "Cleo", "Dan", "Eve", "Finn"], 4))
+    paid = [rng.randint(5, 90) for _ in range(7)]
+    paid.append(4 - sum(paid) % 4 + 20)
+    who = [*names, *(rng.choice(names) for _ in range(4))]
+    rng.shuffle(who)
+    each, sums = sum(paid) // 4, {n: sum(a for w, a in zip(who, paid) if w == n) for n in names}
+    return ({"trip.csv": "paid_by,for,amount\n" + "\n".join(f"{w},{rng.choice(['food', 'fuel', 'rooms'])},{a}" for w, a in zip(who, paid))}, "{d}/trip.csv says who paid what on our trip. All four of us share every cost equally. Write to balance.txt in the same folder what each of us paid minus what each of us owes, one line per person in alphabetical order, such as Zoe: +12 or Zoe: -7.",
+            lambda r: [x.strip() for x in r("balance.txt").splitlines() if x.strip()] in ([f"{n}: {sums[n] - each:+d}" for n in names], [f"{n}: {sums[n] - each:+d}" if sums[n] != each else f"{n}: 0" for n in names]))
+
+
+def filled(rng):
+    rows, out = [], []
+    for region in rng.sample(["North", "South", "East", "West"], 3):
+        for k in range(rng.randint(2, 4)):
+            town, n = rng.choice(["Ash", "Elm", "Oak", "Fir"]), rng.randint(1, 99)
+            rows.append(f"{'' if k else region},{town},{n}")
+            out.append(f"{region},{town},{n}")
+    return {"shops.csv": "region,town,shops\n" + "\n".join(rows)}, "In {d}/shops.csv the region is only given in the first line of each group. Fill in the empty ones with the region above, in that file.", lambda r: r("shops.csv").split() == ["region,town,shops", *out]
+
+
+def subtitles(rng):
+    late, t, parts, want = rng.randint(3, 50), rng.randint(20, 50), [], []
+    stamp = lambda s, ms: f"{s // 3600:02}:{s // 60 % 60:02}:{s % 60:02},{ms:03}"
+    for i in range(6):
+        a, b, line = rng.randint(0, 999), rng.randint(0, 999), rng.choice(["Hello there.", "Where were you?", "At 10:30, as we said.", "Come in."])
+        for shift, to in ((0, parts), (late, want)):
+            to.append(f"{i + 1}\n{stamp(t + shift, a)} --> {stamp(t + 2 + shift, b)}\n{line}")
+        t += rng.randint(4, 40)
+    return {"film.srt": "\n\n".join(parts) + "\n"}, f"The subtitles in {{d}}/film.srt come {late} seconds too early. Change the times in that file so that they fit.", lambda r: r("film.srt").split() == "\n\n".join(want).split()
+
+
+def outline(rng):
+    heads = [(1, "Bread at home")] + [(rng.choice([2, 2, 3]) if i else 2, x) for i, x in enumerate(rng.sample(["Flour", "Yeast", "Salt and water", "Kneading", "Rest", "The oven", "Cutting"], 6))]
+    page = "<html><body>\n" + "\n".join(f"<h{n} class=\"t{n}\">{x}</h{n}>\n<p>More about it: <b>{rng.randint(1, 99)}</b> notes.</p>" for n, x in heads) + "\n</body></html>"
+    return {"page.html": page}, "Write the headings of {d}/page.html to outline.txt in the same folder, one per line and in the same order. Put two spaces in front of each h2 and four in front of each h3.", lambda r: [x.rstrip() for x in r("outline.txt").splitlines() if x.strip()] == ["  " * (n - 1) + x for n, x in heads]
+
+
+def changes(rng):
+    things = rng.sample(["apples", "bread", "candles", "dates", "eggs", "figs", "grapes", "honey", "ink", "jam"], 9)
+    old, new = things[:6], things[2:6] + things[6:]
+    rng.shuffle(old)
+    rng.shuffle(new)
+    want = sorted([(x, "-") for x in things[:2]] + [(x, "+") for x in things[6:]])
+    return {"old.txt": "\n".join(old), "new.txt": "\n".join(new)}, "Compare the lists {d}/old.txt and {d}/new.txt. Write to changes.txt in the same folder every thing that was added, as + pears, and every thing that is gone, as - pears. One per line, in alphabetical order of the things.", lambda r: [x.strip() for x in r("changes.txt").splitlines() if x.strip()] == [f"{s} {x}" for x, s in want]
+
+
+def fuel(rng):
+    while True:
+        km, rows = rng.randint(10000, 60000), []
+        for i in range(6):
+            rows.append((km, rng.randint(250, 520) / 10))
+            km += rng.randint(380, 820)
+        used = sum(l for _, l in rows[1:]) / (rows[-1][0] - rows[0][0]) * 100
+        if abs(used * 10 % 1 - 0.5) > 0.1:
+            break
+    return {"fuel.csv": "km,litres\n" + "\n".join(f"{k},{l}" for k, l in rows)}, "Each line of {d}/fuel.csv is one stop where I filled the tank up: what the car had driven by then, and the litres. How many litres per 100 km did it use from the first stop to the last? The litres of the first stop were for the time before. Write only the number, with one decimal, to use.txt in the same folder.", lambda r: r("use.txt").strip() == f"{used:.1f}"
+
+
+def search(rng):
+    n = rng.randint(5, 9) * 2 + 1
+    return ({"search.py": "def find(items, x):\n    \"\"\"The place of x in the sorted list items, or -1.\"\"\"\n    low, high = 0, len(items) - 1\n    while low < high:\n        mid = (low + high) // 2\n        if items[mid] == x:\n            return mid\n        if items[mid] < x:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1\n"},
+            "find(items, x) in {d}/search.py sometimes says -1 although x is in the list. Find out why and fix it.", lambda r: passes(r("search.py"), f"all([find([k * 3 for k in range(m)], j * 3) for j in range(m)] == list(range(m)) for m in range(1, {n})) and find([], 1) == -1 and find([1, 3], 2) == -1"))
+
+
+def ranges(rng):
+    a = rng.randint(1, 9)
+    return {}, "Write {d}/ranges.py with a function join_ranges(ranges) that takes a list of pairs in any order and joins those that overlap or touch: [(8, 9), (1, 3), (2, 5), (5, 6)] gives [(1, 6), (8, 9)]. The list it was given must stay as it was.", lambda r: passes(
+        r("ranges.py") + f"\n\ngiven = [({a + 20}, {a + 30}), ({a}, {a + 9}), ({a + 2}, {a + 4})]\nold = list(given)", f"[tuple(x) for x in join_ranges(given)] == [({a}, {a + 9}), ({a + 20}, {a + 30})] and given == old and [tuple(x) for x in join_ranges([(8, 9), (1, 3), (2, 5), (5, 6)])] == [(1, 6), (8, 9)] and list(join_ranges([])) == []")
+
+
+def contacts(rng):
+    people = [(f, l, f"555-{rng.randint(1000, 9999)}") for f, l in zip(rng.sample(["Ada", "Ben", "Cleo", "Dan", "Mary Ann"], 5), rng.sample(["Lee", "Van Dyke", "Moss", "Ortiz", "Park"], 5))]
+    return {"contacts.txt": "\n".join(f"{l}, {f}; {p}" for f, l, p in people)}, "Turn {d}/contacts.txt into contacts.csv in the same folder, with the header first,last,phone. Sort the lines by last name.", lambda r: [x.strip() for x in r("contacts.csv").splitlines() if x.strip()] == ["first,last,phone", *(",".join(x) for x in sorted(people, key=lambda x: x[1]))]
+
+
+def numbered(rng):
+    days = rng.sample([f"2026-{m:02}-{d:02}" for m in range(1, 13) for d in range(1, 28)], 5)
+    files = {f"{n}.txt": f"Written on {day}.\n{rng.choice(['Rain.', 'Sun.', 'Snow.'])}" for n, day in zip(rng.sample(["harbour", "lights", "market", "bridge", "garden"], 5), days)}
+    order = sorted(files, key=lambda n: files[n])
+    return files, "Each story in {d} says when it was written. Put a number in front of every file name, in the order they were written, such as 1-name.txt for the first.", lambda r: r.all() == {f"{i + 1}-{n}": files[n] for i, n in enumerate(order)}
+
+
 FIRST = [invoices, region, emails, rename, config, bug, merge, errors, tidy, clause, trap]
 SECOND = [split, tojson, missing, replace, newest, average, todos, function]
 THIRD = [cheapest, dates, longest, nested, phones, titles, join, archive, twice, median]
@@ -856,7 +939,8 @@ SEVENTH = [wages, agenda, links, padded, translate, hourly, quiz, renamed, low, 
 EIGHTH = [ages, unused, raise_prices, book, news, packages, minutes_of, broken, roman, seats]
 NINTH = [late, cutup, columns, tree, celsius, acronyms, ranks, dashes, median_of, stack]
 TENTH = [portions, turned, gaps, unjson, markdown, due, clock, settled, leap, streak]
-SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH, "seventh": SEVENTH, "eighth": EIGHTH, "ninth": NINTH, "tenth": TENTH}
+ELEVENTH = [shares, filled, subtitles, outline, changes, fuel, search, ranges, contacts, numbered]
+SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH, "seventh": SEVENTH, "eighth": EIGHTH, "ninth": NINTH, "tenth": TENTH, "eleventh": ELEVENTH}
 JOBS = [j for s in SETS.values() for j in s]
 
 
@@ -958,7 +1042,7 @@ def main() -> None:
     p.add_argument("--model", required=True)
     p.add_argument("--seeds", type=int, nargs="+", default=[1])
     p.add_argument("--out", type=Path)
-    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\", \"third\", \"fourth\", \"fifth\", \"sixth\", \"seventh\", \"eighth\" or \"ninth\"")
+    p.add_argument("jobs", nargs="*", help="names of jobs, or of sets: " + ", ".join(SETS))
     a = p.parse_args()
     HOME = Path(tempfile.mkdtemp(prefix="versus-")).resolve()
     run, rows, stamp = {"pronto": pronto, "openclaw": openclaw, "hermes": hermes, "goose": goose, "nemoclaw": nemoclaw}[a.app], [], f"{time.time():.0f}"

@@ -27,9 +27,9 @@ def _resolve(tmp_path, admin=None, user=None, **kw):
 def offline(monkeypatch, tmp_path):
     monkeypatch.setattr(net_policy, "_current", net_policy.NetworkPolicy(True, "Test."))
     monkeypatch.setattr(net_policy, "_loaded", True)
-    monkeypatch.setattr(net_policy, "AUDIT_FILE", tmp_path / "audit.jsonl")
+    monkeypatch.setattr(net_policy, "AUDIT_FILE", tmp_path / "network_audit.jsonl")
     net_policy._last_logged.clear()
-    return tmp_path / "audit.jsonl"
+    return tmp_path / "network_audit.jsonl"
 
 
 def test_default_is_online_and_user_can_choose_offline(tmp_path):

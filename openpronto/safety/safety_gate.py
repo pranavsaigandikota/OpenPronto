@@ -21,6 +21,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Callable
 
+from openpronto.safety import audit, sealed
 from openpronto.config import DATA_DIR
 
 log = logging.getLogger("jarvis.safety")
@@ -339,8 +340,8 @@ class ReceiptStore:
 
     @contextmanager
     def _conn(self):
-        con = sqlite3.connect(str(self.db_path), timeout=10.0)
-        con.row_factory = sqlite3.Row
+        con = sealed.connect(self.db_path, timeout=10.0)
+        con.row_factory = sealed.cipher.Row if sealed.available() else sqlite3.Row
         try:
             with con:
                 yield con
@@ -450,6 +451,7 @@ class ReceiptStore:
         duration_ms: float,
         result_preview: str,
     ) -> int:
+        audit.record("action", tool, f"{decision} by {approved_by}, {status}" if approved_by else f"{decision}, {status}", args, self.db_path.with_name("audit.jsonl"))
         with self._lock, self._conn() as con:
             cur = con.execute(
                 """
@@ -480,6 +482,7 @@ class ReceiptStore:
             return [dict(r) for r in rows]
 
     def log_remote_audit(self, device_id: str, remote_ip: str, action: str, status: str, detail: str = "") -> None:
+        audit.record("phone", action, status, [device_id, remote_ip, detail], self.db_path.with_name("audit.jsonl"))
         with self._lock, self._conn() as con:
             con.execute(
                 """

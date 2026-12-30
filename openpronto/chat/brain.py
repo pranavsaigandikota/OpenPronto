@@ -19,6 +19,7 @@ from typing import Callable
 
 import httpx
 
+from openpronto.safety import sealed
 from openpronto.config import ANTILOOP, ASSISTANT_NAME, DATA_DIR, LLM, PERCEPTION
 from openpronto.tools.actions_mcp import TOOL_FAILED, asks_how, explicit_action_request
 from openpronto.core import Status, bus, settings, state, wake_phrase
@@ -1166,16 +1167,14 @@ class Brain:
 
     def _save_chat(self) -> None:
         try:
-            draft = CHAT_STATE.with_suffix(".tmp")
-            draft.write_text(json.dumps({"notes": self.session_notes, "history": self.history, "leaving": self._leaving}, ensure_ascii=False), encoding="utf-8")
-            draft.replace(CHAT_STATE)
+            sealed.write_json(CHAT_STATE, {"notes": self.session_notes, "history": self.history, "leaving": self._leaving})
         except OSError as e:
             log.warning("could not save the chat for the next start: %s", e)
 
     def _load_chat(self) -> None:
         """Go on where the chat stopped when Pronto was closed."""
         try:
-            saved = json.loads(CHAT_STATE.read_text(encoding="utf-8"))
+            saved = sealed.read_json(CHAT_STATE)
             fine = lambda turns: [m for m in turns if m["role"] in ("user", "assistant") and isinstance(m["content"], str)]  # noqa: E731
             self.history, self.session_notes = fine(saved["history"]), [str(n) for n in saved["notes"]]
             self._leaving = [fine(part) for part in saved.get("leaving", [])]

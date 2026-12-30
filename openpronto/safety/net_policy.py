@@ -208,6 +208,9 @@ def _save_user(data: dict[str, Any]) -> None:
     tmp = USER_POLICY_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
     os.replace(tmp, USER_POLICY_FILE)
+    from openpronto.safety import audit
+
+    audit.record("network rules", ", ".join(f"{k}={v}" for k, v in sorted(data.items())), "changed", path=USER_POLICY_FILE.with_name("audit.jsonl"))
     reload()
 
 
@@ -439,6 +442,9 @@ def _record(kind: str, target: str) -> None:
                 os.replace(AUDIT_FILE, AUDIT_FILE.with_suffix(".1.jsonl"))
             with AUDIT_FILE.open("a", encoding="utf-8") as f:
                 f.write(line + "\n")
+        from openpronto.safety import audit
+
+        audit.record("refused", kind, "blocked", target, AUDIT_FILE.with_name("audit.jsonl"))
     except OSError:
         pass            # a full disk must not turn a refusal into a crash or an allowed connection
 

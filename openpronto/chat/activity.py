@@ -13,6 +13,7 @@ import time
 import uuid
 from pathlib import Path
 
+from openpronto.safety import sealed
 from openpronto.config import DATA_DIR
 
 log = logging.getLogger("jarvis.activity")
@@ -58,25 +59,35 @@ def open_db(path: Path, schema: str) -> sqlite3.Connection:
     """Open a database that any thread may use. A damaged one is put aside as ``.bad`` and a new one is made, so Pronto still starts."""
     path = Path(path)
     for attempt in range(2):
-        db = sqlite3.connect(path, check_same_thread=False)
+        try:
+            db = sealed.connect(path, check_same_thread=False)
+        except sealed.CantOpen as e:           # touch nothing: the file may open again tomorrow
+            log.warning("%s; this run keeps its data in memory", e)
+            break
         try:
             db.executescript(schema)
             return db
-        except sqlite3.DatabaseError as e:
+        except sealed.DatabaseError as e:
             db.close()
-            if attempt or isinstance(e, sqlite3.OperationalError):      # locked or a full disk: the file itself is fine
+            if attempt or isinstance(e, sealed.OperationalError):      # locked or a full disk: the file itself is fine
                 log.warning("%s can't be used now (%s); this run keeps its data in memory", path, e)
                 db = sqlite3.connect(":memory:", check_same_thread=False)
                 db.executescript(schema)
                 return db
             log.warning("%s is damaged (%s); starting a new one", path, e)
-            try:
-                path.replace(path.with_name(path.name + ".bad"))
-            except OSError:
-                continue                        # open in another program: the second try ends in memory
-            for extra in ("-wal", "-shm"):
-                path.with_name(path.name + extra).unlink(missing_ok=True)
-    raise AssertionError("not reached")
+            _aside(path, ".bad")                # open in another program: the second try ends in memory
+    db = sqlite3.connect(":memory:", check_same_thread=False)
+    db.executescript(schema)
+    return db
+
+
+def _aside(path: Path, ending: str) -> None:
+    try:
+        path.replace(path.with_name(path.name + ending))
+    except OSError:
+        return
+    for extra in ("-wal", "-shm"):
+        path.with_name(path.name + extra).unlink(missing_ok=True)
 
 
 def forget_damaged(path: Path) -> None:
@@ -108,7 +119,7 @@ class ActivityLog:
                     json.dumps(turn.steps, ensure_ascii=False), turn.tokens_cached))
                 self.db.execute("DELETE FROM turns WHERE id NOT IN (SELECT id FROM turns ORDER BY began DESC LIMIT ?)", (KEEP,))
                 self.db.commit()
-        except sqlite3.Error as e:            # a log must never break the answer
+        except sealed.Error as e:            # a log must never break the answer
             log.warning("activity not saved: %s", e)
 
     def sent(self, provider: str, model: str, characters: int, kinds: list[str]) -> None:
@@ -118,7 +129,7 @@ class ActivityLog:
                 self.db.execute("INSERT INTO cloud VALUES(?,?,?,?,?)", (time.time(), provider, model, characters, ", ".join(kinds)))
                 self.db.execute("DELETE FROM cloud WHERE rowid NOT IN (SELECT rowid FROM cloud ORDER BY rowid DESC LIMIT ?)", (KEEP_SENT,))
                 self.db.commit()
-        except sqlite3.Error as e:
+        except sealed.Error as e:
             log.warning("cloud request not logged: %s", e)
 
     def sent_recently(self, limit: int = 30) -> list[dict]:

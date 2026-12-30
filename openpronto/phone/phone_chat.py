@@ -25,6 +25,7 @@ try:
 except ImportError:  # pragma: no cover
     Request = Any  # type: ignore[assignment,misc]
 
+from openpronto.safety import sealed
 from openpronto.config import ASSETS_DIR, DATA_DIR, PHONE
 
 log = logging.getLogger("jarvis.phone")
@@ -50,7 +51,7 @@ def _load_or_create_token() -> str:
     if PHONE.token.strip():
         return PHONE.token.strip()
     try:
-        raw = json.loads(AUTH_PATH.read_text(encoding="utf-8"))
+        raw = sealed.read_json(AUTH_PATH)
         if raw.get("token"):
             return str(raw["token"])
     except FileNotFoundError:
@@ -58,8 +59,8 @@ def _load_or_create_token() -> str:
     except Exception:
         log.warning("phone_chat_auth.json unreadable; regenerating")
     token = secrets.token_urlsafe(24)
-    AUTH_PATH.write_text(json.dumps({"token": token, "created": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=2), encoding="utf-8")
-    log.info("Phone chat token written to %s", AUTH_PATH)
+    sealed.write_json(AUTH_PATH, {"token": token, "created": time.strftime("%Y-%m-%d %H:%M:%S")})
+    log.info("Phone chat token made")
     return token
 
 
@@ -765,7 +766,7 @@ def start_phone_chat(jarvis) -> str | None:
     _uvicorn_server = server
 
     def run() -> None:
-        log.info("Phone chat listening on %s (token in %s)", _public_url, AUTH_PATH)
+        log.info("Phone chat listening on %s", _public_url)
         try:
             server.run()
         except Exception:

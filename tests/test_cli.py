@@ -14,6 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from openpronto.safety import sealed
 from openpronto import cli  # noqa: E402
 
 WINDOWS = os.name == "nt"
@@ -417,7 +418,7 @@ def test_commands_in_a_conversation(ollama, place, monkeypatch, capsys):
 
 def test_a_password_in_a_conversation_is_not_written_down(ollama, place, monkeypatch, capsys):
     _code, out, err = chat(monkeypatch, capsys, "remember my GitHub password is hunter2x\nmy wifi password is hunter3x, is it strong?\n")
-    kept = "".join(p.read_text(encoding="utf-8") for p in cli._store().glob("*.json"))
+    kept = "".join(sealed.read_text(p) for p in cli._store().glob("*.json"))
     assert "hunter" not in kept + out + err and not any("hunter2x" in json.dumps(a) for a in ollama.asked)
 
 

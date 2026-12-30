@@ -15,13 +15,14 @@ import json
 import logging
 import math
 import re
-import sqlite3
 import threading
 import time
 from dataclasses import dataclass
 
 import numpy as np
 
+from openpronto.safety import sealed
+from openpronto.chat.activity import open_db
 from openpronto.config import DATA_DIR, MEMORY
 from openpronto.core import bus
 from openpronto.models.ollama_client import OllamaClient
@@ -187,8 +188,7 @@ class MemoryEngine:
 
     def __init__(self, client: OllamaClient) -> None:
         self.client = client
-        self.db = sqlite3.connect(MEMORY.db_path, check_same_thread=False)
-        self.db.executescript(SCHEMA)
+        self.db = open_db(MEMORY.db_path, SCHEMA)
         self._fts_enabled = self._init_fts()
         self.lock = threading.RLock()
         self._fact_ids = np.zeros(0, dtype=np.int64)
@@ -402,15 +402,18 @@ class MemoryEngine:
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         user_md = "# User Profile\n\n" + ("\n".join(user_lines) if user_lines else "- (No profile facts recorded yet)") + "\n"
         mem_md = "# Long-Term Memory\n\n" + ("\n".join(mem_lines) if mem_lines else "- (No project/workflow facts recorded yet)") + "\n"
-        USER_MD_PATH.write_text(user_md, encoding="utf-8")
-        MEMORY_MD_PATH.write_text(mem_md, encoding="utf-8")
+        sealed.write_text(USER_MD_PATH, user_md)
+        sealed.write_text(MEMORY_MD_PATH, mem_md)
 
     def read_user_profile(self, max_chars: int = 1200) -> str:
         """Return USER.md + MEMORY.md summary for prompt context."""
         parts = []
         for label, path in (("USER.md", USER_MD_PATH), ("MEMORY.md", MEMORY_MD_PATH)):
             if path.is_file():
-                txt = path.read_text(encoding="utf-8", errors="ignore").strip()
+                try:
+                    txt = sealed.read_text(path).strip()
+                except (OSError, ValueError):
+                    continue
                 if txt:
                     parts.append(f"[{label}]\n{txt[:max_chars // 2]}")
         return "\n\n".join(parts)
@@ -428,7 +431,7 @@ class MemoryEngine:
             for table in ("session_fts", "session_turns"):
                 try:
                     self.db.execute(f"DELETE FROM {table}")
-                except sqlite3.OperationalError:
+                except sealed.OperationalError:
                     pass
             self.db.commit()
             self._reload_index()

@@ -54,7 +54,7 @@ class FakeJarvis:
 
 def main() -> int:
     import httpx
-    from openpronto.phone.phone_chat import AUTH_PATH, phone_chat_token, start_phone_chat, stop_phone_chat
+    from openpronto.phone.phone_chat import phone_chat_token, start_phone_chat, stop_phone_chat
     from openpronto.phone.wake_lan import wol_report
     from openpronto.phone.phone_share import drive_status
 
@@ -68,7 +68,6 @@ def main() -> int:
     assert url, "server failed to start"
     print(f"\nServer: {url}")
     token = phone_chat_token()
-    print(f"Token file: {AUTH_PATH}")
 
     # give uvicorn a moment
     for _ in range(50):

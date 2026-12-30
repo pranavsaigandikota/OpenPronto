@@ -13,6 +13,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from openpronto.safety import sealed
 from openpronto.config import DATA_DIR
 from openpronto.safety.modes import mode_manager
 
@@ -37,6 +38,16 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def _portable(src: Path) -> bytes:
+    """The file as another PC can open it. Pronto encrypts its files with this Windows account, so an export holds them in plain form."""
+    if src.suffix == ".db":
+        try:
+            return sealed.plain_copy(src)
+        except sealed.DatabaseError:
+            return src.read_bytes()
+    return sealed.read_text(src).encode("utf-8")
+
+
 def export_user_data(dest_zip: Path, *, data_dir: Path = DATA_DIR) -> tuple[bool, str, dict[str, Any]]:
     """Bundle local user data into ``dest_zip`` with SHA-256 manifest for moving to another PC."""
     ok, reason = mode_manager.can_export_user_data()
@@ -51,8 +62,9 @@ def export_user_data(dest_zip: Path, *, data_dir: Path = DATA_DIR) -> tuple[bool
         for fname in EXPORTABLE_FILES:
             src = data_dir / fname
             if src.is_file():
-                zf.write(src, arcname=f"data/{fname}")
-                manifest_files[f"data/{fname}"] = _sha256(src)
+                raw = _portable(src)
+                zf.writestr(f"data/{fname}", raw)
+                manifest_files[f"data/{fname}"] = hashlib.sha256(raw).hexdigest()
 
         skills_dir = data_dir / "skills"
         if skills_dir.is_dir():
@@ -70,7 +82,7 @@ def export_user_data(dest_zip: Path, *, data_dir: Path = DATA_DIR) -> tuple[bool
         }
         zf.writestr("manifest.json", json.dumps(manifest, indent=2))
 
-    return True, f"Exported {len(manifest_files)} files to {dest_zip.name}.", manifest
+    return True, f"Exported {len(manifest_files)} files to {dest_zip.name}. The export is not encrypted, so that another PC can open it. Keep it somewhere safe.", manifest
 
 
 def import_user_data(src_zip: Path, *, data_dir: Path = DATA_DIR) -> tuple[bool, str, int]:

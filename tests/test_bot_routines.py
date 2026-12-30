@@ -2,6 +2,7 @@
 import asyncio
 import json
 from types import SimpleNamespace
+from openpronto.safety import sealed
 
 
 def test_bot_routine_runs_once_with_assigned_bot(tmp_path, monkeypatch):
@@ -31,7 +32,7 @@ def test_bot_routine_runs_once_with_assigned_bot(tmp_path, monkeypatch):
         await asyncio.sleep(0)
     asyncio.run(scenario())
     assert scheduler.find("Daily report").last_result == "Report ready"
-    assert json.loads(routines.STORE.read_text(encoding="utf-8"))[0]["bot_id"] == "bot-1"
+    assert sealed.read_json(routines.STORE)[0]["bot_id"] == "bot-1"
     assert not notices
 
 

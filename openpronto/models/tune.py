@@ -1,7 +1,7 @@
 """Make a model that doesn't fit on the graphics card read faster, by measuring it on this PC.
 
 A model that spills into normal memory reads long prompts slowly with Ollama's default batch of 512 tokens. A larger batch was
-2.3 to 3 times faster on a 23 GB and an 18 GB model with a 16 GB card, and made no difference to models that fit. So nothing is
+2.3 to 3 times faster on models of 18, 23 and 53 GB with a 16 GB card, and made no difference to models that fit. So nothing is
 assumed: each spilled model is measured, a setting is kept only when it wins clearly, and the result is measured again after a
 change of model, Ollama, driver or hardware.
 """
@@ -18,7 +18,7 @@ from openpronto.config import DATA_DIR, LLM
 
 log = logging.getLogger("jarvis.tune")
 
-BATCHES = (1024, 2048)          # Ollama's own is 512
+BATCHES = (1024, 2048, 4096)    # Ollama's own is 512
 GAIN = 1.3                      # keep a setting only if it reads this much faster
 MAY_LOSE = 0.85                 # and writes at least this share as fast
 ON_CARD = 0.9                   # a model with this share on the card has nothing to gain

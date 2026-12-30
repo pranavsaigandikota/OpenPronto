@@ -22,6 +22,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 
+from openpronto.safety import sealed
 from openpronto.safety import file_guard
 from openpronto.config import DATA_DIR
 from openpronto.core import bus
@@ -325,7 +326,7 @@ class Scheduler:
     def _load(self) -> None:
         raw = []
         try:
-            raw = json.loads(STORE.read_text(encoding="utf-8"))
+            raw = sealed.read_json(STORE)
         except FileNotFoundError:
             raw = DEFAULTS
         except Exception as e:
@@ -340,7 +341,7 @@ class Scheduler:
                 rt.next_run = next_run(rt.spec, datetime.now()) or 0.0
             self.routines[rt.id] = rt
         try:                        # kept on disk, so files that came while Pronto was closed still count
-            kept = json.loads(self._files_store().read_text(encoding="utf-8"))
+            kept = sealed.read_json(self._files_store())
             self._files = {i: {k: {n: tuple(s) if s else None for n, s in f[k].items()} for k in ("before", "waiting")} for i, f in kept.items() if i in self.routines}
         except FileNotFoundError:
             pass
@@ -354,7 +355,7 @@ class Scheduler:
 
     def _save_files(self) -> None:
         try:
-            self._files_store().write_text(json.dumps(self._files), encoding="utf-8")
+            sealed.write_json(self._files_store(), self._files)
         except (OSError, ValueError) as e:
             log.warning("watched files not saved: %s", e)
 
@@ -368,7 +369,7 @@ class Scheduler:
 
     def _save(self) -> None:
         try:
-            STORE.write_text(json.dumps([asdict(r) for r in self.routines.values()], indent=1), encoding="utf-8")
+            sealed.write_json(STORE, [asdict(r) for r in self.routines.values()])
         except Exception as e:
             log.warning("routines not saved: %s", e)
         bus.emit("routines", [{"id": r.id, "name": r.name, "line": r.line(), "schedule": r.schedule, "bot_id": r.bot_id, "last_status": r.last_status, "enabled": r.enabled} for r in self.routines.values()])

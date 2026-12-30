@@ -38,6 +38,7 @@ psutil>=6.0
 pyautogui>=0.9.54
 uiautomation>=2.0.29   # click controls without moving the user's mouse
 comtypes>=1.4
+sqlcipher3>=0.7.0; sys_platform == "win32"
 playwright>=1.50       # background agent browsers (drives the installed Brave, no browser download needed)
 
 # Personal files

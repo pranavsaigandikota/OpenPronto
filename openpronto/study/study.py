@@ -16,6 +16,7 @@ import threading
 import time
 from pathlib import Path
 
+from openpronto.safety import sealed
 from openpronto.tools import pc_tools
 from openpronto.config import DATA_DIR, LLM
 from openpronto.safety.safety_gate import gate
@@ -31,7 +32,7 @@ def _load() -> list[dict]:
     if not STUDY_FILE.exists():
         return []
     try:
-        data = json.loads(STUDY_FILE.read_text(encoding="utf-8"))
+        data = sealed.read_json(STUDY_FILE)
         return data if isinstance(data, list) else []
     except Exception:
         return []
@@ -39,7 +40,7 @@ def _load() -> list[dict]:
 
 def _save(decks: list[dict]) -> None:
     STUDY_FILE.parent.mkdir(parents=True, exist_ok=True)
-    STUDY_FILE.write_text(json.dumps(decks, indent=2, ensure_ascii=False), encoding="utf-8")
+    sealed.write_json(STUDY_FILE, decks)
 
 
 def list_decks() -> list[dict]:

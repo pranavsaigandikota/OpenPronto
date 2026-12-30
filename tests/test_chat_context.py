@@ -217,13 +217,11 @@ def test_a_small_context_window_gets_what_fits():
 ])
 def test_a_changed_mind_is_not_taken_for_the_same_fact(tmp_path, monkeypatch, new, replaces, facts):
     """ "I prefer light mode" was filed as a repeat of "I prefer dark mode", so a preference could never be corrected."""
-    import sqlite3
-
     import numpy as np
     from openpronto.memory import memory_engine
 
-    connect = sqlite3.connect
-    monkeypatch.setattr(memory_engine.sqlite3, "connect", lambda _path, **kw: connect(tmp_path / "memory.db", **kw))
+    opened = memory_engine.open_db
+    monkeypatch.setattr(memory_engine, "open_db", lambda _path, schema: opened(tmp_path / "memory.db", schema))
     engine = memory_engine.MemoryEngine(SimpleNamespace())
     engine._embed = AsyncMock(return_value=np.array([1.0, 0.0], dtype=np.float32))      # all of them look the same
 

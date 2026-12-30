@@ -16,6 +16,8 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - **OBS Studio** joins the ready-made connections. Not tried with OBS yet.
 
 **Safer by default**
+- **Your data is encrypted on the disk.** Chats, memory, activity, past jobs, the library, routines and study decks, with AES-256 and a key only your Windows account can open. Files you have are encrypted the first time this version opens them. An older version can't read them afterwards.
+- **A security log that shows tampering.** Every step and refusal is signed together with the one before. See it with `openpronto security` or in Settings.
 - Pronto asks before it saves a memory note, and before it adds or changes a routine.
 - It asks before typing into an editor such as VS Code, whose terminal could run the text.
 - Undo copies older than 30 days are deleted.
@@ -23,7 +25,7 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 **Fixed**
 - Asked to reword a message, Pronto could drop or move its deadline ("today" became "when you have a moment").
 - A step you did not approve is now reported as not done, whatever the model says.
-- **Models that don't fit your graphics card read faster.** Pronto measures such a model once on your PC, a little after an answer, and keeps a larger batch only if it reads clearly faster. On our 16 GB card, a 23 GB model read prompts 2.3 times as fast and an 18 GB one about 3 times, with writing about as fast as before. Models that fit are left alone. `openpronto models tune` does it on demand.
+- **Models that don't fit your graphics card read faster.** Pronto measures such a model once on your PC, a little after an answer, and keeps a larger batch only if it reads clearly faster. On our 16 GB card, a 53 GB model with 80 billion parameters and an 18 GB one read prompts about 3 times as fast and a 23 GB one 2.3 times, with writing about as fast as before. Models that fit are left alone. `openpronto models tune` does it on demand.
 
 ## 0.5.0
 

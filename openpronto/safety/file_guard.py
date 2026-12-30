@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from openpronto.safety import sealed
 from openpronto.config import DATA_DIR, PACKAGE, ROOT, documents_dir
 
 log = logging.getLogger("jarvis.files")
@@ -360,13 +361,13 @@ def _take_over() -> list[dict]:
     """The folders someone was using before there was a list: Coder projects may be changed, the library and routines may look."""
     found: list[tuple[str, bool, str]] = []
     try:
-        for b in json.loads((DATA_DIR / "workspace_bots.json").read_text(encoding="utf-8")):
+        for b in sealed.read_json(DATA_DIR / "workspace_bots.json"):
             if isinstance(b, dict) and b.get("project"):
                 found.append((str(b["project"]), True, "your Coder project"))
     except (OSError, ValueError, TypeError):
         pass
     try:
-        for r in json.loads((DATA_DIR / "routines.json").read_text(encoding="utf-8")):
+        for r in sealed.read_json(DATA_DIR / "routines.json"):
             spec = r.get("spec") if isinstance(r, dict) else None
             named = [spec["folder"]] if isinstance(spec, dict) and spec.get("folder") else []
             found += [(str(f), False, "a routine") for f in [*named, *_paths_named(str((r or {}).get("goal") or ""))]]
@@ -374,12 +375,12 @@ def _take_over() -> list[dict]:
         pass
     if (DATA_DIR / "library.db").is_file():
         try:
-            con = sqlite3.connect(f"{(DATA_DIR / 'library.db').as_uri()}?mode=ro", uri=True, timeout=3)
+            con = sealed.connect(DATA_DIR / "library.db", timeout=3)
             try:
                 found += [(str(p), False, "your library") for (p,) in con.execute("SELECT path FROM folders")]
             finally:
                 con.close()
-        except sqlite3.Error as e:
+        except (*sealed.Error, OSError) as e:
             log.info("library folders not taken over: %s", e)
     rows: list[dict] = []
     for path, change, why in found:

@@ -127,9 +127,10 @@ def _jarvis_character() -> tuple[str, str]:
     import json
 
     from openpronto.config import DATA_DIR
+    from openpronto.safety import sealed
 
     try:
-        bots = json.loads((DATA_DIR / "workspace_bots.json").read_text(encoding="utf-8"))
+        bots = sealed.read_json(DATA_DIR / "workspace_bots.json")
         bot = next(b for b in bots if b.get("id") == "jarvis-main")
         return bot.get("look") or bot["id"], bot.get("color") or "#3B82F6"
     except Exception:
@@ -827,14 +828,14 @@ class Hud(QWidget):
     def _show_phone_chat_url(self) -> None:
         """Copy phone-chat URL + token hint to clipboard and show a tray balloon."""
         try:
-            from openpronto.phone.phone_chat import AUTH_PATH, phone_chat_token, phone_chat_url
+            from openpronto.phone.phone_chat import phone_chat_token, phone_chat_url
             url = phone_chat_url()
             if not url:
                 self.tray.showMessage("Pronto", "Phone chat is not running yet (still booting, or disabled).",
                                       QSystemTrayIcon.MessageIcon.Warning, 5000)
                 return
             token = phone_chat_token()
-            tip = f"{url}\nToken: {token}\n(also in {AUTH_PATH})"
+            tip = f"{url}\nToken: {token}"
             QApplication.clipboard().setText(f"{url}\n{token}")
             self.tray.showMessage("Phone chat URL (copied)", tip, QSystemTrayIcon.MessageIcon.Information, 8000)
             bus.emit("toast", f"Phone chat: {url}")

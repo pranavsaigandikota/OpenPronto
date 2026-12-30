@@ -7,11 +7,11 @@ from __future__ import annotations
 
 import logging
 import re
-import sqlite3
 import threading
 import time
 from pathlib import Path
 
+from openpronto.safety import sealed
 from openpronto.chat.activity import forget_damaged, open_db
 from openpronto.config import DATA_DIR
 
@@ -58,7 +58,7 @@ class PastJobs:
                 self.db.execute("INSERT INTO jobs(at, task, outcome, tools, lessons) VALUES(?,?,?,?,?)", (time.time(), task[:1000], outcome, " ".join(tools)[:500], "\n".join(learned)[:2000]))
                 self.db.execute("DELETE FROM jobs WHERE id <= (SELECT MAX(id) FROM jobs) - ?", (KEEP,))
                 self.db.commit()
-        except sqlite3.Error as e:              # the answer matters more than the lesson
+        except sealed.Error as e:              # the answer matters more than the lesson
             log.warning("job not remembered: %s", e)
 
     def like(self, task: str, limit: int = 2) -> list[str]:
@@ -69,7 +69,7 @@ class PastJobs:
         try:
             with self.lock:
                 rows = self.db.execute("SELECT task, lessons FROM jobs WHERE lessons<>'' ORDER BY id DESC LIMIT 400").fetchall()
-        except sqlite3.Error as e:
+        except sealed.Error as e:
             log.warning("past jobs not read: %s", e)
             return []
         scored = []

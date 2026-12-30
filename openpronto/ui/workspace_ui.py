@@ -39,6 +39,7 @@ from PyQt6.QtWidgets import (
     QMenu, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QScrollArea, QSizePolicy, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget,
 )
 
+from openpronto.safety import audit, sealed
 from openpronto.config import ASSISTANT_NAME, AUDIO, DATA_DIR, LLM, VOICE
 from openpronto.core import Status, bus, settings, wake_phrase
 from openpronto.chat import activity as activity_module
@@ -174,15 +175,14 @@ LOOKS = {
 def _load_json(path, default):
     try:
         if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
+            return sealed.read_json(path)
     except Exception:
         pass
     return default
 
 
 def _save_json(path, data) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    sealed.write_json(path, data)
 
 
 def _ollama_url(path: str) -> str:
@@ -4829,6 +4829,7 @@ class WorkspaceWindow(QWidget):
         card_row(mcv, "Requests from this PC only", only_sw, glyph="shield",
                  sub="Nothing on your network or the internet can open a connection to Pronto. A phone you link through Telegram works with this on. Turn it off only for the phone page.")
         self.settings_body.addWidget(mcard)
+        self._private_card()
         self._logins_card()
         self._allowed_card()
 
@@ -5342,6 +5343,19 @@ class WorkspaceWindow(QWidget):
             self._fill_settings()
         if error:
             Box.warning(self, "Voice import failed", error)
+
+    def _private_card(self) -> None:
+        self.settings_body.addWidget(group_label("Private files"))
+        card, content = make_card()
+        files = sealed.status()
+        plain = [n for n, on in files.items() if not on]
+        good, lines, wrong = audit.verify()
+        card_row(content, "Encrypted on this PC", QLabel(f"{len(files) - len(plain)} of {len(files)}"), glyph="lock",
+                 sub="Chats, memory, activity and your library. Only your Windows account can open them. The program log, copies kept for undo and files Pronto made for you are not encrypted."
+                 if not plain and sealed.available() else "Encryption is not installed. Update Pronto." if not sealed.available() else f"Not yet: {', '.join(plain)}. Close Pronto and open it again.")
+        card_row(content, "Security log", QLabel("Unchanged" if good else "Changed"), glyph="clock",
+                 sub=f"{lines} steps and refusals, each signed." if good else wrong)
+        self.settings_body.addWidget(card)
 
     def _logins_card(self) -> None:
         self.settings_body.addWidget(group_label("Saved logins"))

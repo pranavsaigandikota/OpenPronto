@@ -30,13 +30,13 @@ def measure(table, placement=SPILLED, mark=MARK, **kw):
 
 
 def test_the_faster_batch_is_kept_and_used_for_every_request():
-    found, _ = measure({512: (400, 17), 1024: (1200, 16), 2048: (1275, 16)})
+    found, _ = measure({512: (400, 17), 1024: (1200, 16), 2048: (1275, 16), 4096: (1290, 16)})
     assert found["options"] == {"num_batch": 1024}          # 2048 is not clearly faster still
     assert fit.Fitter(tested=lambda _m: {}).apply({"model": "big:35b", "options": {"num_ctx": 9}})["options"] == {"num_ctx": 9, "num_batch": 1024}
 
 
-@pytest.mark.parametrize("table", [{512: (400, 17), 1024: (450, 17), 2048: (460, 17)},      # hardly faster
-                                   {512: (400, 17), 1024: (1200, 9), 2048: (1300, 9)},      # writing suffers
+@pytest.mark.parametrize("table", [{512: (400, 17), 1024: (450, 17), 2048: (460, 17), 4096: (470, 17)},      # hardly faster
+                                   {512: (400, 17), 1024: (1200, 9), 2048: (1300, 9), 4096: (1400, 9)},      # writing suffers
                                    {512: (400, 17), 1024: OSError("out of memory"), 2048: (0, 0)}])
 def test_nothing_is_changed_without_a_clear_win(table):
     found, _ = measure(table)
@@ -49,7 +49,7 @@ def test_a_model_on_the_card_is_left_alone():
 
 
 def test_it_is_measured_once_until_something_changes():
-    table = {512: (400, 17), 1024: (1200, 16), 2048: (1200, 16)}
+    table = {512: (400, 17), 1024: (1200, 16), 2048: (1200, 16), 4096: (1200, 16)}
     measure(table)
     assert measure(table)[1] == []
     assert measure(table, mark=lambda _m: {"Ollama": "2"})[1][0] == 512

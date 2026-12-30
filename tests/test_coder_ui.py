@@ -17,6 +17,7 @@ if sys.platform != "win32":
 
 from PyQt6.QtWidgets import QApplication, QFileDialog, QLabel, QPushButton, QTextBrowser  # noqa: E402
 
+from openpronto.safety import sealed
 from openpronto.coder import coder  # noqa: E402
 from openpronto.safety import file_guard  # noqa: E402
 from openpronto.memory import library  # noqa: E402
@@ -155,7 +156,7 @@ def test_the_coder_is_added_once_and_the_others_stay_as_they_were(window):
     chef = window._bot("bot-7")
     assert {k: chef[k] for k in OLD_BOTS[1]} == OLD_BOTS[1]
     assert window._bot(ui.JARVIS_ID)["messages"] == OLD_BOTS[0]["messages"]
-    on_disk = json.loads(ui.BOTS_FILE.read_text(encoding="utf-8"))      # saved at once, as it is only added this one time
+    on_disk = sealed.read_json(ui.BOTS_FILE)      # saved at once, as it is only added this one time
     assert ui.CODER_ID in [b["id"] for b in on_disk]
     assert [b["id"] for b in window._load_bots()] == ids
 

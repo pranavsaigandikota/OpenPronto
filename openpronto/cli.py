@@ -279,14 +279,16 @@ def _store() -> Path:
 
 
 def _write_json(path: Path, data: Any) -> None:
-    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
+    from openpronto.safety import sealed
+
+    sealed.write_json(path, data)
 
 
 def _read_json(path: Path, default: Any) -> Any:
+    from openpronto.safety import sealed
+
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = sealed.read_json(path)
         return data if isinstance(data, type(default)) else default
     except (OSError, ValueError):
         return default
@@ -1351,9 +1353,10 @@ def cmd_status(args: argparse.Namespace) -> int:
 def _routines() -> list[Any]:
     """The saved routines. Not through the Scheduler, which writes the file when it starts."""
     from openpronto.agents import routines
+    from openpronto.safety import sealed
 
     try:
-        raw = json.loads(routines.STORE.read_text(encoding="utf-8"))
+        raw = sealed.read_json(routines.STORE)
     except FileNotFoundError:
         raw = routines.DEFAULTS
     except (OSError, ValueError) as e:
@@ -1547,6 +1550,25 @@ SETTINGS = {
 }
 
 
+def cmd_security(args: argparse.Namespace) -> int:
+    """What is encrypted, whether the log was changed, and what may use the network."""
+    from openpronto.safety import audit, net_policy, sealed
+
+    files, (good, lines, wrong), policy = sealed.status(), audit.verify(), net_policy.current()
+    fine = good and sealed.available() and all(files.values())
+    if args.json:
+        print_json({"ok": fine, "encryption": sealed.available(), "files": files, "log": {"unchanged": good, "lines": lines, "problem": wrong},
+                    "offline": policy.offline, "requests_from_this_pc_only": policy.pc_only})
+        return 0 if fine else 1
+    print(f"Encrypted on this PC: {sum(files.values())} of {len(files)} private files" + ("" if sealed.available() else ". Encryption is not installed: update Pronto."))
+    for name in (n for n, on in files.items() if not on):
+        print(f"  not encrypted yet: {name}. Close Pronto and open it again.")
+    print(f"Security log: {lines} lines, unchanged" if good else f"Security log: CHANGED. {wrong}")
+    print(f"Network: {'offline, only this PC' if policy.offline else 'online'}")
+    print(f"Requests: {'from this PC only' if policy.pc_only else 'your own devices may connect'}")
+    return 0 if fine else 1
+
+
 def cmd_settings(args: argparse.Namespace) -> int:
     from openpronto.safety import net_policy
     from openpronto.tools import pc_tools
@@ -1680,13 +1702,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("undo", cmd_undo, "take back the file changes of the last job, or of the job with this id", as_json=False)
     p.add_argument("id", nargs="?", default="")
     p.add_argument("--list", action="store_true", help="show what can be undone")
+    add("security", cmd_security, "what is encrypted, and whether the security log was changed")
     p = add("settings", cmd_settings, "show the settings, or change one")
     p.add_argument("name", nargs="?", default="")
     p.add_argument("value", nargs="?")
     return ap
 
 
-COMMANDS = ("window", "chat", "ask", "do", "code", "models", "status", "routines", "skills", "addons", "update", "undo", "settings")
+COMMANDS = ("window", "chat", "ask", "do", "code", "models", "status", "routines", "skills", "addons", "update", "undo", "security", "settings")
 
 
 def main(argv: list[str] | None = None) -> int:

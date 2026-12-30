@@ -2,7 +2,7 @@
 
 Many good projects run AI models on your own PC. This page is meant to help you choose, including when Pronto is the wrong choice.
 
-**How we checked:** on 2026-12-23 and 2026-12-28 we read the README, documentation and release notes of the projects below, partly with an automated tool. We did not install them. "Not found" means we didn't find it on those pages, so it may still exist. Projects change quickly: if something is wrong or out of date, please [tell us](https://github.com/pranavsaigandikota/OpenPronto/issues).
+**How we checked:** on 2026-12-23 and 2026-12-28 we read the README, documentation and release notes of the projects below, partly with an automated tool. We installed and tested four of them: OpenClaw, Hermes Agent, Goose and NemoClaw. We only read about the others. "Not found" means we didn't find it on those pages, so it may still exist. Projects change quickly: if something is wrong or out of date, please [tell us](https://github.com/pranavsaigandikota/OpenPronto/issues).
 
 ## Choose something else if
 
@@ -28,7 +28,7 @@ Use a cloud model for hard reasoning, large code bases and anything where a mist
 
 | Project (version read) | Offline control | Agents | Published task results on modest hardware |
 | --- | --- | --- | --- |
-| Pronto (0.5.0) | A switch refuses connections beyond the PC, and an administrator can enforce it. A script tests it. It doesn't cover Ollama itself. | Up to six browser workers, a coding agent, routines | [Files, everyday jobs and prompts](../benchmarks/README.md) with 1.5B to 20B models, on one PC |
+| Pronto (0.6.0) | A switch refuses connections beyond the PC, and an administrator can enforce it. A script tests it. It doesn't cover Ollama itself. | Up to six browser workers, a coding agent, routines | [Files, everyday jobs and prompts](../benchmarks/README.md) with 1.5B to 20B models, on one PC |
 | [Atomic Agent](https://github.com/AtomicBot-ai/atomic-agent) (0.12.0) | [`network.offline`](https://github.com/AtomicBot-ai/atomic-agent/blob/50b410e/src/config/docs/user-defaults.md) refuses connections beyond the PC. Usage analytics are on by default, with an opt-out. | A planner with workers, and skills it learns after long tasks | [GAIA level 1](https://github.com/AtomicBot-ai/atomic-agent#benchmarks): 52.8% with a 9B model, 69.8% with a 35B model |
 | [Open WebUI](https://github.com/open-webui/open-webui) (0.14.3) | [`OFFLINE_MODE`](https://docs.openwebui.com/tutorials/maintenance/offline-mode) stops updates and downloads. Its docs say other connections keep working. | Subagents, off by default | Not found |
 | [Jan](https://github.com/janhq/jan) (0.8.8) | Runs offline; no switch that blocks connections found | Parallel subagents | Not found |
@@ -44,46 +44,49 @@ Use a cloud model for hard reasoning, large code bases and anything where a mist
 | Asks before it changes a file | Outside its workspace and the folders you allowed. In the Coder, choosing the project folder is the permission. | Common, for example in [Goose](https://goose-docs.ai/docs/guides/managing-tools/goose-permissions/) and [AnythingLLM](https://docs.anythingllm.com/agent/usage/file-system-agent) |
 | Checks the files on disk after a job | Yes. [It still misses some mistakes.](../benchmarks/README.md#plan-check-do-verify) | Not found described |
 | Gives the graphics card back when another program needs it | Yes | Not found |
-| Controls Windows apps with mouse and keyboard, using a local model | Yes, but we have not measured how well | [Open Interpreter](https://www.openinterpreter.com/), [Agent S](https://github.com/simular-ai/Agent-S) |
+| Controls Windows apps with mouse and keyboard, using a local model | Yes, with [results](../benchmarks/README.md#screen-control) from a practice app | [Open Interpreter](https://www.openinterpreter.com/), [Agent S](https://github.com/simular-ai/Agent-S) |
 | Tool servers (MCP), scheduled work, phone access | Yes | Common |
 | Picks a model for your hardware | From a table for your graphics card, plus a short speed test. [fit_check.py](SELF_FITTING.md) tests models on real tasks, but only from the command line. | [llmfit](https://github.com/AlexsJones/llmfit) recommends from hardware data |
 
-## Pronto or OpenClaw?
+## Pronto, Hermes Agent, OpenClaw and Goose on the same jobs
 
-[OpenClaw](https://docs.openclaw.ai) is the best-known personal agent. We read its documentation on 29 December 2026 and have not measured the two side by side yet, so nothing here says which one does a job better.
+We gave them the same file jobs, with the same model (Gemma 4 12B) on the same PC, and a script checked every result on disk. [Method, every round and the raw results](../benchmarks/README.md#next-to-other-agents)
 
-| | Pronto 0.5.0 | OpenClaw |
-| --- | --- | --- |
-| Made for | Working on the files, code and apps of one Windows PC, in its own window | An agent that is always on and that you reach from many chat apps |
-| Runs on | Windows | [Windows, macOS and Linux](https://docs.openclaw.ai/platforms/windows) |
-| Small local models | What Pronto is built around, with [published results](../benchmarks/README.md), failures included | [Supported](https://docs.openclaw.ai/gateway/local-models), with a shorter prompt for models up to 20 billion parameters |
-| Code the model writes | Always runs in a sandbox. An approved command does not. | Its [sandbox](https://docs.openclaw.ai/gateway/sandboxing) is off until you switch it on, and can then hold the whole agent |
-| From your phone | Telegram, or a page in your own network | Telegram and many other chat apps |
-| Skills | Its own library, and [skills from ClawHub](SKILLS.md#skills-from-clawhub) without their scripts and with limits you tick | ClawHub skills in full, with their scripts |
-| Phone calls and social media posts | No | Through plugins and skills |
+@@TABLE@@
 
-Choose OpenClaw for more chat apps, for Mac or Linux, or for skills that need scripts. Choose Pronto for everyday work on your Windows PC with a small model, without a terminal.
+| | Pronto 0.6.0 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) 1.1.2 | [OpenClaw](https://docs.openclaw.ai) 2026.12.24 |
+| --- | --- | --- | --- |
+| Made for | Working on the files, code and apps of one Windows PC | An agent for your PC or a server that learns skills | An agent that is always on and that you reach from many chat apps |
+| Runs on | Windows | Windows, macOS and Linux | [Windows, macOS and Linux](https://docs.openclaw.ai/platforms/windows) |
+| Smallest model window | 4,096 tokens. Longer files are read in passages | 64,000 tokens, by its own documentation | Supports [small local models](https://docs.openclaw.ai/gateway/local-models). We used 32,768 |
+| Code the model writes | Always runs in a Windows sandbox. An approved command does not | Runs on your PC unless you set up Docker or a cloud service | Its [sandbox](https://docs.openclaw.ai/gateway/sandboxing) is off until you switch it on, and can then hold the whole agent |
+| Chats on the disk | Encrypted, with a key that only your Windows account can open | Readable in an SQLite file after a default setup | Readable files after a default setup |
+| From your phone | Telegram, or a page in your own network | Many chat apps | Many chat apps |
+| Skills | Its own library, and [skills from ClawHub](SKILLS.md#skills-from-clawhub) without their scripts | Skills with scripts, some written by itself | ClawHub skills in full, with their scripts |
+
+Choose OpenClaw or Hermes for more chat apps, for Mac or Linux, for a large community, or for skills that need scripts. Choose Pronto for everyday work on your Windows PC with a small model, without a terminal.
 
 ## Protection, next to NemoClaw
 
 [NemoClaw](https://github.com/NVIDIA/NemoClaw) from NVIDIA runs agents such as OpenClaw and Hermes in OpenShell sandboxes. We borrowed ideas from it, such as closed places and rules per service. The two solve different problems:
 
-| | Pronto 0.5.0 | NemoClaw v1 (read 29 December 2026) |
+| | Pronto 0.6.0 | NemoClaw 0.1.2 (30 December 2026) |
 | --- | --- | --- |
 | Made for | One person's own files and apps on Windows | Deploying agents in containers |
-| On Windows | An installer | [Ubuntu under WSL2, with Docker for a local gateway](https://docs.nvidia.com/nemoclaw/v1/prerequisites) |
-| What is isolated | Code Pronto writes. Its file tools follow folder rules in Pronto's own code. An approved command is not held back. | **The whole agent.** The system enforces the rules, so they also hold for commands. |
+| On Windows | One installer | Needs Ubuntu under WSL2 with Docker. Its own Windows installer "doesn't reach a first reply on local Docker", says its README |
+| What is isolated | Code Pronto writes. Its file tools follow folder rules in Pronto's own code. An approved command and connected tool servers (MCP) are not held back. | **The whole agent.** The system enforces the rules, so they also hold for commands. |
 | Network rules | One switch for everything beyond the PC, a question for private words and for addresses in your network, limits per service | [Per address and per program](https://docs.nvidia.com/nemoclaw/v1/sandbox-network), with nothing allowed by default |
 | Your everyday files | It works on them directly, keeps what it deletes and can undo changes | The agent sees what you put into its sandbox |
 
 For an agent that runs by itself on a server, NemoClaw's isolation is stronger. Pronto is for the files and programs you use every day, with you there to answer its questions.
 
-We also read the pages of Msty, GPT4All, Cherry Studio, LibreChat, Clippy, UI-TARS Desktop, Screenpipe, Khoj, Leon, the Ollama app, OpenClaw, Hermes Agent and NVIDIA G-Assist.
+We also read the pages of Msty, GPT4All, Cherry Studio, LibreChat, Clippy, UI-TARS Desktop, Screenpipe, Khoj, Leon, the Ollama app and NVIDIA G-Assist.
 
 ## What Pronto still lacks
 
 - A signed installer, and updates that can roll back.
 - Tests on a real PC with 8 GB of memory and no graphics card.
 - An independent security review of offline mode and approvals.
-- Measurements of browser agents, voice, screen and phone features.
+- Measurements of browser agents, voice and phone features, and of screen control in many real apps.
+- Isolation for connected tool servers (MCP). They run with your own rights.
 - Feature switches that turn the code off. Today they save a preference.

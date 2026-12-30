@@ -151,3 +151,4 @@ body{background:#000}
 .pair h3{margin-bottom:8px}
 .pair .numbers{width:100%}
 @media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}}
+.versus{margin-top:44px}.versus h3{margin-bottom:8px}.versus .numbers-note{margin:0 0 18px}.versus .table-scroll+.numbers-note{margin:16px 0 0}

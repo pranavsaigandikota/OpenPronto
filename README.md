@@ -6,6 +6,8 @@
 
 **Fast answers, and right ones.** Without a graphics card, we cut the wait for the first words from 20 seconds to 3, with the same model. On ten everyday jobs we tuned it on, runs passed went from 14 of 30 to 30 of 30, also with the same model. With a slightly larger one it passed 14 of 15 runs of coding jobs it had never seen. [How we measured, misses included](benchmarks/README.md)
 
+**Next to the best-known agents.** We gave Pronto, OpenClaw, Hermes Agent and Goose the same file jobs, with the same model on the same PC. @@HERO@@ [Every round, the lost ones included](docs/COMPARISON.md)
+
 **It doesn't just say "done".** Pronto looks at your disk after a job and tells you when a step failed. It asks before risky changes, and many can be undone.
 
 **Previously Buddy AI.** The app got its new name in version 0.5.0. If you had Buddy, updating keeps your chats, settings and models. The assistant you talk to is now called Pronto.
@@ -41,12 +43,15 @@
 - **[The Coder](docs/CODER.md).** Choose a project folder and say what to fix or build. It edits, runs your tests and tries to fix what fails. It doesn't ask before each edit. Say **undo** to take back the last job.
 - **Long chats and long files.** Pronto finds what was said hundreds of messages ago and reads a contract far longer than the model's memory, on your PC.
 - **Your own documents.** Add folders under **Tools & MCP → Your library** and ask what your notes say.
-- **Desktop and web.** It can use your apps with its own cursor. Browser helpers each get their own window and cursor, so your mouse stays free. They are ready after you add the browser module: tick **Browser & Desktop Agents** in **Settings → Module preferences** and run OpenProntoSetup.exe again.
+- **Desktop and web.** It can use your apps with its own cursor. Browser helpers each get their own window and cursor, so your mouse stays free. They come with the browser add-on, which you choose during setup or add later in **Settings**.
 - **[From your phone](docs/PHONE_CHAT.md).** Message Pronto through Telegram for free. Only the phone you link can write to it, no port is opened on your PC, and commands and mail still have to be approved at the PC.
 - **Logins.** "Remember my GitHub login" saves it encrypted on your PC. The model never sees the password.
 - **47 ready-made connections,** from [Gmail](docs/GMAIL.md) and Google Calendar to Todoist, Jira and Home Assistant, plus any other MCP server. In Gmail it writes drafts, and you press Send. Gmail is well used; [most of the others are new and untried](docs/CONNECTIONS.md#what-we-really-tried).
 - **[Skills](docs/SKILLS.md) and routines.** Add guides for kinds of tasks from the [library](https://pranavsaig.dev/OpenPronto/skills/), from [ClawHub](docs/SKILLS.md), or [write your own](docs/MAKE_A_SKILL.md). Or let Pronto act on a schedule or when a file arrives.
 - **Code in a sandbox.** Small programs Pronto writes run without internet and without access to your files, except copies of the ones they need.
+- **Big models on a normal PC.** A model that doesn't fit on your graphics card also uses the PC's normal memory. Pronto measures which settings suit it. An 80-billion-parameter model answered a long request in 6.4 seconds on a 16 GB card with 64 GB of memory, and not in 17. [How we measured](benchmarks/README.md#models-larger-than-the-graphics-card)
+- **Without a graphics card.** The processor-only setting keeps every request off the card, for PCs without one or while you play.
+- **Encrypted on your PC.** Chats, memory and past jobs open only with your Windows account.
 - **Activity and undo.** See every step, tool call and changed line. Many file changes can be undone under **History**.
 - **Rewind, fork, carry on.** Take a chat back to any message, with its file changes, or fork it there into a new one. A job that a crash cut off can be carried on.
 
@@ -57,7 +62,7 @@
 **You need** Windows 10 or 11, internet for setup, about 8 GB of memory or more, and about 8 GB of free disk space. Bigger models need more. We have tested on one fast desktop, not yet on an 8 GB or 16 GB laptop. A graphics card is optional, but it makes a big difference.
 
 1. Download and run **OpenProntoSetup.exe**. The installer is not signed yet, so Windows may warn about an unknown publisher. If you trust this project, choose **More info → Run anyway**.
-2. Leave **Finish setting up OpenPronto** ticked. Setup installs Ollama and Python if they are missing, then the voice and coding modules and two small models. This can take several minutes.
+2. Leave **Finish setting up OpenPronto** ticked. Choose the add-ons you want, such as voice, coding or the browser. Setup installs Ollama and Python if they are missing, then the add-ons and small models. This can take several minutes.
 3. Pronto opens when setup is done and suggests a model for your PC. Install it: the small one that comes with setup is only good for chat. You can change it later under **Tools & MCP → Benchmark PC & recommend**.
 
 To uninstall, use **Windows Settings → Apps → OpenPronto**. It asks before it deletes your chats or the models it downloaded.
@@ -165,7 +170,7 @@ Small local models get things wrong. We measured how often, on one fast desktop 
 
 **Facts:** asked 20 questions from memory, Qwen3-VL 8B got 7 right. With **Look facts up on Wikipedia** on, it got 17. Asked about 15 things we had made up, it admitted not knowing 7 of them from memory, and 14 with look-ups. That was one run.
 
-Browser agents, voice and desktop control are not measured. [Method, raw results and how to run it on your PC](benchmarks/README.md)
+@@SCREENLINE@@ Browser agents and voice are not measured. [Method, raw results and how to run it on your PC](benchmarks/README.md)
 
 ## Troubleshooting
 

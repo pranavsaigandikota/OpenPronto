@@ -223,7 +223,7 @@ def test_web_agents_without_the_browser_module_say_how_to_get_it(monkeypatch):
 
     monkeypatch.setitem(sys.modules, "playwright", None)        # as after a normal install
     monkeypatch.setitem(sys.modules, "playwright.async_api", None)
-    with pytest.raises(RuntimeError, match="Module preferences"):
+    with pytest.raises(RuntimeError, match="Add-ons and updates"):
         asyncio.run(swarm.BrowserHub().ensure(quiet=True))
     task = swarm.Task("t1", "web", "look something up")
     result = swarm.SubResult("t1", "Cyan", "", "failed", f"couldn't open a browser window: {swarm.NO_BROWSER_MODULE}")

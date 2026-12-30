@@ -98,8 +98,10 @@ def test_extra_tools_are_only_offered_when_the_request_needs_them(monkeypatch, t
     log.write_text("x", encoding="utf-8")
     for sums in (f"how many lines in {log} have the level ERROR?", f"In {tmp_path}, join the two csv files by id", "add up the invoices in my Documents folder"):
         assert "run_code" in names(sums), sums
-    assert "run_code" not in names(f"read {log}") + names("how many people live in Norway?")
-    for plain in ("rename the report in my Downloads", "what's the weather", "how do I run a python script?", "I'm running late, move my meeting"):
+    for job in (f"How old is each person in {log}?", f"Put the chapters in {tmp_path} together", "rename the report in my Downloads"):
+        assert names(job) == ["run_code"], job                # every file job, whatever its wording
+    assert "run_code" not in names("how many people live in Norway?")
+    for plain in ("what's the weather", "how do I run a python script?", "I'm running late, move my meeting"):
         assert names(plain) == [], plain
 
 
@@ -596,3 +598,7 @@ def test_replacing_a_word_everywhere_leaves_longer_words_alone(tmp_path):
     assert "def recalc" in f.read_text(encoding="utf-8") and "def with_tax" in f.read_text(encoding="utf-8")
     pc_tools.edit_file(str(f), "rec", "c", True)                      # only ever inside longer words: that is what was meant
     assert "def calc(xs)" in f.read_text(encoding="utf-8")
+
+
+def test_an_age_is_not_the_difference_of_two_years():
+    assert "month and day" in pc_tools.calculate("2026 - 1987") and pc_tools.calculate("2026 - 87") == "2026 - 87 = 1939"

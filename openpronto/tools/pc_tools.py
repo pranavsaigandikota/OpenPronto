@@ -617,7 +617,8 @@ def works_out_files(text: str) -> bool:
 
 
 def extra_tools(text: str) -> list[dict]:
-    out = [RUN_CODE] if wants_code_run(text) or works_out_files(text) else []
+    # On every file job, not only where the wording tells that something is to be worked out: "how old was each" and "put all chapters together" did not.
+    out = [RUN_CODE] if wants_code_run(text) or works_out_files(text) or is_file_job(text or "") and sandbox.available() else []
     if library.asks_library(text) or (not names_existing_path(text or "") and not is_file_job(text or "") and library.library().ready()):
         out.append(SEARCH_LIBRARY)
     if offers := skills.fitting(text or ""):
@@ -1497,7 +1498,9 @@ def calculate(expression: str) -> str:
     if isinstance(result, list):
         return "Could not work that out: the result is a list. Wrap it in sum(...) or pick one value."
     shown = f"{float(result):,.6f}".rstrip("0").rstrip(".") if Fraction(result).denominator != 1 else f"{int(result):,}"
-    return f"{expression.strip()} = {shown}"
+    note = (". That is only right for whole calendar years. An age or the time between two dates also depends on the month and day: use run_code with datetime for the whole list at once."
+            if re.fullmatch(r"\s*(?:19|20)\d\d\s*-\s*(?:19|20)\d\d\s*", text) else "")
+    return f"{expression.strip()} = {shown}{note}"
 
 
 def pc_status() -> str:

@@ -59,7 +59,7 @@ class Refused(PermissionError):
 
 class Ask(str):
     """A question for the user, with what a yes to it may cover."""
-    kind: str = "other"             # "look", "change", "delete", "command", "send" (words out to the web), "repeat" (a Coder command) or "other"
+    kind: str = "other"             # "look", "change", "delete", "command", "send" (words out to the web), "repeat" (a Coder command), "script" (for Blender) or "other"
     folder: str = ""                # what "Always for this folder" would add
     places: tuple[str, ...] = ()    # the folders a file change touches
     note: str = ""                  # the end of the text, which the window shows even when the rest is too long
@@ -762,24 +762,28 @@ def question(name: str, args: dict, said: str, words: Callable[[], str]) -> str:
 
 class ApproveAll:
     """What "Approve all for this task" covers: after a file change, more changes to files in the folders that were shown; after words
-    sent out, more words sent out. One never covers the other. Deleting, commands, programs and connected tools ask every time."""
+    sent out, more words sent out; after a Blender script, more scripts for Blender. None covers another. Deleting, commands, programs and connected tools ask every time."""
 
     def __init__(self) -> None:
         self.places: set[str] = set()
         self.sending = False
+        self.scripts = False
 
     def __bool__(self) -> bool:
-        return bool(self.places) or self.sending
+        return bool(self.places) or self.sending or self.scripts
 
     def add(self, action: str) -> None:
         if isinstance(action, Ask) and action.kind == "change":
             self.places |= {p for p in action.places if Path(p) != Path(Path(p).anchor) and not within(Path.home(), p)}
 
         self.sending = self.sending or getattr(action, "kind", "") == "send"
+        self.scripts = self.scripts or getattr(action, "kind", "") == "script"
 
     def covers(self, action: str) -> bool:
         if getattr(action, "kind", "") == "send":
             return self.sending
+        if getattr(action, "kind", "") == "script":
+            return self.scripts
         return isinstance(action, Ask) and action.kind == "change" and bool(action.places) and all(any(within(p, q) for q in self.places) for p in action.places)
 
 

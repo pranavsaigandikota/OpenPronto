@@ -459,7 +459,7 @@ def approval_preview(action: str, lines: int = 12, width: int = 110) -> str:
         return f"{approval_preview(action[len(pc_tools.SEND_ASK):].strip(), lines, width)}\n\n{pc_tools.SEND_ASK}"
     # A long line goes on below. Cut off at the right, it could hide what a command really does.
     rows = [line[i:i + width] for line in file_guard.shown(action).splitlines() for i in range(0, max(len(line), 1), width)]
-    if getattr(action, "kind", "") in ("command", "repeat"):
+    if getattr(action, "kind", "") in ("command", "repeat", "script"):
         lines *= 2                      # all of it counts, so more of it is on the screen at once
     end = lines // 3                    # the end too, or what matters could be pushed out of sight
     if len(rows) <= lines:
@@ -4115,6 +4115,8 @@ class WorkspaceWindow(QWidget):
             about.append("Approve all covers more changes to files in the same folder until this task ends. Deleting, commands and other folders still ask.")
         if ask.kind == "send":
             about.append("Approve all covers more words sent out to the web until this task ends, and nothing else.")
+        if ask.kind == "script":
+            about.append("Approve for this job also runs the other scripts Pronto writes for Blender in this answer, without asking. Each one still has to pass the same check.")
         if ask.kind == "repeat":
             about.append("Approve for this job lets the Coder run exactly this command again until the job ends.")
         if ask.folder:
@@ -4124,7 +4126,7 @@ class WorkspaceWindow(QWidget):
         box.setInformativeText(" ".join(about))
         box.setDetailedText(file_guard.shown(req["text"]))
         once = box.addButton("Approve once", Box.ButtonRole.AcceptRole)
-        all_actions = box.addButton("Approve all for this task" if ask.kind in ("change", "send") else "Approve for this job", Box.ButtonRole.YesRole) if ask.kind in ("change", "send", "repeat") else None
+        all_actions = box.addButton("Approve all for this task" if ask.kind in ("change", "send") else "Approve for this job", Box.ButtonRole.YesRole) if ask.kind in ("change", "send", "repeat", "script") else None
         always = box.addButton("Always for this folder", Box.ButtonRole.YesRole) if ask.folder else None
         deny = box.addButton("Deny", Box.ButtonRole.RejectRole)
         box.setDefaultButton(deny)

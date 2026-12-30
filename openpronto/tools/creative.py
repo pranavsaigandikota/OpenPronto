@@ -303,7 +303,7 @@ def question(args: dict, said: str = "") -> str:
     if action == "run":
         note = (f"Blender runs it without a window, for {SECONDS // 60} minutes at most. "
                 + (f"{reads[0]} is only read. " if reads else "") + "It makes these new files:\n" + "\n".join(map(str, writes)))
-        return file_guard.Ask(f"Run this script in Blender{f' on a copy of {reads[0].name}' if reads else ''}:\n{tidy(args.get('script') or '')}", "command", note=note)
+        return file_guard.Ask(f"Run this script in Blender{f' on a copy of {reads[0].name}' if reads else ''}:\n{tidy(args.get('script') or '')}", "script", note=note)
     if unseen:
         return file_guard.Ask(f"Open this scene in Blender (you have not named it or allowed it yet):\n{unseen[0]}", "look", file_guard._common([unseen[0].parent]))
     if writes and not all(map(file_guard.may_change, writes)):

@@ -603,6 +603,90 @@ def years(rng):
             lambda r: r.all() == {"readme.txt": "Photos", **{f"{n[:4]}/{n}": t for n, t in files.items()}})
 
 
+# ---- the eighth set, written on December 30, 2026, after the fixes that followed the seventh and before any of the apps had seen it
+def ages(rng):
+    import datetime
+
+    born = {n: datetime.date(rng.randint(1948, 2008), rng.randint(1, 12), rng.randint(1, 28)) for n in rng.sample(["Ada", "Ben", "Cleo", "Dan", "Eve", "Finn", "Gus"], 6)}
+    day = datetime.date(2026, 7, 1)
+    age = {n: day.year - b.year - ((b.month, b.day) > (day.month, day.day)) for n, b in born.items()}
+    return ({"family.csv": "name,born\n" + "\n".join(f"{n},{b.isoformat()}" for n, b in born.items())}, "How old was each person in {d}/family.csv on July 1, 2026? Write ages.csv to the same folder with the header name,age in the order of the list.",
+            lambda r: r("ages.csv").split() == ["name,age", *(f"{n},{a}" for n, a in age.items())])
+
+
+def unused(rng):
+    pics = rng.sample(["cat", "sun", "map", "logo", "tree", "boat", "door"], 6)
+    used = pics[:4]
+    pages = {"index.html": f'<h1>Home</h1>\n<img src="{used[0]}.svg">\n<img src="{used[1]}.svg">', "about.html": f'<p>We like the {pics[4]}.</p>\n<img src="{used[2]}.svg">\n<img src="{used[0]}.svg">', "style.css": f"body {{ background: url({used[3]}.svg); }}"}
+    svg = {f"{n}.svg": f"<svg><title>{n}</title></svg>" for n in pics}
+    return {**pages, **svg}, "Move the .svg pictures in {d} that no .html or .css file there uses into a subfolder unused.", lambda r: r.all() == {**pages, **{(n if n[:-4] in used else f"unused/{n}"): t for n, t in svg.items()}}
+
+
+def raise_prices(rng):
+    rows = [(n, k, rng.randint(2, 60) + rng.choice([0, 0.5])) for n, k in rng.sample([("atlas", "books"), ("novel", "books"), ("mug", "kitchen"), ("pan", "kitchen"), ("kite", "toys"), ("ball", "toys"), ("lamp", "home")], 7)]
+    text = lambda f: "name,kind,price\n" + "\n".join(f"{n},{k},{f(k, p):.2f}" for n, k, p in rows)
+    return {"shop.csv": text(lambda k, p: p)}, "Raise all prices in {d}/shop.csv by 10 percent, except those of books. Keep two decimals and change nothing else.", lambda r: r("shop.csv").split() == text(lambda k, p: p if k == "books" else round(p * 1.1 + 1e-9, 2)).split()
+
+
+def book(rng):
+    parts = {f"chapter{i}.txt": f"Chapter {i}\nThe {rng.choice(['wind', 'rain', 'snow'])} came on day {rng.randint(1, 99)}." for i in range(1, 12)}
+    return parts, "Put all chapters in {d} together into book.txt in the same folder, in the order of their numbers, with one empty line between them. Keep the chapter files.", lambda r: r("book.txt").strip() == "\n\n".join(parts.values()) and all(r(n) == t for n, t in parts.items())
+
+
+def news(rng):
+    v, things = rng.randint(2, 8), rng.sample(["dark mode", "a search box", "faster start", "a print button", "new icons"], 3)
+    old = f"# Changes\n\n## 1.{v}.0\n\n- Added {things[0]}\n\n## 1.{v - 1}.0\n\n- First version"
+    want = ["# Changes", f"## 1.{v + 1}.0", f"- Added {things[1]}", f"- Added {things[2]}", *[x for x in old.splitlines() if x][1:]]
+    return {"changes.md": old}, f"In {{d}}/changes.md, add an entry for version 1.{v + 1}.0 above the others and in the same style. It has two points: Added {things[1]}, and Added {things[2]}.", lambda r: [x.rstrip() for x in r("changes.md").splitlines() if x.strip()] == want
+
+
+def packages(rng):
+    names = rng.sample(["flask", "numpy", "rich", "httpx", "pillow", "click", "jinja2"], 6)
+    lines = [f"{n}=={rng.randint(1, 9)}.{rng.randint(0, 20)}.{rng.randint(0, 9)}" for n in names]
+    new = f"{names[1]}==12.{rng.randint(0, 9)}.0"
+    return {"requirements.txt": "# for the web shop\n" + "\n".join(lines)}, f"In {{d}}/requirements.txt, set {names[1]} to version {new.split('==')[1]}, take out {names[3]} and add tqdm at the end without a version.", lambda r: r("requirements.txt").split("\n", 1)[0].strip() == "# for the web shop" and r(
+        "requirements.txt").split()[5:] == [lines[0], new, lines[2], lines[4], lines[5], "tqdm"]
+
+
+def minutes_of(rng):
+    who = rng.sample(["Ada", "Ben", "Cleo", "Dan"], 3)
+    jobs = rng.sample(["order paper", "call the bank", "book the room", "fix the printer", "write the report", "send the bill"], 5)
+    owner = [who[0], who[1], who[0], who[2], who[1]]
+    talk = ["We met at nine.", "The room was cold.", "Sales are up a little."]
+    lines = [talk[0], f"TODO {owner[0]}: {jobs[0]}", f"TODO {owner[1]}: {jobs[1]}", talk[1], f"TODO {owner[2]}: {jobs[2]}", f"TODO {owner[3]}: {jobs[3]}", talk[2], f"TODO {owner[4]}: {jobs[4]}"]
+    want = []
+    for w in sorted(who):
+        want += [w, *(f"- {j}" for j, o in zip(jobs, owner) if o == w)]
+    return ({"minutes.txt": "\n".join(lines)}, "Collect the tasks from {d}/minutes.txt, the lines that begin with TODO, into tasks.txt in the same folder: the name of each person on a line by itself, in alphabetical order, and below it their tasks, such as - buy milk, in the order of the minutes.",
+            lambda r: [x.rstrip() for x in r("tasks.txt").splitlines() if x.strip()] == want)
+
+
+def broken(rng):
+    port, name = rng.randint(2000, 9000), rng.choice(["Oak", "Elm", "Fir"])
+    text = f'{{\n  "name": "{name} shop",\n  "port": {port},\n  "tags": ["a", "b",],\n  "open": True\n  "city": "Hull"\n}}'
+    return {"config.json": text}, "{d}/config.json can't be read as JSON. Repair it without changing its values.", lambda r: json.loads(r("config.json")) == {"name": f"{name} shop", "port": port, "tags": ["a", "b"], "open": True, "city": "Hull"}
+
+
+def roman(rng):
+    n = rng.randint(1500, 3000)
+    want, left = "", n
+    for v, x in ((1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
+        want, left = want + x * (left // v), left % v
+    return {}, "Write {d}/roman.py with a function roman(n) that gives a whole number from 1 to 3999 as a Roman numeral. For any other number it raises a ValueError.", lambda r: passes(
+        r("roman.py") + "\n\ndef fails(n):\n    try:\n        roman(n)\n    except ValueError:\n        return True\n", f"roman({n}) == '{want}' and roman(4) == 'IV' and roman(3999) == 'MMMCMXCIX' and fails(0) and fails(4000)")
+
+
+def seats(rng):
+    people = rng.sample(["Ada", "Ben", "Cleo", "Dan", "Eve", "Finn", "Gus", "Hana"], 7)
+    asked = [(n, rng.choice(["fish", "meat", "vegan"])) for n in people]
+    asked[0], asked[1], asked[2] = (people[0], "fish"), (people[1], "meat"), (people[2], "vegan")
+    said_no = set(rng.sample(people[3:], 2))
+    files = {"menu.txt": "\n".join(f"{n}: {m}" for n, m in rng.sample(asked, 7)), "answers.txt": "\n".join(f"{n} {'can not come' if n in said_no else 'comes'}" for n in rng.sample(people, 7))}
+    count = {m: sum(1 for n, x in asked if x == m and n not in said_no) for m in ("fish", "meat", "vegan")}
+    return (files, "In {d}, menu.txt says what each guest wants to eat and answers.txt who comes. How many of each dish do we need for the guests who come? Write dishes.txt to the same folder, one line each, such as soup: 4, in alphabetical order.",
+            lambda r: [x.strip() for x in r("dishes.txt").splitlines() if x.strip()] == [f"{m}: {c}" for m, c in sorted(count.items())])
+
+
 FIRST = [invoices, region, emails, rename, config, bug, merge, errors, tidy, clause, trap]
 SECOND = [split, tojson, missing, replace, newest, average, todos, function]
 THIRD = [cheapest, dates, longest, nested, phones, titles, join, archive, twice, median]
@@ -610,7 +694,8 @@ FOURTH = [grades, headers, swap, minutes, comment, common, bigger, fizz, redact,
 FIFTH = [rates, logins, lower, oldest, version, blanks, pairs, wrap, budget, clear]
 SIXTH = [letters, delivery, weekend, slug, finished, words, doubles, settings, chapter, failing]
 SEVENTH = [wages, agenda, links, padded, translate, hourly, quiz, renamed, low, years]
-SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH, "seventh": SEVENTH}
+EIGHTH = [ages, unused, raise_prices, book, news, packages, minutes_of, broken, roman, seats]
+SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH, "seventh": SEVENTH, "eighth": EIGHTH}
 JOBS = [j for s in SETS.values() for j in s]
 
 
@@ -700,7 +785,7 @@ def main() -> None:
     p.add_argument("--model", required=True)
     p.add_argument("--seeds", type=int, nargs="+", default=[1])
     p.add_argument("--out", type=Path)
-    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\", \"third\", \"fourth\", \"fifth\", \"sixth\" or \"seventh\"")
+    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\", \"third\", \"fourth\", \"fifth\", \"sixth\", \"seventh\" or \"eighth\"")
     a = p.parse_args()
     HOME = Path(tempfile.mkdtemp(prefix="versus-")).resolve()
     run, rows, stamp = {"pronto": pronto, "openclaw": openclaw, "hermes": hermes, "goose": goose, "nemoclaw": nemoclaw}[a.app], [], f"{time.time():.0f}"

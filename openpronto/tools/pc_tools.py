@@ -301,6 +301,10 @@ TOOLS = [
 RUN_CODE = _fn("run_code", "Run Python, JavaScript or PowerShell code you wrote, in a sandbox without network and without access to the user's files. No approval is needed. "
                "Print what you want to see, whole numbers without .0. To work on the user's files, name them in files: copies are put next to the script, so open them by file name only. "
                "Python has its standard library only: csv, json, statistics and datetime are there, pandas and numpy are not.", {"code": _S, "language": {"type": "string", "enum": ["python", "javascript", "powershell"]}, "files": {"type": "array", "items": _S}}, ["code"])
+# The same without the list of files. Gemma 4 sometimes writes a list without quotes, which Ollama can't read, and does it again when asked again.
+RUN_CODE_BY_PATH = _fn("run_code", "Run Python, JavaScript or PowerShell code you wrote, in a sandbox without network. No approval is needed. Print what you want to see, whole numbers without .0. "
+                       "Open the user's files by their full path: the code then gets copies of them. Python has its standard library only.",
+                       {"code": _S, "language": {"type": "string", "enum": ["python", "javascript", "powershell"]}}, ["code"])
 SEARCH_LIBRARY = _fn("search_library", "Search the folders the user added to Pronto's library (their notes, documents and code) by meaning and by words. Returns the best "
                      "passages with file and line. Use it for any question about what the user's own files say, then name the file in your answer.", {"query": _S}, ["query"])
 GIT_CHANGES = _fn("git_changes", "What changed in the Git project at a folder: branch, uncommitted files, the changes line by line, and the last commits.", {"folder": _S}, ["folder"])

@@ -242,6 +242,22 @@ def test_ollama_errors_keep_their_reason(monkeypatch):
     assert not isinstance(e.value, cloud_brain.ReplyError)
 
 
+def test_after_an_unreadable_list_code_runs_without_one(play, tmp_path, monkeypatch):
+    if not pc_tools.sandbox.available():
+        return
+    (tmp_path / "x.csv").write_text("a,1\nb,2\n", encoding="utf-8")
+
+    def unreadable():
+        raise cloud_brain.ReplyError('invalid arguments in call to tool "run_code": invalid character \'h\' looking for beginning of value')
+        yield
+
+    _out, bodies = play(f"Count the lines in {tmp_path / 'x.csv'}", [unreadable(), _call("run_code", code=f"print(len(open(r'{tmp_path / 'x.csv'}').readlines()))"), _say("2")])
+    params = lambda body: next(t for t in body["tools"] if t["function"]["name"] == "run_code")["function"]["parameters"]["properties"]  # noqa: E731
+    assert "files" in params(bodies[0]) and "files" not in params(bodies[1])
+    assert "needs its quotes" in bodies[1]["messages"][-1]["content"]
+    assert "ran without an error.\n2" in bodies[2]["messages"][-1]["content"]
+
+
 def test_a_loop_of_several_steps_is_pointed_out(play, tmp_path, monkeypatch):
     monkeypatch.setattr(pc_tools, "DEFAULT_WORK_DIR", tmp_path)
     (tmp_path / "x.txt").write_text("x", encoding="utf-8")

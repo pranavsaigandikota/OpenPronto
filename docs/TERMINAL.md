@@ -19,7 +19,7 @@ If the `openpronto` command isn't on your PC, run `main.py` in Pronto's folder i
 | `openpronto ask "question"` | One answer. |
 | `openpronto do "task"` | A job with files or your PC. `ask` can do the same. |
 | `openpronto code FOLDER "task"` | The [Coder](CODER.md). It shows the changed lines and the test result. |
-| `openpronto models` | The installed models. `models use NAME` chooses one. `models pull NAME` shows the size, asks, and downloads it. |
+| `openpronto models` | The installed models. `models use NAME` chooses one. `models pull NAME` shows the size, asks, and downloads it. `models tune [NAME]` measures a model on this PC and keeps the fastest setting. |
 | `openpronto status` | Ollama, the model, your hardware, versions and offline mode. |
 | `openpronto routines` | Your routines. `routines run NAME`, `pause NAME` and `resume NAME` work on one. |
 | `openpronto skills` | Your skills. |

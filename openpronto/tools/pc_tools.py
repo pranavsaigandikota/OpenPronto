@@ -330,6 +330,7 @@ def routing_settings() -> dict:
         "coding_model": cfg.get("coding_model") or DEFAULT_CODING_MODEL,
         "setup_prompt_shown": bool(cfg.get("setup_prompt_shown", False)),
         "autopilot": bool(cfg.get("autopilot", False)),
+        "tune_models": bool(cfg.get("tune_models", True)),
     }
 
 
@@ -488,6 +489,10 @@ def pick_model(
 
 
 def _ollama(path: str, payload: dict | None = None) -> dict:
+    if path == "/api/chat" and payload:                 # the same settings as every other request, or Ollama loads the model again
+        from openpronto.models.fit import fitter
+
+        payload = fitter.apply(payload)
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(f"{LLM.host.rstrip('/')}{path}", data=data, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as resp:

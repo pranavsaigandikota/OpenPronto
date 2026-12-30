@@ -43,6 +43,18 @@ Raw results: [unseen](../benchmarks/results/fit-heldout-cpu6.json), [practice](.
 
 **A crowded graphics card can be worse than none.** With about 1.5 GB free, Ollama's automatic choice crashed the engine in both of our attempts with the 8B model. With the card left alone, the same model ran at 13 tokens a second.
 
+## Faster reading for models that spill
+
+A model larger than the card's memory runs partly in normal memory, and reads long prompts slowly with Ollama's default batch of 512 tokens. Pronto measures a batch of 1024 and 2048 and keeps one only if it reads at least 1.3 times as fast and writes at least 85% as fast. It measures again after a change of model, Ollama, driver or hardware. Run it yourself with `openpronto models tune NAME`; the result is in `data/tuned.json`.
+
+| Model on an RTX 4070 Ti SUPER (16 GB) | Reading, default | Reading, 1024 | Writing |
+| --- | ---: | ---: | --- |
+| Qwen3.6 35B-A3B (23 GB) | about 1,390 tokens/s | about 2,270 (3,100 with 2048) | unchanged, 82 to 87 |
+| Qwen3.8 27B (18 GB) | 410 to 940 | about 1,200 | 16 to 18 |
+| Gemma 4 12B, Qwen3-VL 8B, Llama 3.1 8B (fit the card) | no gain | | |
+
+One PC, short runs. It does not change how a model is quantized.
+
 ## How repair works
 
 - Pronto reacts only to signs that the engine itself failed, such as a dropped connection or running out of memory. A malformed request is not blamed on the engine.
@@ -59,4 +71,4 @@ Raw results: [unseen](../benchmarks/results/fit-heldout-cpu6.json), [practice](.
 - The repair is tested against a simulated engine that crashes. We have seen real crashes, but not yet with the repair switched on.
 - A 20B model needs about 13 GB of free memory. It will not fit on an 8 GB PC and is tight on 16 GB.
 - The tasks are short, in English, and about files.
-- Pronto moves whole models on or off the card. It does not change quantization or tune individual layers.
+- Pronto moves whole models on or off the card and tunes the batch size. It does not change quantization or place individual layers.

@@ -55,6 +55,7 @@ from openpronto.ui import look
 from openpronto.tools import mcp_catalog
 from openpronto.chat import chat_context
 from openpronto.chat import recall
+from openpronto.models import tune
 from openpronto.tools import mcp_client
 from openpronto.tools import mcp_oauth
 from openpronto.ui import motion
@@ -4206,6 +4207,15 @@ class WorkspaceWindow(QWidget):
             self.busy_changed.emit(key, False)
         self._tend_chat(key)
 
+    def _tune_model(self, wanted: str) -> None:
+        """Measure a model that doesn't fit the graphics card, once, a little after an answer and while nothing else runs."""
+        if cloud_brain.active() or os.environ.get("PRONTO_NO_SETUP_POPUP") or not pc_tools.routing_settings()["tune_models"]:      # tests: not the real Ollama
+            return
+        time.sleep(3)
+        if not self.busy and not resource_monitor.monitor.paused:
+            model, ctx, _note = resource_monitor.monitor.effective_model(wanted)
+            tune.tune(model, ctx, stopped=lambda: bool(self.busy))
+
     def _tend_chat(self, key: str) -> None:
         """After an answer, while nobody waits: notes and search data for the messages that left the model's window."""
         conv = self._conv(key)
@@ -4214,6 +4224,7 @@ class WorkspaceWindow(QWidget):
         try:
             history = self._history(conv, group=key.startswith("group:"))
             old, _new = recall.window(history, recall.room_for(pc_tools.effective_ctx()))
+            self._tune_model(conv.get("model") or pc_tools.chat_model())
             if not old:
                 return
             recall.prepare(old)
@@ -4300,6 +4311,7 @@ class WorkspaceWindow(QWidget):
                 # The voice and chat runtime keeps its own history. Without this it knows nothing of what was just done.
                 asked, self._to_remember = self._to_remember, ""
                 brain, loop = getattr(self.jarvis, "brain", None), getattr(self.jarvis, "loop", None)
+                threading.Thread(target=self._tune_model, args=(pc_tools.chat_model(),), daemon=True).start()
                 if brain is not None and loop is not None:
                     loop.call_soon_threadsafe(brain._remember_exchange, asked, pc_tools.without_footers(text), True)
             conv["messages"].append(msg)

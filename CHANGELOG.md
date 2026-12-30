@@ -2,6 +2,11 @@
 
 The main changes in each version. The [release pages](https://github.com/pranavsaigandikota/OpenPronto/releases) have the details, the known problems and the downloads.
 
+## Not released yet
+
+**New**
+- **Models that don't fit your graphics card read faster.** Pronto measures such a model once on your PC, a little after an answer, and keeps a larger batch only if it reads clearly faster. On our 16 GB card, a 23 GB model read prompts 2.3 times as fast and an 18 GB one about 3 times, with writing about as fast as before. Models that fit are left alone. `openpronto models tune` does it on demand.
+
 ## 0.5.0
 
 **Changed**

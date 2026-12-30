@@ -20,6 +20,7 @@ import time
 from typing import Any, Callable
 
 from openpronto.config import LLM
+from openpronto.models import tune
 
 log = logging.getLogger("jarvis.fit")
 
@@ -86,8 +87,8 @@ class Fitter:
 
     def __init__(self, room: Callable[[str], dict] = _room, placement: Callable[[str], dict] = _placement,
                  record: Callable[[str, str, bool], None] = _record, clock: Callable[[], float] = time.monotonic,
-                 tested: Callable[[str], dict] = tested) -> None:
-        self._tested = tested
+                 tested: Callable[[str], dict] = tested, tuned: Callable[[str], dict] = tune.options) -> None:
+        self._tested, self._tuned = tested, tuned
         self._room, self._placement, self._record, self._clock = room, placement, record, clock
         self._lock = threading.RLock()
         self._state: dict[str, dict[str, Any]] = {}
@@ -113,7 +114,7 @@ class Fitter:
                     s["cpu_until"] = self._clock() + TRIAL_S     # still crowded: going back would only fail again
             if s["cpu_until"]:
                 return dict(CPU)
-        return dict(CPU) if self._tested(model).get("placement") == "cpu" else {}
+        return dict(CPU) if self._tested(model).get("placement") == "cpu" else self._tuned(model)
 
     def pin(self, model: str, options: dict[str, int] | None) -> None:
         """Hold ``model`` on one placement while it is being measured. None lets go."""

@@ -1119,6 +1119,23 @@ def _registry_size(name: str) -> int:
         return 0
 
 
+def _tune(args: argparse.Namespace) -> int:
+    from openpronto.models import tune
+    from openpronto.tools import pc_tools
+
+    name = model_to_use(args.name.strip() if args.name else pc_tools.chat_model())
+    found = tune.tune(name, pc_tools.effective_ctx(), say=note, again=True)
+    if found is None:
+        raise Problem("It could not be measured. Check that Ollama is running and nothing else is using the model.", FAILED)
+    if args.json:
+        print_json(found)
+    else:
+        before = found.get("before")
+        out(f"{clean(name)}: {found['why']}")
+        out(f"Reading {before['read'] if before else found['read']} -> {found['read']} tokens a second, writing {found['write']}.")
+    return OK
+
+
 def cmd_models(args: argparse.Namespace) -> int:
     from openpronto.safety import net_policy
     from openpronto.tools import pc_tools
@@ -1136,6 +1153,8 @@ def cmd_models(args: argparse.Namespace) -> int:
                 where = f"{r['gb']} GB" if r["on_this_pc"] else "runs on ollama.com"
                 out(f"{'*' if r['in_use'] else ' '} {clean(r['name'])}  {where}")
         return OK
+    if args.action == "tune":
+        return _tune(args)
     name = args.name.strip()
     if not re.fullmatch(r"[A-Za-z0-9][\w.\-/]*(?::[\w.\-]+)?", name) or ".." in name:
         raise Problem(f"That is not a model name: {one_line(name)}", USAGE)
@@ -1579,6 +1598,7 @@ def build_parser() -> argparse.ArgumentParser:
     actions.add_parser("list", help="the installed models").add_argument("--json", action="store_true", default=argparse.SUPPRESS)
     actions.add_parser("use", help="use this one from now on").add_argument("name")
     actions.add_parser("pull", help="download one. Shows the size and asks first").add_argument("name")
+    actions.add_parser("tune", help="measure a model on this PC and keep the fastest setting").add_argument("name", nargs="?")
     p = add("routines", cmd_routines, "list, run, pause or resume routines")
     actions = p.add_subparsers(dest="action", metavar="action")
     p.set_defaults(action="list")

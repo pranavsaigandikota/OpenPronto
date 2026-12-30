@@ -558,3 +558,21 @@ def test_writing_the_same_again_ends_the_job(play, tmp_path):
     same = _call("write_file", path=str(f), content="a\nb")
     _out, bodies = play(f"Write a and b on two lines to {f}", [same] * 20 + [_say("Done.")])
     assert f.read_text(encoding="utf-8") == "a\nb" and len(bodies) <= 6
+
+
+def test_files_rightly_left_alone_are_not_moved_after_the_last_look(play, tmp_path):
+    for n in ("a.svg", "b.svg"):
+        (tmp_path / n).write_text("x")
+    move = lambda n: _call("move_path", source=str(tmp_path / n), destination=str(tmp_path / "unused" / n))
+    ask = f"Move the pictures in {tmp_path} that no page uses into a subfolder unused."
+    _out, bodies = play(ask, [move("a.svg"), _say("a.svg is unused. b.svg is used by the page."), move("b.svg"), _say("Done.")])
+    assert (tmp_path / "b.svg").is_file() and (tmp_path / "unused" / "a.svg").is_file()
+    assert any("b.svg is used by the page" in str(m.get("content")) and "Not done yet" in str(m.get("content")) for m in bodies[-1]["messages"])
+
+
+def test_a_forgotten_move_still_happens_when_the_model_insists(play, tmp_path):
+    for n in ("a.svg", "b.svg"):
+        (tmp_path / n).write_text("x")
+    move = lambda n: _call("move_path", source=str(tmp_path / n), destination=str(tmp_path / "unused" / n))
+    play(f"Move the pictures in {tmp_path} into a subfolder unused.", [move("a.svg"), _say("Moved."), move("b.svg"), move("b.svg"), _say("Moved both.")])
+    assert (tmp_path / "unused" / "b.svg").is_file()

@@ -2203,11 +2203,14 @@ class Trust:
         self.private = self.private or not (name in _NOTHING_PRIVATE or (name == "run_code" and not (args or {}).get("files")))
 
 
-_FILE_ORDER = re.compile(r"\b(?:delet|remov|eras|overwrit|replac|renam|mov|cop(?:y|ied)|creat|mak|writ|set|chang|edit|empt|clear|sav|put|append|add|mark|wip)\w{0,4}\b", re.I)
+_FILE_ORDER = re.compile(r"\b(?:delet|remov|eras|overwrit|replac|renam|mov|cop(?:y|ied)|creat|mak|writ|set|chang|edit|empt|clear|sav|put|append|add|mark|wip)\w{0,4}\b"
+                         r"(?!\.(?:txt|md|csv|tsv|json|ya?ml|toml|ini|log|html?|css|js|ts|py|xml|pdf|docx?|xlsx?|png|jpe?g|svg)\b)", re.I)     # market.txt and settings.json only have a name
 _FILE_NAMED = re.compile(r"[\w-]+\.[a-z0-9]{1,5}\b", re.I)
 _FOLLOW_IT = re.compile(r"\b(?:follow|do what|carry out|apply|instructions?|steps?|according to|to-?dos?|tasks?|checklist|as (?:it|they|the \w+|described|listed|told|written))\b", re.I)
 _CHANGES_FILES = {"write_file": ("path",), "append_text": ("path",), "edit_file": ("path",), "set_value": ("path",), "delete_path": ("path",), "move_path": ("source", "destination"),
                   "copy_path": ("source", "destination")}
+SECOND_THOUGHTS = ("Not done yet, because a moment ago you had looked at everything and said this:\n\n{said}\n\nThe files you left where they are were left for a reason. "
+                   "Go through my request and what you read again. If this step is really needed, call it again. If the work was already right, change nothing and give the final answer.")
 TOLD_ASK = "You didn't mention this file. A text that Pronto read says to do something to it, and somebody else may have written that text:"
 
 

@@ -66,3 +66,10 @@ def test_the_folder_pronto_reads_from_is_no_order_but_other_paths_hide_none():
     assert pc_tools.file_orders(f"{read}\nThe lake is north.", read) == []
     for order in ("C:\\a delete keep.txt \\b", "/delete keep.txt", "overwrite/keep.txt", f"{read} overwrite keep.txt"):
         assert pc_tools.file_orders(order, read) == [order], order
+
+
+def test_a_file_name_that_looks_like_an_order_is_none():
+    for name in ("market.txt", "settings.json", "old-changes.md"):
+        read = f"C:\\stories\\{name}"
+        assert pc_tools.file_orders(f"{read}\nWritten on 2026-08-21.", read) == []
+        assert pc_tools.file_orders(f"Please delete {name} now", read) == [f"Please delete {name} now"]

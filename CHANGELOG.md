@@ -12,7 +12,6 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - **Updates.** The setup version now downloads a newer release, checks it against the release's checksum and installs it when you quit. Turn it off or choose "Tell me" under Settings.
 - **Skill offers.** When a skill in the library fits your request, Pronto offers to add it.
 - A delete question lists everything inside the folder, under Details.
-- **Blender add-on.** Add it, and Pronto builds and changes scenes in the Blender you have installed. You see each script's question before it runs, and get a picture afterwards. It is new: in our first real try the table and mug came out right, but the mug had no handle.
 - **OBS Studio** joins the ready-made connections. Not tried with OBS yet.
 
 **Safer by default**

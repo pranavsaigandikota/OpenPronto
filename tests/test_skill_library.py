@@ -534,7 +534,7 @@ def test_only_the_tools_of_its_needs_work(web, need):
 def test_every_tool_of_the_app_is_either_in_a_need_or_refused():
     known = set().union(*(tools for _w, tools in lib.NEEDS.values())) | {"calculate"}
     outside = set(pc_tools._RUN) - known
-    assert not {t for t in outside if t not in ("run_powershell", "open_app_or_url", "use_skill", "verify_backend", "build_comment", "check_build_iteration", "plan_fullstack_app", "blender")}, "decide which need a new tool belongs to"
+    assert not {t for t in outside if t not in ("run_powershell", "open_app_or_url", "use_skill", "verify_backend", "build_comment", "check_build_iteration", "plan_fullstack_app")}, "decide which need a new tool belongs to"
 
 
 def test_pc_tools_refuses_before_it_asks_or_runs(web, tmp_path, monkeypatch):

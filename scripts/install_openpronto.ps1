@@ -231,8 +231,8 @@ if ($Features -eq "all") {
     Write-Host "Core chat, memory, and screen context are always installed." -ForegroundColor Gray
     Write-Host "Optional modules (comma-separated numbers, 'all', or Enter for default [1,2]):"
     Write-Host "  [1] Voice & Wake Word (Whisper STT + Piper TTS)"
-    Write-Host "  [2] Coding & Web Builder (File/Shell tools + Anti-Slop Web/Backend)"
-    Write-Host "  [3] Study Mode (PDF / Word reader)"
+    Write-Host "  [2] Coder (fixes and writes code in a project folder)"
+    Write-Host "  [3] Study (cards and quizzes; also reads PDF and Word files)"
     Write-Host "  [4] Browser & Desktop Agents (Playwright + UI Automation)"
     Write-Host "  [5] Phone Control & Remote Access (FastAPI + Tailscale)"
     Write-Host "  [6] Video & Media Studio (YouTube + OpenCV)"

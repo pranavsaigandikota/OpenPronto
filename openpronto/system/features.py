@@ -24,12 +24,13 @@ FEATURE_CATALOG: dict[str, dict[str, Any]] = {
         ],
     },
     "coding": {
-        "label": "Coding & Web Builder (File/Shell tools, Anti-Slop Web & Backend)",
+        "label": "Coder (fixes and writes code in a project folder, and runs the tests)",
         "default": True,
-        "packages": [],
+        "packages": [],             # nothing to download, but still something you can leave out
+        "switch": True,
     },
     "study": {
-        "label": "Study Mode (PDF/Word document reader & study workspace)",
+        "label": "Study (cards, quizzes and exam plans; also lets Pronto read PDF and Word files)",
         "default": False,
         "packages": ["pypdf>=5.0", "python-docx>=1.1"],
     },
@@ -47,13 +48,6 @@ FEATURE_CATALOG: dict[str, dict[str, Any]] = {
         "label": "Video & Media Studio (YouTube saves, OpenCV)",
         "default": False,
         "packages": ["yt-dlp>=2025.1.15", "opencv-contrib-python>=4.10,<5"],
-    },
-    # No Python packages: it drives the Blender program you have installed. "switch" makes it an add-on all the same.
-    "blender": {
-        "label": "Blender (build and change 3D scenes; needs Blender installed)",
-        "default": False,
-        "packages": [],
-        "switch": True,
     },
 }
 

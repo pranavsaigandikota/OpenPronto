@@ -1,7 +1,7 @@
 Add-ons, automatic updates and safer defaults. To update, run the installer over the old version: your chats, settings and models stay.
 
 **New in v0.6.0**
-- **Add-ons.** Add, update or remove voice, study, browser, phone, media and Blender after setup.
+- **Add-ons.** Add, update or remove voice, study, browser, phone and media after setup.
 - **Updates install by themselves** when you quit, after a checksum check. You can turn this off under Settings.
 - **Autopilot**, off by default and marked dangerous: changes, deletes and commands without asking.
 - **Safer defaults.** Pronto asks before saving a memory, changing a routine or typing into an editor. Delete questions list everything.

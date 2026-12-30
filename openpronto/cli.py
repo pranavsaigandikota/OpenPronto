@@ -933,7 +933,10 @@ def _print_diffs(changes: list[dict], most: int = 400) -> None:
 
 def cmd_code(args: argparse.Namespace) -> int:
     from openpronto.coder import coder
+    from openpronto.system import features
 
+    if not features.is_enabled("coding"):
+        raise Problem("The Coder is not added. Add it with: openpronto addons add coding", FAILED)
     typed = " ".join(args.task).strip()
     if not typed:
         raise Problem('Say what to do, for example: openpronto code . "fix the failing test"', USAGE)

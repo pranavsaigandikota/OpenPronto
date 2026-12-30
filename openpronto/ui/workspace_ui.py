@@ -54,18 +54,17 @@ from openpronto.chat import ledger_check
 from openpronto.memory import library
 from openpronto.ui.dialogs import Ask, Box, Sheet
 from openpronto.ui import look
-from openpronto.tools import creative
 from openpronto.tools import mcp_catalog
 from openpronto.chat import chat_context
 from openpronto.chat import recall
 from openpronto.models import tune
 from openpronto.tools import mcp_client
 from openpronto.tools import mcp_oauth
-from openpronto.ui import motion
+from openpronto.ui import motion, waiting
 from openpronto.chat import work_loop
 from openpronto.safety import net_policy
 from openpronto.tools import pc_tools
-from openpronto.system import resource_monitor
+from openpronto.system import features, resource_monitor
 from openpronto.coder import sandbox
 from openpronto.tools import skill_library
 from openpronto.tools import skills
@@ -81,12 +80,10 @@ ROUTINES_FILE = DATA_DIR / "routines.json"
 CHAT_BACKUPS_FILE = DATA_DIR / "conversation_backups.json"
 MAX_STORED = 20_000
 MAX_RENDERED = 150
-MAX_REVIEWS = 2          # how often the model looks at the picture of a scene it made, and may repair it
 MORE_ROUNDS = 24         # steps a job may take beyond its limit, as long as they get it further
 JARVIS_ID = "jarvis-main"
 JARVIS_KEY = f"bot:{JARVIS_ID}"
 _made: dict[str, list[str]] = {}  # chat -> the file changes that really happened in it, newest last
-_scenes: dict[str, Path] = {}     # chat -> the Blender scene it made last
 _private: set[str] = set()       # chats whose running request holds text from files, mail, the screen or a service
 _typed: dict[str, str] = {}  # a message as it was sent -> the user's own words in it, without attached files
 COLUMN_WIDTH = 760
@@ -137,14 +134,12 @@ DEFAULT_BOTS = [
         "id": "blender-copilot", "kind": "persona", "name": "Blender Copilot", "color": "#F5A03C",
         "model": LLM.model, "messages": [],
         "instructions": (
-            "You are a fast, practical Blender assistant. When the user wants something made or changed, do it yourself with the blender tool "
-            "and show the picture. When they ask how to do something in Blender, give short steps with the exact shortcuts and menus."
+            "You are a fast, practical Blender assistant on Windows. Give short step-by-step help, exact "
+            "shortcuts, and clean bpy scripts the user can paste into Blender's Text Editor."
         ),
     },
 ]
 
-BLENDER_ID = "blender-copilot"
-_OLD_BLENDER = "You are a fast, practical Blender assistant on Windows. Give short step-by-step help, exact shortcuts, and clean bpy scripts the user can paste into Blender's Text Editor."
 
 SUGGESTIONS = [
     ("globe", "Research a decision", "Compare options with sources", "Research and compare the best options for "),
@@ -460,7 +455,7 @@ def approval_preview(action: str, lines: int = 12, width: int = 110) -> str:
         return f"{approval_preview(action[len(pc_tools.SEND_ASK):].strip(), lines, width)}\n\n{pc_tools.SEND_ASK}"
     # A long line goes on below. Cut off at the right, it could hide what a command really does.
     rows = [line[i:i + width] for line in file_guard.shown(action).splitlines() for i in range(0, max(len(line), 1), width)]
-    if getattr(action, "kind", "") in ("command", "repeat", "script"):
+    if getattr(action, "kind", "") in ("command", "repeat"):
         lines *= 2                      # all of it counts, so more of it is on the screen at once
     end = lines // 3                    # the end too, or what matters could be pushed out of sight
     if len(rows) <= lines:
@@ -684,6 +679,13 @@ class SuggestionCard(Clickable):
         v.addWidget(label(sub, "caption", wrap=True))
         v.addStretch(1)
         h.addLayout(v, 1)
+
+
+def study_offered() -> bool:
+    """Whether to show Study: the add-on is there, or somebody already has decks from before it was one."""
+    from openpronto.study import study
+
+    return features.is_enabled("study") or study.STUDY_FILE.exists()
 
 
 class SidebarRow(Clickable):
@@ -1177,6 +1179,7 @@ class WorkspaceWindow(QWidget):
     skill_checked = pyqtSignal(str, str, str, bool)   # chat, message, what was typed, whether an added skill fits
     bench_said = pyqtSignal(str, bool)                # how the test of this PC is going, and whether it is over
     addon_done = pyqtSignal(str)
+    wait_seen = pyqtSignal(str, object)               # chat, what Ollama says about the model it waits for
     approval_requested = pyqtSignal(object)           # {"text", "bot", "event", "allowed"}
     def __init__(self, jarvis_ref=None, parent=None) -> None:
         super().__init__(parent)
@@ -1246,6 +1249,9 @@ class WorkspaceWindow(QWidget):
         self._save_soon.connect(self._save_timer.start)
         self._screen_timer = QTimer(self, interval=1500)
         self._screen_timer.timeout.connect(self._refresh_preview)
+        self._wait_timer = QTimer(self, interval=1000)
+        self._wait_timer.timeout.connect(self._tell_the_wait)
+        self.wait_seen.connect(self._wait_looked)
         self._health_timer = QTimer(self, interval=10000)
         self._health_timer.timeout.connect(self._check_ollama)
 
@@ -1815,8 +1821,6 @@ class WorkspaceWindow(QWidget):
                 b["name"] = ASSISTANT_NAME          # saved under one of its old names
             if b["id"] == "decision-helper" and b.get("instructions"):
                 b["instructions"] = b["instructions"].replace("ask JARVIS to", "ask Pronto to").replace("ask Buddy to", "ask Pronto to")
-            if b["id"] == BLENDER_ID and b.get("instructions") == _OLD_BLENDER:      # from before it could work in Blender itself
-                b["instructions"] = next(d["instructions"] for d in DEFAULT_BOTS if d["id"] == BLENDER_ID)
             if not b.get("color") or b["color"].lower() in old_palette:
                 default = next((d["color"] for d in DEFAULT_BOTS if d["id"] == b["id"]), None)
                 b["color"] = default or BOT_PALETTE[i % len(BOT_PALETTE)]
@@ -2049,6 +2053,7 @@ class WorkspaceWindow(QWidget):
                                  ("activity", "clock", "Activity"), ("pages", "pages", "Pages")):
             self.nav[key] = self._nav_button(key, glyph, text)
             hv.addWidget(self.nav[key])
+        self.nav["study"].setVisible(study_offered())
         hv.addLayout(self._section("Agents", self._create_agent))
         self.agent_box = QVBoxLayout()
         self.agent_box.setSpacing(2)
@@ -2122,11 +2127,16 @@ class WorkspaceWindow(QWidget):
         b.clicked.connect(lambda: self.show_page(page))
         return b
 
+    @staticmethod
+    def _offered(bot: dict) -> bool:
+        """The Coder is an add-on. Without it its chat is kept, but not shown."""
+        return bot.get("id") != CODER_ID or features.is_enabled("coding")
+
     def _fill_sidebar(self) -> None:
         clear_layout(self.agent_box)
         clear_layout(self.group_box)
         self._rows = []
-        for b in self.bots:
+        for b in filter(self._offered, self.bots):
             self._add_row(self.agent_box, f"bot:{b['id']}", b["name"])
         for g in self.groups:
             self._add_row(self.group_box, f"group:{g['id']}", g["name"])
@@ -3047,7 +3057,7 @@ class WorkspaceWindow(QWidget):
     # ------------------------------------------------------------------ command palette
     def open_palette(self) -> None:
         entries: list[tuple[QIcon, str, object]] = [(glyph_icon(G["compose"]), "New chat", self._new_chat)]
-        for b in self.bots:
+        for b in filter(self._offered, self.bots):
             entries.append((QIcon(mascot_pixmap(ident(b), b["color"], 20)), b["name"],
                             lambda k=f"bot:{b['id']}": self.select(k)))
         for g in self.groups:
@@ -3058,7 +3068,7 @@ class WorkspaceWindow(QWidget):
              lambda: (self.select(JARVIS_KEY), self._set_voice_chat(not voice_on))),
             (glyph_icon(G["routines"]), "Routines", lambda: self.show_page("routines")),
             (glyph_icon(G["screen"]), "Computer", lambda: self.show_page("computer")),
-            (glyph_icon(G["study"]), "Study", lambda: self.show_page("study")),
+            *([(glyph_icon(G["study"]), "Study", lambda: self.show_page("study"))] if study_offered() else []),
             (glyph_icon(G["skills"]), "Skill library", lambda: self.show_page("skills")),
             (glyph_icon(G["robot"]), "Tools & MCP", lambda: self.show_page("tools")),
             (glyph_icon(G["pages"]), "Pages", lambda: self.show_page("pages")),
@@ -3582,11 +3592,8 @@ class WorkspaceWindow(QWidget):
         if idea:
             allowed = [t for t in pc_tools.IDEA_TOOLS if allowed is None or t in allowed]
         recent = "\n".join(str(m.get("content") or "")[:300] for m in [m for m in history if m.get("role") == "user"][-3:-1])
-        for_blender = bot.get("id") == BLENDER_ID or creative.is_about_blender(typed)
-        tools = [t for t in pc_tools.tools_for(last_user, "lean" if eff_ctx < 4096 else profile["tools"], f"{recent}\nBlender" if for_blender else recent)
+        tools = [t for t in pc_tools.tools_for(last_user, "lean" if eff_ctx < 4096 else profile["tools"], recent)
                  if allowed is None or t["function"]["name"] in allowed]
-        if key in _scenes and creative.BLENDER in tools and msgs[-1].get("role") == "user" and ".blend" not in typed.lower():
-            msgs[-1] = {**msgs[-1], "content": f"{msgs[-1]['content']}\n\n(The scene you made last in this chat is {_scenes[key]}. Use it as file if I mean that one.)"}
 
         def shown(answer: str) -> str:
             if not steps:
@@ -3621,8 +3628,6 @@ class WorkspaceWindow(QWidget):
         looks, seen_at_look = 0, (0, 0)
         gone: set[Path] = set()        # moved or deleted this turn, so missing there is right
         wants_change = pc_tools.wants_change(typed)
-        pictures: list[Path] = []       # of the scenes this turn made in Blender
-        reviewed: list[Path] = []
 
         noted = len(msgs)
         used: list[str] = []            # the tools of this turn, in order
@@ -3857,21 +3862,6 @@ class WorkspaceWindow(QWidget):
                         "tell which file I mean, say so and say that nothing was changed." + pc_tools.UNSEEN_DRAFT)})
                     self.stream_chunk.emit(key, shown(""))
                     continue
-                if may_go_on and creative.BLENDER in tools and creative.is_blender_job(f"Blender: {typed}" if for_blender else typed) and "blender" not in used and "bpy." in text and not asked_to_act:
-                    asked_to_act = True             # a script to paste, where the user wanted the thing itself
-                    msgs.append({"role": "assistant", "content": text})
-                    msgs.append({"role": "user", "content": creative.NOTHING_MADE})
-                    self.stream_chunk.emit(key, shown(""))
-                    continue
-                if may_go_on and pictures and pictures[-1] not in reviewed and len(reviewed) < MAX_REVIEWS and not use_cloud and "vision" in (capabilities or []) and (seen := [b for b in map(image_file_b64, [*reviewed, pictures[-1]]) if b]):
-                    # It built the scene blind. With the picture in front of it, it sees that the roof is missing.
-                    reviewed.append(pictures[-1])
-                    msgs[:] = [{k: v for k, v in m.items() if k != "images"} if i > asked else m for i, m in enumerate(msgs)]
-                    msgs.append({"role": "assistant", "content": text})
-                    msgs.append({"role": "user", "images": seen, "content": creative.REVIEW.format(scene=_scenes.get(key, "")) if len(reviewed) == 1
-                                 else creative.LAST_LOOK.format(before=reviewed[0].name, after=reviewed[-1].name)})
-                    self.stream_chunk.emit(key, shown(""))
-                    continue
                 # Once more if the first look sent it off to read more and it then only said what it was going to change.
                 if may_go_on and places and (not looked_back or (looks < 2 and len(opened) > seen_at_look[0] and len(changes) == seen_at_look[1])):
                     looks, seen_at_look = looks + 1, (len(opened), len(changes))
@@ -4015,10 +4005,6 @@ class WorkspaceWindow(QWidget):
                                 changes.append((name, pc_tools.change_in_words(name, args), pc_tools.did_not_work(name, args, str(result))))
                             source = args.get("path" if name == "delete_path" else "source") if name in ("move_path", "delete_path") else None
                             was = {pc_tools._path(one) for one in pc_tools._several(source)} if isinstance(source, str) and source.strip() else set()
-                            if name == "blender" and (made_now := creative.made(str(result))):
-                                if "scene" in made_now:
-                                    _scenes[key] = made_now["scene"]
-                                pictures += [made_now["picture"]] if "picture" in made_now else []
                             if pc_tools.is_change(name, args) and not (was and was <= gone and "Not found" in str(result)):
                                 changes.append((name, pc_tools.describe(name, args), pc_tools.did_not_work(name, args, str(result))))
                                 if not changes[-1][2]:
@@ -4108,12 +4094,6 @@ class WorkspaceWindow(QWidget):
             answer += f"\n\n*Autopilot approved {len(flown)} step{'s' if len(flown) != 1 else ''} without asking.*"
         if unapproved and not left and key not in self.cancel:
             answer += "\n\n**Not done.** You did not approve this, so it did not happen, whatever the answer above says:\n" + "\n".join(f"- {w}" for w in list(dict.fromkeys(unapproved))[:6])
-        if pictures:
-            # A repair can make it worse. Then the answer names the earlier one.
-            shot = next((p for p in reversed(pictures) if re.search(rf"(?<![\w-]){re.escape(p.stem)}(?![\w-])", answer)), pictures[-1])
-            if shot != pictures[-1] and shot.with_suffix(".blend").is_file():
-                _scenes[key] = shot.with_suffix(".blend")
-            answer += f"\n\n*Picture: {shot}*"
         if key not in self.cancel and not made and not wants_change and not any(not c[2] for c in changes):
             opened_here = pc_tools.sources_line(trust.opened, answer)
             answer += f"\n\n{opened_here}" if opened_here else ""
@@ -4160,8 +4140,6 @@ class WorkspaceWindow(QWidget):
             about.append("Approve all covers more changes to files in the same folder until this task ends. Deleting, commands and other folders still ask.")
         if ask.kind == "send":
             about.append("Approve all covers more words sent out to the web until this task ends, and nothing else.")
-        if ask.kind == "script":
-            about.append("Approve for this job also runs the other scripts Pronto writes for Blender in this answer, without asking. Each one still has to pass the same check.")
         if ask.kind == "repeat":
             about.append("Approve for this job lets the Coder run exactly this command again until the job ends.")
         if ask.folder:
@@ -4171,7 +4149,7 @@ class WorkspaceWindow(QWidget):
         box.setInformativeText(" ".join(about))
         box.setDetailedText(file_guard.shown(req["text"]))
         once = box.addButton("Approve once", Box.ButtonRole.AcceptRole)
-        all_actions = box.addButton("Approve all for this task" if ask.kind in ("change", "send") else "Approve for this job", Box.ButtonRole.YesRole) if ask.kind in ("change", "send", "repeat", "script") else None
+        all_actions = box.addButton("Approve all for this task" if ask.kind in ("change", "send") else "Approve for this job", Box.ButtonRole.YesRole) if ask.kind in ("change", "send", "repeat") else None
         always = box.addButton("Always for this folder", Box.ButtonRole.YesRole) if ask.folder else None
         deny = box.addButton("Deny", Box.ButtonRole.RejectRole)
         box.setDefaultButton(deny)
@@ -4388,7 +4366,8 @@ class WorkspaceWindow(QWidget):
 
     # ------------------------------------------------------------------ stream + runtime events
     def _on_stream_started(self, key: str, bot_id: str, sender: str) -> None:
-        self.live[key] = {"bot_id": bot_id, "sender": sender, "text": ""}
+        self.live[key] = {"bot_id": bot_id, "sender": sender, "text": "", "since": time.monotonic()}
+        self._wait_timer.start()
         bot = self._bot(bot_id)
         if bot:
             WORKING.add(ident(bot))
@@ -4398,9 +4377,30 @@ class WorkspaceWindow(QWidget):
 
     def _on_stream_chunk(self, key: str, text: str) -> None:
         if key in self.live:
-            self.live[key]["text"] = text
+            self.live[key].update(text=text, since=time.monotonic())
+            self.live[key].pop("seen", None)
         if key == self.current_key and self.live_row is not None:
             self.live_row.stream_text(text)          # the view follows by itself, see motion.Follow
+
+    def _tell_the_wait(self) -> None:
+        """Nothing new for a while: say what is slow and why, under what is already there. It goes away with the next word."""
+        if not self.live:
+            self._wait_timer.stop()
+            return
+        key, now = self.current_key, self.live.get(self.current_key)
+        if now is None or self.live_row is None or time.monotonic() - now["since"] < waiting.QUIET:
+            return
+        model = (self._conv(key) or {}).get("model") or pc_tools.chat_model()
+        if "seen" not in now:
+            now["seen"] = {}
+            threading.Thread(target=lambda: self.wait_seen.emit(key, waiting.look(model)), daemon=True).start()
+            return
+        said = waiting.words(time.monotonic() - now["since"], model, now["seen"], bool(now["text"].strip()))
+        self.live_row.stream_text("\n\n".join(p for p in (now["text"], f"*{said}*" if said else "") if p))
+
+    def _wait_looked(self, key: str, seen: object) -> None:
+        if key in self.live and "seen" in self.live[key]:
+            self.live[key]["seen"] = seen
 
     def _on_stream_finished(self, key: str, bot_id: str, sender: str, text: str) -> None:
         self.live.pop(key, None)

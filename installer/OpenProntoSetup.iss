@@ -143,7 +143,7 @@ Name: "{autodesktop}\OpenPronto"; Filename: "{app}\OpenPronto.exe"; WorkingDir: 
 
 ; {sysnative}: 32-bit PowerShell cannot see nvidia-smi, so PCs with an NVIDIA card got the settings for PCs without one.
 [Run]
-Filename: "{sysnative}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\install_openpronto.ps1"" -NonInteractive"; Description: "Finish setting up OpenPronto and launch"; Flags: postinstall runascurrentuser
+Filename: "{sysnative}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\install_openpronto.ps1"" -NonInteractive{code:ChosenFeatures}"; Description: "Finish setting up OpenPronto and launch"; Flags: postinstall runascurrentuser
 
 [UninstallRun]
 Filename: "{sysnative}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\scripts\uninstall_openpronto.ps1"" -Silent -KeepAppDir{code:RemovalFlags}"; Flags: runhidden; RunOnceId: "OpenProntoCleanupVenv"
@@ -158,6 +158,69 @@ Type: files; Name: "{app}\*.log"
 [Code]
 var
   RemoveData, RemoveModels: Boolean;
+  Parts: TInputOptionWizardPage;
+  PartsRead: Boolean;
+
+{ The names in openpronto\system\features.py }
+function PartName(I: Integer): String;
+begin
+  case I of
+    0: Result := 'voice';
+    1: Result := 'coding';
+    2: Result := 'study';
+    3: Result := 'browser';
+    4: Result := 'phone';
+  else
+    Result := 'media';
+  end;
+end;
+
+procedure InitializeWizard();
+begin
+  Parts := CreateInputOptionPage(wpSelectDir, 'What will you use Pronto for?',
+    'Chat, files, screen help and memory are always there.',
+    'Tick what you want. Less means a smaller and quicker install, and you can add or remove these later under Settings.', False, False);
+  Parts.Add('Talk to it: voice and the wake phrase "Hey Pronto"');
+  Parts.Add('Coding: fixes and writes code in a project folder');
+  Parts.Add('Studying: cards and quizzes, and reading PDF and Word files');
+  Parts.Add('Helpers with a browser of their own, and more control of Windows programs');
+  Parts.Add('Your phone: message Pronto when you are away');
+  Parts.Add('Video: saving and working with clips');
+  Parts.Values[0] := True;
+  Parts.Values[1] := True;
+end;
+
+{ Over an older version: tick what is already there. The folder is known only now. }
+procedure CurPageChanged(CurPageID: Integer);
+var
+  Saved: AnsiString;
+  Text: String;
+  I: Integer;
+begin
+  if (CurPageID <> Parts.ID) or PartsRead then Exit;
+  PartsRead := True;
+  if not LoadStringFromFile(ExpandConstant('{app}\data\features.json'), Saved) then Exit;
+  Text := String(Saved);
+  StringChangeEx(Text, ' ', '', True);
+  for I := 0 to 5 do
+    Parts.Values[I] := Pos('"' + PartName(I) + '":true', Text) > 0;
+end;
+
+function ChosenFeatures(Param: String): String;
+var
+  I: Integer;
+begin
+  Result := '';
+  { A silent update asks nothing. The setup script then keeps what is there. }
+  if WizardSilent or (Parts = nil) then Exit;
+  for I := 0 to 5 do
+    if Parts.Values[I] then begin
+      if Result <> '' then Result := Result + ',';
+      Result := Result + PartName(I);
+    end;
+  if Result = '' then Result := 'none';
+  Result := ' -Features ' + Result;
+end;
 
 function RemovalFlags(Param: String): String;
 begin

@@ -691,7 +691,7 @@ def test_autopilot_answers_files_and_commands_but_never_sending_or_services():
     from openpronto.safety import file_guard
 
     ask = lambda kind: file_guard.Ask("x", kind)        # noqa: E731
-    for kind in ("change", "delete", "command", "look", "repeat", "script"):
+    for kind in ("change", "delete", "command", "look", "repeat"):
         assert file_guard.autopilot_covers(ask(kind), True) and not file_guard.autopilot_covers(ask(kind), False)
         assert not file_guard.autopilot_covers(ask(kind), True, unattended=True)
     assert not file_guard.autopilot_covers(ask("send"), True) and not file_guard.autopilot_covers(ask("other"), True)

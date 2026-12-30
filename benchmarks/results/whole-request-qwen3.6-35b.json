@@ -1,0 +1,949 @@
+{
+ "model": "qwen3.6:35b-a3b",
+ "window": 32768,
+ "batch": 2048,
+ "median_seconds": {
+  "512 read, 64 written": {
+   "plain": 1.56,
+   "batch": 1.5,
+   "cache": 1.56,
+   "cache and batch": 1.52
+  },
+  "512 read, 512 written": {
+   "plain": 6.69,
+   "batch": 7.07,
+   "cache": 4.85,
+   "cache and batch": 4.9
+  },
+  "2048 read, 64 written": {
+   "plain": 2.74,
+   "batch": 2.04,
+   "cache": 3.75,
+   "cache and batch": 2.13
+  },
+  "2048 read, 512 written": {
+   "plain": 8.14,
+   "batch": 7.67,
+   "cache": 7.17,
+   "cache and batch": 5.45
+  },
+  "2048 read, 1536 written": {
+   "plain": 20.04,
+   "batch": 20.11,
+   "cache": 14.81,
+   "cache and batch": 13.17
+  },
+  "8192 read, 64 written": {
+   "plain": 7.3,
+   "batch": 4.21,
+   "cache": 12.07,
+   "cache and batch": 5.16
+  },
+  "8192 read, 512 written": {
+   "plain": 12.71,
+   "batch": 9.68,
+   "cache": 15.36,
+   "cache and batch": 8.75
+  }
+ },
+ "starts": [
+  {
+   "setup": "plain",
+   "round": 0,
+   "ready_after": 13.3,
+   "size_gb": 22.8,
+   "on_card_gb": 12.9
+  },
+  {
+   "setup": "batch",
+   "round": 0,
+   "ready_after": 13.0,
+   "size_gb": 23.2,
+   "on_card_gb": 13.0
+  },
+  {
+   "setup": "cache",
+   "round": 0,
+   "ready_after": 14.1,
+   "size_gb": 2.6,
+   "on_card_gb": 2.6
+  },
+  {
+   "setup": "cache and batch",
+   "round": 0,
+   "ready_after": 15.1,
+   "size_gb": 2.8,
+   "on_card_gb": 2.8
+  },
+  {
+   "setup": "cache and batch",
+   "round": 1,
+   "ready_after": 15.0,
+   "size_gb": 2.8,
+   "on_card_gb": 2.8
+  },
+  {
+   "setup": "cache",
+   "round": 1,
+   "ready_after": 14.8,
+   "size_gb": 2.6,
+   "on_card_gb": 2.6
+  },
+  {
+   "setup": "batch",
+   "round": 1,
+   "ready_after": 13.7,
+   "size_gb": 23.2,
+   "on_card_gb": 13.0
+  },
+  {
+   "setup": "plain",
+   "round": 1,
+   "ready_after": 13.0,
+   "size_gb": 22.8,
+   "on_card_gb": 12.9
+  }
+ ],
+ "runs": [
+  {
+   "setup": "plain",
+   "round": 0,
+   "want": [
+    512,
+    512
+   ],
+   "seconds": 6.89,
+   "read": 507,
+   "written": 512,
+   "read_s": 1189,
+   "write_s": 79.8,
+   "load": 0.0,
+   "degrees": 58
+  },
+  {
+   "setup": "plain",
+   "round": 0,
+   "want": [
+    8192,
+    512
+   ],
+   "seconds": 12.87,
+   "read": 8523,
+   "written": 512,
+   "read_s": 1354,
+   "write_s": 78.4,
+   "load": 0.0,
+   "degrees": 63
+  },
+  {
+   "setup": "plain",
+   "round": 0,
+   "want": [
+    2048,
+    64
+   ],
+   "seconds": 2.68,
+   "read": 2112,
+   "written": 64,
+   "read_s": 1236,
+   "write_s": 69.7,
+   "load": 0.0,
+   "degrees": 63
+  },
+  {
+   "setup": "plain",
+   "round": 0,
+   "want": [
+    2048,
+    1536
+   ],
+   "seconds": 19.77,
+   "read": 2119,
+   "written": 1536,
+   "read_s": 1214,
+   "write_s": 85.4,
+   "load": 0.0,
+   "degrees": 58
+  },
+  {
+   "setup": "plain",
+   "round": 0,
+   "want": [
+    8192,
+    64
+   ],
+   "seconds": 7.35,
+   "read": 8533,
+   "written": 64,
+   "read_s": 1358,
+   "write_s": 64.2,
+   "load": 0.0,
+   "degrees": 58
+  },
+  {
+   "setup": "plain",
+   "round": 0,
+   "want": [
+    512,
+    64
+   ],
+   "seconds": 1.6,
+   "read": 505,
+   "written": 64,
+   "read_s": 1191,
+   "write_s": 58.2,
+   "load": 0.0,
+   "degrees": 58
+  },
+  {
+   "setup": "plain",
+   "round": 0,
+   "want": [
+    2048,
+    512
+   ],
+   "seconds": 8.26,
+   "read": 2118,
+   "written": 512,
+   "read_s": 1226,
+   "write_s": 78.8,
+   "load": 0.0,
+   "degrees": 53
+  },
+  {
+   "setup": "batch",
+   "round": 0,
+   "want": [
+    8192,
+    64
+   ],
+   "seconds": 4.15,
+   "read": 8536,
+   "written": 64,
+   "read_s": 2785,
+   "write_s": 61.1,
+   "load": 0.0,
+   "degrees": 52
+  },
+  {
+   "setup": "batch",
+   "round": 0,
+   "want": [
+    512,
+    64
+   ],
+   "seconds": 1.45,
+   "read": 504,
+   "written": 64,
+   "read_s": 1130,
+   "write_s": 67.4,
+   "load": 0.0,
+   "degrees": 53
+  },
+  {
+   "setup": "batch",
+   "round": 0,
+   "want": [
+    8192,
+    512
+   ],
+   "seconds": 9.41,
+   "read": 8519,
+   "written": 512,
+   "read_s": 2785,
+   "write_s": 81.1,
+   "load": 0.0,
+   "degrees": 49
+  },
+  {
+   "setup": "batch",
+   "round": 0,
+   "want": [
+    2048,
+    64
+   ],
+   "seconds": 2.02,
+   "read": 2114,
+   "written": 64,
+   "read_s": 2317,
+   "write_s": 60.5,
+   "load": 0.0,
+   "degrees": 50
+  },
+  {
+   "setup": "batch",
+   "round": 0,
+   "want": [
+    512,
+    512
+   ],
+   "seconds": 6.81,
+   "read": 507,
+   "written": 512,
+   "read_s": 1151,
+   "write_s": 80.9,
+   "load": 0.0,
+   "degrees": 49
+  },
+  {
+   "setup": "batch",
+   "round": 0,
+   "want": [
+    2048,
+    512
+   ],
+   "seconds": 7.85,
+   "read": 2117,
+   "written": 512,
+   "read_s": 2260,
+   "write_s": 74.7,
+   "load": 0.0,
+   "degrees": 50
+  },
+  {
+   "setup": "batch",
+   "round": 0,
+   "want": [
+    2048,
+    1536
+   ],
+   "seconds": 20.03,
+   "read": 2121,
+   "written": 1536,
+   "read_s": 2247,
+   "write_s": 80.6,
+   "load": 0.0,
+   "degrees": 47
+  },
+  {
+   "setup": "cache",
+   "round": 0,
+   "want": [
+    2048,
+    512
+   ],
+   "seconds": 7.04,
+   "read": 2118,
+   "written": 512,
+   "read_s": 722,
+   "write_s": 125.8,
+   "load": 0.0,
+   "degrees": 52
+  },
+  {
+   "setup": "cache",
+   "round": 0,
+   "want": [
+    2048,
+    1536
+   ],
+   "seconds": 14.85,
+   "read": 2115,
+   "written": 1536,
+   "read_s": 690,
+   "write_s": 130.8,
+   "load": 0.0,
+   "degrees": 53
+  },
+  {
+   "setup": "cache",
+   "round": 0,
+   "want": [
+    8192,
+    64
+   ],
+   "seconds": 12.06,
+   "read": 8526,
+   "written": 64,
+   "read_s": 762,
+   "write_s": 77.9,
+   "load": 0.0,
+   "degrees": 53
+  },
+  {
+   "setup": "cache",
+   "round": 0,
+   "want": [
+    2048,
+    64
+   ],
+   "seconds": 3.78,
+   "read": 2112,
+   "written": 64,
+   "read_s": 692,
+   "write_s": 97.2,
+   "load": 0.0,
+   "degrees": 52
+  },
+  {
+   "setup": "cache",
+   "round": 0,
+   "want": [
+    512,
+    512
+   ],
+   "seconds": 4.7,
+   "read": 505,
+   "written": 512,
+   "read_s": 711,
+   "write_s": 129.8,
+   "load": 0.0,
+   "degrees": 53
+  },
+  {
+   "setup": "cache",
+   "round": 0,
+   "want": [
+    512,
+    64
+   ],
+   "seconds": 1.51,
+   "read": 508,
+   "written": 64,
+   "read_s": 694,
+   "write_s": 89.9,
+   "load": 0.0,
+   "degrees": 52
+  },
+  {
+   "setup": "cache",
+   "round": 0,
+   "want": [
+    8192,
+    512
+   ],
+   "seconds": 15.46,
+   "read": 8523,
+   "written": 512,
+   "read_s": 764,
+   "write_s": 120.1,
+   "load": 0.0,
+   "degrees": 52
+  },
+  {
+   "setup": "cache and batch",
+   "round": 0,
+   "want": [
+    2048,
+    1536
+   ],
+   "seconds": 13.18,
+   "read": 2118,
+   "written": 1536,
+   "read_s": 1589,
+   "write_s": 130.3,
+   "load": 0.0,
+   "degrees": 52
+  },
+  {
+   "setup": "cache and batch",
+   "round": 0,
+   "want": [
+    512,
+    64
+   ],
+   "seconds": 1.52,
+   "read": 505,
+   "written": 64,
+   "read_s": 678,
+   "write_s": 86.4,
+   "load": 0.0,
+   "degrees": 53
+  },
+  {
+   "setup": "cache and batch",
+   "round": 0,
+   "want": [
+    512,
+    512
+   ],
+   "seconds": 4.84,
+   "read": 507,
+   "written": 512,
+   "read_s": 701,
+   "write_s": 126.1,
+   "load": 0.0,
+   "degrees": 54
+  },
+  {
+   "setup": "cache and batch",
+   "round": 0,
+   "want": [
+    2048,
+    512
+   ],
+   "seconds": 5.48,
+   "read": 2111,
+   "written": 512,
+   "read_s": 1543,
+   "write_s": 125.7,
+   "load": 0.0,
+   "degrees": 54
+  },
+  {
+   "setup": "cache and batch",
+   "round": 0,
+   "want": [
+    8192,
+    512
+   ],
+   "seconds": 8.66,
+   "read": 8527,
+   "written": 512,
+   "read_s": 1906,
+   "write_s": 123.8,
+   "load": 0.0,
+   "degrees": 53
+  },
+  {
+   "setup": "cache and batch",
+   "round": 0,
+   "want": [
+    2048,
+    64
+   ],
+   "seconds": 2.18,
+   "read": 2113,
+   "written": 64,
+   "read_s": 1559,
+   "write_s": 84.2,
+   "load": 0.0,
+   "degrees": 53
+  },
+  {
+   "setup": "cache and batch",
+   "round": 0,
+   "want": [
+    8192,
+    64
+   ],
+   "seconds": 5.26,
+   "read": 8522,
+   "written": 64,
+   "read_s": 1890,
+   "write_s": 91.4,
+   "load": 0.0,
+   "degrees": 53
+  },
+  {
+   "setup": "cache and batch",
+   "round": 1,
+   "want": [
+    2048,
+    512
+   ],
+   "seconds": 5.41,
+   "read": 2115,
+   "written": 512,
+   "read_s": 1564,
+   "write_s": 127.3,
+   "load": 0.0,
+   "degrees": 52
+  },
+  {
+   "setup": "cache and batch",
+   "round": 1,
+   "want": [
+    8192,
+    64
+   ],
+   "seconds": 5.06,
+   "read": 8518,
+   "written": 64,
+   "read_s": 1895,
+   "write_s": 121.6,
+   "load": 0.0,
+   "degrees": 51
+  },
+  {
+   "setup": "cache and batch",
+   "round": 1,
+   "want": [
+    2048,
+    64
+   ],
+   "seconds": 2.09,
+   "read": 2115,
+   "written": 64,
+   "read_s": 1558,
+   "write_s": 94.3,
+   "load": 0.0,
+   "degrees": 52
+  },
+  {
+   "setup": "cache and batch",
+   "round": 1,
+   "want": [
+    2048,
+    1536
+   ],
+   "seconds": 13.16,
+   "read": 2119,
+   "written": 1536,
+   "read_s": 1535,
+   "write_s": 130.9,
+   "load": 0.0,
+   "degrees": 54
+  },
+  {
+   "setup": "cache and batch",
+   "round": 1,
+   "want": [
+    512,
+    512
+   ],
+   "seconds": 4.96,
+   "read": 507,
+   "written": 512,
+   "read_s": 676,
+   "write_s": 123.6,
+   "load": 0.0,
+   "degrees": 52
+  },
+  {
+   "setup": "cache and batch",
+   "round": 1,
+   "want": [
+    512,
+    64
+   ],
+   "seconds": 1.53,
+   "read": 506,
+   "written": 64,
+   "read_s": 676,
+   "write_s": 89.3,
+   "load": 0.0,
+   "degrees": 53
+  },
+  {
+   "setup": "cache and batch",
+   "round": 1,
+   "want": [
+    8192,
+    512
+   ],
+   "seconds": 8.83,
+   "read": 8533,
+   "written": 512,
+   "read_s": 1873,
+   "write_s": 121.9,
+   "load": 0.0,
+   "degrees": 54
+  },
+  {
+   "setup": "cache",
+   "round": 1,
+   "want": [
+    2048,
+    64
+   ],
+   "seconds": 3.71,
+   "read": 2120,
+   "written": 64,
+   "read_s": 717,
+   "write_s": 88.8,
+   "load": 0.0,
+   "degrees": 51
+  },
+  {
+   "setup": "cache",
+   "round": 1,
+   "want": [
+    8192,
+    512
+   ],
+   "seconds": 15.26,
+   "read": 8524,
+   "written": 512,
+   "read_s": 772,
+   "write_s": 123.4,
+   "load": 0.0,
+   "degrees": 53
+  },
+  {
+   "setup": "cache",
+   "round": 1,
+   "want": [
+    2048,
+    512
+   ],
+   "seconds": 7.3,
+   "read": 2117,
+   "written": 512,
+   "read_s": 700,
+   "write_s": 121.1,
+   "load": 0.0,
+   "degrees": 53
+  },
+  {
+   "setup": "cache",
+   "round": 1,
+   "want": [
+    2048,
+    1536
+   ],
+   "seconds": 14.78,
+   "read": 2113,
+   "written": 1536,
+   "read_s": 698,
+   "write_s": 131.1,
+   "load": 0.0,
+   "degrees": 54
+  },
+  {
+   "setup": "cache",
+   "round": 1,
+   "want": [
+    512,
+    512
+   ],
+   "seconds": 4.99,
+   "read": 504,
+   "written": 512,
+   "read_s": 701,
+   "write_s": 121.5,
+   "load": 0.0,
+   "degrees": 55
+  },
+  {
+   "setup": "cache",
+   "round": 1,
+   "want": [
+    8192,
+    64
+   ],
+   "seconds": 12.09,
+   "read": 8531,
+   "written": 64,
+   "read_s": 770,
+   "write_s": 66.2,
+   "load": 0.0,
+   "degrees": 53
+  },
+  {
+   "setup": "cache",
+   "round": 1,
+   "want": [
+    512,
+    64
+   ],
+   "seconds": 1.62,
+   "read": 507,
+   "written": 64,
+   "read_s": 728,
+   "write_s": 74.9,
+   "load": 0.0,
+   "degrees": 52
+  },
+  {
+   "setup": "batch",
+   "round": 1,
+   "want": [
+    2048,
+    512
+   ],
+   "seconds": 7.5,
+   "read": 2115,
+   "written": 512,
+   "read_s": 2216,
+   "write_s": 78.9,
+   "load": 0.0,
+   "degrees": 49
+  },
+  {
+   "setup": "batch",
+   "round": 1,
+   "want": [
+    2048,
+    1536
+   ],
+   "seconds": 20.19,
+   "read": 2114,
+   "written": 1536,
+   "read_s": 2261,
+   "write_s": 79.9,
+   "load": 0.0,
+   "degrees": 47
+  },
+  {
+   "setup": "batch",
+   "round": 1,
+   "want": [
+    8192,
+    64
+   ],
+   "seconds": 4.27,
+   "read": 8536,
+   "written": 64,
+   "read_s": 2634,
+   "write_s": 64.9,
+   "load": 0.0,
+   "degrees": 48
+  },
+  {
+   "setup": "batch",
+   "round": 1,
+   "want": [
+    512,
+    512
+   ],
+   "seconds": 7.33,
+   "read": 508,
+   "written": 512,
+   "read_s": 1121,
+   "write_s": 75.1,
+   "load": 0.0,
+   "degrees": 46
+  },
+  {
+   "setup": "batch",
+   "round": 1,
+   "want": [
+    8192,
+    512
+   ],
+   "seconds": 9.94,
+   "read": 8517,
+   "written": 512,
+   "read_s": 2618,
+   "write_s": 77.0,
+   "load": 0.0,
+   "degrees": 46
+  },
+  {
+   "setup": "batch",
+   "round": 1,
+   "want": [
+    2048,
+    64
+   ],
+   "seconds": 2.07,
+   "read": 2118,
+   "written": 64,
+   "read_s": 2167,
+   "write_s": 61.6,
+   "load": 0.0,
+   "degrees": 50
+  },
+  {
+   "setup": "batch",
+   "round": 1,
+   "want": [
+    512,
+    64
+   ],
+   "seconds": 1.54,
+   "read": 508,
+   "written": 64,
+   "read_s": 1113,
+   "write_s": 61.2,
+   "load": 0.0,
+   "degrees": 50
+  },
+  {
+   "setup": "plain",
+   "round": 1,
+   "want": [
+    512,
+    512
+   ],
+   "seconds": 6.49,
+   "read": 505,
+   "written": 512,
+   "read_s": 1201,
+   "write_s": 84.8,
+   "load": 0.0,
+   "degrees": 47
+  },
+  {
+   "setup": "plain",
+   "round": 1,
+   "want": [
+    2048,
+    64
+   ],
+   "seconds": 2.79,
+   "read": 2116,
+   "written": 64,
+   "read_s": 1222,
+   "write_s": 62.6,
+   "load": 0.0,
+   "degrees": 48
+  },
+  {
+   "setup": "plain",
+   "round": 1,
+   "want": [
+    512,
+    64
+   ],
+   "seconds": 1.53,
+   "read": 503,
+   "written": 64,
+   "read_s": 1188,
+   "write_s": 59.4,
+   "load": 0.0,
+   "degrees": 48
+  },
+  {
+   "setup": "plain",
+   "round": 1,
+   "want": [
+    8192,
+    64
+   ],
+   "seconds": 7.25,
+   "read": 8528,
+   "written": 64,
+   "read_s": 1363,
+   "write_s": 67.2,
+   "load": 0.0,
+   "degrees": 49
+  },
+  {
+   "setup": "plain",
+   "round": 1,
+   "want": [
+    8192,
+    512
+   ],
+   "seconds": 12.55,
+   "read": 8534,
+   "written": 512,
+   "read_s": 1363,
+   "write_s": 82.2,
+   "load": 0.0,
+   "degrees": 49
+  },
+  {
+   "setup": "plain",
+   "round": 1,
+   "want": [
+    2048,
+    512
+   ],
+   "seconds": 8.03,
+   "read": 2107,
+   "written": 512,
+   "read_s": 1221,
+   "write_s": 81.9,
+   "load": 0.0,
+   "degrees": 45
+  },
+  {
+   "setup": "plain",
+   "round": 1,
+   "want": [
+    2048,
+    1536
+   ],
+   "seconds": 20.3,
+   "read": 2114,
+   "written": 1536,
+   "read_s": 1218,
+   "write_s": 83.0,
+   "load": 0.0,
+   "degrees": 46
+  }
+ ]
+}

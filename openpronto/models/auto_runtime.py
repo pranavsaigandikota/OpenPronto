@@ -784,7 +784,9 @@ def ensure_ollama_healthy(host: str = LLM.host, *, wait_s: float = 15.0) -> tupl
         pass
     guess = speculation_env(_installed_ollama_version(exe))
     os.environ.update(guess)            # so that check_speculation knows it has something to check
-    env = {**os.environ, **prof.ollama_env(), "OLLAMA_MODELS": str(models_dir)}
+    from openpronto.models import tune
+
+    env = {**os.environ, **prof.ollama_env(), **tune.engine_env(), "OLLAMA_MODELS": str(models_dir)}
     try:
         subprocess.Popen(
             [exe, "serve"],

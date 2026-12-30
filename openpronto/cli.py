@@ -1143,11 +1143,12 @@ def _registry_size(name: str) -> int:
 
 
 def _tune(args: argparse.Namespace) -> int:
-    from openpronto.models import tune
+    from openpronto.models import setups, tune
     from openpronto.tools import pc_tools
 
     name = model_to_use(args.name.strip() if args.name else pc_tools.chat_model())
-    found = tune.tune(name, pc_tools.effective_ctx(), say=note, again=True)
+    note("This takes one to five minutes and loads the model several times. Your Ollama keeps running.")
+    found = tune.compare(name, pc_tools.effective_ctx(), say=note)
     if found is None:
         raise Problem("It could not be measured. Check that Ollama is running and nothing else is using the model.", FAILED)
     if args.json:
@@ -1155,7 +1156,10 @@ def _tune(args: argparse.Namespace) -> int:
     else:
         before = found.get("before")
         out(f"{clean(name)}: {found['why']}")
-        out(f"Reading {before['read'] if before else found['read']} -> {found['read']} tokens a second, writing {found['write']}.")
+        out(f"Reading {before['read']} -> {found['read']} tokens a second, writing {before['write']} -> {found['write']}.")
+        if found["env"] and not setups.cache_on():
+            out("The expert cache is an engine setting. Pronto uses it whenever it starts Ollama itself. To use it with an Ollama that is already running,")
+            out("add LLAMA_ARG_MOE_CACHE_FIT=1 to your Windows environment variables, then quit Ollama from the tray and start it again.")
     return OK
 
 

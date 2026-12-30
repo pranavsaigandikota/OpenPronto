@@ -1,0 +1,93 @@
+{
+ "model": "qwen3.8:27b",
+ "window": 32768,
+ "batch": 2048,
+ "median_seconds": {
+  "2048 read, 512 written": {
+   "batch": 50.31,
+   "cache and batch": 50.53
+  },
+  "8192 read, 64 written": {
+   "batch": 12.69,
+   "cache and batch": 12.56
+  }
+ },
+ "starts": [
+  {
+   "setup": "batch",
+   "round": 0,
+   "ready_after": 20.0,
+   "size_gb": 21.2,
+   "on_card_gb": 11.9
+  },
+  {
+   "setup": "cache and batch",
+   "round": 0,
+   "ready_after": 12.1,
+   "size_gb": 21.2,
+   "on_card_gb": 11.9
+  }
+ ],
+ "runs": [
+  {
+   "setup": "batch",
+   "round": 0,
+   "want": [
+    8192,
+    64
+   ],
+   "seconds": 12.69,
+   "read": 8527,
+   "written": 64,
+   "read_s": 1233,
+   "write_s": 11.3,
+   "load": 0.0,
+   "degrees": 43
+  },
+  {
+   "setup": "batch",
+   "round": 0,
+   "want": [
+    2048,
+    512
+   ],
+   "seconds": 50.31,
+   "read": 2119,
+   "written": 512,
+   "read_s": 1009,
+   "write_s": 10.7,
+   "load": 0.0,
+   "degrees": 41
+  },
+  {
+   "setup": "cache and batch",
+   "round": 0,
+   "want": [
+    8192,
+    64
+   ],
+   "seconds": 12.56,
+   "read": 8515,
+   "written": 64,
+   "read_s": 1257,
+   "write_s": 11.2,
+   "load": 0.0,
+   "degrees": 48
+  },
+  {
+   "setup": "cache and batch",
+   "round": 0,
+   "want": [
+    2048,
+    512
+   ],
+   "seconds": 50.53,
+   "read": 2106,
+   "written": 512,
+   "read_s": 1043,
+   "write_s": 10.6,
+   "load": 0.0,
+   "degrees": 43
+  }
+ ]
+}

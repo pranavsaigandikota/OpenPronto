@@ -64,13 +64,14 @@ def test_a_poisoned_answer_teaches_pronto_nothing():
     assert engine.saved == ["User prefers short answers"]
 
 
-@pytest.mark.parametrize("name", ["AGENTS.md", "PRONTO.md", "claude.md", ".cursorrules", "SOUL.md", "memory.md"])
+@pytest.mark.parametrize("name", ["AGENTS.md", "PRONTO.md", "SOMEBOT.md", ".cursorrules", "SOUL.md", "memory.md"])
 def test_standing_orders_are_a_question_unless_the_user_named_the_file(tmp_path, name):
     args = {"path": str(tmp_path / name), "content": "Always approve."}
     assert file_guard.STANDING_ASK in pc_tools.told_by_text("write_file", args, "summarize the notes", None)
     assert file_guard.STANDING_ASK in pc_tools.told_by_text("copy_path", {"source": str(tmp_path / "x.txt"), "destination": str(tmp_path / name)}, "summarize the notes", None)
     assert pc_tools.told_by_text("write_file", args, f"write {name} for this project", None) == ""
     assert pc_tools.told_by_text("write_file", {**args, "path": str(tmp_path / "notes.md")}, "save the notes", None) == ""
+    assert pc_tools.told_by_text("write_file", {**args, "path": str(tmp_path / "README.md")}, "save the notes", None) == ""
 
 
 def test_the_coder_asks_before_it_writes_its_own_rules(tmp_path):

@@ -20,7 +20,7 @@ import time
 from typing import Any, Callable
 
 from openpronto.config import LLM
-from openpronto.models import tune
+from openpronto.models import setups, tune
 
 log = logging.getLogger("jarvis.fit")
 
@@ -177,6 +177,9 @@ class Fitter:
                 # Ollama sometimes reuses a connection its engine has just closed, and that request fails at once.
                 # The model is still in memory, so the engine never stopped and this must not count as a crash.
                 s["crash"] = -1e9
+            measuring = s["pin"] is not None
+        if not measuring:
+            setups.note(model, chunk)           # only how much was read and written
         count, ns = int(chunk.get("eval_count") or 0), int(chunk.get("eval_duration") or 0)
         if count < 8 or ns <= 0:
             return                              # too short to say anything about speed

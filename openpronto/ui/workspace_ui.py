@@ -3726,6 +3726,7 @@ class WorkspaceWindow(QWidget):
         ran_out = False
         before: dict[Path, str] = {}    # the files this job changed, as they were
         off_told, same_again = 0, 0
+        sure_of, doubted = "", None         # what it said when its moves were done and looked right, and the round in which it was asked about more of them
         approve_all = (stage or {}).get("approve_all") or file_guard.ApproveAll()
         changes: list[tuple[str, str, str]] = []     # every step meant to change something: (tool, what, why it failed or "")
         began = time.time()
@@ -3991,6 +3992,8 @@ class WorkspaceWindow(QWidget):
                     off = pc_tools.looks_off(typed, places, before)
                     off_told += bool(off)
                     rethink = bool(off)
+                    if not off and not unfinished() and any(c[0] in ("move_path", "delete_path") for c in changes):
+                        sure_of = text.strip()[:900]
                     if state:
                         msgs.append({"role": "assistant", "content": text})
                         msgs.append({"role": "user", "content": (
@@ -4096,6 +4099,10 @@ class WorkspaceWindow(QWidget):
                             result = "\n".join([pc_tools.SAME_AGAIN, *off])
                             if same_again >= 2:         # Gemma 4 12B wrote the same four lines twenty times over
                                 budget = min(budget, round_no + 1)
+                    elif sure_of and doubted in (None, round_no) and name in ("move_path", "delete_path"):
+                        # Asked to look once more, Gemma 4 12B moved the files that it had rightly left alone.
+                        doubted, rethink = round_no, True
+                        result = pc_tools.SECOND_THOUGHTS.format(said=sure_of)
                     else:
                         if needs_ok:
                             # A different action changes the situation, so an earlier one may be worth repeating.

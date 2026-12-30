@@ -626,7 +626,7 @@ class Scheduler:
         if status == "stopped":
             self._save()
             return
-        if r.kind == "watch" and status in ("done", "ask_user"):
+        if r.kind == "watch" and status in ("done", "partial", "ask_user"):
             verdict = await self._judge(r, prev, prev_t, summary)
             self._track(r, summary, verdict)
             r.last_result = summary

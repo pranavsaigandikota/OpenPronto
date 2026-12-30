@@ -58,7 +58,7 @@ What this does not hold back:
 - **A local MCP server** is a program with your rights. Pronto checks the paths it hands over, and not what the server does.
 - **The desktop agent** clicks in other programs. It doesn't type into terminals or delete in File Explorer. It can still change files through a program's own menus. Before typing into an editor it knows to have a terminal, such as VS Code, it asks. It doesn't know every editor. In other windows, if you asked it to write or type something, it does so without another question.
 - **Programs that you start** can do what they always could.
-- **Undo** keeps files on this PC. It is no backup. Copies older than 30 days are deleted the next time Pronto keeps one. When the drive is full, a change that can't be kept for undo isn't made.
+- **Undo** keeps files on this PC. It is no backup. Copies older than 30 days are deleted when the window is open, or the next time Pronto keeps one. When the drive is full, a change that can't be kept for undo isn't made.
 - **Two copies of Pronto**, such as the window and a terminal, don't wait for each other. If both change one file in the same moment, the last one wins. Undo has the version before it.
 
 ## Locked down mode

@@ -902,7 +902,7 @@ class WebAgent:
             if found:
                 if self.job:
                     self.job.post(self.label, f"Partial findings: {found[:300]}")
-                return SubResult(t.id, self.name, t.goal, "done", f"Partial (ran out of steps): {found[:300]}", found, AGENT.web_max_steps)
+                return SubResult(t.id, self.name, t.goal, "partial", f"Partial (ran out of steps): {found[:300]}", found, AGENT.web_max_steps)
             return SubResult(t.id, self.name, t.goal, "failed", f"ran out of steps ({AGENT.web_max_steps})", "", AGENT.web_max_steps)
         except asyncio.CancelledError:
             return SubResult(t.id, self.name, t.goal, "stopped", "stopped", "", len(self.steps))
@@ -1330,7 +1330,7 @@ class Swarm:
                         results[t.id] = SubResult(t.id, "agent", t.goal, "failed", f"error: {e}")
                     log.info("job %d sub-task %s (%s) %s: %s", job.id, t.id, results[t.id].agent, results[t.id].status,
                              results[t.id].summary[:160])
-                    if results[t.id].status == "done" and t.kind == "web":  # hand-off: everyone sees finished work
+                    if results[t.id].status in ("done", "partial") and t.kind == "web":  # hand-off: everyone sees what was found
                         job.post(f"{results[t.id].agent} {t.role}".strip(),
                                  f"[{t.goal[:80]}] {results[t.id].result or results[t.id].summary}")
             job.stage = "writing the answer"
@@ -1486,7 +1486,7 @@ class Swarm:
             if self.hub.visible and not settings.agent_browser_visible:
                 # watch mode: let the user see the finish, then tidy the window away
                 if result is not None and not page.is_closed() and result.status != "stopped":
-                    await agent._cursor(*agent._pos, "\u2714 done" if result.status == "done" else f"\u2716 {result.status}")
+                    await agent._cursor(*agent._pos, "\u2714 done" if result.status == "done" else "only partly" if result.status == "partial" else f"\u2716 {result.status}")
                     await asyncio.sleep(3)
                 try:
                     await page.close()
@@ -1516,7 +1516,8 @@ class Swarm:
                 "'try again'. After that I'll stay signed in and work in the background."
             )
         statuses = {r.status for r in rs}
-        status = "done" if statuses <= {"done"} else ("ask_user" if statuses & {"ask_user", "staged"} else "failed")
+        status = ("done" if statuses <= {"done"} else "ask_user" if statuses & {"ask_user", "staged"}
+                  else "partial" if statuses <= {"done", "partial"} else "failed")
         body = "\n\n".join(f"[{r.agent} agent, {r.status}] Task: {r.goal}\nSummary: {r.summary}\nResult: {r.result}" for r in rs)
         msg = await self.client.chat(
             [
@@ -1533,6 +1534,9 @@ class Swarm:
             options={"temperature": 0.3, "num_predict": 220},
         )
         spoken = (msg.get("content") or "").strip() or "; ".join(r.summary for r in rs)
+        short = sum(r.status == "partial" for r in rs)
+        if short:       # said by the code: a model leaves this out
+            spoken += f" This is only partly done: {short} part{'s' if short > 1 else ''} ran out of steps before finishing."
         if job.files:
             names = ", ".join(Path(f).name for f in job.files)
             spoken += f" The draft is saved in your Pronto workspace ({names})."

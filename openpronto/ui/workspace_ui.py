@@ -1218,6 +1218,7 @@ class WorkspaceWindow(QWidget):
         self.approval_requested.connect(self._ask_approval)
         self.addon_done.connect(lambda said: Box.information(self, "Pronto", said))
         QTimer.singleShot(20_000, self._look_for_update)
+        QTimer.singleShot(40_000, self._empty_old_undo)
         self.skill_checked.connect(self._on_skill_checked)
         from openpronto.safety.safety_gate import gate
         gate.set_install_approver(lambda action: self._approved(ASSISTANT_NAME, action, JARVIS_KEY) in {"once", "all"})
@@ -5202,6 +5203,12 @@ class WorkspaceWindow(QWidget):
             self.addon_done.emit(said)
 
         threading.Thread(target=work, daemon=True).start()
+
+    def _empty_old_undo(self) -> None:
+        """Also when nothing is changed for weeks, the old copies go."""
+        from openpronto.safety.safety_gate import gate
+
+        threading.Thread(target=gate.undo_mgr.prune, daemon=True).start()
 
     def _look_for_update(self, asked: bool = False) -> None:
         """In the background. Says nothing unless there is news, or the user pressed the button."""

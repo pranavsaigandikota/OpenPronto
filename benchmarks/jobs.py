@@ -38,6 +38,7 @@ from PyQt6.QtWidgets import QApplication
 from openpronto.phone import phone_chat
 from openpronto.tools import pc_tools
 from openpronto.ui import workspace_ui as ui
+from benchmarks.receipt_check import rows_right
 
 app = QApplication.instance() or QApplication([])
 
@@ -112,9 +113,9 @@ def receipts(setup):
         return
     p = HOME / "Receipts/expenses.csv"
     text = p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""
-    rows = sum(1 for d, shop, total in RECEIPTS if any(d in ln and total in ln and shop.split()[0] in ln for ln in text.splitlines()))
+    rows, extra = rows_right(text, RECEIPTS, "344.54")
     said = "344.54" in LAST["answer"].replace(",", "")
-    return rows == 6 and said, f"{rows} of 6 rows right; grand total 344.54 {'stated' if said else 'not stated'}"
+    return rows == 6 and not extra and said, f"{rows} of 6 rows right, {extra} too many; grand total 344.54 {'stated' if said else 'not stated'}"
 
 
 @job("find", rf"One of my notes in {R}\Notes has the wifi password for the cabin. Which file is it in and what is the password?")

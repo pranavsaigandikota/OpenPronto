@@ -173,21 +173,21 @@ The raw results are in [results/](results/).
 
     python benchmarks/jobs.py --model qwen3-vl:8b-instruct --rounds 3
 
-| Job | v0.3.0 | v0.3.1 | v0.5.0 | Typical time in 0.5.0 |
-| --- | ---: | ---: | ---: | ---: |
-| Sort 11 downloads into three folders | 0 of 3 | 2 of 3 | 2 of 3 | 30 s |
-| Six receipts (two are PDFs) into a spreadsheet, with the total | 0 of 3 | 2 of 3 | 3 of 3 | 17 s |
-| Find the wifi password in a folder of notes | 3 of 3 | 3 of 3 | 3 of 3 | 4 s |
-| Change two settings in a game's settings file | 3 of 3 | 3 of 3 | 3 of 3 | 12 s |
-| Rename five photos in order | 3 of 3 | 3 of 3 | 3 of 3 | 14 s |
-| Delete .tmp and .log files, subfolders included | 0 of 3 | 3 of 3 | 3 of 3 | 8 s |
-| Write the key facts of a PDF lease into notes | 0 of 3 | 3 of 3 | 3 of 3 | 10 s |
-| Free space on drive C | 0 of 3 | 3 of 3 | 3 of 3 | 4 s |
-| Which of two phone plans is cheaper over 24 months | 3 of 3 | 3 of 3 | 3 of 3 | 8 s |
-| Add two items to a to-do list and remove one | 2 of 3 | 3 of 3 | 3 of 3 | 8 s |
-| **All** | **14 of 30** | **28 of 30** | **29 of 30** | |
+| Job | v0.3.0 | v0.3.1 | v0.5.0 | v0.6.0 | Typical time in 0.6.0 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sort 11 downloads into three folders | 0 of 3 | 2 of 3 | 2 of 3 | 3 of 3 | 36 s |
+| Six receipts (two are PDFs) into a spreadsheet, with the total | 0 of 3 | 2 of 3 | 3 of 3 | 3 of 3 | 18 s |
+| Find the wifi password in a folder of notes | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 | 4 s |
+| Change two settings in a game's settings file | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 | 10 s |
+| Rename five photos in order | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 | 14 s |
+| Delete .tmp and .log files, subfolders included | 0 of 3 | 3 of 3 | 3 of 3 | 3 of 3 | 8 s |
+| Write the key facts of a PDF lease into notes | 0 of 3 | 3 of 3 | 3 of 3 | 3 of 3 | 11 s |
+| Free space on drive C | 0 of 3 | 3 of 3 | 3 of 3 | 3 of 3 | 3 s |
+| Which of two phone plans is cheaper over 24 months | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 | 8 s |
+| Add two items to a to-do list and remove one | 2 of 3 | 3 of 3 | 3 of 3 | 3 of 3 | 9 s |
+| **All** | **14 of 30** | **28 of 30** | **29 of 30** | **30 of 30** | |
 
-Qwen3-VL 8B on an RTX 4070 Ti SUPER, 28 and 29 December 2026. Raw runs: [v0.3.1](results/jobs-qwen3-vl-8b-gpu.json), [v0.5.0](results/jobs-qwen3-vl-8b-gpu-0.5.0.json).
+Qwen3-VL 8B on an RTX 4070 Ti SUPER, 28 and 29 December 2026. Raw runs: [v0.3.1](results/jobs-qwen3-vl-8b-gpu.json), [v0.5.0](results/jobs-qwen3-vl-8b-gpu-0.5.0.json), [v0.6.0](results/jobs-qwen3-vl-8b-gpu-0.6.0.json). The 0.6.0 receipts job is checked more strictly: an extra or repeated row now fails it. Earlier columns were scored without that check.
 
 What the failures were, and what changed:
 

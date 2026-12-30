@@ -2,7 +2,7 @@
 
 **An AI team for the PC you already have.** Tell Pronto what you need in plain words. It compares contracts, turns receipts into a spreadsheet, sorts your files, fixes code, and sends out up to six helpers that research at the same time, each with its own cursor. It's free, it needs no account, and with a local model your files stay on your PC.
 
-**Fast answers, and right ones.** Without a graphics card, we cut the wait for the first words from 20 seconds to 3, with the same model. Pronto now gets 29 of 30 everyday jobs right, up from 14, also with the same model, and 14 of 15 coding jobs it had never seen with a slightly larger one. [How we measured, misses included](benchmarks/README.md)
+**Fast answers, and right ones.** Without a graphics card, we cut the wait for the first words from 20 seconds to 3, with the same model. On ten everyday jobs we tuned it on, runs passed went from 14 of 30 to 30 of 30, also with the same model. With a slightly larger one it passed 14 of 15 runs of coding jobs it had never seen. [How we measured, misses included](benchmarks/README.md)
 
 **It doesn't just say "done".** Pronto looks at your disk after a job and tells you when a step failed. It asks before risky changes, and many can be undone.
 
@@ -149,7 +149,7 @@ Small local models get things wrong. We measured how often, on one fast desktop 
 | Gemma 4 12B | Graphics card | 41 of 42 (98%) | 3 s |
 | Qwen3-VL 8B | Graphics card | 98 of 105 (93%) | 1 s |
 
-**Ten jobs from start to finish,** such as tidying a folder or turning receipts into a spreadsheet, three times each with Qwen3-VL 8B: 29 of 30 runs passed in 0.5.0, up from 14 in 0.3.0. We fixed Pronto until most of these passed, so they are not a fair test of new jobs. Rounds while we worked on 0.5.0 gave between 25 and 30.
+**Ten jobs from start to finish,** such as tidying a folder or turning receipts into a spreadsheet, three times each with Qwen3-VL 8B: 30 of 30 runs passed in 0.6.0, up from 14 in 0.3.0. We fixed Pronto until most of these passed, so this shows the fixes work, not how it does on new jobs. Rounds while we worked on 0.5.0 gave between 25 and 30.
 
 **12 small coding jobs** with [the Coder](docs/CODER.md#what-we-measured), checked by a test the model never saw. Five of them were not used while we built it:
 

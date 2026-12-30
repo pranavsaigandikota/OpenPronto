@@ -1,4 +1,10 @@
 """Whether a table of receipts is right: every receipt once, and nothing else."""
+import re
+
+
+def no_home_paths(text: str) -> str:
+    """Take this PC's user folder out of results written as JSON, also where a listing cut the path short."""
+    return re.sub(r'''[A-Za-z]:\\\\Users\\\\[^"\\]*(?:\\\\AppData(?:\\\\Local(?:\\\\Temp(?:\\\\[\w-]*)?)?)?)?''', "<home>", text)
 
 
 def rows_right(text: str, receipts: list[tuple[str, str, str]], total: str) -> tuple[int, int]:

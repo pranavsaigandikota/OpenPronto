@@ -38,7 +38,7 @@ from PyQt6.QtWidgets import QApplication
 from openpronto.phone import phone_chat
 from openpronto.tools import pc_tools
 from openpronto.ui import workspace_ui as ui
-from benchmarks.receipt_check import rows_right
+from benchmarks.receipt_check import no_home_paths, rows_right
 
 app = QApplication.instance() or QApplication([])
 
@@ -304,8 +304,8 @@ with (patch.object(ui.WorkspaceWindow, "_check_ollama"), patch.object(ui.instant
         if mine:
             print(f"  {name:9} {sum(r['passed'] for r in mine)} of {len(mine)}   {mine[-1]['note']}")
     saved = Path(__file__).resolve().parent / "results" / f"jobs-{re.sub(r'[^A-Za-z0-9.]+', '-', MODEL)}.json"
-    saved.write_text(json.dumps({"model": MODEL, "passed": done, "runs": len(results), "results": json.loads(json.dumps(results).replace(json.dumps(R)[1:-1], "<work>"))},
-                                indent=1, ensure_ascii=False), encoding="utf-8")
+    saved.write_text(no_home_paths(json.dumps({"model": MODEL, "passed": done, "runs": len(results), "results": json.loads(json.dumps(results).replace(json.dumps(R)[1:-1], "<work>"))},
+                                indent=1, ensure_ascii=False)), encoding="utf-8")
     print(f"Details: {saved}")
     win.close()
 sys.stdout.flush()

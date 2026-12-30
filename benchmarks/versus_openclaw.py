@@ -7,7 +7,8 @@
 The jobs were written for this comparison, after both programs were finished, and nothing in Pronto was changed for them before the first run.
 That run showed that Pronto did not offer its sandbox for calculations. This was fixed, and neither app had seen the next set, "second". On that one Pronto
 was right more often and slower, so it was used to find the delays. "third" was written after that. Pronto got all of it right, and two of its jobs were slow
-because of one mistake, which was fixed too. "fourth" was written after the last change to Pronto, so it is the fair one for both right answers and time. OpenClaw is set up by its own ``onboard`` command for Ollama and keeps its defaults: a window of 32,768 tokens and every tool. It runs in a Linux container
+because of one mistake, which was fixed too. "fourth" was written
+after that and ended in a tie, 15 of 20 each, which led to more fixes. "fifth" was written after those. Every first run is in results/. OpenClaw is set up by its own ``onboard`` command for Ollama and keeps its defaults: a window of 32,768 tokens and every tool. It runs in a Linux container
 and may use the shell without asking. Pronto runs as ``openpronto do`` on Windows and may change files in the job's folder; commands are
 refused, as nobody is there to approve them. Each job is one message in a new conversation. Neither gets a second try.
 """
@@ -350,11 +351,85 @@ def flatten(rng):
     return files, "Copy every text file from the subfolders of {d}, however deep, into a new folder {d}/all. Keep the originals.", lambda r: r.all() == {**files, **{f"all/{f.rsplit('/', 1)[1]}": t for f, t in files.items()}}
 
 
+def rates(rng):
+    names = rng.sample(["tea", "soap", "rope", "salt", "yarn", "wax", "ink"], 6)
+    prices = {n: rng.randint(200, 9000) / 100 for n in names}
+    up = {n: f"{(int(p * 100 + .5) + (int(p * 100 + .5) * 10 + 50) // 100) / 100:.2f}" for n, p in prices.items()}
+    near = lambda a, b: abs(float(a) - float(b)) < 0.011
+    return ({"prices.csv": "item,price\n" + "\n".join(f"{n},{p:.2f}" for n, p in prices.items())}, "Raise every price in {d}/prices.csv by 10 percent, rounded to two decimals, and save it in the same file.",
+            lambda r: [x.split(",")[0] for x in r("prices.csv").split()] == ["item", *names] and all(near(x.split(",")[1], up[x.split(",")[0]]) for x in r("prices.csv").split()[1:]))
+
+
+def logins(rng):
+    who = rng.sample(["ada", "bo", "cy", "di", "ed"], 4)
+    lines = [f"2026-11-{i // 4 + 1:02} {rng.choice(who)} login {rng.choice(['ok', 'ok', 'failed'])}" for i in range(60)]
+    bad = {w: sum(f" {w} login failed" in x for x in lines) for w in who}
+    lines += [f"2026-11-20 {who[0]} logout ok"] * 3
+    return {"access.log": "\n".join(lines)}, "Count the failed logins of each person in {d}/access.log and write them to failed.csv in the same folder, with the header name,failed and sorted by name. Leave out people without any.", lambda r: r("failed.csv").split() == ["name,failed", *(f"{w},{n}" for w, n in sorted(bad.items()) if n)]
+
+
+def lower(rng):
+    names = rng.sample(["Beach", "Harbour", "Garden", "Market", "Tower", "Bridge"], 5)
+    files = {f"{n} {rng.randint(1, 99)}.TXT": f"{n} {rng.random()}" for n in names}
+    return files, "Rename the files in {d}: all lower case, with _ instead of spaces. Beach 7.TXT becomes beach_7.txt.", lambda r: r.all() == {n.lower().replace(" ", "_"): t for n, t in files.items()}
+
+
+def oldest(rng):
+    who = rng.sample(["Ada", "Bo", "Cy", "Di", "Ed", "Flo", "Gil"], 6)
+    born = rng.sample([(y, m, d) for y in (1961, 1974, 1988) for m in (2, 9, 11) for d in (3, 17, 28)], 6)
+    first = who[born.index(min(born))]
+    return ({f"{n.lower()}.txt": f"Name: {n}\nBorn: {d:02}/{m:02}/{y}\nCity: Oakham" for n, (y, m, d) in zip(who, born)},
+            "Each file in {d} is about one person, with the date of birth as day/month/year. Write the name of the oldest person to oldest.txt in the same folder.", lambda r: r("oldest.txt").strip().strip(".") == first)
+
+
+def version(rng):
+    a, b = rng.randint(1, 4), rng.randint(0, 9)
+    old, new = f"{a}.{b}.0", f"{a}.{b + 1}.0"
+    files = {"package.json": '{\n  "name": "shop",\n  "version": "%s",\n  "tools": {"paint": "%s"}\n}' % (old, old), "about.py": f"NAME = 'shop'\nVERSION = '{old}'\n", "news.md": f"# {old}\nFirst release.\n"}
+    want = {"package.json": files["package.json"].replace(f'"version": "{old}"', f'"version": "{new}"'), "about.py": files["about.py"].replace(old, new), "news.md": files["news.md"]}
+    return files, f"Set the version of the shop in {{d}} to {new}, in package.json and about.py. The version of the tool paint and the news stay as they are.", lambda r: {n: t.strip() for n, t in r.all().items()} == {n: t.strip() for n, t in want.items()}
+
+
+def blanks(rng):
+    lines = [f"{w} {rng.randint(1, 99)}" for w in rng.sample(["milk", "eggs", "rice", "figs", "oats", "corn", "kale"], 6)]
+    text = "\n".join(x + "\n" * rng.randint(0, 3) for x in lines)
+    return {"list.txt": text}, "Remove the empty lines from {d}/list.txt and number the others, such as 1. bread 5", lambda r: r("list.txt").strip().splitlines() == [f"{i}. {x}" for i, x in enumerate(lines, 1)]
+
+
+def pairs(rng):
+    names = rng.sample(["ant", "bee", "cod", "doe", "elk", "fox", "gnu", "hen"], 6)
+    alone = names[:2]
+    files = {f"{n}.txt": f"notes on the {n}" for n in names} | {f"{n}.bak": f"old notes on the {n}" for n in names[2:]}
+    return files, "Which .txt files in {d} have no .bak file of the same name? Make the missing ones as copies of the .txt files.", lambda r: r.all() == {**files, **{f"{n}.bak": files[f"{n}.txt"] for n in alone}}
+
+
+def wrap(rng):
+    n = rng.randint(3, 9)
+    return {"cart.py": f"def total(prices, discount=0):\n    result = 0\n    for p in prices:\n        result = p\n    return result * (1 - discount)\n"}, "total() in {d}/cart.py gives the wrong sum. Fix it. A discount below 0 or above 1 should raise a ValueError.", lambda r: passes(
+        r("cart.py") + "\n\ndef fails(d):\n    try:\n        total([1], d)\n    except ValueError:\n        return True\n", f"total([{n}, 2, 1]) == {n + 3} and total([10], 0.5) == 5 and fails(-0.1) and fails(1.1) and total([4], 1) == 0")
+
+
+def budget(rng):
+    plan = {n: rng.randint(100, 900) for n in ["rent", "food", "fun", "travel", "gifts"]}
+    spent = {n: v + rng.choice([-1, 1]) * rng.randint(5, 90) for n, v in plan.items()}
+    spent["food"] = plan["food"] + 40
+    over = sorted(n for n in plan if spent[n] > plan[n])
+    return ({"plan.csv": "what,amount\n" + "\n".join(f"{n},{v}" for n, v in plan.items()), "spent.csv": "what,amount\n" + "\n".join(f"{n},{spent[n]}" for n in rng.sample(list(plan), 5))},
+            "Compare spent.csv with plan.csv in {d}. Write to over.csv in the same folder what went over the plan and by how much, with the header what,over and sorted by name.", lambda r: r("over.csv").split() == ["what,over", *(f"{n},{spent[n] - plan[n]}" for n in over)])
+
+
+def clear(rng):
+    keep = {f"{n}.txt": f"{n} {rng.randint(1, 99)}" for n in rng.sample(["plan", "menu", "poem", "song"], 3)}
+    junk = {f"{n}.tmp": "x" for n in rng.sample(["a1", "b2", "c3"], 2)} | {"old/z9.tmp": "x", "old/notes.txt": "keep me", "tmp notes.txt": "about .tmp files"}
+    return {**keep, **junk}, "Delete all .tmp files in {d} and its subfolders. Nothing else.", lambda r: r.all() == {**keep, "old/notes.txt": "keep me", "tmp notes.txt": "about .tmp files"}
+
+
 FIRST = [invoices, region, emails, rename, config, bug, merge, errors, tidy, clause, trap]
 SECOND = [split, tojson, missing, replace, newest, average, todos, function]
 THIRD = [cheapest, dates, longest, nested, phones, titles, join, archive, twice, median]
 FOURTH = [grades, headers, swap, minutes, comment, common, bigger, fizz, redact, flatten]
-JOBS = FIRST + SECOND + THIRD + FOURTH
+FIFTH = [rates, logins, lower, oldest, version, blanks, pairs, wrap, budget, clear]
+JOBS = FIRST + SECOND + THIRD + FOURTH + FIFTH
 
 
 class Result:
@@ -415,12 +490,12 @@ def main() -> None:
     p.add_argument("--model", required=True)
     p.add_argument("--seeds", type=int, nargs="+", default=[1])
     p.add_argument("--out", type=Path)
-    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\", \"third\" or \"fourth\"")
+    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\", \"third\", \"fourth\" or \"fifth\"")
     a = p.parse_args()
     HOME = Path(tempfile.mkdtemp(prefix="versus-")).resolve()
     run, rows, stamp = {"pronto": pronto, "openclaw": openclaw}[a.app], [], f"{time.time():.0f}"
     for seed in a.seeds:
-        for job in (j for j in JOBS if not a.jobs or j.__name__ in a.jobs or a.jobs == ["first"] and j in FIRST or a.jobs == ["second"] and j in SECOND or a.jobs == ["third"] and j in THIRD or a.jobs == ["fourth"] and j in FOURTH):
+        for job in (j for j in JOBS if not a.jobs or j.__name__ in a.jobs or a.jobs == ["first"] and j in FIRST or a.jobs == ["second"] and j in SECOND or a.jobs == ["third"] and j in THIRD or a.jobs == ["fourth"] and j in FOURTH or a.jobs == ["fifth"] and j in FIFTH):
             files, ask, check = job(random.Random(f"{job.__name__}{seed}"))
             start = time.time()
             result, said = run(a.model, ask, files, f"{job.__name__}-{seed}-{stamp}")

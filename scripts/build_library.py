@@ -104,7 +104,7 @@ STATUS = {
 CONNECTIONS = {"gmail": "tried", "context7": "answers", "microsoft_learn": "answers", "deepwiki": "answers", "hugging_face": "answers"}
 MODELS = (
     ("Gemma 4 12B", "Our pick for a 16 GB graphics card, and for coding.", "gemma4:12b", "It passed 35 of 36 of our small coding jobs."),
-    ("Qwen3-VL 8B", "Sees pictures and your screen. For about 10 GB of graphics memory and up.", "qwen3-vl:8b-instruct", "It passed 29 of 30 runs of our ten everyday jobs."),
+    ("Qwen3-VL 8B", "Sees pictures and your screen. For about 10 GB of graphics memory and up.", "qwen3-vl:8b-instruct", "It passed 30 of 30 runs of the ten everyday jobs we tuned on, but 6 of 10 unseen ones."),
     ("Qwen3 4B", "The best small model we tried for file jobs.", "qwen3:4b", "It thinks before it answers, so it is slower."),
     ("Qwen2.5 3B", "Fast, for chat and simple file jobs.", "qwen2.5:3b", "Its licence allows research and private use only."),
     ("Qwen2.5 0.5B", "Runs on almost any PC. Only good for chat.", "qwen2.5:0.5b", "It failed most of our file jobs. Setup installs it so that Pronto can talk from the start."),

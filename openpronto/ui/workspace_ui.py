@@ -3762,6 +3762,7 @@ class WorkspaceWindow(QWidget):
                 tool in ("append_text", "edit_file") and not why and what.split(" ")[-1] == c[1].split(" ")[-1] for tool, what, why in changes[i + 1:]))]
         try:
             extra_rounds, reviews_code = 0, False
+            rethink = False                 # something is visibly wrong with the result: without a thought, the model writes the same again
             ahead = work_loop.look_ahead(typed) if use_tools and not (repairing or use_cloud or deep or images or long_task or skill) and (stage is not None or pc_tools.is_file_job(typed)) else []
             ahead = [c for c in ahead if any(t["function"]["name"] == c["function"]["name"] for t in tools)]
             for round_no in range(budget + 2 + MORE_ROUNDS):
@@ -3794,7 +3795,7 @@ class WorkspaceWindow(QWidget):
                 body = {"model": model, "messages": msgs, "stream": True,
                         "options": {"num_ctx": eff_ctx}}
                 if not use_cloud and not deep and "thinking" in (capabilities or []) and (profile["think"] == "off" or profile["think"] == "auto" and pc_tools.acts_first(
-                        model, typed, use_tools, repairing or reviews_code or bool(unfinished()) or str(msgs[-1].get("content") or "").startswith("The code failed"))):
+                        model, typed, use_tools, repairing or reviews_code or rethink or bool(unfinished()) or str(msgs[-1].get("content") or "").startswith("The code failed"))):
                     body["think"] = False
                 elif (profile["think"] == "low" or fit.tested(model).get("think") == "low") and not use_cloud and not deep and model.lower().startswith("gpt-oss"):
                     body["think"] = "low"        # the only family here with levels; others think or don't
@@ -3822,7 +3823,7 @@ class WorkspaceWindow(QWidget):
                 else:
                     pc_tools.keep_request_in_room(msgs, asked, eff_ctx, body.get("tools") or [], wish)
                 text, thinking, calls, last, done_reason = "", "", [], 0.0, ""
-                reviews_code = False            # thought about once, right after it was written
+                reviews_code = rethink = False  # thought about once, right after it was written
                 try:
                     for chunk in [{"message": {"tool_calls": ahead}}] if ahead and round_no == 0 else cloud_brain.chat_stream(body, use_cloud):
                         if key in self.cancel:
@@ -3894,7 +3895,7 @@ class WorkspaceWindow(QWidget):
                     msgs.append({"role": "user", "content": pc_tools.SERVICE_NUDGE if service else pc_tools.TOOL_NUDGE})
                     self.stream_chunk.emit(key, shown(""))
                     continue
-                if calls and round_no >= budget - 1 and extra_rounds < MORE_ROUNDS and (new_things >= 3 and not repairing or len(changes) >= 3 and not any(c[2] for c in changes[-3:])):
+                if calls and same_again < 2 and round_no >= budget - 1 and extra_rounds < MORE_ROUNDS and (new_things >= 3 and not repairing or len(changes) >= 3 and not any(c[2] for c in changes[-3:])):
                     # Out of steps in the middle of a job that is going well, such as reading or moving files one at a time: carry on rather than
                     # stop half way and have the model describe the rest as done.
                     budget += 4
@@ -3989,6 +3990,7 @@ class WorkspaceWindow(QWidget):
                         tools = [*tools, pc_tools.RUN_CODE]
                     off = pc_tools.looks_off(typed, places, before)
                     off_told += bool(off)
+                    rethink = bool(off)
                     if state:
                         msgs.append({"role": "assistant", "content": text})
                         msgs.append({"role": "user", "content": (
@@ -4003,6 +4005,7 @@ class WorkspaceWindow(QWidget):
                         continue
                 if may_go_on and 0 < off_told < 3 and not denied and (off := pc_tools.looks_off(typed, places, before)):
                     off_told += 2
+                    rethink = True
                     msgs.append({"role": "assistant", "content": text})
                     msgs.append({"role": "user", "content": "This is still not right:\n- " + "\n- ".join(off) + "\nWrite the file again with that put right, then give the final answer. "
                                  "If I really asked for it to be like this, say so." + pc_tools.UNSEEN_DRAFT})
@@ -4088,7 +4091,9 @@ class WorkspaceWindow(QWidget):
                         result = "Repeated action withheld. Verify the earlier result before trying again."
                         if pc_tools.says_the_same(name, args):
                             same_again += 1
-                            result = "\n".join([pc_tools.SAME_AGAIN, *pc_tools.looks_off(typed, places, before)])
+                            off = pc_tools.looks_off(typed, places, before)
+                            rethink = bool(off)
+                            result = "\n".join([pc_tools.SAME_AGAIN, *off])
                             if same_again >= 2:         # Gemma 4 12B wrote the same four lines twenty times over
                                 budget = min(budget, round_no + 1)
                     else:
@@ -4161,6 +4166,7 @@ class WorkspaceWindow(QWidget):
                             if pc_tools.is_change(name, args) and not (was and was <= gone and "Not found" in str(result)):
                                 changes.append((name, pc_tools.describe(name, args), pc_tools.did_not_work(name, args, str(result))))
                                 if not changes[-1][2]:
+                                    same_again = 0
                                     gone |= was
                                     _made[key] = [*_made.get(key, []), pc_tools.what_happened(name, args)][-40:]
                                     places += pc_tools.touched(name, args)

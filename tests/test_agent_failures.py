@@ -534,9 +534,9 @@ def test_what_can_be_seen_to_be_wrong_is_said(tmp_path):
     assert "ben, finn, dan" in off(ask, old, people_csv="person,age\nBath,39\nLyon,51\nOslo,72")[0]
     assert off(ask, old, people_csv="person,city,age\nBen,Bath,39\nFinn,Lyon,51\nDan,Oslo,72") == []
     ask = "Write folders.txt, one line each, such as work/new: 3, with a dot for the folder itself."
-    assert "spaces around" in off(ask, folders_txt=". : 1\nhome : 2")[0] and off(ask, folders_txt=".: 1\nhome: 2") == []
+    assert "spaces around" in off(ask, folders_txt=". : 1\nhome : 2")[0] and "“. : 1”" in off(ask, folders_txt="home: 2\n. : 1")[0] and off(ask, folders_txt=".: 1\nhome: 2") == []
     old = {"report.txt": "The VAT is on page 78. Ask about the VAT again.\nNOTE: keep this line."}
-    assert "The VAT is on page 78" in off("In report.txt, write out each term.", old, report_txt="value added tax (VAT)\nNOTE: keep this line.")[0]
+    assert "The VAT is on page 78" in off("In report.txt, write out each term, with the short form after it.", old, report_txt="value added tax (VAT)\nNOTE: keep this line.")[0]
     assert off("In report.txt, write out each term.", old, report_txt="The value added tax (VAT) is on page 78. Ask about the VAT again.\nNOTE: keep this line.") == []
     assert off("Delete everything about VAT from report.txt", old, report_txt="NOTE: keep this line.") == []
     assert off("Raise every price in a.csv by 10 percent", {"a.csv": "item,price\ntea,1.00\nink,2.00"}, a_csv="item,price\ntea,1.10\nink,2.20") == []

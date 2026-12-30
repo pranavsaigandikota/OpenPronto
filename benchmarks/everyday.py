@@ -223,6 +223,7 @@ def main() -> int:
         root.mkdir(parents=True)
         prompt, check, *images = make(root)
         R._local.root, R._local.calls, R._local.trace = root, 0, []
+        R._local.tools = R.FILE_TOOLS
 
         class Host:
             stream_started = stream_chunk = stream_finished = R._Signal()
@@ -230,6 +231,9 @@ def main() -> int:
 
             def _approved(self, *_a):
                 return "once"
+
+            def _bot(self, _bot_id):
+                return None
 
         host, key = Host(), f"everyday-{len(rows)}"
         timer = R.threading.Timer(args.timeout, host.cancel.add, (key,))
@@ -242,7 +246,7 @@ def main() -> int:
         except Exception as e:
             error = f"{type(e).__name__}: {e}"
         timer.cancel()
-        passed = not error and key not in host.cancel and bool(check(answer))
+        passed = not error and not answer.startswith("⚠") and key not in host.cancel and bool(check(answer))
         rows.append({"kind": kind, "name": make.__name__, "passed": passed, "seconds": round(time.perf_counter() - t0, 1), "error": error,
                      "answer": answer.replace(str(root), "<work>")[:600], "trace": R._local.trace})
         shown = error or " ".join(rows[-1]["answer"].split())[:150]

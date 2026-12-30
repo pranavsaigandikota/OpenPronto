@@ -20,6 +20,7 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - **Skill offers.** When a skill in the library fits your request, Pronto offers to add it.
 - A delete question lists everything inside the folder, under Details.
 - **OBS Studio** joins the ready-made connections. Not tried with OBS yet.
+- **One Pronto everywhere.** The app, its icon and the website now show the same character: a tan face with mint ears. If you gave yours another colour, it keeps it.
 
 **Safer by default**
 - **Your data is encrypted on the disk.** Chats, memory, activity, past jobs, the library, routines and study decks, with AES-256 and a key only your Windows account can open. Files you have are encrypted the first time this version opens them. An older version can't read them afterwards.
@@ -37,7 +38,10 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 **Fixed**
 - Asked to reword a message, Pronto could drop or move its deadline ("today" became "when you have a moment").
 - **Checking a finished job took too long.** With models that think, such as Gemma 4, the plan and the final check could each take up to half a minute.
-- **Counting and totals over files.** Pronto now offers the model its sandbox for these, where code runs on copies and needs no approval. Before, small models tried to do the sums themselves.
+- **Code for file jobs.** Pronto now offers the model its sandbox for every job with files. Code runs there on copies and needs no approval. Before, small models did sums, ages and lists in their heads.
+- **Results of that code reach your folder.** Pronto tells the model what its code made and where it belongs. Before, a file could stay behind in the sandbox while the job was called done.
+- **Replacing a word changes whole words only.** Renaming `calc` no longer turns `recalc` into something else, and changing number 4 leaves 40 alone.
+- Pronto no longer leaves a script in your folder that you didn't ask for.
 - A garbled tool call from the model no longer ends the job. Pronto asks the model for it again.
 - When an answer names a step that is still to do, such as "I need to update the file", Pronto has it done before it answers.
 - A step you did not approve is now reported as not done, whatever the model says.

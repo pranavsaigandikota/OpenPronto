@@ -11,6 +11,7 @@ Better control of your screen, encrypted chats, a processor-only mode and add-on
 - **Updates install by themselves** when you quit, after a checksum check. You can turn this off under Settings.
 - **Autopilot**, off by default and marked dangerous: changes, deletes and commands without asking.
 - **Safer defaults.** Pronto asks before saving a memory, changing a routine or typing into an editor. Delete questions list everything.
+- **A new icon.** The app now shows the same character as the website.
 - **OBS Studio** joins the ready-made connections.
 
 [Everything that changed](https://github.com/pranavsaigandikota/OpenPronto/blob/main/CHANGELOG.md)

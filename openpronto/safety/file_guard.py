@@ -910,6 +910,30 @@ def typing_refused(hwnd: int) -> str:
     return "refused: Pronto doesn't type into a terminal, because a command there runs without a check." if window_class(hwnd) in _TERMINAL else ""
 
 
+# Editors with a terminal of their own inside them. The window looks like any other, so the program's name is all there is to go by.
+_EDITORS = frozenset("code code-insiders vscodium cursor windsurf zed devenv idea64 pycharm64 webstorm64 phpstorm64 clion64 goland64 rider64 rustrover64 studio64 fleet".split())
+
+
+def program_of(hwnd: int) -> str:
+    """The name of the program a window belongs to, lower case and without .exe, or ""."""
+    if not (WIN and hwnd):
+        return ""
+    import psutil
+
+    pid = _w.DWORD()
+    ctypes.windll.user32.GetWindowThreadProcessId(_w.HWND(hwnd), ctypes.byref(pid))
+    try:
+        return psutil.Process(pid.value).name().lower().removesuffix(".exe")
+    except (psutil.Error, ValueError):
+        return ""
+
+
+def types_into_an_editor(hwnd: int) -> str:
+    """The editor's name when keys sent to this window could land in its terminal, else ""."""
+    name = program_of(hwnd)
+    return name if name in _EDITORS else ""
+
+
 def window_class(hwnd: int) -> str:
     if not (WIN and hwnd):
         return ""

@@ -623,6 +623,26 @@ def _find_file(name: str, workspace_hint: str = "") -> Path | None:
     return matches[0]
 
 
+def asks_first(name: str, args: dict, hwnd: int = 0) -> str:
+    """Steps that change what Pronto does later, or could run a command, and so wait for a yes however they were asked for."""
+    from openpronto.safety import file_guard
+
+    if name == "update_user_memory" and str(args.get("fact") or "").strip():
+        return f"Remember this about you from now on?\n{args['fact']}"
+    if name == "routines" and args.get("action") in ("create", "update"):
+        lines = [f"{label}: {args[key]}" for label, key in (("Name", "name"), ("When", "schedule"), ("What", "goal"), ("Only tell me if", "alert_if")) if args.get(key)]
+        return f"{'Add' if args['action'] == 'create' else 'Change'} this routine? It will run by itself.\n" + "\n".join(lines)
+    kind = args.get("command_type")
+    keys = set(re.split(r"[+\s]+", str(args.get("target") or "").lower()))
+    if (name == "pc_automation" and (kind == "type_text" or kind == "hotkey" and keys & {"enter", "return", "v"})
+            or name == "continue_or_edit_work" and args.get("action") == "insert_text"):
+        editor = file_guard.types_into_an_editor(hwnd)
+        if editor:
+            what = args.get("target") or args.get("content") or ""
+            return f"{'Press' if kind == 'hotkey' else 'Type'} this in {editor}? If its terminal has the cursor, this runs as a command.\n{what}"
+    return ""
+
+
 # ------------------------------------------------------------------ registry
 class ActionEngine:
     """Runs the tools offered to Pronto's own chat and voice loop. One handler per schema in ``TOOL_SCHEMAS``."""
@@ -712,6 +732,10 @@ class ActionEngine:
         question = pc_tools.asks_main_chat(name, args, user_text)
         if question and not await asyncio.to_thread(gate.ask_user, question):
             return "Action withheld. The user didn't approve sending this out. Don't retry it."
+        hwnd = self.perception.work_window.hwnd if name in ("pc_automation", "continue_or_edit_work") and getattr(self, "perception", None) else 0
+        question = asks_first(name, args, hwnd)
+        if question and not await asyncio.to_thread(gate.ask_user, question):
+            return "Not done: the user did not approve this. Don't retry it, and don't say it was done."
         allowed, reason, approved_by = await gate.authorize_async(
             name, args, user_text=user_text, provenance=Provenance.TRUSTED_USER, source="jarvis"
         )

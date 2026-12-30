@@ -505,6 +505,7 @@ class UndoManager:
         self.undo_dir = Path(undo_dir or UNDO_DIR)
         self.undo_dir.mkdir(parents=True, exist_ok=True)
         self._for = threading.local()
+        self._pruned = False
 
     def working_on(self, turn_id: str) -> None:
         """The request that changes from this thread belong to."""
@@ -512,6 +513,8 @@ class UndoManager:
 
     def snapshot(self, action: str, path: Path, dest_path: Path | None = None, was: bytes | None = None, changed: bool = False) -> str:
         """Keep ``path`` as it is now. With ``changed`` a command changed it already, and ``was`` is what it held before (None: it was not there)."""
+        if not self._pruned:
+            self.prune()
         op_id = uuid.uuid4().hex[:12]
         existed = was is not None if changed else path.exists()
         backup_path = ""
@@ -545,6 +548,26 @@ class UndoManager:
                 (op_id, action, str(path), str(dest_path or ""), backup_path, 1 if existed else 0, time.time(), getattr(self._for, "turn", "")),
             )
         return op_id
+
+    KEEP_DAYS = 30
+
+    def prune(self, now: float | None = None) -> int:
+        """Empty what is older than ``KEEP_DAYS`` out of the undo store. Returns how many changes went."""
+        self._pruned = True
+        cutoff = (now or time.time()) - self.KEEP_DAYS * 86400
+        with self.store._lock, self.store._conn() as con:
+            old = [r["op_id"] for r in con.execute("SELECT op_id FROM undo_log WHERE created_at < ?", (cutoff,)).fetchall()]
+        gone = []
+        for op_id in old:
+            if not re.fullmatch(r"[0-9a-f]{12}", str(op_id)):     # only folders of our own making are removed
+                continue
+            folder = self.undo_dir / op_id
+            shutil.rmtree(folder, ignore_errors=True)
+            if not folder.exists():                              # a file in use is tried again next time
+                gone.append((op_id,))
+        with self.store._lock, self.store._conn() as con:
+            con.executemany("DELETE FROM undo_log WHERE op_id = ?", gone)
+        return len(gone)
 
     def kept(self, op_id: str, action: str, path: Path, backup: Path) -> None:
         """Note a deleted file or folder that is in the undo store already."""

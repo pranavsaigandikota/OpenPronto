@@ -3574,7 +3574,7 @@ class WorkspaceWindow(QWidget):
         repairing = bool(stage and stage["more"])
         msgs += stage["more"] if repairing else []
         sent_to_read = did_read = stiff_told = left_told = False
-        budget = 40 if deep else pc_tools.LONG_TASK_ROUNDS if long_task else profile["max_rounds"]
+        budget = 40 if deep else pc_tools.LONG_TASK_ROUNDS if long_task else min(8, profile["max_rounds"]) if repairing else profile["max_rounds"]
         web_results: list[str] = []
         files_read: list[str] = []
         reminders, still_missing, prompt_tokens, reply_errors, length_reminders = 0, None, 0, 0, 0
@@ -3773,7 +3773,7 @@ class WorkspaceWindow(QWidget):
                     msgs.append({"role": "user", "content": pc_tools.SERVICE_NUDGE if service else pc_tools.TOOL_NUDGE})
                     self.stream_chunk.emit(key, shown(""))
                     continue
-                if calls and round_no >= budget - 1 and extra_rounds < MORE_ROUNDS and (new_things >= 3 or len(changes) >= 3 and not any(c[2] for c in changes[-3:])):
+                if calls and round_no >= budget - 1 and extra_rounds < MORE_ROUNDS and (new_things >= 3 and not repairing or len(changes) >= 3 and not any(c[2] for c in changes[-3:])):
                     # Out of steps in the middle of a job that is going well, such as reading or moving files one at a time: carry on rather than
                     # stop half way and have the model describe the rest as done.
                     budget += 4
@@ -3940,6 +3940,8 @@ class WorkspaceWindow(QWidget):
                     if not isinstance(args, dict):
                         args = {}
                     name, args = pc_tools.canonical(name, args)
+                    if name == "run_code":
+                        args = pc_tools.with_its_files(args)        # before the check of what it may read
                     steps.append(pc_tools.describe(name, args))
                     used.append(name)
                     began = time.perf_counter()

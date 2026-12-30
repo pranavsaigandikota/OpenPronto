@@ -330,8 +330,8 @@ def _tidy(root: Path) -> None:
             shutil.rmtree(old, ignore_errors=True)
 
 
-def run(code: str, lang: str = "python", files: list[Path] | None = None, root: Path | None = None, seconds: float = SECONDS, stopped=None) -> dict:
-    """Run ``code`` in the container. {"exit", "stopped", "output", "folder", "made"}; raises SandboxError if it can't be isolated."""
+def run(code: str, lang: str = "python", files: list[Path] | None = None, root: Path | None = None, seconds: float = SECONDS, stopped=None, into: str = "") -> dict:
+    """Run ``code`` in the container, with copies of ``files`` beside it or in a folder ``into`` of their own. {"exit", "stopped", "output", "folder", "made"}; raises SandboxError if it can't be isolated."""
     if not available():
         raise SandboxError("Isolated runs need Windows 8 or newer")
     lang = language(lang)
@@ -352,11 +352,13 @@ def run(code: str, lang: str = "python", files: list[Path] | None = None, root: 
         try:
             _grant(folder, "M")
             size = 0
+            if into:
+                (folder / Path(into).name).mkdir()
             for f in files or []:
                 size += f.stat().st_size
                 if size > MAX_COPY_IN:
                     raise SandboxError("Those files are too big to copy into the sandbox (200 MB at most)")
-                shutil.copyfile(f, folder / f.name)
+                shutil.copyfile(f, folder / Path(into).name / f.name if into else folder / f.name)
             (folder / _SCRIPT[lang]).write_text(code, encoding="utf-8-sig" if lang == "powershell" else "utf-8")
             before = {p: (p.stat().st_mtime_ns, p.stat().st_size) for p in folder.rglob("*") if p.is_file()}
             exit_code, why = _launch(_command(lang, exe, folder), folder, exe, out_path, seconds, stopped,

@@ -63,6 +63,17 @@ Someone planned to do this:
 {parts}
 
 Is anything the request asks for not covered by the plan? List only what is missing, in the words of the request. If nothing is missing, give an empty list."""
+FAIR_PROMPT = """Request:
+{request}
+
+{now}
+
+Someone complains about this result:
+{wrong}
+
+Compare the result with the request yourself. "result_follows_the_request": does the file show what the request asks for? "complaint_is_right": does the request really demand what the complaint says? Something that the request only gives as an example is not demanded."""
+FAIR_SCHEMA = {"type": "object", "properties": {"result_follows_the_request": {"type": "boolean"}, "complaint_is_right": {"type": "boolean"}},
+               "required": ["result_follows_the_request", "complaint_is_right"]}
 VERDICT_PROMPT = """You check finished work. You did not do it, and you can't change it. Believe only what is on disk and in the answer.
 
 Request:
@@ -313,12 +324,16 @@ def asker(model: str, num_ctx: int, stopped: Callable[[], bool] = lambda: False)
     return ask
 
 
+_EXAMPLE = re.compile(r"\b(?:such as|for example|for instance|e\.g\.)[,:]?\s+(?:(?!\.\s|\.$)[^;\n])*", re.I)
+
+
 def usable_checks(raw: Any, folders: list[Path], request: str, was: Before | None = None) -> list[dict[str, str]]:
     """Checks that were false before the work and that follow from the request: its own words, or names of files that are there."""
     was = was or Before(folders, request)
     said = request.lower()
     for f in sorted(map(str, folders), key=len, reverse=True):
         said = said.replace(f.lower(), " ")
+    demanded = _EXAMPLE.sub(" ", said)     # "to year-month-day, such as 2026-03-09": no file has to hold that very date
     out: list[dict[str, str]] = []
     never_there: set[str] = set()       # files that did not hold the text to be replaced, so the new text is not owed there
     for c in raw if isinstance(raw, list) else []:
@@ -328,10 +343,10 @@ def usable_checks(raw: Any, folders: list[Path], request: str, was: Before | Non
         base = next((f for f in folders if path.is_relative_to(f)), None)
         if base is None or path == base:
             continue
-        if not all(part.lower() in was.names[base] or _mentions(said, part) for part in path.relative_to(base).parts):
+        if not all(part.lower() in was.names[base] or _mentions(demanded, part) for part in path.relative_to(base).parts):
             continue
         text = str(c.get("text") or "").strip()
-        if c["kind"] in ("file_contains", "file_lacks") and (len(text) < 3 or not _mentions(said, text)):
+        if c["kind"] in ("file_contains", "file_lacks") and (len(text) < 3 or not _mentions(demanded, text)):
             continue
         if c["kind"] == "file_gone" and not _should_go(said, path.name.lower()):
             continue
@@ -430,6 +445,21 @@ def failed(parts: list[Part]) -> dict[int, str]:
     return found
 
 
+def fair(ask: Ask, request: str, part: Part) -> bool:
+    """A second opinion on the check itself, before it sends the work back: a plan can ask for something that the request never did.
+
+    A repair took minutes of looking for a date that the request had only given as an example. This takes half a second."""
+    wrong = [c for c in part.checks if holds(c) is False]
+    if any(c["kind"] in ("file_exists", "file_gone") for c in wrong):
+        return True             # what is there and what is not leaves no room for opinions
+    try:
+        now = "\n\n".join(f"{Path(p).name} says now:\n{Path(p).read_text(encoding='utf-8', errors='replace')[:4000]}" for p in dict.fromkeys(c["path"] for c in wrong))
+    except OSError:
+        return True
+    got = ask([{"role": "user", "content": FAIR_PROMPT.format(request=request, wrong="\n".join(in_words(c) for c in wrong), now=now)}], FAIR_SCHEMA)
+    return not (isinstance(got, dict) and got.get("result_follows_the_request") is True and got.get("complaint_is_right") is False)
+
+
 def doubts(ask: Ask, request: str, parts: list[Part], folders: list[Path], before: str, answer: str) -> list[int]:
     """The parts without a check on disk that a second agent, which did not do the work, says are not done."""
     if all(p.checks for p in parts):
@@ -467,10 +497,18 @@ def run(request: str, folders: list[Path], ask: Ask, work: Callable[[], str], re
         now = (left, snapshot(folders, 20_000))
         if not left or report["repairs"] >= MAX_REPAIRS or refused() or now == last:
             break           # done, out of tries, told not to, or the last repair changed nothing
+        if report["repairs"] == 0:
+            unfair = [i for i in left if not fair(ask, request, parts[i - 1])]
+            for i in unfair:
+                parts[i - 1].checks = [c for c in parts[i - 1].checks if holds(c) is not False]
+            if unfair:
+                report["unfair"] = [parts[i - 1].do for i in unfair]
+                continue
         last = now
         report["repairs"] += 1
         say(f"Fixing {len(left)} part{'s' if len(left) != 1 else ''}")
         answer = repair(answer, REPAIR_PROMPT.format(problems="\n".join(f"- {parts[i - 1].do} ({why})" for i, why in left.items())))
+    report["checks"] = sum(len(p.checks) for p in parts)
     if not report["open"] and not stopped():
         report["doubts"] = [parts[i - 1].do for i in doubts(ask, request, parts, folders, before, answer)]
     return answer, report

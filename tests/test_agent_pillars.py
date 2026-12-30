@@ -430,3 +430,38 @@ def test_a_word_that_also_stands_elsewhere_is_shown(tmp_path):
     prose = tmp_path / "story.txt"
     prose.write_text("the cat sat\nmy cat ran\na big cat\nno cat here, a dog\n", encoding="utf-8")
     assert pc_tools.stray_matches("'cat' in line", [prose]) == ""
+
+
+def test_files_the_code_names_come_along(tmp_path):
+    for n in ("a.txt", "b.txt"):
+        (tmp_path / n).write_text("one two", encoding="utf-8")
+    folder = str(tmp_path)
+    code = f"import os\nfolder = r'{folder}'\nfor n in ['a.txt', 'b.txt', 'gone.txt']:\n    print(open(os.path.join(folder, n)).read())"
+    got = pc_tools.with_its_files({"code": code})
+    assert got["files"] == [str(tmp_path / "a.txt"), str(tmp_path / "b.txt")]
+    assert folder not in pc_tools.beside_the_script(code, [tmp_path / "a.txt", tmp_path / "b.txt"])
+    whole = {"code": f"print(open(r'{tmp_path / 'a.txt'}').read())"}
+    assert pc_tools.with_its_files(whole)["files"] == [str(tmp_path / "a.txt")]
+    listing = {"code": f"import os\nprint(sorted(os.listdir(r'{folder}')))"}
+    assert sorted(pc_tools.with_its_files(listing)["files"]) == [str(tmp_path / "a.txt"), str(tmp_path / "b.txt")]
+    if pc_tools.sandbox.available():
+        assert "['a.txt', 'b.txt']" in pc_tools.run_code(**pc_tools.with_its_files(listing))       # and not the script itself
+    (tmp_path / "more").mkdir()
+    assert pc_tools.with_its_files(listing) == listing            # a part of what is there would be counted wrong
+    assert pc_tools.with_its_files({"code": "print(1)"}) == {"code": "print(1)"}
+
+
+def test_files_added_that_way_still_need_permission(tmp_path):
+    from openpronto.safety import file_guard
+
+    secret = tmp_path / "secret.txt"
+    secret.write_text("x", encoding="utf-8")
+    args = pc_tools.with_its_files({"code": f"print(open(r'{secret}').read())"})
+    assert file_guard.plan("run_code", args).reads == [file_guard.real(secret)]
+
+
+def test_a_comma_between_two_columns_is_not_part_of_a_number():
+    table = "name,price\nvase99,720.60\ntray69,158.06\nsofa41,705.71"
+    assert pc_tools.unread_numbers("720.60 + 158.06 + 705.71", "Sort stock.csv by price", [table]) == []
+    assert pc_tools.unread_numbers("1150 + 2300", "Add up the invoices in the folder", ["due 1,150 and 2,300"]) == []
+    assert len(pc_tools.unread_numbers("720.61 + 158.07", "Sort stock.csv by price", [table])) == 2

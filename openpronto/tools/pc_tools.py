@@ -11,6 +11,7 @@ import contextvars
 import fnmatch
 import html
 import inspect
+import itertools
 import json
 import math
 import operator
@@ -1400,7 +1401,9 @@ def unread_numbers(expression: str, request: str, seen: list[str]) -> list[str]:
     def numbers(text: str) -> set[Fraction]:
         return {Fraction(n) for n in re.findall(r"\d+(?:\.\d+)?", re.sub(r"(?<=\d),(?=\d{3}\b)", "", text or ""))}
 
-    known = numbers("\n".join(seen)) | {Fraction(n) for n in (52, 60, 100, 360, 365, 1000, 1024, 3600)}
+    read = "\n".join(seen)
+    # Both ways, as the comma in "lamp99,720.60" of a table separates two columns.
+    known = numbers(read) | {Fraction(n) for n in re.findall(r"\d+(?:\.\d+)?", read)} | {Fraction(n) for n in (52, 60, 100, 360, 365, 1000, 1024, 3600)}
     made_up = {n for n in numbers(expression) - known if n.denominator != 1 or n > 31}
     return [f"{float(n):g}" for n in sorted(made_up)] if len(made_up) >= 2 else []
 
@@ -1562,14 +1565,66 @@ def run_powershell(command: str, cwd: str = "") -> str:
     return f"{outcome} (exit code {r.returncode}).\n{out[:TEXT_LIMIT]}".rstrip() + hint
 
 
+_LISTS_A_FOLDER = re.compile(r"listdir|scandir|iterdir|glob|os\.walk|readdir|Get-ChildItem|\b(?:dir|ls|gci)\b")
+
+
+def with_its_files(args: dict) -> dict:
+    """The arguments of run_code with the files that its code opens by full path, when the model forgot to hand them over.
+
+    It is done before the file guard looks at them, so they need the same permission as any other file. Code that lists a folder gets everything in it,
+    or nothing when there are folders in it or it is large: with a part of the files it would count wrong."""
+    code, given = str(args.get("code") or ""), args.get("files")
+    given = list(given) if isinstance(given, list) else _several(given) if given else []
+    lists = bool(_LISTS_A_FOLDER.search(code))
+    have, found = {str(_path(str(g))).lower() for g in given}, []
+    texts = [t.replace("\\\\", "\\") for _q, t in re.findall(r"""(["'])((?:[A-Za-z]:[\\/]|/)[^"'\n]{2,300})\1""", code)]
+    names = [t for _q, t in re.findall(r"""(["'])([^"'\\/:*?<>|\n]{1,120}\.\w{1,8})\1""", code)]
+    for text in dict.fromkeys(texts):
+        try:
+            p = _path(text)
+            if lists:
+                inside = list(itertools.islice(p.iterdir(), 501)) if p.is_dir() else []
+                if inside and len(inside) <= 500 and all(f.is_file() and not f.is_symlink() for f in inside) and not found:
+                    found = inside
+                    continue
+                return args
+            found += [p] if p.is_file() else [p / n for n in dict.fromkeys(names) if (p / n).is_file()] if p.is_dir() else []
+        except (OSError, ValueError):
+            continue
+    if lists:
+        return {**args, "files": [str(p) for p in found]} if found else args
+    more = [str(p) for p in found if str(p).lower() not in have]
+    if not more or len({Path(str(f)).name.lower() for f in [*given, *more]}) < len(given) + len(more):
+        return args
+    return {**args, "files": [*given, *more]}
+
+
 def beside_the_script(code: str, files: list[Path]) -> str:
     """The code with the full paths of the files that were handed over as bare names, as copies of them lie next to the script.
 
     Small models give the full path nearly every time. The sandbox refuses it, and that cost two or three more tries."""
+    part = r"(?:\\\\|\\|/)"
     for f in files:
-        part = r"(?:\\\\|\\|/)"
         code = re.sub(part.join(re.escape(x.rstrip("\\/")) for x in f.parts), lambda _m, name=f.name: name, code, flags=re.I)
+    if len({f.parent for f in files}) == 1:
+        code = _folder_in_code(files[0].parent).sub(r"\1.\1", code)
     return code
+
+
+def _folder_in_code(folder: Path) -> re.Pattern:
+    part = r"(?:\\\\|\\|/)"
+    return re.compile(r"""(["'])""" + part.join(re.escape(x.rstrip("\\/")) for x in folder.parts) + part + r"?\1", re.I)
+
+
+def _whole_folder(code: str, files: list[Path]) -> Path | None:
+    """The folder that the code lists, when the files are all there is in it. The copies then go into a folder of the same name, away from the script."""
+    if not files or not _LISTS_A_FOLDER.search(code) or len({f.parent for f in files}) != 1:
+        return None
+    try:
+        whole = {f.name for f in files} == {f.name for f in files[0].parent.iterdir()}
+    except OSError:
+        return None
+    return files[0].parent if whole and files[0].parent.name and _folder_in_code(files[0].parent).search(code) else None
 
 
 def stray_matches(code: str, files: list[Path], printed: str = "") -> str:
@@ -1611,7 +1666,9 @@ def run_code(code: str, language: str = "python", files: list[str] | str = "") -
     if len({f.name.lower() for f in wanted}) < len(wanted):
         return "Nothing was run. Two of these files have the same name, and they are copied into one folder."
     try:
-        r = sandbox.run(beside_the_script(code, wanted), language, wanted, root=DEFAULT_WORK_DIR / "Sandbox")
+        listed = _whole_folder(code, wanted)
+        ready = _folder_in_code(listed).sub(lambda m: f"{m[1]}{listed.name}{m[1]}", code) if listed else beside_the_script(code, wanted)
+        r = sandbox.run(ready, language, wanted, into=listed.name if listed else "", root=DEFAULT_WORK_DIR / "Sandbox")
     except sandbox.SandboxError as e:
         return f"Nothing was run: {e}."
     out = r["output"].strip()
@@ -2029,7 +2086,7 @@ def _named(raw: str) -> list[Path]:
     return out
 
 
-_SUM_RE = re.compile(r"\b(total|sum|add(?:ed)? up|how much|average|altogether|in all(?=\s*(?:[?.!,;:]|$))|cheaper|cheapest|difference|percent\w*|per month|per year)\b|%", re.I)
+_SUM_RE = re.compile(r"\b(total|sum|add(?:ed)? up|how much|average|altogether|in all(?=\s*(?:[?.!,;:]|$))|cheaper(?!\s+first)|cheapest(?!\s+first)|difference|percent\w*|per month|per year)\b|%", re.I)
 
 
 def wants_a_sum(request: str, answer: str) -> bool:

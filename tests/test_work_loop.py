@@ -300,3 +300,34 @@ def test_a_named_file_is_read_before_the_model_is_asked(folder):
     assert calls(f"Add a function b to {folder / 'tools.py'}") == [str(folder / "tools.py")]
     assert calls(f"Rename {folder / 'photo.png'} to cat.png") == []
     assert calls(f"Shorten {folder / 'big.log'}") == []         # too long to hand over unasked
+
+
+def test_an_example_in_the_request_is_not_demanded(folder):
+    (folder / "log.csv").write_text("date\n01.02.2026\n", encoding="utf-8")
+    said = f"Change the dates in {folder / 'log.csv'} to year-month-day, such as 2026-03-09. Put the word checked at the end."
+    has = lambda text: [{"kind": "file_contains", "path": "log.csv", "text": text}]  # noqa: E731
+    assert w.usable_checks(has("2026-03-09"), [folder], said) == []
+    assert len(w.usable_checks(has("checked"), [folder], said)) == 1
+
+
+def test_a_wrong_check_does_not_send_the_work_back(folder):
+    f = folder / "a.txt"
+    f.write_text("old", encoding="utf-8")
+    plan = {"parts": [{"do": "Write new in a.txt", "checks": [{"kind": "file_contains", "path": str(f), "text": "very new"}]}, {"do": "Tell me", "checks": []}]}
+
+    def loop(opinion):
+        def ask(_messages, schema):
+            return plan if schema is w.PLAN_SCHEMA else opinion if schema is w.FAIR_SCHEMA else None
+
+        def work():
+            f.write_text("new", encoding="utf-8")
+            return "Done."
+        sent = []
+        _answer, report = w.run(f"Write very new in {f} and tell me", [folder], ask, work, lambda a, p: sent.append(p) or a)
+        return sent, report
+
+    sent, report = loop({"result_follows_the_request": True, "complaint_is_right": False})
+    assert not sent and report["repairs"] == 0 and report["checks"] == 0 and "passed" not in w.footer(report)
+    f.write_text("old", encoding="utf-8")
+    for opinion in ({"result_follows_the_request": False, "complaint_is_right": True}, {"result_follows_the_request": True, "complaint_is_right": True}, None):
+        assert loop(opinion)[0]            # any doubt about the result: the repair goes ahead

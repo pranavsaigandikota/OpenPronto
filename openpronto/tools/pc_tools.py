@@ -992,7 +992,7 @@ def _unasked_script(name: str, args: dict, request: str) -> str:
         return ""
     p = _path(str(args.get("path") or "."))
     key = str(p).lower()
-    if p.suffix.lower() not in (".py", ".js", ".ps1", ".bat", ".cmd", ".sh") or p.exists() or key in _warned_scripts:
+    if p.suffix.lower() not in (".py", ".js", ".ps1") or p.exists() or key in _warned_scripts:
         return ""
     _warned_scripts.add(key)
     return (f"Action withheld. The user did not ask for a script, and {p.name} would be left behind in their folder. Call run_code with this code instead: it runs at once, needs no approval, "

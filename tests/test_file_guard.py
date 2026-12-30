@@ -674,6 +674,8 @@ def test_the_end_of_a_long_command_is_not_cut_off_at_the_right():
 
 
 def test_a_delete_question_lists_what_is_inside_the_folder(tmp_path):
+    from openpronto.safety import file_guard
+
     (tmp_path / "old" / "sub").mkdir(parents=True)
     (tmp_path / "old" / "a.txt").write_text("a", encoding="utf-8")
     (tmp_path / "old" / "sub" / "b.txt").write_text("b", encoding="utf-8")

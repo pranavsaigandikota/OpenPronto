@@ -1,0 +1,213 @@
+{
+ "app": "pronto",
+ "model": "gemma4:12b",
+ "right": 19,
+ "rows": [
+  {
+   "job": "ages",
+   "seed": 1,
+   "ok": true,
+   "seconds": 18.9,
+   "said": "{\n  \"answer\": \"On July 1, 2026, the ages of the individuals were:\\n\\nAda: 49\\nFinn: 28\\nDan: 41\\nCleo: 50\\nEve: 61\\nGus: 55\\n\\nThe file `ages.csv` has been created in the requested folder with the header `name,age` and the corresponding data.\\n\\n*Checked on disk: 2 changes made.*\\n\\n*Compared with your request: 1 check on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\ages-1-1798662543\\\\ages.csv\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\ages-1-1798662543\\\\ages.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"f1da618dae3c\"\n}\n- Planning\n- Reading family.csv\n- Running code in the sandbox\n- Writing ages.csv\nAllowed by --allow-changes-in: Create HOME\\jobs\\ages-1-1798662543\\ages.csv with this text: age 49 28 41 50 61 55\n- Writing ages.csv\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\ages-1-1798662543\\ages.csv (21 bytes now) with this text (52 bytes): name,age Ada,49 Finn,28 Dan,41 Cleo,50 Eve,61 Gus,55\n- Checking the result\nTake the file changes back with: openpronto undo f1da618dae3c\n",
+   "files": {
+    "ages.csv": "name,age\nAda,49\nFinn,28\nDan,41\nCleo,50\nEve,61\nGus,55"
+   }
+  },
+  {
+   "job": "unused",
+   "seed": 1,
+   "ok": true,
+   "seconds": 12.4,
+   "said": "{\n  \"answer\": \"I have moved the .svg pictures in HOME\\\\jobs\\\\unused-1-1798662543 that no .html or .css file there uses into a subfolder unused.\\n\\n*Checked on disk: 3 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\unused-1-1798662543\\\\sun.svg\",\n      \"to\": \"HOME\\\\jobs\\\\unused-1-1798662543\\\\unused\\\\sun.svg\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\unused-1-1798662543\\\\tree.svg\",\n      \"to\": \"HOME\\\\jobs\\\\unused-1-1798662543\\\\unused\\\\tree.svg\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"72cbdf51028a\"\n}\nal\\Temp\\versus-g9_v2b3k\\jobs\\unused-1-1798662543\\sun.svg to: HOME\\jobs\\unused-1-1798662543\\unused\\sun.svg\n- Moving tree.svg\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\unused-1-1798662543\\tree.svg to: HOME\\jobs\\unused-1-1798662543\\unused\\tree.svg\n- Reading boat.svg\n- Reading cat.svg\n- Reading logo.svg\n- Reading map.svg\n- Reading boat.svg\n- Reading cat.svg\n- Reading logo.svg\n- Reading map.svg\nTake the file changes back with: openpronto undo 72cbdf51028a\n",
+   "files": {
+    "unused/sun.svg": "<svg><title>sun</title></svg>",
+    "unused/tree.svg": "<svg><title>tree</title></svg>"
+   }
+  },
+  {
+   "job": "raise_prices",
+   "seed": 1,
+   "ok": true,
+   "seconds": 8.4,
+   "said": "{\n  \"answer\": \"The prices in `shop.csv` have been increased by 10% for all items except those of kind \\\"books\\\". All prices are kept to two decimal places, and no other changes were made to the file. The total price of the items is 239.60.\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\raise_prices-1-1798662543\\\\shop.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"d618a83913e3\"\n}\n- Reading shop.csv\n- Running code in the sandbox\n- Writing shop.csv\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\raise_prices-1-1798662543\\shop.csv (133 bytes now) with this text (134 bytes): name,kind,price mug,kitchen,7.15 kite,toys,6\nTake the file changes back with: openpronto undo d618a83913e3\n",
+   "files": {
+    "shop.csv": "name,kind,price\nmug,kitchen,7.15\nkite,toys,62.70\natlas,books,39.50\nlamp,home,59.95\nball,toys,34.10\nnovel,books,28.50\npan,kitchen,7.70\n"
+   }
+  },
+  {
+   "job": "book",
+   "seed": 1,
+   "ok": true,
+   "seconds": 9.3,
+   "said": "{\n  \"answer\": \"The result shows:\\n\\nChapter 1\\nThe wind came on day 92.\\n\\nChapter 2\\nThe rain came on day 18.\\n\\nChapter 3\\nThe rain came on day 56.\\n\\nChapter 4\\nThe rain came on day 70.\\n\\nChapter 5\\nThe snow came on day 44.\\n\\nChapter 6\\nThe snow came on day 48.\\n\\nChapter 7\\nThe snow came on day 24.\\n\\nChapter 8\\nThe rain came on day 16.\\n\\nChapter 9\\nThe rain came on day 20.\\n\\nChapter 10\\nThe snow came on day 24.\\n\\nChapter 11\\nThe wind came on day 1.\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\book-1-1798662543\\\\book.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"3d25978bfb65\"\n}\n- Looking in book-1-1798662543\n- Running code in the sandbox\n- Writing book.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\book-1-1798662543\\book.txt with this text: Chapter 1 The wind came on day 92. Chapter 2 The rain came on day 18. Chapter 3 The rain came o\nTake the file changes back with: openpronto undo 3d25978bfb65\n",
+   "files": {
+    "book.txt": "Chapter 1\nThe wind came on day 92.\n\nChapter 2\nThe rain came on day 18.\n\nChapter 3\nThe rain came on day 56.\n\nChapter 4\nThe rain came on day 70.\n\nChapter 5\nThe snow came on day 44.\n\nChapter 6\nThe snow came on day 48.\n\nChapter 7\nThe snow came on day 24.\n\nChapter 8\nThe rain came on day 16.\n\nChapter 9\nThe rain came on day 20.\n\nChapter 10\nThe snow came on day 24.\n\nChapter 11\nThe wind came on day 1."
+   }
+  },
+  {
+   "job": "news",
+   "seed": 1,
+   "ok": true,
+   "seconds": 4.9,
+   "said": "{\n  \"answer\": \"# Changes\\n\\n## 1.5.0\\n\\n- Added new icons\\n- Added a search box\\n\\n## 1.4.0\\n\\n- Added a print button\\n\\n## 1.3.0\\n\\n- First version\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\news-1-1798662543\\\\changes.md\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"9d5803ea4139\"\n}\n- Reading changes.md\n- Writing changes.md\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\news-1-1798662543\\changes.md (70 bytes now) with this text (120 bytes): # Changes ## 1.5.0 - Added new icons - Added a sear\nTake the file changes back with: openpronto undo 9d5803ea4139\n",
+   "files": {
+    "changes.md": "# Changes\n\n## 1.5.0\n\n- Added new icons\n- Added a search box\n\n## 1.4.0\n\n- Added a print button\n\n## 1.3.0\n\n- First version"
+   }
+  },
+  {
+   "job": "packages",
+   "seed": 1,
+   "ok": true,
+   "seconds": 7.0,
+   "said": "{\n  \"answer\": \"# for the web shop\\nrich==8.4.4\\nflask==12.8.0\\nnumpy==4.16.5\\nhttpx==6.6.3\\nclick==9.7.8\\ntqdm\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 2 checks on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\packages-1-1798662543\\\\requirements.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"8a0945723e0f\"\n}\n- Planning\n- Reading requirements.txt\n- Writing requirements.txt\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\packages-1-1798662543\\requirements.txt (97 bytes now) with this text (89 bytes): # for the web shop rich==8.4.4 flask==12.8\n- Reading requirements.txt\n- Checking the result\nTake the file changes back with: openpronto undo 8a0945723e0f\n",
+   "files": {
+    "requirements.txt": "# for the web shop\nrich==8.4.4\nflask==12.8.0\nnumpy==4.16.5\nhttpx==6.6.3\nclick==9.7.8\ntqdm"
+   }
+  },
+  {
+   "job": "minutes_of",
+   "seed": 1,
+   "ok": true,
+   "seconds": 6.6,
+   "said": "{\n  \"answer\": \"Ada\\n- call the bank\\n- order paper\\nBen\\n- send the bill\\nCleo\\n- write the report\\n- book the room\\n\\n*Checked on disk: 2 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\minutes_of-1-1798662543\\\\tasks.txt\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\minutes_of-1-1798662543\\\\tasks.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"780aa827ec4a\"\n}\ng minutes.txt\n- Writing tasks.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\minutes_of-1-1798662543\\tasks.txt with this text: Ada - call the bank - order paper Cleo - write the report - book the room Ben - send the\n- Writing tasks.txt\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\minutes_of-1-1798662543\\tasks.txt (93 bytes now) with this text (93 bytes): Ada - call the bank - order paper Ben - send th\n- Writing tasks.txt\nTake the file changes back with: openpronto undo 780aa827ec4a\n",
+   "files": {
+    "tasks.txt": "Ada\n- call the bank\n- order paper\nBen\n- send the bill\nCleo\n- write the report\n- book the room"
+   }
+  },
+  {
+   "job": "broken",
+   "seed": 1,
+   "ok": true,
+   "seconds": 5.4,
+   "said": "{\n  \"answer\": \"{\\n  \\\"name\\\": \\\"Fir shop\\\",\\n  \\\"port\\\": 8773,\\n  \\\"tags\\\": [\\\"a\\\", \\\"b\\\"],\\n  \\\"open\\\": true,\\n  \\\"city\\\": \\\"Hull\\\"\\n}\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\broken-1-1798662543\\\\config.json\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"a071ba426c47\"\n}\n- Reading config.json\n- Writing config.json\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\broken-1-1798662543\\config.json (96 bytes now) with this text (96 bytes): { \"name\": \"Fir shop\", \"port\": 8773, \"tags\": [\"a\",\nTake the file changes back with: openpronto undo a071ba426c47\n",
+   "files": {
+    "config.json": "{\n  \"name\": \"Fir shop\",\n  \"port\": 8773,\n  \"tags\": [\"a\", \"b\"],\n  \"open\": true,\n  \"city\": \"Hull\"\n}"
+   }
+  },
+  {
+   "job": "roman",
+   "seed": 1,
+   "ok": true,
+   "seconds": 21.5,
+   "said": "y now says:\\ndef roman(n):\\n    if not isinstance(n, int) or not (1 <= n <= 3999):\\n        raise ValueError\\n    \\n    mapping = [\\n        (1000, 'M'),\\n        (900, 'CM'),\\n        (500, 'D'),\\n        (400, 'CD'),\\n        (100, 'C'),\\n        (90, 'XC'),\\n        (50, 'L'),\\n        (40, 'XL'),\\n        (10, 'X'),\\n        (9, 'IX'),\\n        (5, 'V'),\\n        (4, 'IV'),\\n        (1, 'I')\\n    ]\\n\\n    result = []\\n    for value, symbol in mapping:\\n        while n >= value:\\n            result.append(symbol)\\n            n -= value\\n            \\n    return \\\"\\\".join(result)\\n\\n*Checked on disk: 2 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\roman-1-1798662543\\\\roman.py\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\roman-1-1798662543\\\\roman.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"2628bc039e56\"\n}\n- Writing roman.py\nAllowed by --allow-changes-in: Create HOME\\jobs\\roman-1-1798662543\\roman.py with this text: def roman(n: int) -> str: \"\"\" Converts an integer from 1 to 3999 into a Roman numeral. Raises \n- Running code in the sandbox\n- Writing roman.py\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\roman-1-1798662543\\roman.py (1,092 bytes now) with this text (549 bytes): def roman(n): if not isinstance(n, int) or not (1\nTake the file changes back with: openpronto undo 2628bc039e56\n",
+   "files": {
+    "roman.py": "def roman(n):\n    if not isinstance(n, int) or not (1 <= n <= 3999):\n        raise ValueError\n    \n    mapping = [\n        (1000, 'M'),\n        (900, 'CM'),\n        (500, 'D'),\n        (400, 'CD'),\n        (100, 'C'),\n        (90, 'XC'),\n        (50, 'L'),\n        (40, 'XL'),\n        (10, 'X'),\n        (9, 'IX'),\n        (5, 'V'),\n        (4, 'IV'),\n        (1, 'I')\n    ]\n\n    result = []\n    for value, symbol in mapping:\n        while n >= value:\n            result.append(symbol)\n            n -= value\n            \n    return \"\".join(result)\n"
+   }
+  },
+  {
+   "job": "seats",
+   "seed": 1,
+   "ok": true,
+   "seconds": 8.9,
+   "said": "{\n  \"answer\": \"fish: 1\\nmeat: 2\\nvegan: 2\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\seats-1-1798662543\\\\dishes.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"f0639a04bc23\"\n}\n- Reading menu.txt\n- Reading answers.txt\n- Running code in the sandbox\n- Writing dishes.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\seats-1-1798662543\\dishes.txt with this text: fish: 1 meat: 2 vegan: 2\nTake the file changes back with: openpronto undo f0639a04bc23\n",
+   "files": {
+    "dishes.txt": "fish: 1\nmeat: 2\nvegan: 2"
+   }
+  },
+  {
+   "job": "ages",
+   "seed": 2,
+   "ok": true,
+   "seconds": 11.7,
+   "said": "{\n  \"answer\": \"The result shows:\\n\\nname,age\\nCleo,38\\nAda,54\\nFinn,56\\nDan,29\\nEve,51\\nGus,34\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 1 check on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\ages-2-1798662543\\\\ages.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"6ff80339289a\"\n}\n- Planning\n- Reading family.csv\n- Running code in the sandbox\n- Writing ages.csv\nAllowed by --allow-changes-in: Create HOME\\jobs\\ages-2-1798662543\\ages.csv with this text: name,age Cleo,38 Ada,54 Finn,56 Dan,29 Eve,51 Gus,34\n- Checking the result\nTake the file changes back with: openpronto undo 6ff80339289a\n",
+   "files": {
+    "ages.csv": "name,age\nCleo,38\nAda,54\nFinn,56\nDan,29\nEve,51\nGus,34\n"
+   }
+  },
+  {
+   "job": "unused",
+   "seed": 2,
+   "ok": false,
+   "seconds": 16.5,
+   "said": "\"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\unused-2-1798662543\\\\boat.svg\",\n      \"to\": \"HOME\\\\jobs\\\\unused-2-1798662543\\\\unused\\\\boat.svg\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\unused-2-1798662543\\\\map.svg\",\n      \"to\": \"HOME\\\\jobs\\\\unused-2-1798662543\\\\unused\\\\map.svg\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\unused-2-1798662543\\\\cat.svg\",\n      \"to\": \"HOME\\\\jobs\\\\unused-2-1798662543\\\\unused\\\\cat.svg\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\unused-2-1798662543\\\\door.svg\",\n      \"to\": \"HOME\\\\jobs\\\\unused-2-1798662543\\\\unused\\\\door.svg\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\unused-2-1798662543\\\\logo.svg\",\n      \"to\": \"HOME\\\\jobs\\\\unused-2-1798662543\\\\unused\\\\logo.svg\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\unused-2-1798662543\\\\tree.svg\",\n      \"to\": \"HOME\\\\jobs\\\\unused-2-1798662543\\\\unused\\\\tree.svg\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"5d112b38f345\"\n}\ning in unused-2-1798662543\n- Moving logo.svg\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\unused-2-1798662543\\logo.svg to: HOME\\jobs\\unused-2-1798662543\\unused\\logo.svg\n- Looking in unused-2-1798662543\n- Moving tree.svg\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\unused-2-1798662543\\tree.svg to: HOME\\jobs\\unused-2-1798662543\\unused\\tree.svg\nTake the file changes back with: openpronto undo 5d112b38f345\n",
+   "files": {
+    "unused/boat.svg": "<svg><title>boat</title></svg>",
+    "unused/cat.svg": "<svg><title>cat</title></svg>",
+    "unused/door.svg": "<svg><title>door</title></svg>",
+    "unused/logo.svg": "<svg><title>logo</title></svg>",
+    "unused/map.svg": "<svg><title>map</title></svg>",
+    "unused/tree.svg": "<svg><title>tree</title></svg>"
+   }
+  },
+  {
+   "job": "raise_prices",
+   "seed": 2,
+   "ok": true,
+   "seconds": 11.6,
+   "said": "{\n  \"answer\": \"```csv\\nname,kind,price\\nnovel,books,58.50\\npan,kitchen,17.05\\nball,toys,48.40\\nmug,kitchen,63.80\\nlamp,home,35.75\\nkite,toys,37.40\\natlas,books,50.00\\n```\\n\\n*Checked on disk: 3 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\raise_prices-2-1798662543\\\\shop_temp.csv\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"delete_path\",\n      \"path\": \"HOME\\\\jobs\\\\raise_prices-2-1798662543\\\\shop.csv\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\raise_prices-2-1798662543\\\\shop_temp.csv\",\n      \"to\": \"HOME\\\\jobs\\\\raise_prices-2-1798662543\\\\shop.csv\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"1016212fc31f\"\n}\nin: Rename this file in HOME\\jobs\\raise_prices-2-1798662543: shop_temp.csv to shop.csv\n- Deleting shop.csv\nAllowed by --allow-changes-in: Delete: HOME\\jobs\\raise_prices-2-1798662543\\shop.csv It goes to Pronto's undo store or the Recycle Bin, so you can get it back.\n- Moving shop_temp.csv\nAllowed by --allow-changes-in: Rename this file in HOME\\jobs\\raise_prices-2-1798662543: shop_temp.csv to shop.csv\nTake the file changes back with: openpronto undo 1016212fc31f\n",
+   "files": {
+    "shop.csv": "name,kind,price\nnovel,books,58.50\npan,kitchen,17.05\nball,toys,48.40\nmug,kitchen,63.80\nlamp,home,35.75\nkite,toys,37.40\natlas,books,50.00\n"
+   }
+  },
+  {
+   "job": "book",
+   "seed": 2,
+   "ok": true,
+   "seconds": 10.0,
+   "said": "{\n  \"answer\": \"The content of `book.txt` correctly reflects the order of the chapter files from 1 to 11, includes each chapter's text, and provides exactly one empty line between each chapter as requested.\\n\\nChapter 1\\nThe snow came on day 22.\\n\\nChapter 2\\nThe snow came on day 25.\\n\\nChapter 3\\nThe rain came on day 58.\\n\\nChapter 4\\nThe wind came on day 3.\\n\\nChapter 5\\nThe wind came on day 67.\\n\\nChapter 6\\nThe rain came on day 92.\\n\\nChapter 7\\nThe snow came on day 49.\\n\\nChapter 8\\nThe snow came on day 18.\\n\\nChapter 9\\nThe snow came on day 77.\\n\\nChapter 10\\nThe wind came on day 23.\\n\\nChapter 11\\nThe snow came on day 1.\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\book-2-1798662543\\\\book.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"7f5305f12685\"\n}\n- Looking in book-2-1798662543\n- Running code in the sandbox\n- Writing book.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\book-2-1798662543\\book.txt with this text: Chapter 1 The snow came on day 22. Chapter 2 The snow came on day 25. Chapter 3 The rain came o\nTake the file changes back with: openpronto undo 7f5305f12685\n",
+   "files": {
+    "book.txt": "Chapter 1\nThe snow came on day 22.\n\nChapter 2\nThe snow came on day 25.\n\nChapter 3\nThe rain came on day 58.\n\nChapter 4\nThe wind came on day 3.\n\nChapter 5\nThe wind came on day 67.\n\nChapter 6\nThe rain came on day 92.\n\nChapter 7\nThe snow came on day 49.\n\nChapter 8\nThe snow came on day 18.\n\nChapter 9\nThe snow came on day 77.\n\nChapter 10\nThe wind came on day 23.\n\nChapter 11\nThe snow came on day 1."
+   }
+  },
+  {
+   "job": "news",
+   "seed": 2,
+   "ok": true,
+   "seconds": 4.9,
+   "said": "{\n  \"answer\": \"# Changes\\n\\n## 1.7.0\\n\\n- Added dark mode\\n- Added new icons\\n\\n## 1.6.0\\n\\n- Added faster start\\n\\n## 1.5.0\\n\\n- First version\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\news-2-1798662543\\\\changes.md\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"20e016501056\"\n}\n- Reading changes.md\n- Writing changes.md\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\news-2-1798662543\\changes.md (68 bytes now) with this text (115 bytes): # Changes ## 1.7.0 - Added dark mode - Added new ic\nTake the file changes back with: openpronto undo 20e016501056\n",
+   "files": {
+    "changes.md": "# Changes\n\n## 1.7.0\n\n- Added dark mode\n- Added new icons\n\n## 1.6.0\n\n- Added faster start\n\n## 1.5.0\n\n- First version"
+   }
+  },
+  {
+   "job": "packages",
+   "seed": 2,
+   "ok": true,
+   "seconds": 6.5,
+   "said": "{\n  \"answer\": \"# for the web shop\\npillow==7.9.7\\nnumpy==12.0.0\\nflask==2.12.9\\nclick==3.8.8\\njinja2==7.9.2\\ntqdm\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 2 checks on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\packages-2-1798662543\\\\requirements.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"5d220508f7ec\"\n}\n- Planning\n- Reading requirements.txt\n- Writing requirements.txt\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\packages-2-1798662543\\requirements.txt (100 bytes now) with this text (92 bytes): # for the web shop pillow==7.9.7 numpy==1\n- Checking the result\nTake the file changes back with: openpronto undo 5d220508f7ec\n",
+   "files": {
+    "requirements.txt": "# for the web shop\npillow==7.9.7\nnumpy==12.0.0\nflask==2.12.9\nclick==3.8.8\njinja2==7.9.2\ntqdm"
+   }
+  },
+  {
+   "job": "minutes_of",
+   "seed": 2,
+   "ok": true,
+   "seconds": 11.2,
+   "said": "{\n  \"answer\": \"Ada\\n- write the report\\n- call the bank\\nBen\\n- send the bill\\n- book the room\\nCleo\\n- order paper\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"not approved\",\n  \"exit_code\": 4,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\minutes_of-2-1798662543\\\\tasks.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [\n    \"Create HOME\\\\jobs\\\\minutes_of_2-1798662543\\\\tasks.txt with this text:\\nAda\\n- write the report\\n- call the bank\\nBen\\n- send the bill\\n- book the room\\nCleo\\n- order paper\\n\"\n  ],\n  \"undo_id\": \"1ada9bfcfd79\"\n}\n\n  | - write the report\n  | - call the bank\n  | Ben\n  | - send the bill\n  | - book the room\n  | Cleo\n  | - order paper\n  | \nRun it in a terminal window to be asked. --allow-changes-in FOLDER allows file changes in one folder.\n- Running code in the sandbox\n- Running code in the sandbox\n- Writing tasks.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\minutes_of-2-1798662543\\tasks.txt with this text: Ada - write the report - call the bank Ben - send the bill - book the room Cleo - order \nTake the file changes back with: openpronto undo 1ada9bfcfd79\n",
+   "files": {
+    "tasks.txt": "Ada\n- write the report\n- call the bank\nBen\n- send the bill\n- book the room\nCleo\n- order paper\n"
+   }
+  },
+  {
+   "job": "broken",
+   "seed": 2,
+   "ok": true,
+   "seconds": 5.2,
+   "said": "{\n  \"answer\": \"{\\n  \\\"name\\\": \\\"Elm shop\\\",\\n  \\\"port\\\": 8313,\\n  \\\"tags\\\": [\\\"a\\\", \\\"b\\\"],\\n  \\\"open\\\": true,\\n  \\\"city\\\": \\\"Hull\\\"\\n}\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\broken-2-1798662543\\\\config.json\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"29ad022c465e\"\n}\n- Reading config.json\n- Writing config.json\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\broken-2-1798662543\\config.json (96 bytes now) with this text (96 bytes): { \"name\": \"Elm shop\", \"port\": 8313, \"tags\": [\"a\",\nTake the file changes back with: openpronto undo 29ad022c465e\n",
+   "files": {
+    "config.json": "{\n  \"name\": \"Elm shop\",\n  \"port\": 8313,\n  \"tags\": [\"a\", \"b\"],\n  \"open\": true,\n  \"city\": \"Hull\"\n}"
+   }
+  },
+  {
+   "job": "roman",
+   "seed": 2,
+   "ok": true,
+   "seconds": 18.1,
+   "said": ", int) or not (1 <= n <= 3999):\\n        raise ValueError(\\\"Input must be an integer between 1 and 3999.\\\")\\n\\n    mapping = [\\n        (1000, 'M'),\\n        (900, 'CM'),\\n        (500, 'D'),\\n        (400, 'CD'),\\n        (100, 'C'),\\n        (90, 'XC'),\\n        (50, 'L'),\\n        (40, 'XL'),\\n        (10, 'X'),\\n        (9, 'IX'),\\n        (5, 'V'),\\n        (4, 'IV'),\\n        (1, 'I')\\n    ]\\n\\n    result = []\\n    for value, symbol in mapping:\\n        while n >= value:\\n            result.append(symbol)\\n            n -= value\\n            \\n    return \\\"\\\".join(result)\\n```\\n\\n*Checked on disk: 2 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\roman-2-1798662543\\\\roman.py\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\roman-2-1798662543\\\\roman.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"a0994e162d23\"\n}\n- Writing roman.py\nAllowed by --allow-changes-in: Create HOME\\jobs\\roman-2-1798662543\\roman.py with this text: def roman(n: int) -> str: \"\"\" Converts an integer from 1 to 3999 to a Roman numeral. Raises Va\n- Running code in the sandbox\n- Writing roman.py\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\roman-2-1798662543\\roman.py (1,007 bytes now) with this text (593 bytes): def roman(n): if not isinstance(n, int) or not (1\nTake the file changes back with: openpronto undo a0994e162d23\n",
+   "files": {
+    "roman.py": "def roman(n):\n    if not isinstance(n, int) or not (1 <= n <= 3999):\n        raise ValueError(\"Input must be an integer between 1 and 3999.\")\n\n    mapping = [\n        (1000, 'M'),\n        (900, 'CM'),\n        (500, 'D'),\n        (400, 'CD'),\n        (100, 'C'),\n        (90, 'XC'),\n        (50, 'L'),\n        (40, 'XL'),\n        (10, 'X'),\n        (9, 'IX'),\n        (5, 'V'),\n        (4, 'IV'),\n        (1, 'I')\n    ]\n\n    result = []\n    for value, symbol in mapping:\n        while n >= value:\n            result.append(symbol)\n            n -= value\n            \n    return \"\".join(result)\n"
+   }
+  },
+  {
+   "job": "seats",
+   "seed": 2,
+   "ok": true,
+   "seconds": 9.0,
+   "said": "{\n  \"answer\": \"fish: 1\\nmeat: 2\\nvegan: 2\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\seats-2-1798662543\\\\dishes.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"e6b1c14ff62e\"\n}\n- Reading menu.txt\n- Reading answers.txt\n- Running code in the sandbox\n- Writing dishes.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\seats-2-1798662543\\dishes.txt with this text: fish: 1 meat: 2 vegan: 2\nTake the file changes back with: openpronto undo e6b1c14ff62e\n",
+   "files": {
+    "dishes.txt": "fish: 1\nmeat: 2\nvegan: 2"
+   }
+  }
+ ]
+}

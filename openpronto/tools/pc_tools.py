@@ -329,7 +329,7 @@ def routing_settings() -> dict:
     cfg = _routing_cfg()
     return {
         "auto_route": bool(cfg.get("auto_route", True)),
-        "check_work": bool(cfg.get("check_work", True)),
+        "check_work": bool(cfg.get("check_work", False)),      # off: the look at the disk did better without it, and faster
         "chat_model": cfg.get("chat_model") or LLM.model,
         "reasoning_model": cfg.get("reasoning_model") or cfg.get("model") or DEFAULT_REASONING_MODEL,
         "coding_model": cfg.get("coding_model") or DEFAULT_CODING_MODEL,

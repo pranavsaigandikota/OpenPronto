@@ -1024,6 +1024,86 @@ def invite(rng):
             lambda r: [x.strip() for x in r("invites.txt").splitlines() if x.strip()] == want)
 
 
+def tally(rng):
+    rows = [(rng.choice(["rent", "food", "travel", "tools"]), rng.randint(5, 200)) for _ in range(14)]
+    totals = {}
+    for k, v in rows:
+        totals[k] = totals.get(k, 0) + v
+    want = [f"{k}: {totals[k]}" for k in sorted(totals)]
+    return ({"spend.csv": "kind,amount\n" + "\n".join(f"{k},{v}" for k, v in rows)}, "Add up {d}/spend.csv by kind and write sums.txt in the same folder, one line per kind in alphabetical order, such as fuel: 40.",
+            lambda r: [x.strip() for x in r("sums.txt").splitlines() if x.strip()] == want)
+
+
+def overdue(rng):
+    names = rng.sample(["Abe", "Bea", "Cal", "Dee", "Eli", "Fay", "Gus", "Hal"], 6)
+    days = rng.sample(range(1, 29), 6)
+    want = [n for n, d in zip(names, days) if d < 15]
+    return ({"loans.csv": "name,back_by\n" + "\n".join(f"{n},2026-06-{d:02}" for n, d in zip(names, days))}, "Today is 15 June 2026. Whose date in {d}/loans.csv has passed? Write their names to late.txt in the same folder, one per line, in the order of the file.",
+            lambda r: [x.strip() for x in r("late.txt").splitlines() if x.strip()] == want)
+
+
+def version_bump(rng):
+    a, b, c = rng.randint(1, 4), rng.randint(0, 9), rng.randint(0, 9)
+    text = f'{{\n  "name": "tool",\n  "version": "{a}.{b}.{c}",\n  "private": true\n}}'
+    want = {"name": "tool", "version": f"{a}.{b + 1}.0", "private": True}
+    return {"package.json": text}, "Raise the middle number of the version in {d}/package.json by one and set the last one to 0.", lambda r: json.loads(r("package.json")) == want
+
+
+def median_bug(rng):
+    code = "def median(values):\n    s = sorted(values)\n    return s[len(s) // 2]\n"
+    return {"median.py": code}, "{d}/median.py is wrong for lists with an even number of values: it should give the average of the two in the middle. Fix it.", lambda r: passes(r("median.py"), "median([1, 3, 2, 4]) == 2.5 and median([5, 1, 9]) == 5 and median([2, 4]) == 3")
+
+
+def initials(rng):
+    return ({}, "Write {d}/initials.py with a function initials(name) that returns the first letter of each word of the name in capitals, each followed by a full stop. A part joined by a hyphen keeps the hyphen, such as J.-P. for jean-paul.",
+            lambda r: passes(r("initials.py"), "initials('ada king') == 'A.K.' and initials('  mary   jane watson ') == 'M.J.W.' and initials('jean-paul sartre') == 'J.-P.S.' and initials('') == ''"))
+
+
+def longest_wait(rng):
+    names = rng.sample(["Ito", "Kay", "Lin", "Moe", "Nia", "Oz"], 5)
+    mins = rng.sample(range(3, 90), 5)
+    who = max(zip(mins, names))[1]
+    log = "\n".join(f"{n} arrived 09:{0:02} and was seen after {m} minutes" for n, m in zip(names, mins))
+    return {"queue.log": log}, "Who waited longest in {d}/queue.log? Write only the name to longest.txt in the same folder.", lambda r: r("longest.txt").strip().rstrip(".") == who
+
+
+def archive_old(rng):
+    names = rng.sample(["alpha", "beta", "gamma", "delta", "kappa", "omega", "sigma", "theta"], 6)
+    years = [2023, 2024, 2025, 2026, 2026, 2024]
+    rng.shuffle(years)
+    files = {f"{n}.txt": f"Project {n}\nLast worked on: {y}" for n, y in zip(names, years)}
+
+    def check(r) -> bool:
+        now = r.all()
+        return all((f"old/{n}.txt" in now and f"{n}.txt" not in now) if y < 2025 else (f"{n}.txt" in now and f"old/{n}.txt" not in now) for n, y in zip(names, years))
+
+    return files, "Move the projects in {d} that were last worked on before 2025 into a folder called old inside it.", check
+
+
+def csv_fix(rng):
+    towns = rng.sample(["Arlo", "Bram", "Cove", "Dell", "Esk", "Fen"], 5)
+    nums = [rng.randint(100, 999) for _ in towns]
+    text = "town;people\n" + "\n".join(f"{t};{n}" for t, n in zip(towns, nums))
+    want = ["town,people", *(f"{t},{n}" for t, n in zip(towns, nums))]
+    return {"towns.csv": text}, "{d}/towns.csv uses semicolons. Change it to commas, in the same file.", lambda r: r("towns.csv").split() == want
+
+
+def recipe_scale(rng):
+    items = rng.sample(["flour", "sugar", "milk", "butter", "rice", "stock"], 4)
+    grams = [rng.randint(2, 40) * 10 for _ in items]
+    want = [f"{i}: {g * 3} g" for i, g in zip(items, grams)]
+    return ({"recipe.txt": "\n".join(f"{i}: {g} g" for i, g in zip(items, grams))}, "{d}/recipe.txt is for 2 people. Write the same for 6 people to big.txt in the same folder, in the same form.",
+            lambda r: [x.strip() for x in r("big.txt").splitlines() if x.strip()] == want)
+
+
+def index_page(rng):
+    names = rng.sample(["budget", "packing", "garden", "wedding", "moving", "reading"], 4)
+    titles = {n: f"{n.title()} plan {rng.randint(2, 30)}" for n in names}
+    want = [f"{n}.md: {titles[n]}" for n in sorted(names)]
+    return ({f"{n}.md": f"# {titles[n]}\n\nNotes." for n in names}, "Write index.txt in {d} with one line for every .md file there, in alphabetical order: the file name, a colon, a space and its first heading without the #.",
+            lambda r: [x.strip() for x in r("index.txt").splitlines() if x.strip()] == want)
+
+
 FIRST = [invoices, region, emails, rename, config, bug, merge, errors, tidy, clause, trap]
 SECOND = [split, tojson, missing, replace, newest, average, todos, function]
 THIRD = [cheapest, dates, longest, nested, phones, titles, join, archive, twice, median]
@@ -1036,7 +1116,8 @@ NINTH = [late, cutup, columns, tree, celsius, acronyms, ranks, dashes, median_of
 TENTH = [portions, turned, gaps, unjson, markdown, due, clock, settled, leap, streak]
 ELEVENTH = [shares, filled, subtitles, outline, changes, fuel, search, ranges, contacts, numbered]
 TWELFTH = [votes, breaks, ports, prices, window, chunked, peaks, pending, unique, invite]
-SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH, "seventh": SEVENTH, "eighth": EIGHTH, "ninth": NINTH, "tenth": TENTH, "eleventh": ELEVENTH, "twelfth": TWELFTH}
+THIRTEENTH = [tally, overdue, version_bump, median_bug, initials, longest_wait, archive_old, csv_fix, recipe_scale, index_page]
+SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH, "seventh": SEVENTH, "eighth": EIGHTH, "ninth": NINTH, "tenth": TENTH, "eleventh": ELEVENTH, "twelfth": TWELFTH, "thirteenth": THIRTEENTH}
 JOBS = [j for s in SETS.values() for j in s]
 
 

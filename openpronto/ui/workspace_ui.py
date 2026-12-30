@@ -6118,7 +6118,7 @@ class WorkspaceWindow(QWidget):
         check_sw = Switch(rcfg["check_work"])
         check_sw.toggled.connect(lambda on: pc_tools.set_routing_setting("check_work", on))
         card_row(cv_r, "Plan first and check the result", check_sw, glyph="shield",
-                 sub="For file jobs with several steps. Pronto compares the folder with your request and fixes what is missing, twice at most. Takes a few seconds longer.")
+                 sub="For file jobs with several steps. Pronto writes down the parts first and checks each one afterwards. It always looks at the disk, with this off too. Slower, and in our tests not more often right.")
         names = list_chat_models()
         for title, sub, key, glyph in (
             ("Reasoning & research model", "Used for Deep research and complex analysis, strategy, or architecture.",

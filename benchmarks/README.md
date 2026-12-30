@@ -80,7 +80,7 @@ For a file request with several steps, Pronto now plans first, does the work, co
 
 With the fix, Qwen3-VL passed 9 of 12 practice jobs on new seeds, again with no repairs. Two of the three failures were a wrong count after a correct edit, which the checks could not see. The editing tools now report how many lines a list has. After that, the two kinds of job that had failed passed 7 of 8 on new seeds. The [ten everyday jobs](#ten-everyday-jobs) passed 19 of 20 with the loop on; the miss was the receipts job.
 
-You can turn this off under **Tools & MCP**, "Plan first and check the result". It runs with local models only. Raw runs are in [results/](results/), in the files that start with `loop-`.
+**Since 0.6.0 it is off unless you switch it on** under **Tools & MCP**, "Plan first and check the result". By then Pronto looked at the disk after every job anyway, and the planning on top no longer paid. With Gemma 4 12B, five sets of 20 jobs gave 93 of 100 right in 999 s without it and 89 in 1,238 s with it (code a little older for the second). With Qwen3-VL 8B, the ten everyday jobs gave 30 of 30 without it and 28 with it. It runs with local models only. Raw runs are in [results/](results/), in the files that start with `loop-`.
 
 ```powershell
 .venv\Scripts\python.exe benchmarks\run.py --model qwen3-vl:8b-instruct --num-ctx 12288 --strategies verified --tasks multi_heldout --repeats 5 --first-seed 100

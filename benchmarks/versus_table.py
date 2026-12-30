@@ -12,7 +12,7 @@ import json
 import re
 from pathlib import Path
 
-SETS = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth".split()
+SETS = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth".split()
 APPS = {"pronto": "Pronto", "hermes": "Hermes Agent", "openclaw": "OpenClaw", "goose": "Goose", "nemoclaw": "NemoClaw"}
 
 

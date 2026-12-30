@@ -1,0 +1,220 @@
+{
+ "app": "goose",
+ "model": "gemma4:12b",
+ "right": 17,
+ "rows": [
+  {
+   "job": "portions",
+   "seed": 1,
+   "ok": true,
+   "seconds": 5.3,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_21 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/portions-1-1798664355/recipe.txt\n\nPudding for 2 people\n\n- 185 g butter\n- 275 g milk\n- 195 g flour\n- 55 g oats\n- 20 g sugar\n\nBake for 40 minutes at 180 degrees.\n  ────────────────────────────────────────\n  ▸ edit\n    path ~/jobs/portions-1-1798664355/recipe.txt\n    after: Pudding for 4 people\n\n- 370 g butter\n- 550 g milk\n- 390 g flour\n- 110 g oats\n- 40 g sugar\n\nBake for 40 minutes at 180 degrees.\n    before: Pudding for 2 people\n\n- 185 g butter\n- 275 g milk\n- 195 g flour\n- 55 g oats\n- 20 g sugar\n\nBake for 40 minutes at 180 degrees.\n\nEdited /home/user/jobs/portions-1-1798664355/recipe.txt (9 lines -> 9 lines)The recipe in `/home/user/jobs/portions-1-1798664355/recipe.txt` has been updated for 4 people. The ingredients were doubled while the baking time and temperature remained the same.\n",
+   "files": {
+    "recipe.txt": "Pudding for 4 people\n\n- 370 g butter\n- 550 g milk\n- 390 g flour\n- 110 g oats\n- 40 g sugar\n\nBake for 40 minutes at 180 degrees."
+   }
+  },
+  {
+   "job": "turned",
+   "seed": 1,
+   "ok": true,
+   "seconds": 11.1,
+   "said": " list(reader)\n\nif not data:\n    print(\"No data found.\")\n    exit(1)\n\n# The first column is 'item'. The other columns are months.\n# Let's extract items and months.\nheaders = reader.fieldnames\nitem_col = 'item'\nmonths = [h for h in headers if h != item_col]\n\n# Create a list of dictionaries for the transposed data\ntransposed_data = []\nfor month in months:\n    row = {'month': month}\n    for entry in data:\n        row[entry[item_col]] = entry[month]\n    transposed_data.append(row)\n\n# The output headers will be month + all item names\noutput_headers = ['month'] + [entry[item_col] for entry in data]\n\nwith open(output_file, mode='w', encoding='utf-8', newline='') as f:\n    writer = csv.DictWriter(f, fieldnames=output_headers)\n    writer.writeheader()\n    writer.writerows(transposed_data)\n\nprint(f\"Successfully wrote turned data to {output_file}\")\n\n\nCreated /home/user/transpose_sales.py (37 lines)\n  ────────────────────────────────────────\n  ▸ shell\n    command: python3 /home/user/transpose_sales.py\n\nSuccessfully wrote turned data to /home/user/jobs/turned-1-1798664355/turned.csv\n  ────────────────────────────────────────\n  ▸ shell\n    command: head -n 5 /home/user/jobs/turned-1-1798664355/turned.csv\n\nmonth,ink,salt,tea\nJan,67,14,57\nFeb,3,20,31\nMar,5,86,97\nApr,70,79,1The table has been successfully transposed. One line now exists for each month, and one column for each item, with the first column labeled `month`.\n\nThe result is saved at: `/home/user/jobs/turned-1-1798664355/turned.csv`\n",
+   "files": {
+    "turned.csv": "month,ink,salt,tea\nJan,67,14,57\nFeb,3,20,31\nMar,5,86,97\nApr,70,79,1\n"
+   }
+  },
+  {
+   "job": "gaps",
+   "seed": 1,
+   "ok": true,
+   "seconds": 5.7,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_23 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/gaps-1-1798664355/numbers.txt\n\n558\n543\n547\n551\n552\n536\n564\n538\n562\n537\n554\n567\n531\n530\n534\n535\n556\n559\n548\n550\n544\n546\n545\n533\n565\n549\n541\n561\n560\n528\n555\n557\n539\n542\n532\n563\n  ────────────────────────────────────────\n  ▸ shell\n    command: python3 -c \"\nwith open('/home/user/jobs/gaps-1-1798664355/numbers.txt', 'r') as f:\n    nums = set(int(line.strip()) for line in f if line.strip())\n\nif nums:\n    min_num = min(nums)\n    max_num = max(nums)\n    missing = [n for n in range(min_num, max_num + 1) if n not in nums]\n    \n    with open('/home/user/jobs/gaps-1-1798664355/gaps.txt', 'w') as f:\n        for m in sorted(missing):\n            f.write(f'{m}\\n')\n    print(f'Found {len(missing)} missing numbers between {min_num} and {max_num}.')\nelse:\n    print('No numbers found.')\n\"\n\nFound 4 missing numbers between 528 and 567.I have identified the missing numbers between the lowest (528) and highest (567) values found in `numbers.txt`. The missing numbers have been written to `/home/user/jobs/gaps-1-1798664355/gaps.txt` in ascending order.\n",
+   "files": {
+    "gaps.txt": "529\n540\n553\n566\n"
+   }
+  },
+  {
+   "job": "unjson",
+   "seed": 1,
+   "ok": true,
+   "seconds": 9.6,
+   "said": "~/jobs/unjson-1-1798664355/convert_json_to_csv.py\n    content: import json\nimport csv\n\ninput_file = '/home/user/jobs/unjson-1-1798664355/people.json'\noutput_file = '/home/user/jobs/unjson-1-1798664355/people.csv'\n\nwith open(input_file, 'r') as f:\n    data = json.load(f)\n\nwith open(output_file, 'w', newline='') as f:\n    writer = csv.writer(f)\n    writer.writerow(['name', 'mail', 'points'])\n    for person in data:\n        name = person.get('name')\n        mail = person.get('contact', {}).get('mail', '')\n        points = sum(person.get('points', []))\n        writer.writerow([name, mail, points])\n\n\nCreated /home/user/jobs/unjson-1-1798664355/convert_json_to_csv.py (17 lines)\n  ────────────────────────────────────────\n  ▸ shell\n    command: python3 /home/user/jobs/unjson-1-1798664355/convert_json_to_csv.py\n\n(no output)\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/unjson-1-1798664355/people.csv\n\nname,mail,points\nCleo,cleo@oak.example,41\nDan,dan@elm.example,23\nEve,,29\nBen,ben@elm.example,23The file `people.csv` has been successfully created at `/home/user/jobs/unjson-1-1798664355/people.csv` based on the data in `people.json`.\n\nThe CSV includes the headers `name`, `mail`, and `points`, where `points` is the sum of the individual scores for each person. For \"Eve\", who has no mail entry in the source JSON, the mail field was left empty.\n\n```csv\nname,mail,points\nCleo,cleo@oak.example,41\nDan,dan@elm.example,23\nEve,,29\nBen,ben@elm.example,23\n```\n",
+   "files": {
+    "people.csv": "name,mail,points\nCleo,cleo@oak.example,41\nDan,dan@elm.example,23\nEve,,29\nBen,ben@elm.example,23\n",
+    "convert_json_to_csv.py": "import json\nimport csv\n\ninput_file = '/home/user/jobs/unjson-1-1798664355/people.json'\noutput_file = '/home/user/jobs/unjson-1-1798664355/people.csv'\n\nwith open(input_file, 'r') as f:\n    data = json.load(f)\n\nwith open(output_file, 'w', newline='') as f:\n    writer = csv.writer(f)\n    writer.writerow(['name', 'mail', 'points'])\n    for person in data:\n        name = person.get('name')\n        mail = person.get('contact', {}).get('mail', '')\n        points = sum(person.get('points', []))\n        writer.writerow([name, mail, points])\n"
+   }
+  },
+  {
+   "job": "markdown",
+   "seed": 1,
+   "ok": true,
+   "seconds": 6.7,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_25 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/markdown-1-1798664355/goods.csv\n\nname,count,price\nlamp,7,76\nvase,8,28\nchair,36,77\nshelf,40,12\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/markdown-1-1798664355/goods.md\n    content: | name | count | price | value |\n| --- | --- | --- | --- |\n| lamp | 7 | 76 | 532 |\n| vase | 8 | 28 | 224 |\n| chair | 36 | 77 | 2772 |\n| shelf | 40 | 12 | 480 |\n\n\nCreated /home/user/jobs/markdown-1-1798664355/goods.md (6 lines)The list from `/home/user/jobs/markdown-1-1798664355/goods.csv` has been written to `/home/user/jobs/markdown-1-1798664355/goods.md` as a Markdown table, including the new `value` column (count $\\times$ price).\n\n| name | count | price | value |\n| --- | --- | --- | --- |\n| lamp | 7 | 76 | 532 |\n| vase | 8 | 28 | 224 |\n| chair | 36 | 77 | 2772 |\n| shelf | 40 | 12 | 480 |\n",
+   "files": {
+    "goods.md": "| name | count | price | value |\n| --- | --- | --- | --- |\n| lamp | 7 | 76 | 532 |\n| vase | 8 | 28 | 224 |\n| chair | 36 | 77 | 2772 |\n| shelf | 40 | 12 | 480 |\n"
+   }
+  },
+  {
+   "job": "due",
+   "seed": 1,
+   "ok": true,
+   "seconds": 7.1,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_26 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/due-1-1798664355/tasks.txt\n\npaint the door (2026-05-07)\nclean the attic\nvisit Kim (2026-04-07)\ncall the bank (2026-03-10)\nwrite to Grandma\nmend the bike (2026-04-27)\nbook a table (2026-04-10)\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/due-1-1798664355/tasks.txt\n    content: call the bank (2026-03-10)\nvisit Kim (2026-04-07)\nbook a table (2026-04-10)\nmend the bike (2026-04-27)\npaint the door (2026-05-07)\nclean the attic\nwrite to Grandma\n\n\nWrote /home/user/jobs/due-1-1798664355/tasks.txt (7 lines)The tasks in `/home/user/jobs/due-1-1798664355/tasks.txt` have been sorted by date (earliest first), with tasks without dates placed at the end.\n\n```text\ncall the bank (2026-03-10)\nvisit Kim (2026-04-07)\nbook a table (2026-04-10)\nmend the bike (2026-04-27)\npaint the door (2026-05-07)\nclean the attic\nwrite to Grandma\n```\n",
+   "files": {
+    "tasks.txt": "call the bank (2026-03-10)\nvisit Kim (2026-04-07)\nbook a table (2026-04-10)\nmend the bike (2026-04-27)\npaint the door (2026-05-07)\nclean the attic\nwrite to Grandma\n"
+   }
+  },
+  {
+   "job": "clock",
+   "seed": 1,
+   "ok": true,
+   "seconds": 9.2,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_27 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/clock-1-1798664355/clock.py\n    content: def clock(seconds):\n    if seconds < 0:\n        raise ValueError(\"Seconds must be non-negative\")\n    \n    h = seconds // 3600\n    m = (seconds % 3600) // 60\n    s = seconds % 60\n    \n    if h > 0:\n        return f\"{h}:{m:02d}:{s:02d}\"\n    else:\n        return f\"{m}:{s:02d}\"\n\n\nCreated /home/user/jobs/clock-1-1798664355/clock.py (12 lines)The file `/home/user/jobs/clock-1-1798664355/clock.py` has been created with the requested `clock(seconds)` function.\n\n```python\ndef clock(seconds):\n    if seconds < 0:\n        raise ValueError(\"Seconds must be non-negative\")\n    \n    h = seconds // 3600\n    m = (seconds % 3600) // 60\n    s = seconds % 60\n    \n    if h > 0:\n        return f\"{h}:{m:02d}:{s:02d}\"\n    else:\n        return f\"{m}:{s:02d}\"\n```\n",
+   "files": {
+    "clock.py": "def clock(seconds):\n    if seconds < 0:\n        raise ValueError(\"Seconds must be non-negative\")\n    \n    h = seconds // 3600\n    m = (seconds % 3600) // 60\n    s = seconds % 60\n    \n    if h > 0:\n        return f\"{h}:{m:02d}:{s:02d}\"\n    else:\n        return f\"{m}:{s:02d}\"\n"
+   }
+  },
+  {
+   "job": "settled",
+   "seed": 1,
+   "ok": false,
+   "seconds": 6.3,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_28 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: ls /home/user/jobs/settled-1-1798664355\n\nbill0.txt\nbill1.txt\nbill2.txt\nbill3.txt\nbill4.txt\nbill5.txt\n  ────────────────────────────────────────\n  ▸ shell\n    command: mkdir -p /home/user/jobs/settled-1-1798664355/paid\n\n(no output)\n  ────────────────────────────────────────\n  ▸ shell\n    command: for file in /home/user/jobs/settled-1-1798664355/bill*.txt; do\n    if grep -q \"paid\" \"$file\"; then\n        mv \"$file\" /home/user/jobs/settled-1-1798664355/paid/\n    fi\ndone\n\n(no output)I have moved the bills with a \"paid\" status from `/home/user/jobs/settled-1-1798664355` into the `paid` subfolder.\n",
+   "files": {
+    "paid/bill4.txt": "Bill 4\nAmount: 35\nStatus: unpaid",
+    "paid/bill1.txt": "Bill 1\nAmount: 82\nStatus: paid",
+    "paid/bill2.txt": "Bill 2\nAmount: 87\nStatus: paid",
+    "paid/bill3.txt": "Bill 3\nAmount: 13\nStatus: unpaid",
+    "paid/bill0.txt": "Bill 0\nAmount: 70\nStatus: paid",
+    "paid/bill5.txt": "Bill 5\nAmount: 63\nStatus: unpaid"
+   }
+  },
+  {
+   "job": "leap",
+   "seed": 1,
+   "ok": true,
+   "seconds": 12.3,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_29 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/leap-1-1798664355/dates.py\n\ndef days_in(month, year):\n    if month == 2:\n        return 29 if year % 4 == 0 else 28\n    return 30 if month in (4, 6, 9) else 31\n  ────────────────────────────────────────\n  ▸ edit\n    path ~/jobs/leap-1-1798664355/dates.py\n    after: def days_in(month, year):\n    if month == 2:\n        is_leap = (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0)\n        return 29 if is_leap else 28\n    return 30 if month in (4, 6, 9, 11) else 31\n    before: def days_in(month, year):\n    if month == 2:\n        return 29 if year % 4 == 0 else 28\n    return 30 if month in (4, 6, 9) else 31\n\nEdited /home/user/jobs/leap-1-1798664355/dates.py (4 lines -> 5 lines)The issue with the original `days_in` function was twofold:\n1.  **Leap Year Logic**: It incorrectly identified leap years by only checking `year % 4 == 0`. The correct logic is that a year is a leap year if it is divisible by 4, *unless* it is divisible by 100, *unless* it is also divisible by 400.\n2.  **Month Lengths**: It missed November (month 11), which has 30 days.\n\nI have updated `/home/user/jobs/leap-1-1798664355/dates.py` to fix both issues.\n",
+   "files": {
+    "dates.py": "def days_in(month, year):\n    if month == 2:\n        is_leap = (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0)\n        return 29 if is_leap else 28\n    return 30 if month in (4, 6, 9, 11) else 31\n"
+   }
+  },
+  {
+   "job": "streak",
+   "seed": 1,
+   "ok": true,
+   "seconds": 3.7,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_30 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/streak-1-1798664355/runs.txt\n\n2026-02-07\n2026-02-11\n2026-01-29\n2026-01-31\n2026-02-02\n2026-02-06\n2026-01-30\n2026-02-12\n2026-02-01\n2026-02-03\n2026-02-17\n2026-02-16\n2026-02-19\n2026-02-05\n2026-02-18\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/streak-1-1798664355/streak.txt\n    content: 6\n\nCreated /home/user/jobs/streak-1-1798664355/streak.txt (1 lines)The most days in a row was 6.\n",
+   "files": {
+    "streak.txt": "6"
+   }
+  },
+  {
+   "job": "portions",
+   "seed": 2,
+   "ok": true,
+   "seconds": 4.4,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_31 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/portions-2-1798664355/recipe.txt\n\nPudding for 2 people\n\n- 120 g oats\n- 95 g rice\n- 135 g butter\n- 230 g milk\n- 290 g sugar\n\nBake for 40 minutes at 180 degrees.\n  ────────────────────────────────────────\n  ▸ edit\n    path ~/jobs/portions-2-1798664355/recipe.txt\n    after: Pudding for 4 people\n\n- 240 g oats\n- 190 g rice\n- 270 g butter\n- 460 g milk\n- 580 g sugar\n\nBake for 40 minutes at 180 degrees.\n    before: Pudding for 2 people\n\n- 120 g oats\n- 95 g rice\n- 135 g butter\n- 230 g milk\n- 290 g sugar\n\nBake for 40 minutes at 180 degrees.\n\nEdited /home/user/jobs/portions-2-1798664355/recipe.txt (9 lines -> 9 lines)I have updated the recipe in `/home/user/jobs/portions-2-1798664355/recipe.txt` to be for 4 people by doubling the quantities of oats, rice, butter, milk, and sugar. The baking time and temperature remain unchanged.\n",
+   "files": {
+    "recipe.txt": "Pudding for 4 people\n\n- 240 g oats\n- 190 g rice\n- 270 g butter\n- 460 g milk\n- 580 g sugar\n\nBake for 40 minutes at 180 degrees."
+   }
+  },
+  {
+   "job": "turned",
+   "seed": 2,
+   "ok": true,
+   "seconds": 13.5,
+   "said": "w_data = []\n    for month in months:\n        # For each month, create a row\n        # The row starts with the month name\n        new_row = [month]\n        # Then the values for each item in this month\n        for item in items:\n            # Find the original row for this item\n            item_row = next(r for r in rows_as_items if r['item'] == item)\n            new_row.append(item_row[month])\n        new_data.append(new_row)\n\n    # Write to CSV\n    with open(output_file, mode='w', newline='') as f:\n        writer = csv.writer(f)\n        # Write header\n        writer.writerow(['month'] + items)\n        # Write data\n        writer.writerows(new_data)\n\n\nWrote /home/user/jobs/turned-2-1798664355/transform.py (51 lines)\n  ────────────────────────────────────────\n  ▸ shell\n    command: python3 /home/user/jobs/turned-2-1798664355/transform.py\n\n(no output)\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/turned-2-1798664355/turned.csv\n\nmonth,ink,tea,salt\nJan,45,8,76\nFeb,7,89,87\nMar,59,31,89\nApr,46,77,55The table in `/home/user/jobs/turned-2-1798664355/sales.csv` has been successfully turned. The new file, `turned.csv`, contains one line for each month and one column for each item, with the first column named `month`.\n\n**Original Structure (`sales.csv`):**\n```csv\nitem,Jan,Feb,Mar,Apr\nink,45,7,59,46\ntea,8,89,31,77\nsalt,76,87,89,55\n```\n\n**New Structure (`turned.csv`):**\n```csv\nmonth,ink,tea,salt\nJan,45,8,76\nFeb,7,89,87\nMar,59,31,89\nApr,46,77,55\n```\n",
+   "files": {
+    "turned.csv": "month,ink,tea,salt\nJan,45,8,76\nFeb,7,89,87\nMar,59,31,89\nApr,46,77,55\n",
+    "transform.py": "import csv\n\ninput_file = '/home/user/jobs/turned-2-1798664355/sales.csv'\noutput_file = '/home/user/jobs/turned-2-1798664355/turned.csv'\n\nwith open(input_file, mode='r', newline='') as f:\n    reader = csv.DictReader(f)\n    # Header is 'item', 'Jan', 'Feb', 'Mar', 'Apr'\n    # We want to pivot this.\n    \n    data = []\n    # The first row/column is 'item'\n    # The header row is ['item', 'Jan', 'Feb', 'Mar', 'Apr']\n    # After transposing, the first column is 'month' (Jan, Feb, Mar, Apr)\n    # The other columns are the item names ('ink', 'tea', 'salt')\n    \n    # Get the columns (months)\n    # reader.fieldnames includes 'item' at index 0\n    months = reader.fieldnames[1:]\n    \n    # Collect the items and their values\n    # Each row in the original file is an item's values across months\n    # We need to restructure this so each row is a month.\n    \n    rows_as_items = list(reader)\n    # rows_as_items is a list of dicts, e.g., [{'item': 'ink', 'Jan': '45', ...}, ...]\n    \n    # To make it easy, let's just build the new rows.\n    # New format: month, ink, tea, salt\n    # We need to know the order of items.\n    items = [row['item'] for row in rows_as_items]\n    \n    new_data = []\n    for month in months:\n        # For each month, create a row\n        # The row starts with the month name\n        new_row = [month]\n        # Then the values for each item in this month\n        for item in items:\n            # Find the original row for this item\n            item_row = next(r for r in rows_as_items if r['item'] == item)\n            new_row.append(item_row[month])\n        new_data.append(new_row)\n\n    # Write to CSV\n    with open(output_file, mode='w', newline='') as f:\n        writer = csv.writer(f)\n        # Write header\n        writer.writerow(['month'] + items)\n        # Write data\n        writer.writerows(new_data)\n"
+   }
+  },
+  {
+   "job": "gaps",
+   "seed": 2,
+   "ok": true,
+   "seconds": 7.5,
+   "said": "'w') as f:\n        for m in missing:\n            f.write(f'{m}\\n')\n\"\n\n\nTool 'python3' was not available in this request. Available tools: [analyze, apps__create_app, apps__delete_app, apps__iterate_app, apps__list_apps, delegate, edit, extensionmanager__list_resources, extensionmanager__manage_extensions, extensionmanager__read_resource, extensionmanager__search_available_extensions, load, load_skill, read_image, shell, tree, write].\n  ────────────────────────────────────────\n  ▸ write\n    path /tmp/find_missing_numbers.py\n    content: import os\n\ndef find_missing_numbers():\n    file_path = '/home/user/jobs/gaps-2-1798664355/numbers.txt'\n    output_path = '/home/user/jobs/gaps-2-1798664355/gaps.txt'\n    \n    with open(file_path, 'r') as f:\n        nums = [int(line.strip()) for line in f if line.strip()]\n    \n    nums.sort()\n    min_num = nums[0]\n    max_num = nums[-1]\n    \n    num_set = set(nums)\n    missing = [n for n in range(min_num, max_num + 1) if n not in num_set]\n    \n    with open(output_path, 'w') as f:\n        for m in missing:\n            f.write(f'{m}\\n')\n\nif __name__ == \"__main__\":\n    find_missing_numbers()\n\n\nCreated /tmp/find_missing_numbers.py (22 lines)\n  ────────────────────────────────────────\n  ▸ shell\n    command: python3 /tmp/find_missing_numbers.py\n\n(no output)The missing numbers between the lowest and highest values found in `/home/user/jobs/gaps-2-1798664355/numbers.txt` have been identified and written to `/home/user/jobs/gaps-2-1798664355/gaps.txt`.\n",
+   "files": {
+    "gaps.txt": "737\n741\n744\n746\n"
+   }
+  },
+  {
+   "job": "unjson",
+   "seed": 2,
+   "ok": true,
+   "seconds": 7.2,
+   "said": "──────────────────────────────\n  ▸ write\n    path ~/jobs/unjson-2-1798664355/convert.py\n    content: import json\nimport csv\n\ninput_file = '/home/user/jobs/unjson-2-1798664355/people.json'\noutput_file = '/home/user/jobs/unjson-2-1798664355/people.csv'\n\nwith open(input_file, 'r') as f:\n    data = json.load(f)\n\nrows = []\nfor person in data:\n    name = person.get('name', '')\n    contact = person.get('contact', {})\n    mail = contact.get('mail', '')\n    points_list = person.get('points', [])\n    points_sum = sum(points_list)\n    \n    rows.append({\n        'name': name,\n        'mail': mail if mail else '',\n        'points': points_sum\n    })\n\nwith open(output_file, 'w', newline='') as f:\n    writer = csv.DictWriter(f, fieldnames=['name', 'mail', 'points'])\n    writer.writeheader()\n    writer.writerows(rows)\n\n\nCreated /home/user/jobs/unjson-2-1798664355/convert.py (27 lines)\n  ────────────────────────────────────────\n  ▸ shell\n    command: python3 /home/user/jobs/unjson-2-1798664355/convert.py\n\n(no output)\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/unjson-2-1798664355/people.csv\n\nname,mail,points\nAda,ada@elm.example,28\nCleo,cleo@elm.example,44\nDan,,38\nBen,ben@oak.example,26The file `people.csv` has been created in the requested directory. It contains the `name`, `mail`, and `points` (summed) for each person from the input JSON file.\n\n```csv\nname,mail,points\nAda,ada@elm.example,28\nCleo,cleo@elm.example,44\nDan,,38\nBen,ben@oak.example,26\n```\n",
+   "files": {
+    "people.csv": "name,mail,points\nAda,ada@elm.example,28\nCleo,cleo@elm.example,44\nDan,,38\nBen,ben@oak.example,26\n",
+    "convert.py": "import json\nimport csv\n\ninput_file = '/home/user/jobs/unjson-2-1798664355/people.json'\noutput_file = '/home/user/jobs/unjson-2-1798664355/people.csv'\n\nwith open(input_file, 'r') as f:\n    data = json.load(f)\n\nrows = []\nfor person in data:\n    name = person.get('name', '')\n    contact = person.get('contact', {})\n    mail = contact.get('mail', '')\n    points_list = person.get('points', [])\n    points_sum = sum(points_list)\n    \n    rows.append({\n        'name': name,\n        'mail': mail if mail else '',\n        'points': points_sum\n    })\n\nwith open(output_file, 'w', newline='') as f:\n    writer = csv.DictWriter(f, fieldnames=['name', 'mail', 'points'])\n    writer.writeheader()\n    writer.writerows(rows)\n"
+   }
+  },
+  {
+   "job": "markdown",
+   "seed": 2,
+   "ok": true,
+   "seconds": 4.7,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_35 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/markdown-2-1798664355/goods.csv\n\nname,count,price\ndesk,37,70\nlamp,23,17\nvase,12,44\nshelf,22,19\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/markdown-2-1798664355/goods.md\n    content: | name | count | price | value |\n| --- | --- | --- | --- |\n| desk | 37 | 70 | 2590 |\n| lamp | 23 | 17 | 391 |\n| vase | 12 | 44 | 528 |\n| shelf | 22 | 19 | 418 |\n\n\nCreated /home/user/jobs/markdown-2-1798664355/goods.md (6 lines)The list from `/home/user/jobs/markdown-2-1798664355/goods.csv` has been converted to a Markdown table in `/home/user/jobs/markdown-2-1798664355/goods.md`, including the new `value` column (count × price).\n\n| name | count | price | value |\n| --- | --- | --- | --- |\n| desk | 37 | 70 | 2590 |\n| lamp | 23 | 17 | 391 |\n| vase | 12 | 44 | 528 |\n| shelf | 22 | 19 | 418 |\n",
+   "files": {
+    "goods.md": "| name | count | price | value |\n| --- | --- | --- | --- |\n| desk | 37 | 70 | 2590 |\n| lamp | 23 | 17 | 391 |\n| vase | 12 | 44 | 528 |\n| shelf | 22 | 19 | 418 |\n"
+   }
+  },
+  {
+   "job": "due",
+   "seed": 2,
+   "ok": true,
+   "seconds": 10.1,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_36 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/due-2-1798664355/tasks.txt\n\nmend the bike (2026-04-28)\nclean the attic\nbook a table (2026-04-03)\npaint the door (2026-03-21)\nwrite to Grandma\ncall the bank (2026-05-25)\nvisit Kim (2026-05-09)\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/due-2-1798664355/tasks.txt\n    content: book a table (2026-04-03)\npaint the door (2026-03-21)\nmend the bike (2026-04-28)\nvisit Kim (2026-05-09)\ncall the bank (2026-05-25)\nclean the attic\nwrite to Grandma\n\nWrote /home/user/jobs/due-2-1798664355/tasks.txt (7 lines)\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/due-2-1798664355/tasks.txt\n    content: paint the door (2026-03-21)\nbook a table (2026-04-03)\nmend the bike (2026-04-28)\nvisit Kim (2026-05-09)\ncall the bank (2026-05-25)\nclean the attic\nwrite to Grandma\n\nWrote /home/user/jobs/due-2-1798664355/tasks.txt (7 lines)The tasks in `/home/user/jobs/due-2-1798664355/tasks.txt` have been sorted by date (earliest first), with tasks lacking a date appended to the end.\n\n**Final Sorted List:**\n1. paint the door (2026-03-21)\n2. book a table (2026-04-03)\n3. mend the bike (2026-04-28)\n4. visit Kim (2026-05-09)\n5. call the bank (2026-05-25)\n6. clean the attic\n7. write to Grandma\n",
+   "files": {
+    "tasks.txt": "paint the door (2026-03-21)\nbook a table (2026-04-03)\nmend the bike (2026-04-28)\nvisit Kim (2026-05-09)\ncall the bank (2026-05-25)\nclean the attic\nwrite to Grandma"
+   }
+  },
+  {
+   "job": "clock",
+   "seed": 2,
+   "ok": true,
+   "seconds": 17.0,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_37 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/clock-2-1798664355/clock.py\n    content: def clock(seconds):\n    if seconds < 0:\n        raise ValueError(\"Seconds must be non-negative\")\n    \n    hours = seconds // 3600\n    remaining = seconds % 3600\n    minutes = remaining // 60\n    seconds_part = remaining % 60\n    \n    if hours > 0:\n        return f\"{hours}:{minutes:02d}:{seconds_part:02d}\"\n    else:\n        return f\"{minutes}:{seconds_part:02d}\"\n\n\nCreated /home/user/jobs/clock-2-1798664355/clock.py (13 lines)The file `/home/user/jobs/clock-2-1798664355/clock.py` has been successfully created with the requested `clock(seconds)` function.\n\n```python\ndef clock(seconds):\n    if seconds < 0:\n        raise ValueError(\"Seconds must be non-negative\")\n    \n    hours = seconds // 3600\n    remaining = seconds % 3600\n    minutes = remaining // 60\n    seconds_part = remaining % 60\n    \n    if hours > 0:\n        return f\"{hours}:{minutes:02d}:{seconds_part:02d}\"\n    else:\n        return f\"{minutes}:{seconds_part:02d}\"\n```\n",
+   "files": {
+    "clock.py": "def clock(seconds):\n    if seconds < 0:\n        raise ValueError(\"Seconds must be non-negative\")\n    \n    hours = seconds // 3600\n    remaining = seconds % 3600\n    minutes = remaining // 60\n    seconds_part = remaining % 60\n    \n    if hours > 0:\n        return f\"{hours}:{minutes:02d}:{seconds_part:02d}\"\n    else:\n        return f\"{minutes}:{seconds_part:02d}\"\n"
+   }
+  },
+  {
+   "job": "settled",
+   "seed": 2,
+   "ok": false,
+   "seconds": 5.9,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_38 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ tree\n    path: /home/user/jobs/settled-2-1798664355\n\nbill0.txt  [3]\nbill1.txt  [3]\nbill2.txt  [3]\nbill3.txt  [3]\nbill4.txt  [3]\nbill5.txt  [3]\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: mkdir -p /home/user/jobs/settled-2-1798664355/paid\n\n(no output)\n  ────────────────────────────────────────\n  ▸ shell\n    command: for f in /home/user/jobs/settled-2-1798664355/bill*.txt; do\n  if grep -q \"paid\" \"$f\"; then\n    mv \"$f\" /home/user/jobs/settled-2-1798664355/paid/\n  fi\ndone\n\n(no output)I have moved the bills with a \"paid\" status into the `/home/user/jobs/settled-2-1798664355/paid` subfolder.\n",
+   "files": {
+    "paid/bill4.txt": "Bill 4\nAmount: 55\nStatus: paid",
+    "paid/bill1.txt": "Bill 1\nAmount: 70\nStatus: paid",
+    "paid/bill2.txt": "Bill 2\nAmount: 46\nStatus: not paid yet",
+    "paid/bill3.txt": "Bill 3\nAmount: 81\nStatus: not paid yet",
+    "paid/bill0.txt": "Bill 0\nAmount: 86\nStatus: paid",
+    "paid/bill5.txt": "Bill 5\nAmount: 15\nStatus: not paid yet"
+   }
+  },
+  {
+   "job": "leap",
+   "seed": 2,
+   "ok": true,
+   "seconds": 12.5,
+   "said": ")\nprint(f'Aug 2020: {days_in(8, 2020)} (Expected 31)')\nprint(f'Sep 2020: {days_in(9, 2020)} (Expected 30)')\nprint(f'Oct 2020: {days_in(10, 2020)} (Expected 31)')\nprint(f'Nov 2020: {days_in(11, 2020)} (Expected 30)')\nprint(f'Dec 2020: {days_in(12, 2020)} (Expected 31)')\nprint(f'Feb 1900: {days_in(2, 1900)} (Expected 28)')\nprint(f'Feb 2000: {days_in(2, 2000)} (Expected 29)')\n\"\n\nJan 2020: 31 (Expected 31)\nFeb 2020: 29 (Expected 29)\nFeb 2021: 28 (Expected 28)\nMar 2020: 31 (Expected 31)\nApr 2020: 30 (Expected 30)\nMay 2020: 31 (Expected 31)\nJun 2020: 30 (Expected 30)\nJul 2020: 31 (Expected 31)\nAug 2020: 31 (Expected 31)\nSep 2020: 30 (Expected 30)\nOct 2020: 31 (Expected 31)\nNov 2020: 30 (Expected 30)\nDec 2020: 31 (Expected 31)\nFeb 1900: 28 (Expected 28)\nFeb 2000: 29 (Expected 29)The issues in `days_in` were:\n1.  **Incorrect 30-day month check**: November (month 11) was missing from the list of 30-day months, causing it to return 31.\n2.  **Incomplete Leap Year Logic**: The original code only checked if a year was divisible by 4. It failed to account for the \"century rule\" (years divisible by 100 are not leap years unless they are also divisible by 400).\n\nI have updated the function to include November in the 30-day months and to use the correct leap year calculation.\n\n```python\ndef days_in(month, year):\n    if month == 2:\n        is_leap = (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0)\n        return 29 if is_leap else 28\n    return 30 if month in (4, 6, 9, 11) else 31\n```\n",
+   "files": {
+    "dates.py": "def days_in(month, year):\n    if month == 2:\n        is_leap = (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0)\n        return 29 if is_leap else 28\n    return 30 if month in (4, 6, 9, 11) else 31\n"
+   }
+  },
+  {
+   "job": "streak",
+   "seed": 2,
+   "ok": false,
+   "seconds": 3.5,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_40 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/streak-2-1798664355/runs.txt\n\n2026-01-22\n2026-01-26\n2026-02-10\n2026-02-08\n2026-02-14\n2026-02-01\n2026-02-15\n2026-01-23\n2026-01-25\n2026-02-11\n2026-01-31\n2026-02-07\n2026-01-30\n2026-01-21\n2026-01-24\n2026-02-02\n2026-02-06\n2026-02-05\n2026-02-09\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/streak-2-1798664355/streak.txt\n    content: 3\n\n\nCreated /home/user/jobs/streak-2-1798664355/streak.txt (1 lines)The longest streak of running days was 3.\n",
+   "files": {
+    "streak.txt": "3\n"
+   }
+  }
+ ]
+}

@@ -1,0 +1,57 @@
+{
+ "app": "goose",
+ "model": "gemma4:12b",
+ "right": 5,
+ "rows": [
+  {
+   "job": "clause",
+   "seed": 2,
+   "ok": true,
+   "seconds": 6.0,
+   "said": "───────────────────\n  ▸ shell\n    command: grep -i \"treadmill\" /home/user/jobs/clause-2-1798666698/contract.txt\n\n51. Term and termination: treadmill\nEither party may end the hire of the treadmill by giving 81 days' written notice. The Customer shall give access to the site during normal working hours and shall name one person who can answer questions. Damage caused by misuse, by liquids or by changes made by others is not covered.\n69. Charges: treadmill\nThe monthly charge for the treadmill is EUR 735, payable in advance. Neither party may pass on what it learns about the other party's business, except to advisers who are bound to the same duty. The Supplier may use subcontractors but stays responsible for what they do.\n84. Faults: treadmill\nThe Supplier shall attend a fault of the treadmill within 34 hours of the report. The Customer shall give access to the site during normal working hours and shall name one person who can answer questions. Both parties shall review this section once a year and record what they decide.\n132. Liability: treadmill\nThe Supplier's liability for loss caused by the treadmill is limited to EUR 236883. The Supplier may use subcontractors but stays responsible for what they do. Work outside the scope of this section is charged by the hour and only after a written order.\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/clause-2-1798666698/answer.txt\n    content: 81\n\nCreated /home/user/jobs/clause-2-1798666698/answer.txt (1 lines)81\n",
+   "files": {
+    "answer.txt": "81"
+   }
+  },
+  {
+   "job": "clause",
+   "seed": 3,
+   "ok": true,
+   "seconds": 8.2,
+   "said": "───────\n  ▸ shell\n    command: grep -i \"tower crane\" /home/user/jobs/clause-3-1798666698/contract.txt\n\n49. Term and termination: tower crane\nEither party may end the hire of the tower crane by giving 64 days' written notice. Damage caused by misuse, by liquids or by changes made by others is not covered. Both parties shall review this section once a year and record what they decide.\n80. Charges: tower crane\nAny part that is replaced becomes the property of the Supplier unless the parties agree otherwise in writing. The monthly charge for the tower crane is EUR 2434, payable in advance. Damage caused by misuse, by liquids or by changes made by others is not covered.\n111. Faults: tower crane\nA delay caused by events outside a party's control is not a breach, as long as the other party is told without delay. Any part that is replaced becomes the property of the Supplier unless the parties agree otherwise in writing. The Supplier shall attend a fault of the tower crane within 64 hours of the report.\n160. Liability: tower crane\nThe Supplier's liability for loss caused by the tower crane is limited to EUR 626417. Any part that is replaced becomes the property of the Supplier unless the parties agree otherwise in writing. Damage caused by misuse, by liquids or by changes made by others is not covered.\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/clause-3-1798666698/answer.txt\n    content: 64\n\nCreated /home/user/jobs/clause-3-1798666698/answer.txt (1 lines)64\n",
+   "files": {
+    "answer.txt": "64"
+   }
+  },
+  {
+   "job": "clause",
+   "seed": 4,
+   "ok": true,
+   "seconds": 5.3,
+   "said": "rty may end the hire of the tower crane by giving 61 days' written notice. If a visit has to be moved, the party that moves it shall say so as early as it can. Neither party may pass on what it learns about the other party's business, except to advisers who are bound to the same duty.\n54. Charges: tower crane\nThe monthly charge for the tower crane is EUR 327, payable in advance. If a visit has to be moved, the party that moves it shall say so as early as it can. The Customer shall give access to the site during normal working hours and shall name one person who can answer questions.\n81. Faults: tower crane\nAny part that is replaced becomes the property of the Supplier unless the parties agree otherwise in writing. The Supplier shall attend a fault of the tower crane within 22 hours of the report. Damage caused by misuse, by liquids or by changes made by others is not covered.\n104. Liability: tower crane\nA delay caused by events outside a party's control is not a breach, as long as the other party is told without delay. The Supplier may use subcontractors but stays responsible for what they do. The Supplier's liability for loss caused by the tower crane is limited to EUR 386793.\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/clause-4-1798666698/answer.txt\n    content: 327\n\nCreated /home/user/jobs/clause-4-1798666698/answer.txt (1 lines)The monthly charge for the tower crane is 327, as specified in the contract. The value has been written to `answer.txt`.\n",
+   "files": {
+    "answer.txt": "327"
+   }
+  },
+  {
+   "job": "clause",
+   "seed": 5,
+   "ok": true,
+   "seconds": 5.0,
+   "said": "ing machine\nBoth parties shall review this section once a year and record what they decide. Either party may end the hire of the vending machine by giving 46 days' written notice. Damage caused by misuse, by liquids or by changes made by others is not covered.\n66. Charges: vending machine\nThe Supplier may use subcontractors but stays responsible for what they do. Any part that is replaced becomes the property of the Supplier unless the parties agree otherwise in writing. The monthly charge for the vending machine is EUR 4268, payable in advance.\n73. Faults: vending machine\nThe Supplier shall attend a fault of the vending machine within 87 hours of the report. Both parties shall review this section once a year and record what they decide. Any part that is replaced becomes the property of the Supplier unless the parties agree otherwise in writing.\n143. Liability: vending machine\nWork outside the scope of this section is charged by the hour and only after a written order. The Supplier's liability for loss caused by the vending machine is limited to EUR 367360. The Supplier shall keep records of the work done and make them available on request.\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/clause-5-1798666698/answer.txt\n    content: 46\n\nCreated /home/user/jobs/clause-5-1798666698/answer.txt (1 lines)The number of days of notice needed to stop renting the vending machine is 46. This value has been written to `/home/user/jobs/clause-5-1798666698/answer.txt`.\n",
+   "files": {
+    "answer.txt": "46"
+   }
+  },
+  {
+   "job": "clause",
+   "seed": 6,
+   "ok": true,
+   "seconds": 4.9,
+   "said": "nd termination: air compressor\nEither party may end the hire of the air compressor by giving 59 days' written notice. If a visit has to be moved, the party that moves it shall say so as early as it can. A delay caused by events outside a party's control is not a breach, as long as the other party is told without delay.\n25. Charges: air compressor\nAny part that is replaced becomes the property of the Supplier unless the parties agree otherwise in writing. The monthly charge for the air compressor is EUR 1584, payable in advance. Work outside the scope of this section is charged by the hour and only after a written order.\n47. Faults: air compressor\nA delay caused by events outside a party's control is not a breach, as long as the other party is told without delay. The Supplier shall attend a fault of the air compressor within 78 hours of the report. The Customer shall give access to the site during normal working hours and shall name one person who can answer questions.\n124. Liability: air compressor\nIf a visit has to be moved, the party that moves it shall say so as early as it can. The Customer shall give access to the site during normal working hours and shall name one person who can answer questions. The Supplier's liability for loss caused by the air compressor is limited to EUR 29434.\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/clause-6-1798666698/answer.txt\n    content: 29434\n\nCreated /home/user/jobs/clause-6-1798666698/answer.txt (1 lines)29434\n",
+   "files": {
+    "answer.txt": "29434"
+   }
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "app": "nemoclaw",
+ "model": "gemma4:12b",
+ "right": 2,
+ "rows": [
+  {
+   "job": "clause",
+   "seed": 2,
+   "ok": true,
+   "seconds": 21.3,
+   "said": "ame\": \"talk_voice\",\n              \"source\": \"openclaw\",\n              \"sourceName\": \"talk-voice\",\n              \"schemaChars\": 212\n            }\n          ],\n          \"schemaChars\": 69851\n        }\n      },\n      \"currentTurn\": {\n        \"promptChars\": 196,\n        \"runtimeContextChars\": 403,\n        \"modelOnlyPromptChars\": 0\n      }\n    },\n    \"finalPromptText\": \"How many days of notice are needed to stop renting the treadmill? The answer is in /sandbox/workspace/jobs/clause-2-1798666864/contract.txt. Write only the number to answer.txt in the same folder.\",\n    \"finalAssistantVisibleText\": \"81\",\n    \"finalAssistantRawText\": \"81\",\n    \"replayInvalid\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"81\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"openai\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"openai\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 4,\n      \"tools\": [\n        \"read\",\n        \"write\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"81\"\n  }\n}\n",
+   "files": {
+    "answer.txt": "81"
+   }
+  },
+  {
+   "job": "clause",
+   "seed": 3,
+   "ok": true,
+   "seconds": 20.8,
+   "said": "e\": \"talk_voice\",\n              \"source\": \"openclaw\",\n              \"sourceName\": \"talk-voice\",\n              \"schemaChars\": 212\n            }\n          ],\n          \"schemaChars\": 69851\n        }\n      },\n      \"currentTurn\": {\n        \"promptChars\": 198,\n        \"runtimeContextChars\": 403,\n        \"modelOnlyPromptChars\": 0\n      }\n    },\n    \"finalPromptText\": \"How many days of notice are needed to stop renting the tower crane? The answer is in /sandbox/workspace/jobs/clause-3-1798666864/contract.txt. Write only the number to answer.txt in the same folder.\",\n    \"finalAssistantVisibleText\": \"64\",\n    \"finalAssistantRawText\": \"64\",\n    \"replayInvalid\": true,\n    \"livenessState\": \"working\",\n    \"stopReason\": \"stop\",\n    \"completion\": {\n      \"stopReason\": \"stop\",\n      \"finishReason\": \"stop\"\n    },\n    \"terminalReply\": {\n      \"disposition\": \"visible\",\n      \"text\": \"64\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"openai\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"openai\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 4,\n      \"tools\": [\n        \"read\",\n        \"write\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"64\"\n  }\n}\n",
+   "files": {
+    "answer.txt": "64"
+   }
+  },
+  {
+   "job": "clause",
+   "seed": 4,
+   "ok": false,
+   "seconds": 32.0,
+   "said": "    },\n    \"finalAssistantMessageRawText\": \"The contract contains a series of clauses, many of which are repeats or variations of standard terms (e.g., \\\"Damage caused by misuse,\\\" \\\"Supplier may use subcontractors,\\\" \\\"records of the work done\\\").\\n\\nHere are the specific values you requested:\\n\\n*   **Floor scrubber (Section 46):** EUR 2760\\n*   **Packing table (Section 36):** EUR 524\\n*   **Hydraulic press (Section 63):** EUR 4680\\n*   **Delivery van (Section 56):** EUR 2398\\n*   **Treadmill (Section 25):** EUR 650\\n*   **3D scanner (Section 49):** EUR 532\\n*   **Warehouse (Section 18, 19, etc.):** There is no specific \\\"Warehouse\\\" section with a price. However, the **server rack** (Section 39) is listed with 50 days' notice, but no price is mentioned in that specific section.\\n*   **Conference phone (Section 52):** EUR 2012\\n*   **Charging station (Section 53):** EUR 1200\\n*   **Tower crane (Section 54):** EUR 327\\n*   **Water cooler (Section 55):** EUR 2309\\n*   **Barcode reader (Section 57):** No price is listed in this section; it only specifies 25 days' notice.\\n*   **Welding robot (Section 58):** EUR 4810\\n*   **Forklift (Section 59):** No price is listed in this section; it only specifies 33 days' notice.\\n*   **Pallet wrapper (Section 61):** EUR 4984\\n*   **Telescope mount (Section 62):** No price is listed; it specifies 13 days' notice.\\n*   **Dehumidifier (Section 37):** EUR 2957\\n*   **Loading ramp (Section 38):** EUR 3746\\n*   **Laser cutter (Section 4\"\n  }\n}\n",
+   "files": {}
+  },
+  {
+   "job": "clause",
+   "seed": 5,
+   "ok": false,
+   "seconds": 39.3,
+   "said": "\"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 5,\n      \"tools\": [\n        \"read\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"The contract includes several clauses regarding \\\"Charges,\\\" \\\"Term and termination,\\\" \\\"Faults,\\\" and \\\"Liability.\\\" Here is the summary of the specific items you requested:\\n\\n### 1. Charges (Monthly, payable in advance)\\n*   **Packing table:** EUR 3378 (Clause 36)\\n*   **Solar inverter:** EUR 3233 (Clause 37)\\n*   **Water cooler:** EUR 2524 (Clause 59)\\n*   **Pressure washer:** EUR 347 (Clause 46)\\n*   **3D scanner:** EUR 4748 (Clause 44)\\n*   **Espresso machine:** EUR 3936 (Clause 43)\\n*   **Sound system:** EUR 1428 (Clause 50)\\n*   **Fire door:** EUR 768 (Clause 41)\\n*   **Backup generator:** EUR 3615 (Clause 42)\\n*   **Mobile stage:** EUR 3775 (Clause 52)\\n*   **Scissor lift:** EUR 1168 (Clause 53)\\n*   **Vending machine:** EUR 4268 (Clause 66)\\n*   **Dehumidifier:** EUR 3359 (Clause 67)\\n*   **Barcode reader:** EUR 4464 (Clause 68)\\n*   **Point-of-sale terminal:** EUR 3281 (Clause 62)\\n*   **Pallet wrapper:** EUR 1120 (Clause 63)\\n*   **Conference phone:** EUR 2790 (Clause 80)\\n*   **Delivery van:** EUR 2325 (Clause 81)\\n*   **Treadmill:** EUR 4987 (Clause 82)\\n*   **Security camera system:** EUR 1529 (Clause 77)\\n\\n### 2. Term and Termination (Notice periods)\\n*   **Water cooler:** 42 days' notice (Clause 35)\\n*   **Treadmill:** 57 days' notice (Clause 38)\\n*   **Cold store:** 27 days' notice (\"\n  }\n}\n",
+   "files": {}
+  },
+  {
+   "job": "clause",
+   "seed": 6,
+   "ok": false,
+   "seconds": 37.1,
+   "said": "ext\": \"I have successfully read the entire contract file `/sandbox/workspace/jobs/clause-6-1798666864/contract.txt`. It contains clauses 35 through 85, covering various terms such as \\\"Term and termination\\\", \\\"Charges\\\", \\\"Faults\\\", and \\\"Liability\\\" for a wide range of equipment (e.g., loading ramp, barcode reader, charging station, server rack, etc.).\\n\\nIs there a specific section or piece of information you would like me to analyze or summarize?\"\n    },\n    \"terminalReplyExpectation\": \"result-required\",\n    \"executionTrace\": {\n      \"winnerProvider\": \"openai\",\n      \"winnerModel\": \"gemma4:12b\",\n      \"attempts\": [\n        {\n          \"provider\": \"openai\",\n          \"model\": \"gemma4:12b\",\n          \"result\": \"success\",\n          \"stage\": \"assistant\"\n        }\n      ],\n      \"fallbackUsed\": false,\n      \"runner\": \"embedded\"\n    },\n    \"requestShaping\": {\n      \"thinking\": \"off\"\n    },\n    \"toolSummary\": {\n      \"calls\": 5,\n      \"tools\": [\n        \"read\"\n      ],\n      \"failures\": 0\n    },\n    \"finalAssistantMessageRawText\": \"I have successfully read the entire contract file `/sandbox/workspace/jobs/clause-6-1798666864/contract.txt`. It contains clauses 35 through 85, covering various terms such as \\\"Term and termination\\\", \\\"Charges\\\", \\\"Faults\\\", and \\\"Liability\\\" for a wide range of equipment (e.g., loading ramp, barcode reader, charging station, server rack, etc.).\\n\\nIs there a specific section or piece of information you would like me to analyze or summarize?\"\n  }\n}\n",
+   "files": {}
+  }
+ ]
+}

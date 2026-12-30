@@ -244,8 +244,24 @@ It also looks at your hardware once every ten minutes and not on each message. I
 
 - Pronto uses `ngram-mod` with Ollama 0.40 or newer. The model still checks each guess.
 - Ollama already divides a large mixture-of-experts model well, and setting `--n-cpu-moe` by hand was no better.
-- We leave the expert cache off, because answers would start later. If you mostly let the 35B model write long texts, set `LLAMA_ARG_MOE_CACHE_FIT=1` for Ollama.
+- The expert cache alone writes faster but reads slower. Together with a larger batch it does both well, which the next table shows.
 - With all experts in normal memory, the 35B model used 4.7 GB of graphics memory.
+
+### Models larger than the graphics card
+
+Reading and writing pull in different directions, so [whole_request.py](whole_request.py) times both together: from sending a request to its last word. Every prompt is new, so nothing can be reused from memory. Seconds, on a 16 GB card with 64 GB of normal memory, 30 December 2026:
+
+| Model (size when loaded) | Reads 8,192 tokens, writes 64 | Reads 2,048 tokens, writes 512 |
+| --- | ---: | ---: |
+| Qwen3-Coder-Next 80B (54 GB), Ollama's defaults | 17.0 | 16.9 |
+| The same with a larger batch and the expert cache | **6.4** | **7.5** |
+| Qwen3.6 35B-A3B (23 GB), Ollama's defaults | 7.3 | 8.1 |
+| The same with a larger batch and the expert cache | **5.2** | **5.5** |
+| The same with a larger batch only | **4.2** | 7.7 |
+
+- Pronto measures these settings on your PC when a model doesn't fit on the card, and keeps one only if it is clearly faster. The larger batch then works right away. The expert cache is read when Ollama starts, so it works when Pronto starts Ollama itself; otherwise `openpronto models tune` tells you what to set.
+- For Gemma 4 12B, which fits on this card, and for Qwen3.8 27B, which has no experts, the cache changed nothing.
+- Medians of two runs for the 80B and 35B models, one run for the other two. Raw results: [80B](results/whole-request-qwen3-coder-next.json), [35B](results/whole-request-qwen3.6-35b.json), [Gemma 4 12B](results/whole-request-gemma4-12b.json), [27B](results/whole-request-qwen3-8-27b.json).
 
 ## Files longer than the model's window
 

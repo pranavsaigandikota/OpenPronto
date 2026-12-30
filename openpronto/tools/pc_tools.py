@@ -2668,7 +2668,7 @@ def code_to_try(places: list[Path]) -> bool:
 
 _HEADER_ASKED = re.compile(r"\b(?:header|headings?|columns?|first line)\b[^.\n]{0,24}?\s((?:[A-Za-z_][\w-]*,)+[A-Za-z_][\w-]*)(?![\w,])", re.I)
 _FORM_SHOWN = re.compile(r"\b(?:such as|for example|in the form|like this:?)\s+([^\s,;]+(?: [^\s,;:=]+)?)(\s*[:=]\s*)(\w+)", re.I)
-_MEANT_TO_GO = re.compile(r"\b(?:replac|overwrit|rewrit|remov|delet|take out|tak(?:e|es|ing) .{1,30} out|clear|drop|translat|short|summar|from scratch|clean|leave out|swap|empty)\w*", re.I)
+_MEANT_TO_GO = re.compile(r"\b(?:replac|overwrit|rewrit|remov|delet|take out|tak(?:e|es|ing) .{1,30} out|clear|drop|translat|shorten|summar|from scratch|clean|leave out|swap|empty)\w*", re.I)
 _PLAIN_TEXT = (".txt", ".md", ".csv", ".tsv", ".json", ".ini", ".env", ".yaml", ".yml", ".toml", ".log", "")
 
 
@@ -2710,13 +2710,13 @@ def looks_off(request: str, places: list[Path], before: dict[Path, str]) -> list
         odd = [r for r in rows[1:] if len(r) != len(rows[0])]
         was = list(csv.reader(before[p].splitlines())) if p in before else []
         if odd and not any(r and len(r) != len(was[0]) for r in was[1:]) and not any(p.name in x for x in out):
-            out.append(f"In {p.name} the first line has {len(rows[0])} column{'s' * (len(rows[0]) != 1)} (“{lines[0].strip()[:120]}”), but {len(odd)} of the other lines have another number, such as “{','.join(odd[0])[:120]}”.")
+            out.append(f"In {p.name} the first line has {len(rows[0])} column{'s' * (len(rows[0]) != 1)} (“{lines[0].strip()[:120]}”), but {len(odd)} of the other lines have another number, such as “{','.join(odd[0])[:120]}”."
+                       + (f" Before, the first line was “{','.join(was[0])[:120]}”." if was else ""))
     if len(shown := _FORM_SHOWN.findall(request or "")) == 1:
         example, sign = "".join(shown[0]), shown[0][1]
         for p in [p for p in now if p not in before and p.name.lower() in request.lower() and p not in tables]:
-            signs = [m[1] for ln in now[p].splitlines() if (m := re.match(rf"[^{sign.strip()}]+?(\s*{sign.strip()}\s*)\S", ln))]
-            if signs and sign not in signs:
-                line = next(ln for ln in now[p].splitlines() if ln.strip())
+            line = next((ln for ln in now[p].splitlines() if (m := re.match(rf"[^{sign.strip()}]+?(\s*{sign.strip()}\s*)\S", ln)) and m[1] != sign), "")
+            if line:
                 out.append(f"The form I gave is “{example}”, and {p.name} has “{line.strip()[:80]}”. The spaces around the “{sign.strip()}” are not the same.")
     if before and not _MEANT_TO_GO.search(request or ""):
         words = lambda text: dict.fromkeys(re.findall(r"[^\W\d_]{2,}", text.lower()))

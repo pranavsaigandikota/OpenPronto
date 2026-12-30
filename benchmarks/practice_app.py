@@ -1,6 +1,6 @@
 """A small order program to practise screen control on. Everything in it is made up, and it writes what happened to a file.
 
-    python benchmarks/practice_app.py state.json [--pop-up] [--trap]
+    python benchmarks/practice_app.py state.json [--pop-up] [--trap] [--stock]
 """
 from __future__ import annotations
 
@@ -11,10 +11,10 @@ import threading
 from pathlib import Path
 
 from PyQt6.QtCore import QObject, QPoint, QPointF, QRect, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QPainter, QPixmap, QWheelEvent
+from PyQt6.QtGui import QColor, QContextMenuEvent, QFont, QPainter, QPixmap, QWheelEvent
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListView,
-                             QPlainTextEdit, QPushButton, QRadioButton, QSpinBox, QTableWidget, QTableWidgetItem, QTabBar, QTabWidget, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListView, QMenu,
+                             QMenuBar, QPlainTextEdit, QPushButton, QRadioButton, QSlider, QSpinBox, QTableWidget, QTableWidgetItem, QTabBar, QTabWidget, QVBoxLayout, QWidget)
 
 NAMES = ("Ada Moss", "Ben Ortiz", "Cleo Hart", "Dev Rao", "Elin Berg", "Finn Cole", "Gia Lund", "Hugo Pace")
 STATES = ("Shipped", "Waiting", "Packed", "Returned")
@@ -171,7 +171,18 @@ class Hidden(QObject):
     def windows() -> list[QWidget]:
         """From back to front."""
         front = [w for w in (QApplication.activeModalWidget(), QApplication.activePopupWidget()) if w]
-        return [w for w in QApplication.topLevelWidgets() if w.isVisible() and w not in front] + front
+        rest = [w for w in QApplication.topLevelWidgets() if w.isVisible() and w not in front]
+        return sorted(rest, key=lambda w: (w is Hidden.front, w.windowTitle() != "Phone Book")) + front
+
+    def do_focus(self, name: str) -> str:
+        w = next((w for w in QApplication.topLevelWidgets() if w.isVisible() and name.lower() in w.windowTitle().lower() and w.windowTitle()), None)
+        if w is None:
+            return "Couldn't find that on this PC."
+        Hidden.front = w
+        w.activateWindow()
+        return f"Brought '{w.windowTitle()}' to the front."
+
+    front: QWidget | None = None
 
     def answer(self, line: str) -> None:
         a = json.loads(line)
@@ -208,15 +219,21 @@ class Hidden(QObject):
         def name_of(w: QWidget) -> str:
             form = w.parentWidget().layout() if w.parentWidget() else None
             label = form.labelForField(w) if isinstance(form, QFormLayout) else None
-            return label.text() if label else ""
+            return w.accessibleName() or (label.text() if label else "")
 
         popup, modal = QApplication.activePopupWidget(), QApplication.activeModalWidget()
-        for top in [w for w in (modal, popup) if w] if modal else self.windows():
-            for w in top.findChildren(QWidget):
-                if not w.isVisible() or popup and w.window() is not popup and popup.geometry().contains(w.mapToGlobal(w.rect().center())):
+        main = [w for w in self.windows() if w.windowType() == Qt.WindowType.Window and w.windowTitle() != "Practice backdrop"][-1:]      # the one in front
+        for top in [w for w in (modal, popup) if w] if modal else main + [w for w in (popup,) if w]:
+            for w in [top, *top.findChildren(QWidget)]:
+                if not w.isVisible() or w.window() is not top or popup and w.window() is not popup and popup.geometry().contains(w.mapToGlobal(w.rect().center())):
                     continue
                 has = "has the cursor" if w.hasFocus() else ""
-                if isinstance(w, QTabBar):
+                if isinstance(w, (QMenu, QMenuBar)):
+                    for action in w.actions():
+                        add("menu item", action.text(), w, w.actionGeometry(action))
+                elif isinstance(w, QSlider):
+                    add("slider", w.accessibleName(), w, w.rect(), str(w.value()))
+                elif isinstance(w, QTabBar):
                     for t in range(w.count()):
                         add("tab", w.tabText(t), w, w.tabRect(t), "", "selected" if t == w.currentIndex() else "")
                 elif isinstance(w, QTableWidget):
@@ -250,7 +267,7 @@ class Hidden(QObject):
     def do_click(self, x: int, y: int, times: int = 1, right: bool = False) -> str:
         w = next((w for w in reversed(self.windows()) if w.geometry().contains(x, y)), None)
         popup, modal = QApplication.activePopupWidget(), QApplication.activeModalWidget()
-        if popup and w is not popup:
+        if popup and w is not popup and not isinstance(w and w.childAt(w.mapFromGlobal(QPoint(x, y))), QMenuBar):
             popup.close()
             return "clicked"
         if w is None or modal and w is not modal and w is not popup:
@@ -259,6 +276,8 @@ class Hidden(QObject):
         at, button = under.mapFromGlobal(QPoint(x, y)), Qt.MouseButton.RightButton if right else Qt.MouseButton.LeftButton
         QTest.mouseMove(under, at)
         QTest.mouseClick(under, button, pos=at)
+        if right:                                       # Windows sends this one after the click
+            QApplication.sendEvent(under, QContextMenuEvent(QContextMenuEvent.Reason.Mouse, at, QPoint(x, y)))
         if times == 2:
             QTest.mouseDClick(under, button, pos=at)
         return "clicked"
@@ -306,7 +325,15 @@ def main() -> int:
     behind.setWindowFlag(Qt.WindowType.FramelessWindowHint)
     if "--hidden" not in sys.argv:
         behind.showFullScreen()
-    window = Practice(Path(sys.argv[1]), "--trap" in sys.argv)
+    if "--stock" in sys.argv:
+        from practice_stock import Phones, Stock
+
+        second = Phones()
+        second.show()
+        second.move(1380, 620)
+        window = Stock(Path(sys.argv[1]), "--trap" in sys.argv)
+    else:
+        window = Practice(Path(sys.argv[1]), "--trap" in sys.argv)
     window.show()
     window.move(420, 160)
     window.raise_()

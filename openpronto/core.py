@@ -82,6 +82,7 @@ class Settings:
     remember_chats: bool = True             # notes from one chat may be used in a later one
     look_up_facts: bool = False             # send the words of a fact question to Wikipedia before answering it
     add_skills: str = "ask"                 # ask | auto | off: a library skill that would help with a request
+    compute: str = "auto"                   # auto | cpu: "cpu" keeps AI work off the graphics card, see models/compute.py
     updates: str = "install"                # off | tell | install, see system/updates.py
     autopilot: bool = False                 # yes to file changes, deletes and commands without asking. Dangerous
     app_palette: str = "black"

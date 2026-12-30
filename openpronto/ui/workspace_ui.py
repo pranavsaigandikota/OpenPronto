@@ -1180,6 +1180,7 @@ class WorkspaceWindow(QWidget):
     bench_said = pyqtSignal(str, bool)                # how the test of this PC is going, and whether it is over
     addon_done = pyqtSignal(str)
     wait_seen = pyqtSignal(str, object)               # chat, what Ollama says about the model it waits for
+    _ran_on = pyqtSignal(object, str)                 # a label in Settings, and what the model runs on
     approval_requested = pyqtSignal(object)           # {"text", "bot", "event", "allowed"}
     def __init__(self, jarvis_ref=None, parent=None) -> None:
         super().__init__(parent)
@@ -1252,6 +1253,7 @@ class WorkspaceWindow(QWidget):
         self._wait_timer = QTimer(self, interval=1000)
         self._wait_timer.timeout.connect(self._tell_the_wait)
         self.wait_seen.connect(self._wait_looked)
+        self._ran_on.connect(lambda where, said: where.setText(said))
         self._health_timer = QTimer(self, interval=10000)
         self._health_timer.timeout.connect(self._check_ollama)
 
@@ -4842,6 +4844,7 @@ class WorkspaceWindow(QWidget):
         card_row(mcv, "Requests from this PC only", only_sw, glyph="shield",
                  sub="Nothing on your network or the internet can open a connection to Pronto. A phone you link through Telegram works with this on. Turn it off only for the phone page.")
         self.settings_body.addWidget(mcard)
+        self._performance_card()
         self._private_card()
         self._logins_card()
         self._allowed_card()
@@ -5356,6 +5359,41 @@ class WorkspaceWindow(QWidget):
             self._fill_settings()
         if error:
             Box.warning(self, "Voice import failed", error)
+
+    def _performance_card(self) -> None:
+        from openpronto.models import compute
+
+        self.settings_body.addWidget(group_label("Performance"))
+        card, content = make_card()
+        choice = QComboBox()
+        choice.setAccessibleName("What answers are computed on")
+        choice.addItem("Automatic", "auto")
+        choice.addItem("Processor only", "cpu")
+        choice.setCurrentIndex(max(0, choice.findData("cpu" if compute.cpu_only() else "auto")))
+        choice.setEnabled("PRONTO_COMPUTE" not in os.environ)
+        choice.currentIndexChanged.connect(lambda i: self._set_compute(choice.itemData(i)))
+        card_row(content, "Compute answers on", choice, glyph="activity",
+                 sub="Processor only leaves the graphics card to games and other programs, and works on PCs without one. Answers take longer, so a small model is best. Windows may still draw windows with the card.")
+        now = QLabel("Checking")
+        card_row(content, "Used right now", now, sub=f"As reported by Ollama for {pc_tools.chat_model()}.")
+        self.settings_body.addWidget(card)
+
+        def ask() -> None:
+            try:
+                self._ran_on.emit(now, compute.where(pc_tools.chat_model()))
+            except (RuntimeError, OSError):
+                pass                    # the page was closed meanwhile
+
+        threading.Thread(target=ask, daemon=True).start()
+
+    def _set_compute(self, where: str) -> None:
+        """The next request loads the model where it belongs."""
+        from openpronto.models import hw_setup
+
+        settings.set("compute", where)
+        client = getattr(self.jarvis, "client", None)
+        if client is not None:
+            client.num_ctx = hw_setup.recommended_num_ctx(hw_setup.detect_specs())
 
     def _private_card(self) -> None:
         self.settings_body.addWidget(group_label("Private files"))

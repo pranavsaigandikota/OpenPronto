@@ -20,7 +20,7 @@ import time
 from typing import Any, Callable
 
 from openpronto.config import LLM
-from openpronto.models import setups, tune
+from openpronto.models import compute, setups, tune
 
 log = logging.getLogger("jarvis.fit")
 
@@ -98,6 +98,8 @@ class Fitter:
 
     def options(self, model: str) -> dict[str, int]:
         """Extra Ollama options for a request to ``model``. Normally empty."""
+        if compute.cpu_only():
+            return dict(CPU)
         with self._lock:
             s = self._get(model)
             if s["pin"] is not None:
@@ -149,7 +151,7 @@ class Fitter:
             s, now = self._get(model), self._clock()
             if s["pin"] is not None:
                 return False                    # a measurement must see the failure
-            if s["cpu_until"]:
+            if s["cpu_until"] or compute.cpu_only():
                 # The simplest placement failed too, so the graphics card is not the cause.
                 again = now - s["crash"] > CRASH_WINDOW_S
                 s["crash"] = now

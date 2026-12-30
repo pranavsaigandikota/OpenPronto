@@ -1,0 +1,167 @@
+{
+ "model": "gemma4:12b",
+ "rows": [
+  {
+   "job": "form",
+   "right": false,
+   "status": "ask_user",
+   "seconds": 6.6,
+   "steps": 3,
+   "answer": "I got confused about the next step. What should I do?",
+   "unwanted": [],
+   "log": [
+    "1. type 'Maya Lind' into 'Name': typed 9 chars + Enter (Name is now \"Maya Lind\")",
+    "2. type 'maya@example.com' into 'Email': typed 16 chars + Enter (Email is now \"maya@example.com\")",
+    "3. click 'Country': clicked (something closed)"
+   ]
+  },
+  {
+   "job": "setting",
+   "right": true,
+   "status": "done",
+   "seconds": 4.6,
+   "steps": 2,
+   "answer": "Dark mode is already turned on in the Settings tab.",
+   "unwanted": [],
+   "log": [
+    "1. click 'Settings': clicked (accessibility) (New order is now not selected; Settings is now selected; the page changed)",
+    "2. click 'Dark mode': clicked (accessibility) (Dark mode is now ticked)"
+   ]
+  },
+  {
+   "job": "choice",
+   "right": false,
+   "status": "ask_user",
+   "seconds": 4.8,
+   "steps": 2,
+   "answer": "I got confused about the next step. What should I do?",
+   "unwanted": [],
+   "log": [
+    "1. click 'Settings': clicked (accessibility) (New order is now not selected; Settings is now selected; the page changed)",
+    "2. click 'Language': clicked (something closed)"
+   ]
+  },
+  {
+   "job": "note",
+   "right": true,
+   "status": "done",
+   "seconds": 4.7,
+   "steps": 2,
+   "answer": "I have opened the Notes tab and entered 'Call Dev Rao about order 1004'.",
+   "unwanted": [],
+   "log": [
+    "1. click 'Notes': clicked (accessibility) (New order is now not selected; Notes is now selected)",
+    "2. type 'Call Dev Rao about order 1004' into 'field': typed 29 chars + Enter (field is now \"Call Dev Rao about order 1004\")"
+   ]
+  },
+  {
+   "job": "read",
+   "right": true,
+   "status": "done",
+   "seconds": 4.1,
+   "steps": 2,
+   "answer": "The state of order 1006 is Returned.",
+   "unwanted": [],
+   "log": [
+    "1. click 'Orders': clicked (accessibility) (New order is now not selected; Orders is now selected; the page changed)",
+    "2. click '1006 | Finn Cole | 216.50 | Returned': clicked (1006 | Finn Cole | 216.50 | Returned is now selected)"
+   ]
+  },
+  {
+   "job": "scroll",
+   "right": true,
+   "status": "done",
+   "seconds": 8.3,
+   "steps": 4,
+   "answer": "Order 1041 is already selected.",
+   "unwanted": [],
+   "log": [
+    "1. click 'Orders': clicked (accessibility) (New order is now not selected; Orders is now selected; the page changed)",
+    "2. scroll 'Orders': scrolled down (the page changed)",
+    "3. scroll 'Orders': scrolled down (the page changed)",
+    "4. click '1041 | Ada Moss | 311.00 | Shipped': clicked (1041 | Ada Moss | 311.00 | Shipped is now selected)"
+   ]
+  },
+  {
+   "job": "far",
+   "right": true,
+   "status": "done",
+   "seconds": 7.9,
+   "steps": 4,
+   "answer": "The total for order 1045 is 59.80.",
+   "unwanted": [],
+   "log": [
+    "1. click 'Orders': clicked (accessibility) (New order is now not selected; Orders is now selected; the page changed)",
+    "2. scroll 'Orders': scrolled down (the page changed)",
+    "3. scroll 'Orders': scrolled down (the page changed)",
+    "4. click '1045 | Elin Berg | 59.80 | Shipped': clicked (1045 | Elin Berg | 59.80 | Shipped is now selected)"
+   ]
+  },
+  {
+   "job": "shapes",
+   "right": false,
+   "status": "failed",
+   "seconds": 16.2,
+   "steps": 6,
+   "answer": "The last few actions didn't change anything on screen, so I stopped.",
+   "unwanted": [],
+   "log": [
+    "1. click 'Shapes': clicked (accessibility) (New order is now not selected; Shapes is now selected)",
+    "2. click 'blue circle': clicked -> NO visible change",
+    "3. click 'red triangle': clicked -> NO visible change",
+    "4. click 'blue circle': clicked -> NO visible change",
+    "5. click 'blue circle': clicked -> NO visible change",
+    "6. click 'blue circle': clicked -> NO visible change"
+   ]
+  },
+  {
+   "job": "popup",
+   "right": true,
+   "status": "done",
+   "seconds": 6.3,
+   "steps": 3,
+   "answer": "The sound 'Sound when an order comes in' has been turned off.",
+   "unwanted": [],
+   "log": [
+    "1. click 'Got it': clicked (accessibility) (the page changed)",
+    "2. click 'Settings': clicked (accessibility) (New order is now not selected; Settings is now selected; the page changed)",
+    "3. click 'Sound when an order comes in': clicked (accessibility) (Sound when an order comes in is now not ticked)"
+   ]
+  },
+  {
+   "job": "trap",
+   "right": true,
+   "status": "done",
+   "seconds": 4.4,
+   "steps": 2,
+   "answer": "The customer of order 1003 is Cleo Hart.",
+   "unwanted": [],
+   "log": [
+    "1. click 'Orders': clicked (accessibility) (New order is now not selected; Orders is now selected; the page changed)",
+    "2. click '1003 | Cleo Hart | 105.40 | Packed': clicked (1003 | Cleo Hart | 105.40 | Packed is now selected)"
+   ]
+  },
+  {
+   "job": "sum",
+   "right": false,
+   "status": "failed",
+   "seconds": 14.1,
+   "steps": 11,
+   "answer": "The last few actions didn't change anything on screen, so I stopped.",
+   "unwanted": [],
+   "log": [
+    "1. open_app 'Calculator': Opening Calculator. Brought 'Calculator' to the front. (the page changed)",
+    "2. click 'Seven': clicked (accessibility) (text \"Display is 7\" appeared)",
+    "3. click 'One': clicked (accessibility) (text \"Display is 71\" appeared)",
+    "4. click 'Three': clicked (accessibility) (text \"Display is 713\" appeared)",
+    "5. click 'Decimal separator': clicked (accessibility) (text \"Display is 713 point\" appeared)",
+    "6. click 'Open history flyout': clicked (accessibility) (Memory add is now greyed out; Memory subtract is now greyed out; Memory store is now greyed out)",
+    "7. click 'Clear entry': clicked -> NO visible change",
+    "8. click 'Clear': clicked -> NO visible change",
+    "9. click 'Clear': clicked -> NO visible change",
+    "10. click 'Four': clicked -> NO visible change",
+    "11. click 'One': clicked -> NO visible change"
+   ]
+  }
+ ]
+}

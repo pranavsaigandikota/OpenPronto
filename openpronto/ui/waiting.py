@@ -33,7 +33,7 @@ def words(waited: float, model: str, seen: dict[str, Any], started: bool) -> str
     if seen and not seen["loaded"] and size:
         why = f"Loading {model} into memory first ({size:.0f} GB). The next answer starts sooner."
     elif seen.get("loaded") and seen["on_card"] < 0.1:
-        why = f"{model} is running without a graphics card, which is slower."
+        why = f"{model} is running on the processor, which is slower than a graphics card."
     elif size and card and size > card:
         why = f"{model} ({size:.0f} GB) is bigger than your graphics memory ({card:.0f} GB), so it takes longer."
     else:

@@ -55,6 +55,55 @@ def options(model: str) -> dict[str, int]:
     return dict(_chosen[key])
 
 
+def cpu_options(model: str) -> dict[str, int]:
+    """The number of processor threads that won for ``model`` without the graphics card, or nothing."""
+    found = load().get(_name(model) + "@cpu")
+    return dict(found.get("options") or {}) if isinstance(found, dict) else {}
+
+
+def thread_counts() -> list[int]:
+    """Worth trying: all cores, fewer (cores of two kinds slow each other down, and memory is often the limit), and every hardware thread."""
+    import psutil
+
+    cores, every = psutil.cpu_count(logical=False) or 2, psutil.cpu_count() or 2
+    return sorted({n for n in (cores // 3, cores // 2, cores * 3 // 4, cores, every) if n >= 2})
+
+
+def compare_cpu(model: str, ctx: int, say: Callable[[str], None] = lambda _t: None, trial: Callable | None = None, counts: list[int] | None = None) -> dict[str, Any] | None:
+    """Time ``model`` on the processor with several numbers of threads. Ollama's own choice stays unless another one is clearly faster."""
+    from openpronto.models import fit
+
+    if not _busy.acquire(blocking=False):
+        return None
+    try:
+        trial = trial or _trial
+        wanted, real = setups.sizes(model)
+        read, written = (sum(w[i] for w in wanted) for i in (0, 1))
+        rows = []
+        for n in [0, *(counts or thread_counts())]:
+            say(f"Trying {n} threads" if n else "Trying Ollama's own number of threads")
+            extra = {"num_gpu": 0, **({"num_thread": n} if n else {})}
+            trial(model, ctx, extra)                                # the first call loads the model again
+            runs = [trial(model, ctx, extra) for _ in range(2)]
+            fast = [sum(r[i] for r in runs) / 2 for i in (0, 1)]
+            rows.append({"threads": n, "read": round(fast[0]), "write": round(fast[1], 1), "seconds": read / fast[0] + written / fast[1]})
+        best = min(rows, key=lambda r: r["seconds"])
+        gain = rows[0]["seconds"] / best["seconds"]
+        won = best["threads"] and gain >= 1.1
+        best = best if won else rows[0]
+        found = {"model": model, "fingerprint": fit.fingerprint(model), "options": {"num_thread": best["threads"]} if won else {}, "tried": rows, "real": real, "env": {},
+                 "read": best["read"], "write": best["write"], "before": {"read": rows[0]["read"], "write": rows[0]["write"]},
+                 "why": f"With {best['threads']} threads, {'your' if real else 'typical'} requests take {100 - 100 / gain:.0f}% less time on the processor." if won
+                 else "Ollama's own number of threads is already the best on this processor."}
+        _save(model + "@cpu", found)
+        return found
+    except (OSError, ValueError, KeyError) as e:
+        log.warning("could not measure %s on the processor: %s", model, e)
+        return None
+    finally:
+        _busy.release()
+
+
 def engine_env() -> dict[str, str]:
     """What to add when Pronto starts Ollama itself: engine settings that won for a model on this PC and change nothing for the others."""
     env: dict[str, str] = {}

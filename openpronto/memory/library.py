@@ -18,6 +18,7 @@ import numpy as np
 
 from openpronto.chat.activity import forget_damaged, open_db
 from openpronto.config import DATA_DIR, LLM
+from openpronto.models import compute
 
 log = logging.getLogger("jarvis.library")
 
@@ -407,7 +408,7 @@ def embed(texts: list[str]) -> np.ndarray | None:
     import httpx
 
     try:
-        r = httpx.post(f"{LLM.host.rstrip('/')}/api/embed", timeout=120, json={"model": LLM.embed_model, "input": texts, "keep_alive": "5m", "truncate": True})
+        r = httpx.post(f"{LLM.host.rstrip('/')}/api/embed", timeout=120, json=compute.final({"model": LLM.embed_model, "input": texts, "keep_alive": "5m", "truncate": True}))
         r.raise_for_status()
         v = np.asarray(r.json()["embeddings"], np.float32)
     except Exception as e:

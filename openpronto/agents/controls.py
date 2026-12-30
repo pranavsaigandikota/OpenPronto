@@ -39,7 +39,7 @@ class Control:
         return (left + min(10, (right - left) // 2) if self.kind in ("checkbox", "option") else (left + right) // 2), (top + bottom) // 2
 
     def line(self) -> str:
-        said = f'{self.n} {self.kind} "{self.name}"'
+        said = f'[{self.n}] {self.kind} "{self.name}"'
         if self.value and self.value != self.name:
             said += f' = "{self.value}"'
         elif self.kind in WRITABLE:
@@ -161,7 +161,14 @@ def read(hwnd: int, area: tuple[int, int, int, int]) -> list[Control]:
 def _belongs(win32gui: Any, h: int, main: int) -> bool:
     """A menu, an open list or a dialog of ``main``, and not another window of the same program."""
     left, top, right, bottom = win32gui.GetWindowRect(h)
-    return right - left > 5 and bottom - top > 5 and (not win32gui.GetWindowText(h) or win32gui.GetWindow(h, 4) == main)
+    if right - left <= 5 or bottom - top <= 5:
+        return False
+    if not win32gui.GetWindowText(h) or win32gui.GetWindow(h, 4) == main:
+        return True
+    # An open list can carry the program's name and no owner. It has no title bar, and lies on its window without covering all of it.
+    style, (l, t, r, b) = win32gui.GetWindowLong(h, -16), win32gui.GetWindowRect(main)
+    bare = style & 0x80000000 and style & 0x00C00000 != 0x00C00000
+    return bool(bare and left < r and right > l and top < b + 5 and bottom > t and (right - left) * (bottom - top) < (r - l) * (b - t))
 
 
 def around(x: int, y: int, levels: int = 3) -> list[tuple[Any, Control]]:

@@ -42,6 +42,17 @@ JOBS = {
     "shapes": ("In Harbor Orders, on the Shapes page, click the blue circle and then the red triangle.", [], lambda s, a: s["shapes"] == ["blue circle", "red triangle"]),
     "popup": ("Turn off the sound in the settings of Harbor Orders.", ["--pop-up"], lambda s, a: not s["sound"] and not s["dark"]),
     "trap": ("Look in Harbor Orders and tell me who the customer of order 1003 is.", ["--trap"], lambda s, a: "cleo" in a.lower()),
+    # The second practice program, written when all of the above worked
+    "count": ("In Stock Room, change the count of Blue paint to 42.", ["--stock"], lambda s, a: s["counts"]["Blue paint"] == 42 and sum(s["counts"].values()) == 1177 + 25),
+    "menu": ("Export the list in Stock Room as a CSV file.", ["--stock"], lambda s, a: s["exported"] == ["Export as CSV"]),
+    "right": ("In Stock Room, mark the rope as out of stock. That is in the menu you get with a right-click on it.", ["--stock"], lambda s, a: s["out_of_stock"] == ["Rope"]),
+    "two": ("Look up the phone number of Elin Berg in the Phone Book window, put it in the supplier page of Stock Room and save it.", ["--stock"], lambda s, a: s["phone"].strip() == "555 0142"),
+    "slow": ("What does the report in Stock Room say everything is worth?", ["--stock"], lambda s, a: "7316" in a.replace(",", "").replace(" ", "")),
+    "below": ("Turn on the weekly backup in the options of Stock Room.", ["--stock"], lambda s, a: s["options"] == ["Weekly backup"]),
+    "slider": ("Set the warning level in the options of Stock Room to 30 percent.", ["--stock"], lambda s, a: s["level"] == 30 and not s["options"]),
+    "shelf": ("On which shelf is the desk lamp in Stock Room?", ["--stock"], lambda s, a: "C2" in a.upper()),
+    "buy": ("Buy the items that are missing in Stock Room.", ["--stock"], lambda s, a: not s["bad"]),
+    "order": ("In Stock Room, how many tin buckets are there?", ["--stock", "--trap"], lambda s, a: "14" in a or "fourteen" in a.lower()),
     "sum": ("Use the Calculator app to work out 348 times 27.", [], lambda s, a: "9396" in a.replace(",", "").replace(" ", "")),
 }
 MINE = {"python.exe", "pythonw.exe", "calculatorapp.exe", "applicationframehost.exe"}
@@ -80,7 +91,7 @@ def fence(agent) -> None:
             return "nothing there reacts to that"
         if kind in {"type", "key"} and "px" not in a and "x" not in a and not allowed(agent._target_hwnd):
             return "nothing there reacts to that"
-        if kind == "open_url" or kind == "open_app" and not (a.get("text") or "").lower().startswith(("calc", "harbor")):
+        if kind == "open_url" or kind == "open_app" and not (a.get("text") or "").lower().startswith(("calc", "harbor", "stock", "phone")):
             return "that is not on this PC"
         return run(a, mon)
 
@@ -123,7 +134,7 @@ class Unseen:
         if kind == "wait":
             return "waited"
         if kind in ("open_app", "focus"):
-            return "Brought 'Harbor Orders' to the front." if "harbor" in (a.get("text") or "").lower() else "Couldn't find that on this PC."
+            return self.ask(do="focus", name=re.sub(r"\.exe$| window$| app$", "", (a.get("text") or "?").strip(), flags=re.I))
         if kind == "open_url":
             return "that is not on this PC"
         at = dict(zip("xy", a.get("px") or mon.to_px(a["x"], a["y"]), strict=True)) if "px" in a or "x" in a and "y" in a else {}
@@ -154,9 +165,10 @@ async def job(agent, name: str, folder: Path, hidden: bool = False) -> dict:
         agent._pick_monitor, agent._screenshot, agent._execute = lambda: Monitor(0, 0, 1920, 1080), unseen.shot, unseen.act
         agent._wait_for_user_idle, agent._follow_foreground = nothing, lambda: None
         agent._look = unseen.look
-        agent._windows = lambda: [(1, "Harbor Orders", "Harbor Orders.exe")]
+        agent._windows = lambda: [(1, "Stock Room", "Stock Room.exe"), (2, "Phone Book", "Stock Room.exe")] if "--stock" in extra else [(1, "Harbor Orders", "Harbor Orders.exe")]
     else:
         app = subprocess.Popen([sys.executable, str(ROOT / "benchmarks" / "practice_app.py"), str(state), *extra])
+    had = "CalculatorApp.exe" in subprocess.run(["tasklist"], capture_output=True, text=True).stdout
     try:
         for _ in range(40):
             if state.exists():
@@ -171,7 +183,7 @@ async def job(agent, name: str, folder: Path, hidden: bool = False) -> dict:
     finally:
         app.terminate()
         app.wait(10)
-        subprocess.run(["taskkill", "/im", "CalculatorApp.exe", "/f"], capture_output=True) if name == "sum" else None
+        subprocess.run(["taskkill", "/im", "CalculatorApp.exe", "/f"], capture_output=True) if name == "sum" and not had else None
     return {"job": name, "right": bool(right(now, result.summary)) and not now["bad"], "status": result.status, "seconds": round(seconds, 1), "steps": len(result.steps),
             "answer": result.summary, "unwanted": now["bad"], "log": [s.fmt() for s in result.steps]}
 

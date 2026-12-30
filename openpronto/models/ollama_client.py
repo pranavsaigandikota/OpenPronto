@@ -17,7 +17,7 @@ import urllib.request
 
 import httpx
 
-from openpronto.models import cloud_brain
+from openpronto.models import cloud_brain, compute
 from openpronto.safety import net_policy
 from openpronto.config import LLM
 from openpronto.models.fit import fitter
@@ -105,7 +105,7 @@ def post_chat_sync(host: str, body: dict, timeout: int = 300) -> dict:
     net_policy.check_model(body.get("model"))
     base = host.rstrip("/")
     supports_schema = _JSON_SCHEMA_SUPPORT_CACHE.get(base, True)
-    req_body = dict(body)
+    req_body = dict(_final(body))
     orig_messages = req_body.get("messages") or []
     orig_fmt = req_body.get("format")
 
@@ -140,6 +140,14 @@ def post_chat_sync(host: str, body: dict, timeout: int = 300) -> dict:
 class OllamaError(RuntimeError):
     """Ollama answered with an error. The message can be shown to the user."""
     pass
+
+
+def _final(body: dict) -> dict:
+    """The last step of every request: ``compute`` decides whether the graphics card may be used."""
+    try:
+        return compute.final(body)
+    except compute.NotEnoughMemory as e:
+        raise OllamaError(str(e)) from None
 
 
 def _speed(tokens: int, seconds: float) -> float:
@@ -302,10 +310,10 @@ class OllamaClient:
         """Load the chat + embedding models into VRAM and pin them (keep_alive=-1)."""
         from openpronto.media.openjutsu import gpu_reserved
 
-        if gpu_reserved():
+        if gpu_reserved() and not compute.cpu_only():
             return
-        await self._client.post("/api/chat", json=fitter.apply({
-            "model": self.model, "messages": [], "keep_alive": LLM.keep_alive, "options": {"num_ctx": self.num_ctx}}))
+        await self._client.post("/api/chat", json=_final(fitter.apply({
+            "model": self.model, "messages": [], "keep_alive": LLM.keep_alive, "options": {"num_ctx": self.num_ctx}})))
         try:
             await self.embed(["warm up"])
         except Exception as e:
@@ -358,7 +366,7 @@ class OllamaClient:
             "keep_alive": keep_alive,
             "options": self._options(options),
         }
-        if gpu_reserved():
+        if gpu_reserved() and not compute.cpu_only():      # a video has the card for now
             body["options"]["num_gpu"] = 0
             body["keep_alive"] = 0
         else:
@@ -369,7 +377,7 @@ class OllamaClient:
             body["format"] = compat_fmt
         if self.supports_think_flag:
             body["think"] = False
-        return body
+        return _final(body)
 
     async def chat_stream(
         self, messages: list[dict], tools: list[dict] | None = None, options: dict | None = None,
@@ -693,9 +701,9 @@ class OllamaClient:
         from openpronto.media.openjutsu import gpu_reserved
 
         payload = {"model": LLM.embed_model, "input": texts, "keep_alive": LLM.keep_alive}
-        if gpu_reserved():
+        if gpu_reserved() and not compute.cpu_only():
             payload.update(options={"num_gpu": 0}, keep_alive=0)
-        r = await self._client.post("/api/embed", json=payload)
+        r = await self._client.post("/api/embed", json=_final(payload))
         if r.status_code != 200:
             raise OllamaError(f"embed failed ({r.status_code}): {r.text[:200]}")
         return r.json()["embeddings"]

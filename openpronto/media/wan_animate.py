@@ -8,6 +8,7 @@ import shutil
 import subprocess
 
 from openpronto.media import local_video as video
+from openpronto.models import compute
 
 MODEL = "Wan2_2-Animate-14B_fp8_e4m3fn_scaled_KJ.safetensors"
 POSE = "sdpose_wholebody_fp16.safetensors"
@@ -278,6 +279,7 @@ def _likely_person(path):
 def start(story, motion_path, character=None, mask=None, mode="move", offset=0, seconds=3,
           character_query=None, target_person=None):
     """Check an animation request, save it as a job and start its worker process."""
+    compute.needs_card("Making a video")
     if mode not in {"move", "mix"}:
         raise ValueError("Choose move or mix.")
     if not story.strip() or len(story) > 4000:

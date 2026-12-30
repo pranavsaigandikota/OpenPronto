@@ -15,6 +15,7 @@ from typing import Any
 
 from openpronto.safety import file_guard
 from openpronto.config import DATA_DIR, LLM
+from openpronto.models import compute
 from openpronto.safety import net_policy
 from openpronto.orchestrator.ledger_core import IRREVERSIBLE, READ, REVERSIBLE, Ledger, Tool
 
@@ -79,12 +80,12 @@ class OllamaLedgerModels:
         net_policy.check_model(name)
         if self.active_model and self.active_model != name:
             self.stop()
-        body = {
+        body = compute.final({
             "model": name,
             "messages": [],
             "keep_alive": "15m",
             "options": {"num_ctx": self.context},
-        }
+        })
         req = urllib.request.Request(
             f"{self.host}/api/chat",
             data=json.dumps(body).encode("utf-8"),

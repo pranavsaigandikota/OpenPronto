@@ -1,0 +1,8 @@
+# What Hermes' own guide for Ollama asks for (guides/local-ollama-setup.md), with the address of the PC as seen from the container.
+model:
+  default: "gemma4-64k"
+  provider: "custom"
+  base_url: "http://host.docker.internal:11434/v1"
+  context_length: 64000
+agent:
+  reasoning_effort: "none"

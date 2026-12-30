@@ -13,7 +13,7 @@ FITS = {"size": 8, "loaded": True, "on_card": 8.0, "card": 16}
 @pytest.mark.parametrize("seconds, seen, started, part", [
     (3, BIG, False, None), (12, {**FITS, "loaded": False}, False, "Loading m into memory first (8 GB)"), (12, BIG, False, "bigger than your graphics memory (16 GB)"),
     (12, FITS, False, "Reading everything"), (12, FITS, True, "This step takes a little longer"), (12, {}, False, "Reading everything"),
-    (12, {"size": 3, "loaded": True, "on_card": 0, "card": 0}, False, "without a graphics card")])
+    (12, {"size": 3, "loaded": True, "on_card": 0, "card": 0}, False, "on the processor")])
 def test_the_reason_fits_what_is_going_on(seconds, seen, started, part):
     said = waiting.words(seconds, "m", seen, started)
     assert said == "" if part is None else part in said and "12 seconds so far" in said

@@ -1146,12 +1146,12 @@ def _registry_size(name: str) -> int:
 
 
 def _tune(args: argparse.Namespace) -> int:
-    from openpronto.models import setups, tune
+    from openpronto.models import compute, setups, tune
     from openpronto.tools import pc_tools
 
     name = model_to_use(args.name.strip() if args.name else pc_tools.chat_model())
     note("This takes one to five minutes and loads the model several times. Your Ollama keeps running.")
-    found = tune.compare(name, pc_tools.effective_ctx(), say=note)
+    found = (tune.compare_cpu if compute.cpu_only() else tune.compare)(name, pc_tools.effective_ctx(), say=note)
     if found is None:
         raise Problem("It could not be measured. Check that Ollama is running and nothing else is using the model.", FAILED)
     if args.json:
@@ -1232,6 +1232,16 @@ def cmd_models(args: argparse.Namespace) -> int:
         return OK
     if args.action == "tune":
         return _tune(args)
+    if args.action == "compute":
+        from openpronto.core import settings
+        from openpronto.models import compute
+
+        if args.where:
+            _needs_closed_window("Choose this under Settings, Performance")
+            settings.set("compute", args.where)
+        out("Pronto uses the processor only." if compute.cpu_only() else "Pronto uses the graphics card when it helps.")
+        out(f"{clean(pc_tools.chat_model())} runs on: {compute.where(pc_tools.chat_model())}")
+        return OK
     name = args.name.strip()
     if not re.fullmatch(r"[A-Za-z0-9][\w.\-/]*(?::[\w.\-]+)?", name) or ".." in name:
         raise Problem(f"That is not a model name: {one_line(name)}", USAGE)
@@ -1338,6 +1348,7 @@ def cmd_status(args: argparse.Namespace) -> int:
 
     from openpronto.models import auto_runtime
     from openpronto.models import cloud_brain
+    from openpronto.models import compute
     from openpronto.models import hw_setup
     from openpronto.safety import net_policy
     from openpronto.tools import pc_tools
@@ -1364,6 +1375,7 @@ def cmd_status(args: argparse.Namespace) -> int:
             ("Model", model + (" (not installed)" if ollama and not installed else "")),
             ("Cloud model", f"{cloud}, in use" if cloud else ""),
             ("Graphics card", specs.gpu_name + (f", {specs.vram_gb:g} GB" if specs.vram_gb else "")),
+            ("Answers from", compute.where(model) if ollama else ""),
             ("Memory", f"{specs.ram_gb:g} GB"),
             ("Processor", specs.cpu_name),
             ("Offline mode", f"on ({net.reason})" if net.offline else "off"),
@@ -1696,6 +1708,7 @@ def build_parser() -> argparse.ArgumentParser:
     actions.add_parser("use", help="use this one from now on").add_argument("name")
     actions.add_parser("pull", help="download one. Shows the size and asks first").add_argument("name")
     actions.add_parser("tune", help="measure a model on this PC and keep the fastest setting").add_argument("name", nargs="?")
+    actions.add_parser("compute", help="use the processor only, or let Pronto choose").add_argument("where", nargs="?", choices=["auto", "cpu"])
     p = add("routines", cmd_routines, "list, run, pause or resume routines")
     actions = p.add_subparsers(dest="action", metavar="action")
     p.set_defaults(action="list")

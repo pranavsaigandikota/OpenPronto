@@ -74,7 +74,7 @@ CHECKOUT_URL = re.compile(
 
 OPERATOR_PROMPT = """You are Pronto operating a Windows PC for the user. Each step you see a fresh screenshot, the controls in the front window with their numbers, and the log of what you already did. Reply with JSON: a short "thought" and the next "actions".
 
-Where to act: give "control", the number from the list. Only for something you see in the screenshot that is not in the list, give "x" and "y" instead: its centre in the screenshot, normalised to 0-1000 (0,0 = top-left, 1000,1000 = bottom-right), and "target", its short name.
+Where to act: give "target", the name exactly as in the list, and "control", the number in [ ] in front of that name. The number has nothing to do with what is written on a button. Only for something you see in the screenshot that is not in the list, give "x" and "y" instead: its centre in the screenshot, normalised to 0-1000 (0,0 = top-left, 1000,1000 = bottom-right), and "target", its short name.
 Several actions at once: put them in "actions" in order when all of them are on controls that are in the list now, such as filling in the fields of a form. When an action opens a menu, a list, a page or a window, make it the last one: you see the result before you go on.
 
 Actions:
@@ -113,10 +113,10 @@ _ONE = {
     "type": "object",
     "properties": {
         "action": {"type": "string", "enum": ACTIONS},
+        "target": {"type": "string"},           # first the name, then its number: the other way round the number is a guess
         "control": {"type": "integer"},
         "x": {"type": "integer"},
         "y": {"type": "integer"},
-        "target": {"type": "string"},
         "text": {"type": "string"},
         "enter": {"type": "boolean"},
         "keys": {"type": "string"},
@@ -334,6 +334,13 @@ class ComputerAgent:
                     shot, self._controls = await asyncio.gather(asyncio.to_thread(self._screenshot, mon), self._look(mon))
                     before = _small(shot)
                     planned = await self._decide(goal, steps, shot, n)
+                    if not planned:
+                        if no_change >= 4:
+                            result = self._stuck("I couldn't work out how to go on, so I stopped.", steps)
+                            break
+                        steps.append(Step(n, {"action": "wait"}, "your last reply named nothing that is there; use a name and number from the list", False))
+                        no_change += 1
+                        continue
                 act = planned.pop(0)
                 if act["action"] in {"done", "ask_user"} and not fresh:
                     planned = []                 # nothing is called done before a look at what came of it
@@ -409,8 +416,11 @@ class ComputerAgent:
                 before = after
                 if note.startswith(("refused", "blocked")):
                     planned = []
+                elif kind in {"click", "double_click", "right_click"} and "px" not in act and not changed and note.startswith("clicked"):
+                    # Painted, found in the picture, and hit: some programs just show nothing. Clicking again would do it twice.
+                    note += "; it was hit, and this program shows no sign of it. Don't click it again, go on"
                 no_change = 0 if changed or note.startswith("refused") else no_change + 1
-                steps.append(Step(n, act, note, changed))
+                steps.append(Step(n, act, note, changed or "it was hit" in note))
                 log.info("   -> %s (%s, step total %.1fs)", note[:120], "changed" if changed else "no change", time.perf_counter() - t_step)
                 if no_change >= 5:
                     result = self._stuck("The last few actions didn't change anything on screen, so I stopped.", steps)
@@ -454,15 +464,18 @@ class ComputerAgent:
             f"What you did so far:\n{log_txt}\n{warn}"
             + (f"\nInstructions found online {self._guide}\n" if getattr(self, "_guide", "") else "") + "\nNext action as JSON."
         )
-        for attempt in range(2):
+        wrong = ""
+        for attempt in range(3):
             msg = await self.client.chat(
-                [{"role": "system", "content": OPERATOR_PROMPT}, {"role": "user", "content": prompt, "images": [b64]}],
+                [{"role": "system", "content": OPERATOR_PROMPT}, {"role": "user", "content": prompt + wrong, "images": [b64]}],
                 options={"temperature": 0.1 + 0.3 * attempt, "num_predict": 700, "repeat_penalty": 1.05, "frequency_penalty": 0.0},
                 fmt=ACTION_SCHEMA,
             )
             try:
                 reply = json.loads(msg.get("content") or "")
             except json.JSONDecodeError:
+                log.info("reply cut off or not JSON: %s", (msg.get("content") or "")[-200:])
+                wrong = "\nYour last reply was not complete. Give fewer actions."
                 continue
             acts = []
             for act in reply.get("actions") or []:
@@ -471,7 +484,9 @@ class ComputerAgent:
                 acts.append({**act, "thought": reply.get("thought") or ""})
             if acts:
                 return acts
-        return [{"action": "ask_user", "thought": "unparseable", "summary": "I got confused about the next step. What should I do?"}]
+            log.info("reply names nothing that is there: %s", json.dumps(reply)[:300])
+            wrong = "\nYour last reply named nothing that is there. Use a name and its number from the list, or x and y from the screenshot."
+        return []
 
     async def _locate(self, target: str, shot: Image.Image) -> tuple[int, int] | None:
         """Where something is that no program tells about: once in the whole picture, then again in a close-up of that place. 0 to 1000 across and down."""
@@ -504,6 +519,8 @@ class ComputerAgent:
         by_number = next((c for c in self._controls if c.n == act.get("control")), None)
         same = [c for c in self._controls if name and c.name.lower() == name]
         c = by_number or (same[0] if len(same) == 1 else None)
+        if by_number and len(same) == 1 and by_number.name.lower() != name:
+            c = same[0]                 # the name says what it means; the number was read off the wrong line
         if c is not None:
             act["control"], act["target"], act["px"] = c.n, c.name or c.value or act.get("target") or c.kind, c.at
             act["was"] = (c.kind, c.name)

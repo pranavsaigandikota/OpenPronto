@@ -1,4 +1,4 @@
-"""The same file jobs, the same local model and the same Ollama: Pronto and OpenClaw, with every result checked on disk.
+"""The same file jobs, the same local model and the same Ollama: Pronto, OpenClaw, Hermes Agent and Goose, with every result checked on disk.
 
     docker build -t claw-bench benchmarks/openclaw && docker run -d --name claw-bench claw-bench
     python benchmarks/versus_openclaw.py --app openclaw --model gemma4:12b
@@ -10,7 +10,8 @@ was right more often and slower, so it was used to find the delays. "third" was 
 because of one mistake, which was fixed too. "fourth" was written
 after that and ended in a tie, 15 of 20 each, which led to more fixes. "fifth" was written after those. Every first run is in results/. OpenClaw is set up by its own ``onboard`` command for Ollama and keeps its defaults: a window of 32,768 tokens and every tool. It runs in a Linux container
 and may use the shell without asking. Pronto runs as ``openpronto do`` on Windows and may change files in the job's folder; commands are
-refused, as nobody is there to approve them. Each job is one message in a new conversation. Neither gets a second try.
+refused, as nobody is there to approve them. Each job is one message in a new conversation. None gets a second try.
+Hermes and Goose came later and ran all five sets once, in Linux containers too: see hermes/README.md and goose/Dockerfile.
 """
 from __future__ import annotations
 
@@ -28,7 +29,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BOX = "claw-bench"
+BOX, HERMES, GOOSE = "claw-bench", "hermes-bench", "goose-bench"
 LIMIT = 240
 
 
@@ -443,21 +444,40 @@ class Result:
         return self.files
 
 
-def sh(*args: str, text: str | None = None, timeout: float = 60) -> str:
-    return subprocess.run(["docker", "exec", "-i", BOX, *args], input=text, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout).stdout
+def sh(*args: str, text: str | None = None, timeout: float = 60, box: str = BOX) -> str:
+    who = ["-u", "hermes"] if box == HERMES else []
+    return subprocess.run(["docker", "exec", "-i", *who, box, *args], input=text, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout).stdout
+
+
+def in_box(box: str, d: str, files: dict[str, str], command: list[str]) -> tuple[Result, str]:
+    """Puts the files into the container, runs the app's command there, and brings back what the folder holds afterwards."""
+    code = "import json,sys,pathlib\nfor n,t in json.load(sys.stdin).items():\n p=pathlib.Path(sys.argv[1])/n; p.parent.mkdir(parents=True,exist_ok=True); p.write_text(t)"
+    sh("python3", "-c", code, d, text=json.dumps(files), box=box)
+    try:
+        said = sh(*command, timeout=LIMIT + 30, box=box)
+    except subprocess.TimeoutExpired:
+        said = "timeout"
+    code = "import json,sys,pathlib\nr=pathlib.Path(sys.argv[1]);print(json.dumps({p.relative_to(r).as_posix():p.read_text(errors='replace') for p in r.rglob('*') if p.is_file()}))"
+    return Result(json.loads(sh("python3", "-c", code, d, box=box) or "{}")), said
 
 
 def openclaw(model: str, ask: str, files: dict[str, str], turn: str) -> tuple[Result, str]:
     d = f"/home/node/jobs/{turn}"
-    code = "import json,sys,pathlib\nfor n,t in json.load(sys.stdin).items():\n p=pathlib.Path(sys.argv[1])/n; p.parent.mkdir(parents=True,exist_ok=True); p.write_text(t)"
-    sh("python3", "-c", code, d, text=json.dumps(files))
-    try:
-        said = sh("env", "OLLAMA_API_KEY=ollama-local", "timeout", str(LIMIT), "openclaw", "agent", "--local", "--json", "--agent", "main", "--session-id", turn, "--model", f"ollama/{model}",
-                  "--thinking", "off", "--message", ask.format(d=d), timeout=LIMIT + 30)
-    except subprocess.TimeoutExpired:
-        said = "timeout"
-    code = "import json,sys,pathlib\nr=pathlib.Path(sys.argv[1]);print(json.dumps({p.relative_to(r).as_posix():p.read_text(errors='replace') for p in r.rglob('*') if p.is_file()}))"
-    return Result(json.loads(sh("python3", "-c", code, d) or "{}")), said
+    return in_box(BOX, d, files, ["env", "OLLAMA_API_KEY=ollama-local", "timeout", str(LIMIT), "openclaw", "agent", "--local", "--json", "--agent", "main", "--session-id", turn, "--model", f"ollama/{model}",
+                                  "--thinking", "off", "--message", ask.format(d=d)])
+
+
+def hermes(model: str, ask: str, files: dict[str, str], turn: str) -> tuple[Result, str]:
+    """Hermes Agent. See benchmarks/hermes/README.md for its container. It takes no model with a window below 64,000 tokens,
+    and it only writes inside its own data folder."""
+    d = f"/opt/data/jobs/{turn}"
+    return in_box(HERMES, d, files, ["timeout", str(LIMIT), "hermes", "chat", "--oneshot", "--quiet", "--yolo", "--model", model, "-q", ask.format(d=d)])
+
+
+def goose(model: str, ask: str, files: dict[str, str], turn: str) -> tuple[Result, str]:
+    """Goose, with its own defaults and its developer tools, in the container of benchmarks/goose."""
+    d = f"/home/user/jobs/{turn}"
+    return in_box(GOOSE, d, files, ["timeout", str(LIMIT), "goose", "run", "--no-session", "--with-builtin", "developer", "--model", model, "-t", ask.format(d=d)])
 
 
 def pronto(model: str, ask: str, files: dict[str, str], turn: str) -> tuple[Result, str]:
@@ -486,14 +506,14 @@ def tidy_said(said: str) -> str:
 def main() -> None:
     global HOME
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--app", choices=["pronto", "openclaw"], required=True)
+    p.add_argument("--app", choices=["pronto", "openclaw", "hermes", "goose"], required=True)
     p.add_argument("--model", required=True)
     p.add_argument("--seeds", type=int, nargs="+", default=[1])
     p.add_argument("--out", type=Path)
     p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\", \"third\", \"fourth\" or \"fifth\"")
     a = p.parse_args()
     HOME = Path(tempfile.mkdtemp(prefix="versus-")).resolve()
-    run, rows, stamp = {"pronto": pronto, "openclaw": openclaw}[a.app], [], f"{time.time():.0f}"
+    run, rows, stamp = {"pronto": pronto, "openclaw": openclaw, "hermes": hermes, "goose": goose}[a.app], [], f"{time.time():.0f}"
     for seed in a.seeds:
         for job in (j for j in JOBS if not a.jobs or j.__name__ in a.jobs or a.jobs == ["first"] and j in FIRST or a.jobs == ["second"] and j in SECOND or a.jobs == ["third"] and j in THIRD or a.jobs == ["fourth"] and j in FOURTH or a.jobs == ["fifth"] and j in FIFTH):
             files, ask, check = job(random.Random(f"{job.__name__}{seed}"))

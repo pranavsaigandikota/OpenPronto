@@ -21,6 +21,7 @@ import urllib.request
 from pathlib import Path
 
 from openpronto.config import PACKAGE, ROOT, side_project
+from openpronto.models import compute
 
 log = logging.getLogger("jarvis.openjutsu")
 
@@ -113,6 +114,7 @@ def start_bits(
     face_reference: str | None = None,
 ) -> dict:
     """Submit one segment and let a background worker finish the timeline."""
+    compute.needs_card("Making a video")
     video_path = Path(video).resolve(strict=True)
     character_path = Path(character).resolve(strict=True)
     for path in JOBS.glob("*/status.json"):
@@ -383,6 +385,7 @@ def start(video: str, character: str, role: str = "", seconds: float = 60, start
 
     Defaults to a 16 GB-safe recipe: DMAD 6-step, 736p, motion 768, 6 s clips, nvfp4 32B text encoder, 8B describer.
     """
+    compute.needs_card("Making a video")
     video_path = Path(video).resolve(strict=True)
     character_path = Path(character).resolve(strict=True)
     if video_path.suffix.lower() not in {".mp4", ".mov", ".mkv", ".webm", ".avi"}:

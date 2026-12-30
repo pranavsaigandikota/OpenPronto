@@ -1,7 +1,6 @@
 """Hardware detection, tiered LLM recommendation, and one-time Ollama model setup."""
 from __future__ import annotations
 
-import functools
 import json
 import os
 import platform
@@ -9,9 +8,10 @@ import subprocess
 import sys
 import time
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from openpronto.config import LLM
+from openpronto.models import compute
 
 DEFAULT_UNIVERSAL_MODEL = "qwen2.5:0.5b"
 MIN_VRAM_GB = 2.0
@@ -38,13 +38,11 @@ class HardwareSpecs:
         return self.vram_gb < MIN_VRAM_GB
 
 
-@functools.cache
 def is_weak_pc() -> bool:
-    """Cached check for whether this PC has no usable GPU (< 2 GB VRAM)."""
+    """Whether this PC has no usable GPU (< 2 GB VRAM)."""
     return detect_specs().is_weak_pc
 
 
-@functools.cache
 def gpu_voice_ok() -> bool:
     """Whisper large + F5 voice on CUDA need an NVIDIA GPU with VRAM to spare beside the chat model."""
     specs = detect_specs()
@@ -231,6 +229,8 @@ def detect_specs(fresh: bool = False) -> HardwareSpecs:
         # Windows names an NVIDIA card that didn't answer: it may be busy or waking up, so ask again soon.
         silent = not found.has_nvidia and "nvidia" in found.gpu_name.lower()
         _specs = (time.monotonic() + (5.0 if silent else SPECS_KEPT_S), found)
+    if compute.cpu_only():              # everything that picks a model, a window or a voice goes by what may be used
+        return replace(_specs[1], gpu_name="not used, as set under Performance", vram_gb=0.0, has_nvidia=False)
     return _specs[1]
 
 
@@ -363,12 +363,12 @@ def run_install_benchmark(model_name: str | None = None, *, save: bool = True) -
 
     try:
         url = f"{LLM.host.rstrip('/')}/api/chat"
-        payload = json.dumps({
+        payload = json.dumps(compute.final({
             "model": target_model,
             "messages": [{"role": "user", "content": "Reply with exactly five short words."}],
             "stream": False,
             "options": {"num_predict": 24, "temperature": 0.0, "num_ctx": rec.num_ctx},
-        }).encode("utf-8")
+        })).encode("utf-8")
         req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
         t0 = time.perf_counter()
         with urllib.request.urlopen(req, timeout=20) as resp:

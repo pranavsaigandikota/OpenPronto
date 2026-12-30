@@ -9,6 +9,7 @@ from typing import Any, Protocol
 
 import httpx
 
+from openpronto.models import compute
 from openpronto.safety import net_policy
 from openpronto.orchestrator.models import (
     AdapterError,
@@ -96,7 +97,7 @@ class OllamaAdapter:
         try:
             r = await self._client.post(
                 "/api/chat",
-                json={"model": model_id, "messages": [], "options": {"num_ctx": self.num_ctx}},
+                json=compute.final({"model": model_id, "messages": [], "options": {"num_ctx": self.num_ctx}}),
                 timeout=max(1.0, deadline_s),
             )
         except httpx.TimeoutException as exc:
@@ -160,7 +161,7 @@ class OllamaAdapter:
         t0 = time.monotonic()
         try:
             for attempt in range(2):
-                r = await self._client.post("/api/chat", json=payload, timeout=max(0.5, deadline_s))
+                r = await self._client.post("/api/chat", json=compute.final(payload), timeout=max(0.5, deadline_s))
                 if r.status_code == 200:
                     data = r.json()
                     msg = data.get("message") or {}

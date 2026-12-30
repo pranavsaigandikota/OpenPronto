@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from openpronto.config import DATA_DIR, LLM
-from openpronto.models import hw_setup
+from openpronto.models import compute, hw_setup
 
 log = logging.getLogger("jarvis.runtime")
 
@@ -111,7 +111,7 @@ def check_speculation(host: str, version: str, model: str, num_ctx: int, state: 
     if _speculation_tested(state).get("works_with") == version:
         return ""
     try:
-        _http_json(f"{host}/api/generate", {"model": model, "prompt": "hi", "stream": False, "keep_alive": 0, "options": {"num_ctx": num_ctx, "num_predict": 1}}, timeout=180.0)
+        _http_json(f"{host}/api/generate", compute.final({"model": model, "prompt": "hi", "stream": False, "keep_alive": 0, "options": {"num_ctx": num_ctx, "num_predict": 1}}), timeout=180.0)
     except urllib.error.HTTPError as e:
         try:
             why = e.read().decode("utf-8", "replace")
@@ -260,6 +260,8 @@ def detect_free_ram_gb() -> float:
 
 
 def detect_free_vram_gb() -> float:
+    if compute.cpu_only():
+        return 0.0
     try:
         out = subprocess.check_output(
             ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],

@@ -1167,9 +1167,10 @@ class Model:
             body["format"] = schema
         if self.thinks:
             body["think"] = think
+        from openpronto.models import compute
         from openpronto.models.fit import fitter
 
-        body = fitter.apply(body)
+        body = compute.final(fitter.apply(body))
         req = urllib.request.Request(f"{LLM.host.rstrip('/')}/api/chat", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
         said, thought, calls, last = [], [], [], {}
         try:

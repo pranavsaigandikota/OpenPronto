@@ -496,6 +496,10 @@ def _ollama(path: str, payload: dict | None = None) -> dict:
         from openpronto.models.fit import fitter
 
         payload = fitter.apply(payload)
+    if payload and path in ("/api/chat", "/api/generate", "/api/embed"):
+        from openpronto.models import compute
+
+        payload = compute.final(payload)
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(f"{LLM.host.rstrip('/')}{path}", data=data, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as resp:

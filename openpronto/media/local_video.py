@@ -22,6 +22,7 @@ from uuid import uuid4
 import wave
 
 from openpronto.config import PACKAGE, RESOURCES, ROOT, side_project
+from openpronto.models import compute
 
 NOISE = side_project("ai_music_studio")
 JOBS = ROOT / "data/video_jobs"
@@ -606,6 +607,7 @@ def launch(job):
 
 
 def start_song(lyrics, tags, seconds=60):
+    compute.needs_card("Making music")
     if type(seconds) is not int or not 10 <= seconds <= 60:
         raise ValueError("Song duration must be 10–60 seconds.")
     if not 1 <= len(lyrics.strip()) <= 5000 or not 1 <= len(tags.strip()) <= 1500:
@@ -813,6 +815,7 @@ def prepare_web_references(job, brief, shots):
 def start(story, seconds=18, style="town", profile="standard", reference_path=None,
           captions_enabled=None, shot_plan=None, reference_clip=None, keyframes=None, web_references=True):
     """Check a video request, save it as a job and start its worker process."""
+    compute.needs_card("Making a video")
     if not isinstance(story, str) or not 6 <= seconds <= 60 or not 1 <= len(story.strip()) <= 12000:
         raise ValueError("Provide a story and a duration between 6 and 60 seconds.")
     seconds = 60

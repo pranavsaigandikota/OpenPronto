@@ -17,6 +17,7 @@ import httpx
 
 from openpronto.safety import net_policy
 from openpronto.config import DATA_DIR, LLM
+from openpronto.models import compute
 
 log = logging.getLogger("jarvis.cloud")
 CLOUD_FILE = DATA_DIR / "cloud.json"
@@ -342,7 +343,7 @@ def _local_stream(body: dict) -> Iterator[dict]:
 
 
 def _local_once(body: dict) -> Iterator[dict]:
-    req = urllib.request.Request(f"{LLM.host.rstrip('/')}/api/chat", data=json.dumps(body).encode(),
+    req = urllib.request.Request(f"{LLM.host.rstrip('/')}/api/chat", data=json.dumps(compute.final(body)).encode(),
                                  headers={"Content-Type": "application/json"})
     try:
         resp = urllib.request.urlopen(req, timeout=300)

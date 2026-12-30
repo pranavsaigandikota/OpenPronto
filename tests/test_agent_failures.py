@@ -480,3 +480,16 @@ def test_what_counts_as_a_step_still_to_do():
     for said in ("I updated oldest.txt.", "You need to save the file in Excel yourself.", "Ed is the oldest. Let me know if you want more."):
         assert not pc_tools.says_more_to_do(said), said
     assert pc_tools.works_out_files("Write the name of the oldest person in the files in C:/x to a.txt") or not pc_tools.sandbox.available()
+
+
+def test_the_constants_of_a_program_it_wrote_are_no_made_up_figures(play, tmp_path):
+    f, code = tmp_path / "roman.py", "VALUES = {900: 'CM', 400: 'CD', 500: 'D'}\n"
+    said = f"Saved. roman.py says:\n{code}"
+    _out, bodies = play(f"Write {f} with the values of Roman numerals", [_call("write_file", path=str(f), content=code), _say(said), _say(said), _say(said)])
+    assert not any("Some figures in that answer" in str(m["content"]) for m in bodies[-1]["messages"])
+
+
+def test_figures_it_put_into_a_report_still_need_a_source(play, tmp_path):
+    f, text = tmp_path / "report.txt", "Rent 913.20, power 482.75"
+    _out, bodies = play(f"Write the costs from my invoices to {f}", [_call("write_file", path=str(f), content=text), _say(text), _say(text), _say(text), _say(text)])
+    assert any("Some figures in that answer" in str(m["content"]) for m in bodies[-1]["messages"])

@@ -4149,6 +4149,8 @@ class WorkspaceWindow(QWidget):
                     record.step("tool", steps[-1], f"{name} {json.dumps(args, ensure_ascii=False, default=str)[:1500]}\n\n{result}", (time.perf_counter() - began) * 1000,
                                 not pc_tools.did_not_work(name, args, str(result)))
                     seen_text.append(str(result))
+                    if name == "write_file" and str(args.get("path") or "").lower().endswith((".py", ".js", ".ts", ".ps1", ".css", ".html")):
+                        seen_text.append(str(args.get("content") or ""))        # constants of a program are not claims about the user's files
                     if name in ("web_search", "read_webpage"):
                         web_results.append(f"{args.get('url') or ''}\n{result}")
                     elif name == "read_file":

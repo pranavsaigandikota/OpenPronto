@@ -601,4 +601,4 @@ def test_replacing_a_word_everywhere_leaves_longer_words_alone(tmp_path):
 
 
 def test_an_age_is_not_the_difference_of_two_years():
-    assert "month and day" in pc_tools.calculate("2026 - 1987") and pc_tools.calculate("2026 - 87") == "2026 - 87 = 1939"
+    assert "month and day" in pc_tools.calculate("2026 - 1987") and pc_tools.calculate("2026 - 87") == "2026 - 87 = 1,939"

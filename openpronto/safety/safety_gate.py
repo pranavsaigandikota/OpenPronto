@@ -171,6 +171,8 @@ def classify_risk(tool_name: str, args: dict[str, Any] | None = None) -> RiskTie
         return RiskTier.READ
     if tool_name in REMOTE_CRITICAL_TOOLS:
         return RiskTier.REMOTE_CRITICAL
+    if tool_name == "blender" and args.get("action") == "look":
+        return RiskTier.READ
     if tool_name == "pc_automation":
         action = str(args.get("action") or "").lower()
         if action in ("shutdown", "restart", "sleep", "delete", "kill"):

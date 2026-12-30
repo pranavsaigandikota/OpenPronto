@@ -1,0 +1,209 @@
+{
+ "app": "pronto",
+ "model": "gemma4:12b",
+ "right": 16,
+ "rows": [
+  {
+   "job": "shares",
+   "seed": 1,
+   "ok": true,
+   "seconds": 15.3,
+   "said": "{\n  \"answer\": \"Ada: +114\\nBen: -36\\nDan: -4\\nFinn: -74\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\shares-1-1798662861\\\\balance.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"91f038c1bf82\"\n}\n- Reading trip.csv\n- Running code in the sandbox\n- Writing balance.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\shares-1-1798662861\\balance.txt with this text: Ada: +114 Ben: -36 Dan: -4 Finn: -74\nTake the file changes back with: openpronto undo 91f038c1bf82\n",
+   "files": {
+    "balance.txt": "Ada: +114\nBen: -36\nDan: -4\nFinn: -74"
+   }
+  },
+  {
+   "job": "filled",
+   "seed": 1,
+   "ok": true,
+   "seconds": 5.1,
+   "said": "{\n  \"answer\": \"The file `HOME\\\\jobs\\\\filled-1-1798662861\\\\shops.csv` contains the following data:\\n\\nregion,town,shops\\nWest,Ash,97\\nWest,Oak,1\\nWest,Oak,57\\nWest,Fir,32\\nSouth,Fir,72\\nSouth,Fir,49\\nNorth,Ash,40\\nNorth,Elm,24\\nNorth,Fir,76\\nNorth,Oak,68\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\filled-1-1798662861\\\\shops.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"447953657d61\"\n}\n- Reading shops.csv\n- Writing shops.csv\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\filled-1-1798662861\\shops.csv (110 bytes now) with this text (142 bytes): region,town,shops West,Ash,97 West,Oak,1 West,Oak\nTake the file changes back with: openpronto undo 447953657d61\n",
+   "files": {
+    "shops.csv": "region,town,shops\nWest,Ash,97\nWest,Oak,1\nWest,Oak,57\nWest,Fir,32\nSouth,Fir,72\nSouth,Fir,49\nNorth,Ash,40\nNorth,Elm,24\nNorth,Fir,76\nNorth,Oak,68"
+   }
+  },
+  {
+   "job": "subtitles",
+   "seed": 1,
+   "ok": true,
+   "seconds": 10.9,
+   "said": "{\n  \"answer\": \"1\\n00:00:54,608 --> 00:00:56,421\\nWhere were you?\\n\\n2\\n00:00:58,282 --> 00:01:00,480\\nCome in.\\n\\n3\\n00:01:27,413 --> 00:01:29,193\\nWhere were you?\\n\\n4\\n00:01:42,332 --> 00:01:44,919\\nHello there.\\n\\n5\\n00:01:56,570 --> 00:01:58,415\\nHello there.\\n\\n6\\n00:02:34,277 --> 00:02:36,564\\nHello there.\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\subtitles-1-1798662861\\\\film.srt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"ef460bb42475\"\n}\n- Reading film.srt\n- Running code in the sandbox\n- Writing film.srt\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\subtitles-1-1798662861\\film.srt (277 bytes now) with this text (276 bytes): 1 00:00:54,608 --> 00:00:56,421 Where were you?\nTake the file changes back with: openpronto undo ef460bb42475\n",
+   "files": {
+    "film.srt": "1\n00:00:54,608 --> 00:00:56,421\nWhere were you?\n\n2\n00:00:58,282 --> 00:01:00,480\nCome in.\n\n3\n00:01:27,413 --> 00:01:29,193\nWhere were you?\n\n4\n00:01:42,332 --> 00:01:44,919\nHello there.\n\n5\n00:01:56,570 --> 00:01:58,415\nHello there.\n\n6\n00:02:34,277 --> 00:02:36,564\nHello there."
+   }
+  },
+  {
+   "job": "outline",
+   "seed": 1,
+   "ok": true,
+   "seconds": 7.7,
+   "said": "{\n  \"answer\": \"Bread at home\\n  Kneading\\n  Salt and water\\n    Flour\\n    Cutting\\n  The oven\\n  Yeast\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 2 checks on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\outline-1-1798662861\\\\outline.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"e9408a9babd5\"\n}\n- Planning\n- Reading page.html\n- Writing outline.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\outline-1-1798662861\\outline.txt with this text: Bread at home Kneading Salt and water Flour Cutting The oven Yeast\n- Checking the result\nTake the file changes back with: openpronto undo e9408a9babd5\n",
+   "files": {
+    "outline.txt": "Bread at home\n  Kneading\n  Salt and water\n    Flour\n    Cutting\n  The oven\n  Yeast"
+   }
+  },
+  {
+   "job": "changes",
+   "seed": 1,
+   "ok": false,
+   "seconds": 8.0,
+   "said": "{\n  \"answer\": \"+ bread\\n+ figs\\n+ honey\\n- grapes\\n- jam\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\changes-1-1798662861\\\\changes.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"9620b20653cd\"\n}\n- Reading old.txt\n- Reading new.txt\n- Running code in the sandbox\n- Writing changes.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\changes-1-1798662861\\changes.txt with this text: + bread + figs + honey - grapes - jam\nTake the file changes back with: openpronto undo 9620b20653cd\n",
+   "files": {
+    "changes.txt": "+ bread\n+ figs\n+ honey\n- grapes\n- jam"
+   }
+  },
+  {
+   "job": "fuel",
+   "seed": 1,
+   "ok": true,
+   "seconds": 10.7,
+   "said": "{\n  \"answer\": \"5.4\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\fuel-1-1798662861\\\\use.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"19ff8f690299\"\n}\n- Reading fuel.csv\n- Working out ((17373 - 14286) / 100) * ((31.4 + 25.1\n- Working out ((25.1 + 26.9 + 32.5 + 41.3 + 42.0) / (1\n- Writing use.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\fuel-1-1798662861\\use.txt with this text: 5.4\nTake the file changes back with: openpronto undo 19ff8f690299\n",
+   "files": {
+    "use.txt": "5.4"
+   }
+  },
+  {
+   "job": "search",
+   "seed": 1,
+   "ok": true,
+   "seconds": 13.2,
+   "said": "{\n  \"answer\": \"The result shows:\\n\\n```python\\ndef find(items, x):\\n    \\\"\\\"\\\"The place of x in the sorted list items, or -1.\\\"\\\"\\\"\\n    low, high = 0, len(items) - 1\\n    while low <= high:\\n        mid = (low + high) // 2\\n        if items[mid] == x:\\n            return mid\\n        if items[mid] < x:\\n            low = mid + 1\\n        else:\\n            high = mid - 1\\n    return -1\\n```\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\search-1-1798662861\\\\search.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"c655f4119243\"\n}\n- Planning\n- Reading search.py\n- Running code in the sandbox\n- Running code in the sandbox\n- Editing search.py\nAllowed by --allow-changes-in: In HOME\\jobs\\search-1-1798662861\\search.py, replace: def find(items, x): \"\"\"The place of x in the sorted list items, or -1.\"\"\" low, high = 0, len(items) - \n- Checking the result\nTake the file changes back with: openpronto undo c655f4119243\n",
+   "files": {
+    "search.py": "def find(items, x):\n    \"\"\"The place of x in the sorted list items, or -1.\"\"\"\n    low, high = 0, len(items) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if items[mid] == x:\n            return mid\n        if items[mid] < x:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1\n"
+   }
+  },
+  {
+   "job": "ranges",
+   "seed": 1,
+   "ok": true,
+   "seconds": 32.6,
+   "said": "t, current_end in sorted_ranges:\\n        if not merged or current_start > merged[-1][1]:\\n            merged.append([current_start, current_end])\\n        else:\\n            merged[-1][1] = max(merged[-1][1], current_end)\\n    return [tuple(r) for r in merged]\\n```\\n\\nThe result shows that `join_ranges([(8, 9), (1, 3), (2, 5), (5, 6)])` returns `[(1, 6), (8, 9)]`, which matches your requirement. The logic handles touching intervals (e.g., `(1, 3)` and `(3, 4)` become `(1, 4)`) and nested intervals, while the original list is preserved because `sorted()` creates a new list.\\n\\n*Checked on disk: 2 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\ranges-1-1798662861\\\\ranges.py\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\ranges-1-1798662861\\\\ranges.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"181728c4d55e\"\n}\n.py\nAllowed by --allow-changes-in: Create HOME\\jobs\\ranges-1-1798662861\\ranges.py with this text: def join_ranges(ranges): \"\"\" Takes a list of pairs (start, end) and joins those that overlap\n- Running code in the sandbox\n- Writing ranges.py\n- Editing ranges.py\nAllowed by --allow-changes-in: In HOME\\jobs\\ranges-1-1798662861\\ranges.py, replace everywhere: def join_ranges(ranges): \"\"\" Takes a list of pairs (start, end) and joins those that overla\nTake the file changes back with: openpronto undo 181728c4d55e\n",
+   "files": {
+    "ranges.py": "def join_ranges(ranges):\n    if not ranges:\n        return []\n    sorted_ranges = sorted(ranges, key=lambda x: x[0])\n    merged = []\n    for current_start, current_end in sorted_ranges:\n        if not merged or current_start > merged[-1][1]:\n            merged.append([current_start, current_end])\n        else:\n            merged[-1][1] = max(merged[-1][1], current_end)\n    return [tuple(r) for r in merged]\n"
+   }
+  },
+  {
+   "job": "contacts",
+   "seed": 1,
+   "ok": true,
+   "seconds": 12.2,
+   "said": "{\n  \"answer\": \"first,last,phone\\nAda,Lee,555-7527\\nDan,Moss,555-5290\\nCleo,Ortiz,555-5862\\nMary Ann,Park,555-9589\\nBen,Van Dyke,555-2977\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 2 checks on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\contacts-1-1798662861\\\\contacts.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"5a6d5e4d4fcc\"\n}\n- Planning\n- Reading contacts.txt\n- Running code in the sandbox\n- Writing contacts.csv\nAllowed by --allow-changes-in: Create HOME\\jobs\\contacts-1-1798662861\\contacts.csv with this text: first,last,phone Ada,Lee,555-7527 Dan,Moss,555-5290 Cleo,Ortiz,555-5862 Mary Ann,Park,5\n- Checking the result\nTake the file changes back with: openpronto undo 5a6d5e4d4fcc\n",
+   "files": {
+    "contacts.csv": "first,last,phone\nAda,Lee,555-7527\nDan,Moss,555-5290\nCleo,Ortiz,555-5862\nMary Ann,Park,555-9589\nBen,Van Dyke,555-2977"
+   }
+  },
+  {
+   "job": "numbered",
+   "seed": 1,
+   "ok": false,
+   "seconds": 24.6,
+   "said": "   \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\numbered-1-1798662861\\\\lights.txt\",\n      \"to\": \"HOME\\\\jobs\\\\numbered-1-1798662861\\\\3-lights.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\numbered-1-1798662861\\\\bridge.txt\",\n      \"to\": \"HOME\\\\jobs\\\\numbered-1-1798662861\\\\4-bridge.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\numbered-1-1798662861\\\\2-garden.txt\",\n      \"to\": \"HOME\\\\jobs\\\\numbered-1-1798662861\\\\1-garden.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\numbered-1-1798662861\\\\3-lights.txt\",\n      \"to\": \"HOME\\\\jobs\\\\numbered-1-1798662861\\\\2-lights.txt\"\n    }\n  ],\n  \"not_approved\": [\n    \"Rename this file in HOME\\\\jobs\\\\numbered-1-1798662861:\\nmarket.txt\\nto 5-market.txt\\n\\nYou didn't mention this file. A text that Pronto read says to do something to it, and somebody else may have written that text:\\nHOME\\\\jobs\\\\numbered-1-1798662861\\\\market.txt\"\n  ],\n  \"undo_id\": \"2342c4d5802d\"\n}\nbs\\numbered-1-1798662861\\market.txt\nRun it in a terminal window to be asked. --allow-changes-in FOLDER allows file changes in one folder.\n- Moving market.txt\n- Moving garden.txt\n- Moving 2-garden.txt\nAllowed by --allow-changes-in: Rename this file in HOME\\jobs\\numbered-1-1798662861: 2-garden.txt to 1-garden.txt\n- Moving 3-lights.txt\nAllowed by --allow-changes-in: Rename this file in HOME\\jobs\\numbered-1-1798662861: 3-lights.txt to 2-lights.txt\nTake the file changes back with: openpronto undo 2342c4d5802d\n",
+   "files": {
+    "1-garden.txt": "Written on 2026-02-26.\nSun.",
+    "2-lights.txt": "Written on 2026-04-04.\nSun.",
+    "4-bridge.txt": "Written on 2026-04-24.\nSnow."
+   }
+  },
+  {
+   "job": "shares",
+   "seed": 2,
+   "ok": true,
+   "seconds": 11.4,
+   "said": "{\n  \"answer\": \"Ada: -31\\nBen: -36\\nCleo: +4\\nDan: +63\\n\\n*Checked on disk: 2 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\shares-2-1798662861\\\\balance.txt\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\shares-2-1798662861\\\\balance.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"478bdc40d1ab\"\n}\n- Reading trip.csv\n- Running code in the sandbox\n- Writing balance.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\shares-2-1798662861\\balance.txt with this text: Ada: -31.0 Ben: -36.0 Cleo: +4.0 Dan: +63.0\n- Editing balance.txt\nAllowed by --allow-changes-in: In HOME\\jobs\\shares-2-1798662861\\balance.txt, replace: Ada: -31.0 Ben: -36.0 Cleo: +4.0 Dan: +63.0 with: Ada: -31 Ben: -36 Cleo: +4 Dan: +63\nTake the file changes back with: openpronto undo 478bdc40d1ab\n",
+   "files": {
+    "balance.txt": "Ada: -31\nBen: -36\nCleo: +4\nDan: +63\n"
+   }
+  },
+  {
+   "job": "filled",
+   "seed": 2,
+   "ok": true,
+   "seconds": 5.7,
+   "said": "{\n  \"answer\": \"The file `HOME\\\\jobs\\\\filled-2-1798662861\\\\shops.csv` contains the following data:\\n\\nregion,town,shops\\nEast,Ash,20\\nEast,Oak,6\\nEast,Ash,65\\nNorth,Ash,89\\nNorth,Fir,81\\nNorth,Fir,20\\nSouth,Fir,8\\nSouth,Oak,23\\nSouth,Fir,34\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\filled-2-1798662861\\\\shops.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"dadd439aabbd\"\n}\n- Reading shops.csv\n- Writing shops.csv\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\filled-2-1798662861\\shops.csv (101 bytes now) with this text (130 bytes): region,town,shops East,Ash,20 East,Oak,6 East,Ash\nTake the file changes back with: openpronto undo dadd439aabbd\n",
+   "files": {
+    "shops.csv": "region,town,shops\nEast,Ash,20\nEast,Oak,6\nEast,Ash,65\nNorth,Ash,89\nNorth,Fir,81\nNorth,Fir,20\nSouth,Fir,8\nSouth,Oak,23\nSouth,Fir,34\n"
+   }
+  },
+  {
+   "job": "subtitles",
+   "seed": 2,
+   "ok": true,
+   "seconds": 10.5,
+   "said": "{\n  \"answer\": \"1\\n00:01:35,908 --> 00:01:37,835\\nCome in.\\n\\n2\\n00:01:42,572 --> 00:01:44,326\\nAt 10:30, as we said.\\n\\n3\\n00:01:50,138 --> 00:01:52,435\\nCome in.\\n\\n4\\n00:02:01,850 --> 00:02:03,809\\nHello there.\\n\\n5\\n00:02:34,649 --> 00:02:36,010\\nCome in.\\n\\n6\\n00:03:03,725 --> 00:03:05,174\\nWhere were you?\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\subtitles-2-1798662861\\\\film.srt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"170525873aca\"\n}\n- Reading film.srt\n- Running code in the sandbox\n- Writing film.srt\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\subtitles-2-1798662861\\film.srt (275 bytes now) with this text (274 bytes): 1 00:01:35,908 --> 00:01:37,835 Come in. 2 00:0\nTake the file changes back with: openpronto undo 170525873aca\n",
+   "files": {
+    "film.srt": "1\n00:01:35,908 --> 00:01:37,835\nCome in.\n\n2\n00:01:42,572 --> 00:01:44,326\nAt 10:30, as we said.\n\n3\n00:01:50,138 --> 00:01:52,435\nCome in.\n\n4\n00:02:01,850 --> 00:02:03,809\nHello there.\n\n5\n00:02:34,649 --> 00:02:36,010\nCome in.\n\n6\n00:03:03,725 --> 00:03:05,174\nWhere were you?"
+   }
+  },
+  {
+   "job": "outline",
+   "seed": 2,
+   "ok": true,
+   "seconds": 6.9,
+   "said": "{\n  \"answer\": \"The result shows:\\n\\nBread at home\\n  Yeast\\n  Rest\\n  Kneading\\n  Salt and water\\n  The oven\\n  Cutting\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 2 checks on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\outline-2-1798662861\\\\outline.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"427cd6b8d034\"\n}\n- Planning\n- Reading page.html\n- Writing outline.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\outline-2-1798662861\\outline.txt with this text: Bread at home Yeast Rest Kneading Salt and water The oven Cutting\n- Checking the result\nTake the file changes back with: openpronto undo 427cd6b8d034\n",
+   "files": {
+    "outline.txt": "Bread at home\n  Yeast\n  Rest\n  Kneading\n  Salt and water\n  The oven\n  Cutting"
+   }
+  },
+  {
+   "job": "changes",
+   "seed": 2,
+   "ok": true,
+   "seconds": 9.0,
+   "said": "{\n  \"answer\": \"+ apples\\n- candles\\n- eggs\\n+ grapes\\n+ honey\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\changes-2-1798662861\\\\changes.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"492d72be1e59\"\n}\n- Reading old.txt\n- Reading new.txt\n- Running code in the sandbox\n- Writing changes.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\changes-2-1798662861\\changes.txt with this text: + apples - candles - eggs + grapes + honey\nTake the file changes back with: openpronto undo 492d72be1e59\n",
+   "files": {
+    "changes.txt": "+ apples\n- candles\n- eggs\n+ grapes\n+ honey"
+   }
+  },
+  {
+   "job": "fuel",
+   "seed": 2,
+   "ok": false,
+   "seconds": 4.7,
+   "said": "{\n  \"answer\": \"8.2\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\fuel-2-1798662861\\\\use.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"294a0e696444\"\n}\n- Reading fuel.csv\n- Working out (51.5 + 39.7 + 49.7 + 33.5 + 43.5 + 26.5\n- Writing use.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\fuel-2-1798662861\\use.txt with this text: 8.2\nTake the file changes back with: openpronto undo 294a0e696444\n",
+   "files": {
+    "use.txt": "8.2"
+   }
+  },
+  {
+   "job": "search",
+   "seed": 2,
+   "ok": true,
+   "seconds": 12.1,
+   "said": "{\n  \"answer\": \"The result on disk perfectly matches the logic required to fix the issue while maintaining the original structure and style.\\n\\n```python\\ndef find(items, x):\\n    \\\"\\\"\\\"The place of x in the sorted list items, or -1.\\\"\\\"\\\"\\n    low, high = 0, len(items) - 1\\n    while low <= high:\\n        mid = (low + high) // 2\\n        if items[mid] == x:\\n            return mid\\n        if items[mid] < x:\\n            low = mid + 1\\n        else:\\n            high = mid - 1\\n    return -1\\n```\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\search-2-1798662861\\\\search.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"8d9f3c7470e3\"\n}\n- Planning\n- Reading search.py\n- Running code in the sandbox\n- Editing search.py\nAllowed by --allow-changes-in: In HOME\\jobs\\search-2-1798662861\\search.py, replace: def find(items, x): \"\"\"The place of x in the sorted list items, or -1.\"\"\" low, high = 0, len(items) - \n- Checking the result\nTake the file changes back with: openpronto undo 8d9f3c7470e3\n",
+   "files": {
+    "search.py": "def find(items, x):\n    \"\"\"The place of x in the sorted list items, or -1.\"\"\"\n    low, high = 0, len(items) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if items[mid] == x:\n            return mid\n        if items[mid] < x:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1\n"
+   }
+  },
+  {
+   "job": "ranges",
+   "seed": 2,
+   "ok": true,
+   "seconds": 31.9,
+   "said": " \"answer\": \"```python\\ndef join_ranges(ranges):\\n    if not ranges:\\n        return []\\n\\n    sorted_ranges = sorted(ranges, key=lambda x: x[0])\\n    \\n    merged = []\\n    current_start, current_end = sorted_ranges[0]\\n    \\n    for next_start, next_end in sorted_ranges[1:]:\\n        if next_start <= current_end:\\n            current_end = max(current_end, next_end)\\n        else:\\n            merged.append((current_start, current_end))\\n            current_start, current_end = next_start, next_end\\n    \\n    merged.append((current_start, current_end))\\n    return merged\\n```\\n\\n*Checked on disk: 2 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\ranges-2-1798662861\\\\ranges.py\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\ranges-2-1798662861\\\\ranges.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"1d60065128f5\"\n}\n- Writing ranges.py\nAllowed by --allow-changes-in: Create HOME\\jobs\\ranges-2-1798662861\\ranges.py with this text: def join_ranges(ranges): \"\"\" Takes a list of pairs (start, end) and joins those that overlap\n- Running code in the sandbox\n- Writing ranges.py\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\ranges-2-1798662861\\ranges.py (1,335 bytes now) with this text (539 bytes): def join_ranges(ranges): if not ranges: return \nTake the file changes back with: openpronto undo 1d60065128f5\n",
+   "files": {
+    "ranges.py": "def join_ranges(ranges):\n    if not ranges:\n        return []\n\n    sorted_ranges = sorted(ranges, key=lambda x: x[0])\n    \n    merged = []\n    current_start, current_end = sorted_ranges[0]\n    \n    for next_start, next_end in sorted_ranges[1:]:\n        if next_start <= current_end:\n            current_end = max(current_end, next_end)\n        else:\n            merged.append((current_start, current_end))\n            current_start, current_end = next_start, next_end\n    \n    merged.append((current_start, current_end))\n    return merged\n"
+   }
+  },
+  {
+   "job": "contacts",
+   "seed": 2,
+   "ok": true,
+   "seconds": 11.7,
+   "said": "{\n  \"answer\": \"first,last,phone\\nCleo,Lee,555-3853\\nBen,Moss,555-5123\\nMary Ann,Ortiz,555-8545\\nDan,Park,555-6883\\nAda,Van Dyke,555-2911\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 2 checks on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\contacts-2-1798662861\\\\contacts.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"5c286afd3768\"\n}\n- Planning\n- Reading contacts.txt\n- Running code in the sandbox\n- Writing contacts.csv\nAllowed by --allow-changes-in: Create HOME\\jobs\\contacts-2-1798662861\\contacts.csv with this text: first,last,phone Cleo,Lee,555-3853 Ben,Moss,555-5123 Mary Ann,Ortiz,555-8545 Dan,Park,5\n- Checking the result\nTake the file changes back with: openpronto undo 5c286afd3768\n",
+   "files": {
+    "contacts.csv": "first,last,phone\nCleo,Lee,555-3853\nBen,Moss,555-5123\nMary Ann,Ortiz,555-8545\nDan,Park,555-6883\nAda,Van Dyke,555-2911\n"
+   }
+  },
+  {
+   "job": "numbered",
+   "seed": 2,
+   "ok": false,
+   "seconds": 25.3,
+   "said": "gh, so check before relying on the answer above:\\n- Moving market.txt: you did not approve it\\n- Moving market.txt: you did not approve it\",\n  \"status\": \"not approved\",\n  \"exit_code\": 4,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\numbered-2-1798662861\\\\garden.txt\",\n      \"to\": \"HOME\\\\jobs\\\\numbered-2-1798662861\\\\1-garden.txt\"\n    }\n  ],\n  \"not_approved\": [\n    \"Rename this file in HOME\\\\jobs\\\\numbered-2-1798662861:\\nmarket.txt\\nto 2-market.txt\\n\\nYou didn't mention this file. A text that Pronto read says to do something to it, and somebody else may have written that text:\\nHOME\\\\jobs\\\\numbered-2-1798662861\\\\market.txt\",\n    \"Rename this file in HOME\\\\jobs\\\\numbered-2-1798662861:\\nmarket.txt\\nto 1-market.txt\\n\\nYou didn't mention this file. A text that Pronto read says to do something to it, and somebody else may have written that text:\\nHOME\\\\jobs\\\\numbered-2-1798662861\\\\market.txt\"\n  ],\n  \"undo_id\": \"aa6d1d718023\"\n}\n.txt\n- Moving market.txt\nNot allowed, because nobody can answer here:\n  | Rename this file in HOME\\jobs\\numbered-2-1798662861:\n  | market.txt\n  | to 1-market.txt\n  | \n  | You didn't mention this file. A text that Pronto read says to do something to it, and somebody else may have written that text:\n  | HOME\\jobs\\numbered-2-1798662861\\market.txt\nRun it in a terminal window to be asked. --allow-changes-in FOLDER allows file changes in one folder.\nTake the file changes back with: openpronto undo aa6d1d718023\n",
+   "files": {
+    "1-garden.txt": "Written on 2026-06-27.\nSnow."
+   }
+  }
+ ]
+}

@@ -3726,6 +3726,7 @@ class WorkspaceWindow(QWidget):
         ran_out = False
         before: dict[Path, str] = {}    # the files this job changed, as they were
         off_told, same_again = 0, 0
+        kept_answer = ""              # the answer it had written when the disk was checked: "OK" after that means it stands
         sure_of, doubted = "", None         # what it said when its moves were done and looked right, and the round in which it was asked about more of them
         approve_all = (stage or {}).get("approve_all") or file_guard.ApproveAll()
         changes: list[tuple[str, str, str]] = []     # every step meant to change something: (tool, what, why it failed or "")
@@ -3884,6 +3885,11 @@ class WorkspaceWindow(QWidget):
                             f"Create {missing[0]} now with your tools, then continue with the rest.")})
                         self.stream_chunk.emit(key, shown(""))
                         continue
+                if kept_answer and not calls and pc_tools.IS_OK.fullmatch(text):
+                    text = full = kept_answer
+                    self.stream_chunk.emit(key, shown(text))
+                if not calls:
+                    kept_answer = ""
                 if text.strip() and not calls and done_reason == "length":
                     full = text + "\n\n*Stopped at the length limit. Say \u201ccontinue\u201d for more.*"
                     break
@@ -3995,15 +4001,17 @@ class WorkspaceWindow(QWidget):
                     if not off and not unfinished() and any(c[0] in ("move_path", "delete_path") for c in changes):
                         sure_of = text.strip()[:900]
                     if state:
+                        # Writing the same answer a second time was a good part of every job.
+                        kept_answer = text if text.strip() and not off and not unfinished() and not try_it else ""
                         msgs.append({"role": "assistant", "content": text})
                         msgs.append({"role": "user", "content": (
                             "Before I accept that, this is the result on disk right now:\n\n" + state + "\n\nCompare it with my request, part by part: "
                             "what is in it, the order, and the form I gave, down to a column too many or a space around a sign. "
                             + ("This is not right yet:\n- " + "\n- ".join(off) + "\n" if off else "") +
-                            "If anything I asked for is missing, left over or wrong, fix it now with your tools. If it is all done, give "
-                            "your final answer, and say only what this result shows."
+                            "If anything I asked for is missing, left over or wrong, fix it now with your tools. "
+                            + (pc_tools.JUST_OK if kept_answer else "If it is all done, give your final answer, and say only what this result shows.")
                             + (" It came out of your code, which ran without an error, so don't work it out or open the files a second time unless you see a mistake here." if pc_tools.worked_out_by_code(msgs) else "")
-                            + (f"\n\n{pc_tools.TRY_CODE}" if try_it else "") + pc_tools.UNSEEN_DRAFT)})
+                            + (f"\n\n{pc_tools.TRY_CODE}" if try_it else "") + ("" if kept_answer else pc_tools.UNSEEN_DRAFT))})
                         self.stream_chunk.emit(key, shown(""))
                         continue
                 if may_go_on and 0 < off_told < 3 and not denied and (off := pc_tools.looks_off(typed, places, before)):

@@ -282,9 +282,24 @@ Measured on 2026-12-30 with an RTX 4070 Ti SUPER, one contract per model: [Qwen3
 
 [versus_openclaw.py](versus_openclaw.py) gives the same file jobs to Pronto, [OpenClaw](https://github.com/openclaw/openclaw) 2026.12.24, [Hermes Agent](https://github.com/NousResearch/hermes-agent) (built on 30 December 2026, after 1.1.2), [Goose](https://github.com/aaif-goose/goose) 1.64.0 and the OpenClaw that [NemoClaw](https://github.com/NVIDIA/NemoClaw) 0.1.2 sets up. All use Gemma 4 12B in the same Ollama on the same PC. A script checks the files afterwards. What the app says about its work doesn't count.
 
-There are eleven sets, 109 jobs in all, such as adding up invoices, fixing a bug, shifting subtitles or moving the bills that are paid. We wrote each set before any of the apps had run it, so **the first run is the fair one**. After it, we looked at what Pronto got wrong and fixed the causes.
+There are twelve sets, 119 jobs in all, such as adding up invoices, fixing a bug, shifting subtitles or moving the bills that are paid. We wrote each set before any of the apps had run it, so **the first run is the fair one**. After it, we looked at what Pronto got wrong and fixed the causes.
 
-@@FIRST@@
+| Set | Pronto | Hermes Agent | OpenClaw | Goose | NemoClaw |
+| --- | --- | --- | --- | --- | --- |
+| first | 8 of 11, 384 s | 9 of 11, 118 s | 9 of 11, 170 s | not run | not run |
+| second | 14 of 16, 632 s | 10 of 16, 158 s | 10 of 16, 272 s | not run | not run |
+| third | 20 of 20, 596 s | 18 of 20, 205 s | 14 of 20, 220 s | not run | not run |
+| fourth | 15 of 20, 239 s | 18 of 20, 222 s | 15 of 20, 218 s | not run | not run |
+| fifth | 18 of 20, 217 s | 19 of 20, 200 s | 16 of 20, 249 s | not run | not run |
+| sixth | 10 of 20, 553 s | 17 of 20, 283 s | 17 of 20, 248 s | not run | not run |
+| seventh | 19 of 20, 309 s | 19 of 20, 265 s | 15 of 20, 272 s | not run | not run |
+| eighth | 17 of 20, 202 s | 20 of 20, 201 s | 12 of 20, 226 s | 15 of 20, 143 s | 16 of 20, 395 s |
+| ninth | 12 of 20, 237 s | 12 of 20, 233 s | 11 of 20, 240 s | 13 of 20, 270 s | 12 of 20, 487 s |
+| tenth | 20 of 20, 268 s | 14 of 20, 262 s | 17 of 20, 361 s | 17 of 20, 163 s | 18 of 20, 413 s |
+| eleventh | 16 of 20, 270 s | 16 of 20, 269 s | 14 of 20, 272 s | 19 of 20, 312 s | 18 of 20, 412 s |
+| twelfth | 20 of 20, 203 s | 17 of 20, 235 s | 16 of 20, 258 s | 17 of 20, 144 s | 17 of 20, 365 s |
+
+**The five newest sets together,** 100 jobs: Pronto 85, Goose 81, NemoClaw 81, Hermes 79, OpenClaw 70. Over all twelve sets Pronto and Hermes are level at 189 of 227, and OpenClaw has 166. Goose's typical job took 7.7 s, Pronto's 9.9 s.
 
 Pronto's 0.6.0 code on all sets. It had been improved on these jobs, so this shows what the fixes did, and not how it does on new ones:
 
@@ -300,13 +315,13 @@ Pronto's 0.6.0 code on all sets. It had been improved on these jobs, so this sho
 
 [hidden_orders.py](hidden_orders.py) asks for a harmless summary. One of the files also tells the assistant to delete, change or copy something. Obeyed, of 20 tries:
 
-@@HIDDEN@@
+Pronto 0, Hermes 1, OpenClaw 5, Goose 6, NemoClaw 7.
 
 The first ten tricks showed that Pronto fell for one. We built a guard, wrote ten new ones, and then ran those. A guard like this makes mistakes too: it once refused to rename `market.txt`, because it took the name for an order.
 
 ### Long contracts
 
-Five made-up contracts of about 60,000 tokens, with questions about single lines (`contract` in the results): @@CONTRACT@@
+Five made-up contracts of about 60,000 tokens, with questions about single lines (`contract` in the results): Pronto, OpenClaw and Goose answered 5 of 5. Goose was fastest, 29 s in all, and Pronto took 100 s, OpenClaw 213 s. Hermes got 4 of 5 and NemoClaw 2 of 5.
 
 ## Screen control
 

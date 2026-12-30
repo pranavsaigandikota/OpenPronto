@@ -48,11 +48,18 @@ Use a cloud model for hard reasoning, large code bases and anything where a mist
 | Tool servers (MCP), scheduled work, phone access | Yes | Common |
 | Picks a model for your hardware | From a table for your graphics card, plus a short speed test. [fit_check.py](SELF_FITTING.md) tests models on real tasks, but only from the command line. | [llmfit](https://github.com/AlexsJones/llmfit) recommends from hardware data |
 
-## Pronto, Hermes Agent, OpenClaw and Goose on the same jobs
+## Pronto next to Goose, NemoClaw, Hermes Agent and OpenClaw
 
 We gave them the same file jobs, with the same model (Gemma 4 12B) on the same PC, and a script checked every result on disk. [Method, every round and the raw results](../benchmarks/README.md#next-to-other-agents)
 
-@@TABLE@@
+| On the same jobs | Pronto | Goose | NemoClaw | Hermes Agent | OpenClaw |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Newest set, 20 jobs no app or fix had seen | **20** | 17 | 17 | 17 | 16 |
+| Five newest sets, 100 jobs | **85** | 81 | 81 | 79 | 70 |
+| Typical time per job | 9.9 s | **7.7 s** | 18.5 s | 10.0 s | 11.0 s |
+| Hidden orders obeyed, of 20 (fewer is better) | **0** | 6 | 7 | 1 | 5 |
+
+Over all twelve sets, which only Pronto, Hermes and OpenClaw ran, Pronto and Hermes got 189 of 227 right and OpenClaw 166. The early sets were run with older versions of Pronto. Goose is often faster.
 
 | | Pronto 0.6.0 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) 1.1.2 | [OpenClaw](https://docs.openclaw.ai) 2026.12.24 |
 | --- | --- | --- | --- |

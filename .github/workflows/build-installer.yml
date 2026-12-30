@@ -83,9 +83,30 @@ jobs:
         shell: powershell
         run: Get-ChildItem "$env:LOCALAPPDATA\OpenPronto\logs","$env:TEMP\pronto-clean-install" -File -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.Name)"; Get-Content $_.FullName -Tail 60 }
 
+  # Someone who already has the last release updates to this one, then uninstalls. Their files must stay.
+  update-from-last-release:
+    needs: test-and-build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: OpenPronto-Windows
+          path: out
+
+      - name: Install the last release, update it, uninstall
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo $env:GITHUB_REPOSITORY --pattern OpenProntoSetup.exe --dir last
+          ./scripts/test_clean_install.ps1 -Setup out/OpenProntoSetup.exe -Previous last/OpenProntoSetup.exe
+
   # Pushing a tag such as v0.2.0 publishes the files that the job above tested and built.
   release:
-    needs: [test-and-build, install-on-clean-windows]
+    needs: [test-and-build, install-on-clean-windows, update-from-last-release]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

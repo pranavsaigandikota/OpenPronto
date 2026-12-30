@@ -1,6 +1,7 @@
 # Installs OpenProntoSetup.exe the way a new user does, checks that Pronto opens and answers, then uninstalls it.
 # Made for a throwaway PC such as the GitHub build. It removes the Pronto it installed and keeps its data folder.
-param([Parameter(Mandatory = $true)][string]$Setup, [int]$TimeoutMinutes = 12)
+# With -Previous, installs that earlier release first and checks that updating and uninstalling keep the user's files.
+param([Parameter(Mandatory = $true)][string]$Setup, [int]$TimeoutMinutes = 12, [string]$Previous)
 $ErrorActionPreference = "Stop"
 $App = Join-Path $env:LOCALAPPDATA "OpenPronto"
 $Logs = Join-Path $env:TEMP "pronto-clean-install"
@@ -23,9 +24,21 @@ function Check($name, $ok) {
 function Get-Pronto { @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains("$App\main.py") }) }
 
 $before = [Environment]::GetEnvironmentVariables("User")
+$done = Join-Path $App ".venv\setup-complete"
+$kept = Join-Path $App "data\kept-by-update-test.txt"
+if ($Previous) {
+    $start = Get-Date
+    $p = Start-Process (Resolve-Path $Previous) -ArgumentList "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$Logs\previous.log" -PassThru
+    while (-not (Test-Path -LiteralPath $done) -and -not $p.HasExited -and ((Get-Date) - $start).TotalMinutes -lt $TimeoutMinutes) { Start-Sleep 3 }
+    Check "the earlier release installs" (Test-Path -LiteralPath $done)
+    Start-Sleep 30
+    Get-Pronto | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    New-Item -ItemType Directory -Path (Split-Path $kept) -Force | Out-Null
+    Set-Content -LiteralPath $kept -Value "a user's file"
+    Remove-Item -LiteralPath $done -Force
+}
 $start = Get-Date
 $p = Start-Process (Resolve-Path $Setup) -ArgumentList "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$Logs\installer.log" -PassThru
-$done = Join-Path $App ".venv\setup-complete"
 while (-not (Test-Path -LiteralPath $done) -and -not $p.HasExited -and ((Get-Date) - $start).TotalMinutes -lt $TimeoutMinutes) { Start-Sleep 3 }
 Check "setup finished in $([int]((Get-Date) - $start).TotalSeconds) seconds" (Test-Path -LiteralPath $done)
 Check "desktop icon" (Test-Path (Join-Path ([Environment]::GetFolderPath("DesktopDirectory")) "OpenPronto.lnk"))
@@ -47,4 +60,5 @@ Check "only the user's data is left" (-not (Get-ChildItem -LiteralPath $App -For
 foreach ($name in "OLLAMA_KEEP_ALIVE", "OLLAMA_CONTEXT_LENGTH", "OLLAMA_KV_CACHE_TYPE", "LLAMA_ARG_CACHE_RAM", "LLAMA_ARG_SPEC_TYPE") {
     Check "$name is back to what it was" ([Environment]::GetEnvironmentVariable($name, "User") -eq $before[$name])
 }
+if ($Previous) { Check "the user's file is still there after updating and uninstalling" (Test-Path -LiteralPath $kept) }
 Say "Clean install test passed."

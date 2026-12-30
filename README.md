@@ -51,7 +51,7 @@
 
 ## Install
 
-**You need** Windows 10 or 11, internet for setup, about 8 GB of memory or more, and about 8 GB of free disk space. Bigger models need more. A graphics card is optional, but it makes a big difference.
+**You need** Windows 10 or 11, internet for setup, about 8 GB of memory or more, and about 8 GB of free disk space. Bigger models need more. We have tested on one fast desktop, not yet on an 8 GB or 16 GB laptop. A graphics card is optional, but it makes a big difference.
 
 1. Download and run **OpenProntoSetup.exe**. The installer is not signed yet, so Windows may warn about an unknown publisher. If you trust this project, choose **More info → Run anyway**.
 2. Leave **Finish setting up OpenPronto** ticked. Setup installs Ollama and Python if they are missing, then the voice and coding modules and two small models. This can take several minutes.

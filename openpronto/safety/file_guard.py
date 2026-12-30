@@ -46,6 +46,7 @@ _READABLE_DATA = ("skills", "phone_uploads", "phone_media", "media_imports")    
 
 READS = {"list_folder": "path", "read_file": "path", "find_files": "folder", "search_text": "folder", "biggest_items": "folder", "audit_website": "path",
          "verify_backend": "path", "plan_fullstack_app": "path", "git_changes": "folder", "run_code": "files"}
+APPS = {"blender": "file"}          # opens this file in a program and makes new ones. ``creative`` says where, and what to ask
 CHANGES = frozenset({"write_file", "append_text", "edit_file", "set_value", "make_folder", "move_path", "copy_path", "delete_path"})
 
 
@@ -58,7 +59,7 @@ class Refused(PermissionError):
 
 class Ask(str):
     """A question for the user, with what a yes to it may cover."""
-    kind: str = "other"             # "look", "change", "delete", "command", "send" (words out to the web), "repeat" (a Coder command) or "other"
+    kind: str = "other"             # "look", "change", "delete", "command", "send" (words out to the web), "repeat" (a Coder command), "script" (for Blender) or "other"
     folder: str = ""                # what "Always for this folder" would add
     places: tuple[str, ...] = ()    # the folders a file change touches
     note: str = ""                  # the end of the text, which the window shows even when the rest is too long
@@ -538,6 +539,8 @@ def _raw_paths(name: str, args: dict) -> list[str]:
     if name in READS:
         v = args.get(READS[name])
         return [str(x) for x in v] if isinstance(v, list) else [str(v)] if v not in (None, "") else []
+    if name in APPS:
+        return [str(args[APPS[name]])] if args.get(APPS[name]) else []
     keys = ("source", "destination") if name in ("move_path", "copy_path") else ("path",) if name in CHANGES else ("cwd",) if name == "run_powershell" else ()
     return [str(args[k]) for k in keys if args.get(k) not in (None, "")]
 
@@ -554,6 +557,10 @@ def plan(name: str, args: dict) -> Plan:
             from openpronto.coder import git_info
 
             out.reads += [real(g) for g in [git_info.project_of(out.reads[0])] if g]
+    elif name in APPS:
+        from openpronto.tools import creative
+
+        out.reads, out.writes = creative.places(args)
     elif name in ("move_path", "copy_path"):
         sources = [f for raw in pc_tools._several(str(args.get("source") or "")) for f in (pc_tools._matches(pc_tools._path(raw)) or [pc_tools._path(raw)])]
         if name == "move_path":
@@ -621,7 +628,7 @@ def refusal(name: str, args: dict, said: str = "") -> str:
         if name == "open_app_or_url":
             target = str(args.get("target") or "")
             return network(target, f"{r.said}\n{said}") if not re.match(r"(?i)https?:", target) else ""
-        if name not in READS and name not in CHANGES:
+        if name not in READS and name not in CHANGES and name not in APPS:
             return ""
         for raw in _raw_paths(name, args):
             no = network(raw, f"{r.said}\n{said}")
@@ -740,6 +747,10 @@ def question(name: str, args: dict, said: str, words: Callable[[], str]) -> str:
         shown = "\n".join(str(p) for p in places[:MANY])
         what = "Look in this folder" if all(p.is_dir() for p in places) else "Open this"
         return Ask(f"{what} (you have not named it or allowed it yet):\n{shown}", "look", folder)
+    if name in APPS:
+        from openpronto.tools import creative
+
+        return creative.question(args, said)
     text = words()
     if name == "run_powershell":
         _no, notes = command(str(args.get("command") or ""), str(args.get("cwd") or "") or None)
@@ -779,24 +790,28 @@ def autopilot_covers(action: str, on: bool, strangers: bool = False, unattended:
 
 class ApproveAll:
     """What "Approve all for this task" covers: after a file change, more changes to files in the folders that were shown; after words
-    sent out, more words sent out. One never covers the other. Deleting, commands, programs and connected tools ask every time."""
+    sent out, more words sent out; after a Blender script, more scripts for Blender. None covers another. Deleting, commands, programs and connected tools ask every time."""
 
     def __init__(self) -> None:
         self.places: set[str] = set()
         self.sending = False
+        self.scripts = False
 
     def __bool__(self) -> bool:
-        return bool(self.places) or self.sending
+        return bool(self.places) or self.sending or self.scripts
 
     def add(self, action: str) -> None:
         if isinstance(action, Ask) and action.kind == "change":
             self.places |= {p for p in action.places if Path(p) != Path(Path(p).anchor) and not within(Path.home(), p)}
 
         self.sending = self.sending or getattr(action, "kind", "") == "send"
+        self.scripts = self.scripts or getattr(action, "kind", "") == "script"
 
     def covers(self, action: str) -> bool:
         if getattr(action, "kind", "") == "send":
             return self.sending
+        if getattr(action, "kind", "") == "script":
+            return self.scripts
         return isinstance(action, Ask) and action.kind == "change" and bool(action.places) and all(any(within(p, q) for q in self.places) for p in action.places)
 
 

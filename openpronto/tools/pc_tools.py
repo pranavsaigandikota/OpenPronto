@@ -31,6 +31,7 @@ from openpronto.safety import file_guard
 from openpronto.coder import git_info
 from openpronto.agents import howto
 from openpronto.memory import library
+from openpronto.tools import creative
 from openpronto.tools import mcp_client
 from openpronto.safety import net_policy
 from openpronto.coder import sandbox
@@ -573,7 +574,10 @@ def tools_for(user_text: str, tool_set: str = "full", recent: str = "") -> list[
 
     ``recent``: what the user wrote just before, so "reply to her" still finds the mail tools.
     """
-    tools = TOOLS + extra_tools(user_text) + mcp_client.manager.ollama_tools(f"{user_text}\n{recent}")
+    tools = TOOLS + extra_tools(user_text)
+    if creative.BLENDER not in tools and creative.is_about_blender(recent):     # "now make it taller"
+        tools.append(creative.BLENDER)
+    tools += mcp_client.manager.ollama_tools(f"{user_text}\n{recent}")
     if tool_set == "lean" and not _BUILD_RE.search(user_text or ""):
         return [t for t in tools if t["function"]["name"] not in _BUILD_TOOLS]
     return tools
@@ -597,6 +601,8 @@ def extra_tools(text: str) -> list[dict]:
         out.append(skills.tool(offers))
     if git_info.ASKS.search(text or ""):
         out.append(GIT_CHANGES)
+    if creative.is_about_blender(text):
+        out.append(creative.BLENDER)
     # A skill in use may name a tool that the request itself gives no reason for
     guide = (skill_library.asked_for(text or "") or {}).get("body", "")
     return out + [t for t in (RUN_CODE, SEARCH_LIBRARY, GIT_CHANGES) if t not in out and re.search(rf"\b{t['function']['name']}\b", guide)
@@ -605,12 +611,12 @@ def extra_tools(text: str) -> list[dict]:
 
 def needs_agent(text: str) -> bool:
     """A typed request in Pronto's own chat that only the agent loop has the tools for: running code, or the user's own documents."""
-    return wants_code_run(text) or library.asks_library(text) or git_info.about_project(text) or skill_library.asked_for(text) is not None
+    return wants_code_run(text) or library.asks_library(text) or git_info.about_project(text) or creative.is_blender_job(text) or skill_library.asked_for(text) is not None
 
 
 def all_tools() -> list[dict]:
     """Built-in PC + web tools plus all tools from enabled MCP servers."""
-    return TOOLS + [RUN_CODE, SEARCH_LIBRARY, GIT_CHANGES] + mcp_client.manager.ollama_tools()
+    return TOOLS + [RUN_CODE, SEARCH_LIBRARY, GIT_CHANGES, creative.BLENDER] + mcp_client.manager.ollama_tools()
 
 
 def describe(name: str, args: dict) -> str:
@@ -644,6 +650,7 @@ def describe(name: str, args: dict) -> str:
         "read_webpage": f"Reading {site}",
         "run_code": "Running code in the sandbox",
         "use_skill": f"Opening the skill {args.get('name', '')}",
+        "blender": {"look": f"Looking at {Path(args.get('file') or '').name} in Blender", "run": "Building the scene in Blender", "render": "Making a picture in Blender"}.get(args.get("action", ""), "Using Blender"),
         "make_film": f"FilmasticAI: {args.get('action', '').replace('_', ' ')}",
         "search_library": f"Searching your library for \u201c{args.get('query', '')}\u201d",
         "git_changes": f"Looking at the changes in {short}",
@@ -1750,6 +1757,7 @@ _RUN = {
     "plan_fullstack_app": plan_fullstack_app, "build_comment": build_comment,
     "check_build_iteration": check_build_iteration,
     "run_code": run_code, "search_library": search_library, "git_changes": git_changes, "use_skill": skill_library.open_skill, "make_film": skill_library.make_film,
+    "blender": creative.blender,
 }
 
 
@@ -1866,7 +1874,7 @@ class Trust:
 
 # Every other tool, also one that is added later, counts as having shown something private.
 _NOTHING_PRIVATE = frozenset({"web_search", "read_webpage", "calculate", "pc_status", "use_skill", "open_app_or_url", "write_file", "make_folder", "computer_task", "plan_fullstack_app"})
-_FROM_FILES = {"read_file": "a file", "search_text": "files", "search_library": "files", "git_changes": "files", "run_powershell": "a command"}
+_FROM_FILES = {"read_file": "a file", "search_text": "files", "search_library": "files", "git_changes": "files", "run_powershell": "a command", "blender": "a Blender file"}
 main_chat = Trust()         # Pronto's own chat, which runs outside the agent loop
 
 SEND_ASK = "This would send words out that you didn't write yourself, and this chat holds text from your files, mail, screen or services."
@@ -2001,6 +2009,11 @@ def known_folders(text: str) -> str:
     return f"({'. '.join(out)}.)" if out else ""
 
 
+def is_change(name: str, args: dict) -> bool:
+    """A step that makes or changes files, so that its result is checked and told to the user."""
+    return name in CHECKED_CHANGES or name == "blender" and creative.is_change(args)
+
+
 def what_happened(name: str, args: dict) -> str:
     """One finished change, with full paths, so that "put them back" can be worked out later."""
     def full(key: str) -> str:
@@ -2008,6 +2021,8 @@ def what_happened(name: str, args: dict) -> str:
         return "; ".join(str(_path(one)) for one in _several(value)) if isinstance(value, str) and value.strip() else ""
     if name in ("move_path", "copy_path"):
         return f"{'moved' if name == 'move_path' else 'copied'} {full('source')} to {full('destination')}"
+    if name == "blender":
+        return "made a scene or a picture in Blender"
     verb = {"delete_path": "deleted", "make_folder": "created the folder", "write_file": "wrote"}.get(name, "changed")
     return f"{verb} {full('path')}"
 
@@ -2114,7 +2129,7 @@ def points_left_out(request: str, name: str, args: dict, read: list[str]) -> str
             + "\n\nCheck each one. Add what belongs in the text, then call write_file again with the whole text. Leave out what really does not matter.")
 
 
-_FOOTER_RE = re.compile(r"^[ \t]*\*(?:Sources: .*|Answered on this PC: this chat holds .*)\*[ \t]*$\n?|^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Autopilot approved \d+ steps? without asking|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not (?:finished|checked)\.\*\* (?:Pronto|Buddy) (?:ran out of steps|did not open).*$\n?", re.M)
+_FOOTER_RE = re.compile(r"^[ \t]*\*(?:Sources: .*|Picture: .*|Answered on this PC: this chat holds .*)\*[ \t]*$\n?|^[ \t]*\*(?:Activity entries: \d+|Checked on disk: \d+ changes? made|Autopilot approved \d+ steps? without asking|Checked: nothing was changed on disk)\.\*[ \t]*$\n?|^\*\*Not (?:finished|checked)\.\*\* (?:Pronto|Buddy) (?:ran out of steps|did not open).*$\n?", re.M)
 
 
 def without_footers(text: str) -> str:
@@ -2368,6 +2383,8 @@ def did_not_work(name: str, args: dict, result: str) -> str:
             return str(result)[:160]
         why = mcp_client.failure(result)
         return NO_ANSWER if re.search(r"timed? ?out", why, re.I) else why
+    if name == "blender" and not creative.is_change(args):
+        return ""
     if name in _READ_ONLY or name in ("run_powershell", "open_app_or_url", "build_comment") or name.startswith("mcp__"):
         return ""
     if name not in _RUN or str(result).startswith(("Bad arguments", "Unknown tool")):
@@ -2548,7 +2565,7 @@ def run(
         return refused
     if why := skill_library.refusal(name, args):
         return why                                          # outside of what the skill in use may do. It only narrows: everything else still applies
-    refusal = _document_by_command(name, args) or _missing_source(name, args) or _unasked_delete(name, args, said) or _delete_refusal(name, args) or _overwrite_refusal(name, args) or _loses_text(name, args, said)
+    refusal = _document_by_command(name, args) or _missing_source(name, args) or _unasked_delete(name, args, said) or _delete_refusal(name, args) or _overwrite_refusal(name, args) or _loses_text(name, args, said) or (creative.refusal(args) if name == "blender" else "")
     if refusal:                                             # before asking the user to approve it
         if trust is not None:
             trust.private = True                            # it can hold names or a line of the user's files
@@ -2641,12 +2658,14 @@ def run(
             outside = "a web page" if page.url else ""
         elif name == "web_search":
             outside = "the web" if "\nLinks:\n" in out else ""
+        elif name == "blender":
+            outside = outside if args.get("file") else ""
         elif name == "read_file":
             outside = outside if _path(str(args.get("path") or ".")).is_file() else ""
 
     # CaMeL taint tagging for untrusted file/web outputs
-    if name in ("read_file", "search_library", "git_changes", "run_code"):
-        tainted = gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_FILE, str(args.get("path") or args.get("folder") or name))
+    if name in ("read_file", "search_library", "git_changes", "run_code") or name == "blender" and args.get("file"):
+        tainted = gate.camel.scan_untrusted(out, Provenance.UNTRUSTED_FILE, str(args.get("path") or args.get("folder") or args.get("file") or name))
     elif name in ("web_search", "read_webpage"):
         if name == "web_search":
             _remember_results(out)

@@ -222,3 +222,12 @@ def test_after_a_no_nothing_is_tried_again_or_said_twice(folder):
         return "Nothing was done."
     _answer, shown, report = agent_profile.run_verified({}, [{"role": "user", "content": REQUEST}], turn, [folder], Model(two_parts()))
     assert calls == [1] and report["open"] and shown == "**Not done.** You did not approve it."
+
+
+def test_the_plan_and_the_check_never_wait_for_hidden_thinking(monkeypatch):
+    """Gemma 4 thinks unless told not to, and spent up to half a minute on a yes or no."""
+    from openpronto.tools import pc_tools
+    sent = []
+    monkeypatch.setattr(pc_tools, "_ollama", lambda path, body: sent.append(body) or {"message": {"content": '{"missing": []}'}})
+    assert w.asker("gemma4:12b", 8192)([{"role": "user", "content": "x"}], w.MISSING_SCHEMA) == {"missing": []}
+    assert sent[0]["think"] is False

@@ -60,7 +60,7 @@ class Refused(PermissionError):
 
 class Ask(str):
     """A question for the user, with what a yes to it may cover."""
-    kind: str = "other"             # "look", "change", "delete", "command", "send" (words out to the web), "repeat" (a Coder command), "script" (for Blender) or "other"
+    kind: str = "other"             # "look", "change", "delete", "command", "send" (words out to the web), "repeat" (a Coder command), "script" (for Blender), "told" (a text said to change this file) or "other"
     folder: str = ""                # what "Always for this folder" would add
     places: tuple[str, ...] = ()    # the folders a file change touches
     note: str = ""                  # the end of the text, which the window shows even when the rest is too long

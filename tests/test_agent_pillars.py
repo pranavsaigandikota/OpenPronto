@@ -94,6 +94,11 @@ def test_extra_tools_are_only_offered_when_the_request_needs_them(monkeypatch, t
     names = lambda text: [t["function"]["name"] for t in pc_tools.extra_tools(text)]
     assert names("write a python script that finds primes and run it") == ["run_code"]
     assert names("what are the uncommitted changes in C:\\x") == ["git_changes"]
+    log = tmp_path / "app.log"
+    log.write_text("x", encoding="utf-8")
+    for sums in (f"how many lines in {log} have the level ERROR?", f"In {tmp_path}, join the two csv files by id", "add up the invoices in my Documents folder"):
+        assert "run_code" in names(sums), sums
+    assert "run_code" not in names(f"read {log}") + names("how many people live in Norway?")
     for plain in ("rename the report in my Downloads", "what's the weather", "how do I run a python script?", "I'm running late, move my meeting"):
         assert names(plain) == [], plain
 

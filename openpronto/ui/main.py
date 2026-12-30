@@ -25,7 +25,7 @@ import time
 from PyQt6.QtCore import QObject, QPoint, QPointF, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QFont, QFontDatabase, QIcon, QImage, QLinearGradient, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (
-    QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QScrollArea, QSystemTrayIcon,
+    QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox, QPushButton, QScrollArea, QSystemTrayIcon,
     QVBoxLayout, QWidget,
 )
 
@@ -1126,6 +1126,11 @@ def main() -> int:
     app = QApplication(look.arguments(sys.argv))
     look.install(app)
     app.setQuitOnLastWindowClosed(False)
+    from openpronto.safety import sealed
+
+    if why := sealed.must_not_start():
+        QMessageBox.critical(None, "Pronto can't start", why)
+        return 1
     want_workspace = "--workspace" in sys.argv
 
     from PyQt6.QtNetwork import QLocalServer, QLocalSocket

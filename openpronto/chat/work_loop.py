@@ -185,14 +185,16 @@ def fits(request: str) -> list[Path]:
 
 
 def asker(model: str, num_ctx: int, stopped: Callable[[], bool] = lambda: False) -> Ask:
-    """Ask the model that does the work, in a fresh conversation, for an answer in a fixed form."""
+    """Ask the model that does the work, in a fresh conversation, for an answer in a fixed form.
+
+    Without thinking: Gemma 4 thought for up to half a minute here, and could use up the whole answer that way."""
     from openpronto.tools import pc_tools
 
     def ask(messages: list[dict], schema: dict) -> dict | None:
         if stopped():
             return None
         try:
-            got = pc_tools._ollama("/api/chat", {"model": model, "messages": messages, "stream": False, "format": schema,
+            got = pc_tools._ollama("/api/chat", {"model": model, "messages": messages, "stream": False, "think": False, "format": schema,
                                                  "options": {"num_ctx": num_ctx, "temperature": 0, "num_predict": 1400}})
         except (OSError, ValueError):
             return None         # no plan or no verdict: the work itself goes on as usual

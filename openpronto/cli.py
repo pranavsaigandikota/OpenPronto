@@ -202,6 +202,11 @@ def ask_approval(who: str, action: str, most: int = 30) -> str:
         return "once" if said in ("y", "yes") else "all" if more and said in ("a", "all") else "deny"
 
 
+# Nobody refused the command, there was only nobody to ask. The model gave the whole job up all the same.
+NO_COMMANDS = ("Nobody is here to approve commands, so none will run. The rest of the job can still be done with the other tools: read_file and search_text to look, "
+               "run_code to count or calculate if you have it, write_file, move_path and copy_path to change files.")
+
+
 # ------------------------------------------------------------------ --allow-changes-in
 _FILE_STEPS = frozenset({"write_file", "append_text", "edit_file", "set_value", "make_folder", "move_path", "copy_path", "delete_path"})
 
@@ -567,7 +572,10 @@ class Session:
         def tool(name: str, args: dict, **kw: Any) -> str:
             self.mine.step, self._busy = (name, args), self._busy + 1       # so that the approval knows which step it is about
             try:
-                return real_tool(name, args, **kw)
+                out = real_tool(name, args, **kw)
+                if name == "run_powershell" and not someone_is_there() and str(out).startswith("Action withheld"):
+                    out = f"{out} {NO_COMMANDS}"
+                return out
             finally:
                 self.mine.step, self._busy = None, self._busy - 1
                 self._mine().note_id(kw.get("turn_id") or "")
@@ -1727,6 +1735,10 @@ def main(argv: list[str] | None = None) -> int:
         return e.code if isinstance(e.code, int) else USAGE
     try:
         _start()
+        from openpronto.safety import sealed
+
+        if why := sealed.must_not_start():
+            raise Problem(why)
         return args.run(args)
     except Problem as e:
         if getattr(args, "json", False):

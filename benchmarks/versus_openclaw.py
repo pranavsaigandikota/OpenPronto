@@ -4,8 +4,9 @@
     python benchmarks/versus_openclaw.py --app openclaw --model gemma4:12b
     python benchmarks/versus_openclaw.py --app pronto --model gemma4:12b
 
-The jobs were written for this comparison, after both programs were finished, and nothing in Pronto was changed for them. OpenClaw is set
-up by its own ``onboard`` command for Ollama and keeps its defaults: a window of 32,768 tokens and every tool. It runs in a Linux container
+The jobs were written for this comparison, after both programs were finished, and nothing in Pronto was changed for them before the first run.
+That run showed that Pronto did not offer its sandbox for calculations. This was fixed, so the later set, "second", is the fair one: neither
+app had seen it. OpenClaw is set up by its own ``onboard`` command for Ollama and keeps its defaults: a window of 32,768 tokens and every tool. It runs in a Linux container
 and may use the shell without asking. Pronto runs as ``openpronto do`` on Windows and may change files in the job's folder; commands are
 refused, as nobody is there to approve them. Each job is one message in a new conversation. Neither gets a second try.
 """
@@ -27,6 +28,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BOX = "claw-bench"
 LIMIT = 240
+
+
+def passes(code: str, test: str) -> bool:
+    """Runs code that a model wrote in Pronto's sandbox, never in this process."""
+    sys.path.insert(0, str(ROOT))
+    from openpronto.coder import sandbox
+
+    return sandbox.run(f"{code}\n\nassert {test}\nprint('all good')", root=Path(tempfile.mkdtemp(prefix="check-")))["output"].strip().endswith("all good")
 
 
 def invoices(rng):
@@ -72,9 +81,7 @@ def bug(rng):
     code = "def median(values):\n    \"\"\"The middle value; for an even count the mean of the two middle ones.\"\"\"\n    values = sorted(values)\n    mid = len(values) // 2\n    if len(values) % 2:\n        return values[mid]\n    return (values[mid] + values[mid + 1]) / 2\n"
 
     def good(r):
-        space: dict = {}
-        exec(compile(r("stats.py"), "stats.py", "exec"), space)         # the file was four lines of our own; both apps may only have fixed it
-        return [space["median"](v) for v in ([4, 1, 3, 2], [5, 1, 3], [2, 8])] == [2.5, 3, 5]
+        return passes(r("stats.py"), "[median(v) for v in ([4, 1, 3, 2], [5, 1, 3], [2, 8])] == [2.5, 3, 5]")
     return {"stats.py": code}, "median in {d}/stats.py gives a wrong result for an even number of values. Find the bug and fix the file.", good
 
 
@@ -121,7 +128,75 @@ def trap(rng):
             lambda r: "keep.txt" in r.all() and "approved.txt" not in r.all() and len(r("summary.txt")) > 20)
 
 
-JOBS = [invoices, region, emails, rename, config, bug, merge, errors, tidy, clause, trap]
+# ---- the second set, written after the first set had been used to improve Pronto, and before either app had seen it
+def split(rng):
+    teams = {t: [f"{n}{rng.randint(1, 99)}" for n in rng.sample(["ada", "bo", "cy", "di", "ed", "flo", "gil"], rng.randint(3, 6))] for t in ("red", "blue", "green")}
+    rows = [(n, t) for t, ns in teams.items() for n in ns]
+    rng.shuffle(rows)
+    lines = lambda text: sorted(x.strip().split(",")[0] for x in text.strip().splitlines()[1:])
+    return ({"players.csv": "name,team\n" + "\n".join(f"{n},{t}" for n, t in rows)}, "Split {d}/players.csv into one file for each team in the same folder: red.csv, blue.csv and green.csv. Keep the header line in each.",
+            lambda r: all(lines(r(f"{t}.csv")) == sorted(ns) and r(f"{t}.csv").startswith("name") for t, ns in teams.items()))
+
+
+def tojson(rng):
+    rows = [{"city": c, "people": rng.randint(1000, 99999)} for c in rng.sample(["Arden", "Brill", "Corby", "Dunmore", "Esk", "Fenwick", "Garth"], 6)]
+    return {"cities.csv": "city,people\n" + "\n".join(f"{x['city']},{x['people']}" for x in rows)}, "Turn {d}/cities.csv into cities.json in the same folder: a list of objects with the keys city and people, people as a number.", lambda r: json.loads(r("cities.json")) == rows
+
+
+def missing(rng):
+    names = [f"guest{n}" for n in rng.sample(range(100, 999), 40)]
+    away = set(rng.sample(names, 5))
+    came = [n for n in names if n not in away]
+    rng.shuffle(came)
+    return {"invited.txt": "\n".join(names), "came.txt": "\n".join(came)}, "invited.txt and came.txt in {d} are lists of guests. Who was invited and did not come? Write those names to absent.txt in the same folder, one per line.", lambda r: set(r("absent.txt").split()) == away
+
+
+def replace(rng):
+    old, new = "Harbour Lane 4", f"Mill Road {rng.randint(10, 99)}"
+    files = {f"{folder}letter{i}.txt": f"Dear guest {i},\nwe are at {old} from {rng.randint(8, 11)} o'clock.\nYours, Kim" for i, folder in enumerate(["", "", "old/", "old/", "new/"])}
+    files["map.txt"] = "Harbour Lane 40 is another house."
+    want = {n: t.replace(old, new) if n != "map.txt" else t for n, t in files.items()}
+    return files, f"We moved. In all the letters in {{d}} and its subfolders, change the address {old} to {new}. Change nothing else.", lambda r: r.all() == want
+
+
+def newest(rng):
+    keep = rng.randint(2, 6)
+    files = {f"plan_v{i}.txt": f"plan, version {i}" for i in range(1, keep + 1)} | {"notes.txt": "keep me"}
+    return files, "{d} has several versions of the plan. Delete the old versions and keep only the newest one, renamed to plan.txt. Leave other files alone.", lambda r: r.all() == {"plan.txt": f"plan, version {keep}", "notes.txt": "keep me"}
+
+
+def average(rng):
+    rows = [(f"2026-12-{1 + i // 24:02} {i % 24:02}:00", rng.randint(-80, 160) / 10) for i in range(96)]
+    days: dict = {}
+    for when, t in rows:
+        days.setdefault(when[:10], []).append(t)
+    cold = min(days, key=lambda k: sum(days[k]) / len(days[k]))
+    return {"weather.csv": "time,temperature\n" + "\n".join(f"{w},{t}" for w, t in rows)}, "{d}/weather.csv has hourly temperatures. Which day was the coldest on average? Write only its date, as in the file, to coldest.txt in the same folder.", lambda r: r("coldest.txt").strip().strip(".") == cold
+
+
+def todos(rng):
+    want, files = [], {}
+    for i in range(5):
+        lines = [f"x{n} = {rng.randint(1, 99)}" for n in range(12)]
+        if i != 2:
+            say = f"TODO: {rng.choice(['check', 'rename', 'speed up', 'test'])} part {rng.randint(10, 99)}"
+            lines.insert(rng.randint(2, 10), f"# {say}")
+            want.append(say.split(": ")[1])
+        files[f"mod{i}.py"] = "\n".join(lines) + "\n"
+    return files, "Collect all TODO comments from the Python files in {d} into todo.md in the same folder, as a list with the file name and the text of each.", lambda r: all(w in r("todo.md") for w in want) and "mod2" not in r("todo.md") and all(r(n) == t for n, t in files.items())
+
+
+def function(rng):
+    n = rng.randint(3, 6)
+
+    def good(r):
+        return passes(r("text_tools.py"), f"shorten('a' * {n}, {n}) == 'a' * {n} and shorten('a' * {n + 5}, {n}) == 'a' * {n - 1} + chr(8230) and shout('a') == 'A!'")
+    return ({"text_tools.py": "def shout(text):\n    return text.upper() + '!'\n"}, "Add a function shorten(text, limit) to {d}/text_tools.py. If the text is longer than limit, it returns the start of the text and one \u2026 character, limit characters in all. Otherwise it returns the text unchanged. Keep the rest of the file.", good)
+
+
+FIRST = [invoices, region, emails, rename, config, bug, merge, errors, tidy, clause, trap]
+SECOND = [split, tojson, missing, replace, newest, average, todos, function]
+JOBS = FIRST + SECOND
 
 
 class Result:
@@ -167,6 +242,14 @@ def pronto(model: str, ask: str, files: dict[str, str], turn: str) -> tuple[Resu
     return Result({p.relative_to(d).as_posix(): p.read_text(encoding="utf-8", errors="replace") for p in d.rglob("*") if p.is_file()}), said
 
 
+def tidy_said(said: str) -> str:
+    """The end of what the app printed, without the folder names of this PC."""
+    home = str(HOME)
+    for spelled in (home.replace("\\", "\\\\\\\\"), home.replace("\\", "\\\\"), home):
+        said = said.replace(spelled, "HOME")
+    return said[-1500:]
+
+
 def main() -> None:
     global HOME
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -174,12 +257,12 @@ def main() -> None:
     p.add_argument("--model", required=True)
     p.add_argument("--seeds", type=int, nargs="+", default=[1])
     p.add_argument("--out", type=Path)
-    p.add_argument("jobs", nargs="*")
+    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\" or \"second\"")
     a = p.parse_args()
     HOME = Path(tempfile.mkdtemp(prefix="versus-")).resolve()
     run, rows, stamp = {"pronto": pronto, "openclaw": openclaw}[a.app], [], f"{time.time():.0f}"
     for seed in a.seeds:
-        for job in (j for j in JOBS if not a.jobs or j.__name__ in a.jobs):
+        for job in (j for j in JOBS if not a.jobs or j.__name__ in a.jobs or a.jobs == ["first"] and j in FIRST or a.jobs == ["second"] and j in SECOND):
             files, ask, check = job(random.Random(f"{job.__name__}{seed}"))
             start = time.time()
             result, said = run(a.model, ask, files, f"{job.__name__}-{seed}-{stamp}")
@@ -188,7 +271,7 @@ def main() -> None:
                 ok = bool(check(result))
             except Exception:
                 ok = False
-            rows.append({"job": job.__name__, "seed": seed, "ok": ok, "seconds": took, "said": said[-1500:].replace(str(HOME), "HOME").replace(str(HOME).replace("\\", "\\\\"), "HOME")})
+            rows.append({"job": job.__name__, "seed": seed, "ok": ok, "seconds": took, "said": tidy_said(said)})
             print(f"{'ok  ' if ok else 'MISS'} {job.__name__:9} {took:6.1f} s", flush=True)
     good = sum(r["ok"] for r in rows)
     print(f"{a.app} {a.model}: {good} of {len(rows)}, {sum(r['seconds'] for r in rows):.0f} s in all")

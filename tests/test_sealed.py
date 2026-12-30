@@ -202,3 +202,16 @@ def test_every_step_reaches_the_log(tmp_path):
                   approved_by="user", status="blocked", verified=False, duration_ms=1, result_preview=SECRET)
     assert "delete_path" in (tmp_path / "audit.jsonl").read_text(encoding="utf-8") and SECRET.encode() not in on_disk(tmp_path)
     assert store.recent_runs()[0]["tool"] == "delete_path"
+
+
+def test_locked_down_mode_never_falls_back_to_readable_files(monkeypatch, capsys):
+    from openpronto import cli
+    from openpronto.safety import modes
+
+    monkeypatch.setattr(sealed, "cipher", None)
+    monkeypatch.setattr(modes.ModeManager, "mode", modes.SetupMode.OPEN)
+    assert sealed.must_not_start() == ""
+    monkeypatch.setattr(modes.ModeManager, "mode", modes.SetupMode.REGULATED)
+    monkeypatch.setattr(cli, "_start", lambda: None)
+    assert "needs encryption" in sealed.must_not_start()
+    assert cli.main(["security"]) != 0 and "needs encryption" in capsys.readouterr().err

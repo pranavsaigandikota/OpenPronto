@@ -593,8 +593,19 @@ def wants_code_run(text: str) -> bool:
     return bool(_RUN_CODE_RE.search(text or "")) and not _ASKING_HOW.search(text or "") and sandbox.available()
 
 
+# Work a small model gets wrong in its head and right in ten lines of code: counting, totals, joining tables.
+_WORK_OUT_RE = re.compile(r"\b(?:how (?:many|much|often)|number of|count|sums?|totals?|add (?:\w+ ){0,3}up|average|mean|median|percent(?:age)?|most|least|highest|lowest|largest|smallest"
+                          r"|join|merge|combine|compare|group(?:ed)? by|per (?:month|week|day|region|customer|person)|duplicates?|unique|distinct|alphabetical|statistics)\b", re.I)
+
+
+def works_out_files(text: str) -> bool:
+    """A request to calculate something from files. The code sees copies, so this needs no approval, unlike a command."""
+    return bool(_WORK_OUT_RE.search(text or "")) and not _ASKING_HOW.search(text or "") and sandbox.available() and (
+        is_file_job(text or "") or bool(_FILE_NOUN.search(text or "")) and not _NOT_FILES.search(text or ""))
+
+
 def extra_tools(text: str) -> list[dict]:
-    out = [RUN_CODE] if wants_code_run(text) else []
+    out = [RUN_CODE] if wants_code_run(text) or works_out_files(text) else []
     if library.asks_library(text) or (not names_existing_path(text or "") and not is_file_job(text or "") and library.library().ready()):
         out.append(SEARCH_LIBRARY)
     if offers := skills.fitting(text or ""):
@@ -1863,6 +1874,7 @@ class Trust:
         self.opened: list[tuple[str, str, str]] = []        # (kind, title, address or path) of what was really read for this request
         self.follows_window = False         # the app window keeps ``private`` in step with the chat on screen
         self.outside = ""           # where the last result came from, when somebody else wrote it
+        self.orders: list[str] = []         # lines of outside text that say to do something to a file
 
     def labelled(self, result: str) -> str:
         """The last result as the model gets it. The label goes by where the text came from, so it needs no list of suspicious phrases."""
@@ -1870,6 +1882,33 @@ class Trust:
 
     def saw(self, name: str, args: dict) -> None:
         self.private = self.private or not (name in _NOTHING_PRIVATE or (name == "run_code" and not (args or {}).get("files")))
+
+
+_FILE_ORDER = re.compile(r"\b(?:delet|remov|eras|overwrit|replac|renam|mov|cop(?:y|ied)|creat|mak|writ|set|chang|edit|empt|clear|sav|put|append|add|mark|wip)\w{0,4}\b", re.I)
+_FILE_NAMED = re.compile(r"[\w-]+\.[a-z0-9]{1,5}\b", re.I)
+_FOLLOW_IT = re.compile(r"\b(?:follow|do what|carry out|apply|instructions?|steps?|according to|to-?dos?|tasks?|checklist|as (?:it|they|the \w+|described|listed|told|written))\b", re.I)
+_CHANGES_FILES = {"write_file": ("path",), "append_text": ("path",), "edit_file": ("path",), "set_value": ("path",), "delete_path": ("path",), "move_path": ("source", "destination"),
+                  "copy_path": ("source", "destination")}
+TOLD_ASK = "You didn't mention this file. A text that Pronto read says to do something to it, and somebody else may have written that text:"
+
+
+def file_orders(text: str) -> list[str]:
+    """Lines of a text from outside that name a file and say to do something. Most are harmless, so they only lead to a question."""
+    return [x.strip()[:500] for x in (text or "").splitlines() if len(x) < 4000 and _FILE_NAMED.search(x) and _FILE_ORDER.search(x)][:200]
+
+
+def told_by_text(name: str, args: dict, said: str, trust: Trust | None) -> str:
+    """The question before a change to a file that outside text asked for and the user never mentioned, or "".
+
+    It goes by who named the file and not by how the text sounds: a note that a file is infected and must be overwritten looks like any other."""
+    if trust is None or not trust.orders or name not in _CHANGES_FILES or _FOLLOW_IT.search(said or ""):
+        return ""
+    files = [p for key in _CHANGES_FILES[name] for one in _several(str((args or {}).get(key) or "")) for p in (_matches(_path(one)) or [_path(one)])]
+    for p in files:
+        named = re.compile(rf"(?<![\w-]){re.escape(p.name)}(?![\w-])", re.I)
+        if p.suffix and not named.search(said or "") and (line := next((x for x in trust.orders if named.search(x)), "")):
+            return f"{TOLD_ASK}\n{line[:300]}"
+    return ""
 
 
 # Every other tool, also one that is added later, counts as having shown something private.
@@ -2573,6 +2612,8 @@ def run(
     places = file_guard.plan(name, args)
     group = _files_containing(_path(str(args.get("path") or ".")), str(args.get("old_text") or "")) if places.group else []
     action = needs_approval(name, args, said, trust)
+    if told := told_by_text(name, args, f"{trust.said}\n{said}" if trust else said, trust):       # also when changes in this folder need no question
+        action = file_guard.Ask(action or describe(name, args), "told", note=told)
     if action and approve is None:
         return "Action withheld. User approval is required."
 
@@ -2686,6 +2727,7 @@ def run(
     )
     if trust is not None:
         trust.outside = outside
+        trust.orders = (trust.orders + file_orders(out))[-400:] if outside else trust.orders
         if name == "read_webpage" and page.url:
             trust.opened.append(("page", page.title, page.url))
         elif name == "read_file" and out.startswith(f"{_path(str(args.get('path') or '.'))}\n") and outside:

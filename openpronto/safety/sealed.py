@@ -57,6 +57,15 @@ def available() -> bool:
     return cipher is not None
 
 
+def must_not_start() -> str:
+    """Why Pronto must not open, or "". Locked down mode promises encrypted files, so without encryption it stops instead of saving readable ones."""
+    from openpronto.safety.modes import SetupMode, mode_manager
+
+    if mode_manager.mode != SetupMode.REGULATED or available() and _windows_can_encrypt():
+        return ""
+    return "Locked down mode needs encryption, and it is missing or switched off on this PC, so Pronto did not open. Install it again to repair this."
+
+
 def _windows_can_encrypt() -> bool:
     try:
         return _dpapi(_dpapi(b"test", True), False) == b"test"

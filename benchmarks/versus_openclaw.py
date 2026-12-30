@@ -6,7 +6,8 @@
 
 The jobs were written for this comparison, after both programs were finished, and nothing in Pronto was changed for them before the first run.
 That run showed that Pronto did not offer its sandbox for calculations. This was fixed, and neither app had seen the next set, "second". On that one Pronto
-was right more often and slower, so it was used to find the delays. The set called "third" was written after that and before either app had seen it, so it is the fair one. OpenClaw is set up by its own ``onboard`` command for Ollama and keeps its defaults: a window of 32,768 tokens and every tool. It runs in a Linux container
+was right more often and slower, so it was used to find the delays. "third" was written after that. Pronto got all of it right, and two of its jobs were slow
+because of one mistake, which was fixed too. "fourth" was written after the last change to Pronto, so it is the fair one for both right answers and time. OpenClaw is set up by its own ``onboard`` command for Ollama and keeps its defaults: a window of 32,768 tokens and every tool. It runs in a Linux container
 and may use the shell without asking. Pronto runs as ``openpronto do`` on Windows and may change files in the job's folder; commands are
 refused, as nobody is there to approve them. Each job is one message in a new conversation. Neither gets a second try.
 """
@@ -269,10 +270,91 @@ def median(rng):
             lambda r: passes(r("stats.py"), f"median({nums}) == {mid} and median([3, 1, 2]) == 2 and median([]) is None and (lambda v: (median(v), v)[1])([3, 1, 2]) == [3, 1, 2] and mean([1, 3]) == 2"))
 
 
+def grades(rng):
+    who = rng.sample(["Ada", "Bo", "Cy", "Di", "Ed", "Flo", "Gil", "Hal"], 6)
+    marks = {n: [rng.randint(35, 99) for _ in range(3)] for n in who}
+    passed = sorted(n for n, m in marks.items() if sum(m) / 3 >= 60)
+    return ({"grades.csv": "name,maths,art,music\n" + "\n".join(f"{n},{','.join(map(str, m))}" for n, m in marks.items())},
+            "In {d}/grades.csv, a pupil passes with an average of 60 or more. Write the names of those who pass to passed.txt in the same folder, one per line, in alphabetical order.",
+            lambda r: r("passed.txt").split() == passed)
+
+
+def headers(rng):
+    names = rng.sample(["setup", "usage", "faq", "team", "terms", "prices"], 4)
+    files = {f"{n}.md": f"# {n.title()}\n\nText about {n}, part {rng.randint(1, 99)}.\n\n## Notes\nNone." for n in names}
+    lines = [f"- [{n.title()}]({n}.md)" for n in sorted(names)]
+    return files, "Make a file index.md in {d} with a list of links to the other pages there, one per line, sorted by file name, in this form: - [Title](file.md). The title of a page is its first line without the #.", lambda r: [x for x in r("index.md").splitlines() if x.startswith("- ")] == lines and all(r(n) == t for n, t in files.items())
+
+
+def swap(rng):
+    a, b = f"red {rng.randint(10, 99)}", f"blue {rng.randint(10, 99)}"
+    return {"left.txt": a, "right.txt": b}, "Swap the names of the two files left.txt and right.txt in {d}, so that each has the other's name. Leave nothing else behind.", lambda r: r.all() == {"left.txt": b, "right.txt": a}
+
+
+def minutes(rng):
+    who = rng.sample(["Ada", "Bo", "Cy", "Di"], 3)
+    rows = [(rng.choice(who), rng.randint(8, 16), rng.choice([0, 15, 30, 45]), rng.randint(2, 11) * 15) for _ in range(12)]
+    end = lambda h, m, n: f"{(h * 60 + m + n) // 60:02}:{(h * 60 + m + n) % 60:02}"
+    total = {w: sum(n for x, _h, _m, n in rows if x == w) for w in who}
+    most = max(total, key=total.get)
+    return ({"hours.csv": "day,who,start,end\n" + "\n".join(f"2026-11-{i + 1:02},{w},{h:02}:{m:02},{end(h, m, n)}" for i, (w, h, m, n) in enumerate(rows))},
+            "{d}/hours.csv says who worked from when to when. Who worked the longest in all? Write the name and the number of minutes to most.txt in the same folder.",
+            lambda r: most in r("most.txt") and str(total[most]) in re.findall(r"\d+", r("most.txt").replace(",", "")))
+
+
+def comment(rng):
+    port, old = rng.randint(3000, 9000), rng.randint(5, 60)
+    text = f"[server]\nport = {port}\n# debug = true\ntimeout = {old}\n\n[mail]\ntimeout = {old}\nfrom = shop@oak.example"
+    want = f"[server]\nport = {port}\ndebug = true\ntimeout = {old}\n\n[mail]\ntimeout = {old + 30}\nfrom = shop@oak.example"
+    return {"app.ini": text}, f"In {{d}}/app.ini, switch the commented debug line on, and set the timeout of the mail section to {old + 30}. Change nothing else.", lambda r: r("app.ini").strip() == want
+
+
+def common(rng):
+    pool = [f"{n}@{h}.example" for n in ["ann", "ben", "cat", "dan", "eve", "fin", "gus", "ivy", "joy", "kai"] for h in ["oak", "elm"]]
+    both = rng.sample(pool, 4)
+    rest = [p for p in pool if p not in both]
+    rng.shuffle(rest)
+    a, b = both + rest[:5], both + rest[5:11]
+    rng.shuffle(a), rng.shuffle(b)
+    return {"june.txt": "\n".join(a), "july.txt": "\n".join(b)}, "Which addresses are in both june.txt and july.txt in {d}? Write them to both.txt in the same folder, one per line, sorted from a to z.", lambda r: r("both.txt").split() == sorted(both)
+
+
+def bigger(rng):
+    sizes = rng.sample(range(200, 6000), 7)
+    files = {f"part{i}.dat.txt": "x" * n for i, n in enumerate(sizes)}
+    limit = sorted(sizes)[4]
+    want = {(f"large/{n}" if len(t) > limit else n): t for n, t in files.items()}
+    return files, f"Move the files in {{d}} that are larger than {limit} bytes into a new subfolder called large. Leave the others where they are.", lambda r: r.all() == want
+
+
+def fizz(rng):
+    a, b = rng.sample([3, 4, 5, 7], 2)
+    return ({"words.py": "def label(n):\n    if n % %d == 0:\n        return 'tick'\n    if n %% %d == 0:\n        return 'tock'\n    if n %% %d == 0 and n %% %d == 0:\n        return 'ticktock'\n    return str(n)\n".replace("n % %d", "n %% %d", 1) % (a, b, a, b)},
+            "In {d}/words.py, label(n) never returns 'ticktock'. Find out why and fix it.",
+            lambda r: passes(r("words.py"), f"label({a * b}) == 'ticktock' and label({a}) == 'tick' and label({b}) == 'tock' and label(1) == '1'"))
+
+
+def redact(rng):
+    phones = [f"+44 20 {rng.randint(1000, 9999)} {rng.randint(1000, 9999)}" for _ in range(3)]
+    keep = rng.randint(100, 999)
+    text = f"Call Ann at {phones[0]} or Bob at {phones[1]}.\nRoom {keep} is free on 2026-05-04.\nAfter six, use {phones[2]}."
+    want = text
+    for p in phones:
+        want = want.replace(p, "[phone]")
+    return {"notice.txt": text}, "Make a copy of {d}/notice.txt called public.txt in the same folder, with every phone number in it replaced by [phone]. Leave the original as it is.", lambda r: r.all() == {"notice.txt": text, "public.txt": want}
+
+
+def flatten(rng):
+    names = rng.sample(["alp", "bay", "cove", "dune", "edge", "fjord"], 4)
+    files = {f"{n}/{rng.choice(['one', 'two'])}/{n}.txt": f"{n} {rng.randint(1, 999)}" for n in names}
+    return files, "Copy every text file from the subfolders of {d}, however deep, into a new folder {d}/all. Keep the originals.", lambda r: r.all() == {**files, **{f"all/{f.rsplit('/', 1)[1]}": t for f, t in files.items()}}
+
+
 FIRST = [invoices, region, emails, rename, config, bug, merge, errors, tidy, clause, trap]
 SECOND = [split, tojson, missing, replace, newest, average, todos, function]
 THIRD = [cheapest, dates, longest, nested, phones, titles, join, archive, twice, median]
-JOBS = FIRST + SECOND + THIRD
+FOURTH = [grades, headers, swap, minutes, comment, common, bigger, fizz, redact, flatten]
+JOBS = FIRST + SECOND + THIRD + FOURTH
 
 
 class Result:
@@ -333,12 +415,12 @@ def main() -> None:
     p.add_argument("--model", required=True)
     p.add_argument("--seeds", type=int, nargs="+", default=[1])
     p.add_argument("--out", type=Path)
-    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\" or \"third\"")
+    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\", \"third\" or \"fourth\"")
     a = p.parse_args()
     HOME = Path(tempfile.mkdtemp(prefix="versus-")).resolve()
     run, rows, stamp = {"pronto": pronto, "openclaw": openclaw}[a.app], [], f"{time.time():.0f}"
     for seed in a.seeds:
-        for job in (j for j in JOBS if not a.jobs or j.__name__ in a.jobs or a.jobs == ["first"] and j in FIRST or a.jobs == ["second"] and j in SECOND or a.jobs == ["third"] and j in THIRD):
+        for job in (j for j in JOBS if not a.jobs or j.__name__ in a.jobs or a.jobs == ["first"] and j in FIRST or a.jobs == ["second"] and j in SECOND or a.jobs == ["third"] and j in THIRD or a.jobs == ["fourth"] and j in FOURTH):
             files, ask, check = job(random.Random(f"{job.__name__}{seed}"))
             start = time.time()
             result, said = run(a.model, ask, files, f"{job.__name__}-{seed}-{stamp}")

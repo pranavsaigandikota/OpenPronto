@@ -79,7 +79,7 @@ Several actions at once: put them in "actions" in order when all of them are on 
 
 Actions:
 - click / double_click / right_click: needs "control" (or x, y and "target").
-- type: types "text" into "control" (or x, y); what is in a single-line field is replaced. Without a place it types into whatever has focus (e.g. an app you just opened). Set "enter": true to press Enter afterwards.
+- type: types "text" into "control" (or x, y); what is in a single-line field is replaced. A slider is set the same way: type the number into it. Without a place it types into whatever has focus (e.g. an app you just opened). Set "enter": true to press Enter afterwards.
 - key: "keys" like "enter", "esc", "tab", "ctrl+l", "ctrl+t", "alt+left", "win".
 - scroll: "control" or x, y in the area to scroll, "direction" up or down, "amount" 1-10.
 - open_app: "text" = app name. open_url: "text" = URL (fastest way to reach a website or search: https://www.google.com/search?q=...).
@@ -676,6 +676,10 @@ class ComputerAgent:
             self._target_hwnd = _root_window(px, py) or self._target_hwnd
             self._engaged = True
 
+            under = controls.around(px, py, 1) if kind == "type" else []
+            if under and under[0][1].kind == "slider":
+                bus.emit("agent_click", {"x": px, "y": py})
+                return controls.slide(under[0][0], a.get("text") or "")
             if kind == "type" and not a.get("enter") and self._uia_set_value(px, py, a.get("text") or ""):
                 bus.emit("agent_click", {"x": px, "y": py})
                 return "entered text (accessibility; system keyboard untouched)"

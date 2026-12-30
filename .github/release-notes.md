@@ -1,11 +1,15 @@
-Add-ons, automatic updates and safer defaults. To update, run the installer over the old version: your chats, settings and models stay.
+Better control of your screen, encrypted chats, a processor-only mode and add-ons you choose. To update, run the installer over the old version: your chats, settings and models stay.
 
 **New in v0.6.0**
-- **Add-ons.** Add, update or remove voice, study, browser, phone and media after setup.
+- **Screen control** reads the real buttons, fields and menus from Windows instead of guessing from a picture.
+- **Encrypted on your PC.** Chats, memory, library and routines open only with your Windows account. An older version can't read them afterwards.
+- **Processor only**, for PCs without a graphics card or while you play.
+- **Bigger models read faster.** Pronto measures a model that doesn't fit your graphics card once, and keeps what is quicker.
+- **Add-ons.** Choose them during setup. Add, update or remove voice, study, browser, phone and media after setup.
 - **Updates install by themselves** when you quit, after a checksum check. You can turn this off under Settings.
 - **Autopilot**, off by default and marked dangerous: changes, deletes and commands without asking.
 - **Safer defaults.** Pronto asks before saving a memory, changing a routine or typing into an editor. Delete questions list everything.
-- **Blender** (add-on) and **OBS Studio** (connection). Both are new.
+- **OBS Studio** joins the ready-made connections.
 
 [Everything that changed](https://github.com/pranavsaigandikota/OpenPronto/blob/main/CHANGELOG.md)
 

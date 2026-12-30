@@ -551,6 +551,21 @@ def test_settings_show_the_real_rules_and_the_folders(window, tmp_path, monkeypa
     assert "What Pronto may do" in shown and "Invoices" in shown and all(title in shown for title, _words in file_guard.rules())
 
 
+def test_the_processor_can_be_chosen_in_settings(window, monkeypatch):
+    from openpronto.models import compute
+
+    monkeypatch.delenv("PRONTO_COMPUTE", raising=False)
+    monkeypatch.setattr(compute, "where", lambda _m: "Graphics card")
+    window._fill_settings()
+    box = next(b for b in window.settings_page.findChildren(ui.QComboBox) if b.accessibleName() == "What answers are computed on")
+    assert box.currentData() == "auto" and not compute.cpu_only()
+    try:
+        box.setCurrentIndex(box.findData("cpu"))
+        assert ui.settings.compute == "cpu" and compute.cpu_only()
+    finally:
+        ui.settings.set("compute", "auto")
+
+
 @pytest.mark.parametrize("kind, folder, buttons", [("change", "C:/x", ["Approve once", "Approve all for this task", "Always for this folder", "Deny"]), ("look", "C:/x", ["Approve once", "Always for this folder", "Deny"]),
                                                    ("delete", "", ["Approve once", "Deny"]), ("command", "", ["Approve once", "Deny"]), ("repeat", "", ["Approve once", "Approve for this job", "Deny"]),
                                                    ("send", "", ["Approve once", "Approve all for this task", "Deny"])])

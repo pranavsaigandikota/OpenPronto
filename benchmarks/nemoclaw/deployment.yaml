@@ -1,0 +1,31 @@
+apiVersion: nemoclaw.nvidia.com/v1alpha1
+kind: NemoClawConfig
+metadata:
+  name: bench
+  uid: 7d6f0c1e-52b8-4b0a-9c55-3f1f0f6f8a21
+spec:
+  gateway:
+    management: managed
+    target:
+      docker: {}
+  inferenceProviders:
+    local:
+      provider: openai
+      api: openai-completions
+      endpoint: http://192.168.65.254:11434/v1
+      credential:
+        env: COMPATIBLE_API_KEY
+  sandboxes:
+    assistant:
+      image:
+        ref: ghcr.io/nvidia/nemoclaw/v1/openclaw@sha256:45745412680d926bea288e371dd1c8370c5be8c9fe9bc7d566397afa4f34a815
+      harness:
+        kind: nvidia.fabric.openclaw
+      agent:
+        name: primary
+        inference:
+          routes:
+            - name: primary
+              providerRef: local
+              overrides:
+                model: gemma4:12b

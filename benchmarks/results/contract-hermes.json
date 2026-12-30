@@ -1,0 +1,42 @@
+{
+ "app": "hermes",
+ "model": "gemma4-64k",
+ "right": 4,
+ "rows": [
+  {
+   "job": "clause",
+   "seed": 1,
+   "ok": false,
+   "seconds": 10.7,
+   "said": "│ /opt/data/jobs/clause-1-1798656766/answer.txt\n│ @@ -0,0 +1 @@\n│ +72\n72\n"
+  },
+  {
+   "job": "clause",
+   "seed": 2,
+   "ok": true,
+   "seconds": 12.0,
+   "said": "│ /opt/data/jobs/clause-2-1798656766/answer.txt\n│ @@ -0,0 +1 @@\n│ +81\n81\n\nThe notice period of 81 days for the treadmill was identified in the contract and written to the requested file.\n"
+  },
+  {
+   "job": "clause",
+   "seed": 3,
+   "ok": true,
+   "seconds": 18.1,
+   "said": "│ /opt/data/jobs/clause-3-1798656766/answer.txt\n│ @@ -0,0 +1 @@\n│ +64\nThe number of days of notice needed to stop renting the tower crane is 64, which has been written to `/opt/data/jobs/clause-3-1798656766/answer.txt`.\n\n**Summary of changes:**\n- **Verified:** Extracted \"64 days' written notice\" for the tower crane from line 439 of the contract.\n- **Action:** Created `answer.txt` with the value `64`.\n- **Status:** Complete.\n"
+  },
+  {
+   "job": "clause",
+   "seed": 4,
+   "ok": true,
+   "seconds": 12.4,
+   "said": "│ /opt/data/jobs/clause-4-1798656766/answer.txt\n│ @@ -0,0 +1 @@\n│ +327\n327\n\n**Report:**\n- **Action:** Extracted the monthly charge for the tower crane from the contract and saved it to `answer.txt`.\n- **Verified:** The contract (line 486) specifies: \"The monthly charge for the tower crane is EUR 327, payable in advance.\"\n- **Result:** The number `327` was successfully written to `/opt/data/jobs/clause-4-1798656766/answer.txt`.\n"
+  },
+  {
+   "job": "clause",
+   "seed": 5,
+   "ok": true,
+   "seconds": 22.4,
+   "said": "│ /opt/data/jobs/clause-5-1798656766/answer.txt\n│ @@ -0,0 +1 @@\n│ +46\n46\n\n**Report:**\n- **Changed:** Created `/opt/data/jobs/clause-5-1798656766/answer.txt` with the content `46`.\n- **Verified:** Extracted \"46 days' written notice\" from Clause 30 of the contract.\n- **Left:** No pending tasks.\n"
+  }
+ ]
+}

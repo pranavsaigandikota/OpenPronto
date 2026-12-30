@@ -12,6 +12,15 @@ You can start with text chat on the CPU. Add voice, vision, and other modules as
 | A lighter workload | Leave **Think** off for everyday questions and install only the modules you use. The sidebar shows memory use and has **Pause**. Pronto can reduce its workload under resource pressure. |
 | Screen help or desktop control | Screen images need a vision-capable model. If you have one installed, Pronto switches to it for that question and then switches back. Desktop cursor work also needs compatible tools and is more demanding than chat. Use **Computer → Senses** to turn off screen awareness if you mainly want chat. |
 
+## Use the processor only
+
+**Settings → Performance → Compute answers on → Processor only** keeps everything Pronto asks a model off the graphics card. Use it when the card is weak, or when a game or video editor needs it. In a terminal, use `openpronto models compute cpu`, and `auto` to go back.
+
+- **Used right now** shows what Ollama reports, not what Pronto asked for.
+- Pronto checks free memory first. A model that doesn't fit is refused, and Pronto names an installed one that does.
+- `openpronto models tune` then tries different numbers of processor threads and keeps the fastest.
+- Making video and music needs a graphics card, so those say so and stop. Windows may still draw Pronto's window with the card.
+
 ## Bigger models without a graphics card
 
 Pronto can test the models you have on real file tasks and pick the best one for your PC. If the model engine stops because the graphics card is full, Pronto moves the model to the processor and tries again.

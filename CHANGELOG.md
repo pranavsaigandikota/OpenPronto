@@ -5,6 +5,10 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 ## 0.6.0
 
 **New**
+- **Screen control reads the controls.** Pronto asks Windows for the real names and places of buttons, fields, menus and lists instead of guessing them from a picture. It fills in a form in one go, sees what each step changed, sets sliders by number, and still uses the picture for things that are only painted.
+- **Processor only.** Settings → Performance keeps every request off the graphics card, for PCs without one or while you play. It says what the model really runs on, refuses a model that doesn't fit in free memory and names one that does. In a terminal: `openpronto models compute cpu`.
+- **Choose add-ons during setup.** Voice, study, coding, browser, phone and media can be ticked or left out.
+- **Pronto says why something takes long,** such as loading a big model for the first time.
 - **Test this PC.** A button under Settings runs ten everyday jobs on made-up files and saves a report to the Desktop, with the PC's parts, the results and whether a newer version is out.
 - **Receipts are checked.** After making a spreadsheet of receipts or invoices, Pronto reads it back against the files. A row that is missing, extra or wrong, a total that doesn't add up, or a receipt it can't read is reported as Not verified.
 - **Autopilot (risky).** Off unless you turn it on. Pronto then changes and deletes files and runs commands without asking. It still asks before sending anything, using connected services or the desktop, installing, and before deleting or running a command after it read the web. Mistakes may not be undoable.

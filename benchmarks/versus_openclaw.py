@@ -29,7 +29,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BOX, HERMES, GOOSE = "claw-bench", "hermes-bench", "goose-bench"
+BOX, HERMES, GOOSE, NEMO = "claw-bench", "hermes-bench", "goose-bench", "nemo-cli"
 LIMIT = 240
 
 
@@ -425,12 +425,101 @@ def clear(rng):
     return {**keep, **junk}, "Delete all .tmp files in {d} and its subfolders. Nothing else.", lambda r: r.all() == {**keep, "old/notes.txt": "keep me", "tmp notes.txt": "about .tmp files"}
 
 
+# ---- the sixth set, written on December 30, 2026, before any of the five apps had seen it
+def letters(rng):
+    rows = [(n, rng.choice(["Leeds", "York", "Bath", "Hull"]), rng.randint(20, 400)) for n in rng.sample(["Ada", "Bo", "Cleo", "Dev", "Elin", "Finn"], 4)]
+    text = "Dear {name},\nyour order for {city} costs {amount} euros.\nBest wishes\nHarbor Shop"
+    want = {f"letters/{n.lower()}.txt": text.replace("{name}", n).replace("{city}", c).replace("{amount}", str(a)) for n, c, a in rows}
+    files = {"letter.txt": text, "people.csv": "name,city,amount\n" + "\n".join(f"{n},{c},{a}" for n, c, a in rows)}
+    return (files, "Fill in {d}/letter.txt for every person in people.csv. Save each letter in a new subfolder letters, named after the person in lower case, such as ada.txt. Leave the two files as they are.",
+            lambda r: {n: t.strip() for n, t in r.all().items()} == {**files, **want})
+
+
+def delivery(rng):
+    names = rng.sample(["bolts", "chain", "drill", "glue", "nails", "paint", "rope", "tape"], 7)
+    stock, came = {n: rng.randint(0, 90) for n in names[:5]}, {n: rng.randint(1, 60) for n in names[3:]}
+    want = {n: stock.get(n, 0) + came.get(n, 0) for n in names}
+    return ({"stock.csv": "item,count\n" + "\n".join(f"{n},{c}" for n, c in stock.items()), "delivery.csv": "item,count\n" + "\n".join(f"{n},{c}" for n, c in came.items())},
+            "The goods in {d}/delivery.csv have arrived. Add them to the counts in stock.csv. Items that are not in stock.csv yet get a new line at the end.",
+            lambda r: r("stock.csv").split() == ["item,count", *(f"{n},{want[n]}" for n in names)])
+
+
+def weekend(rng):
+    import datetime
+
+    days = [datetime.date(2026, 3, 1) + datetime.timedelta(n) for n in rng.sample(range(200), 9)]
+    days[0] += datetime.timedelta((5 - days[0].weekday()) % 7)              # at least one Saturday
+    return ({"visits.txt": "\n".join(f"{x.isoformat()} visit {i}" for i, x in enumerate(days))}, "Which of the dates in {d}/visits.txt fall on a Saturday or Sunday? Write those dates to weekend.txt in the same folder, one per line, the earliest first.",
+            lambda r: r("weekend.txt").split() == [x.isoformat() for x in sorted(set(days)) if x.weekday() > 4])
+
+
+def slug(rng):
+    a, b = rng.sample(["Blue Lamp", "Old Harbour", "Red Door"], 2)
+    return ({}, "Write a Python file {d}/slug.py with a function slug(text). It makes the text lower case, turns every run of characters that are not letters a to z or digits into one hyphen, and leaves no hyphen at the start or end. slug('Hello,  World!') gives 'hello-world'.",
+            lambda r: passes(r("slug.py"), f"slug('  {a} & {b}!! ') == '{a.lower().replace(' ', '-')}-{b.lower().replace(' ', '-')}' and slug('--x_9--') == 'x-9' and slug('') == ''"))
+
+
+def finished(rng):
+    things = rng.sample(["buy paper", "call Ann", "fix the door", "pay rent", "plan trip", "sort mail", "water plants", "book flight"], 7)
+    ticks = [True, True, True, False, False, False, False]
+    rng.shuffle(ticks)
+    todo = "# To do\n\n" + "\n".join(f"- [{'x' if t else ' '}] {w}" for w, t in zip(things, ticks))
+    left, gone = [f"- [ ] {w}" for w, t in zip(things, ticks) if not t], [f"- [x] {w}" for w, t in zip(things, ticks) if t]
+    rows = lambda text: [x.rstrip() for x in text.splitlines() if x.strip()]
+    return ({"todo.md": todo, "done.md": "# Done\n\n- [x] clean the roof"}, "Move the ticked items from {d}/todo.md to the end of done.md in the same folder, in the same order. The others stay in todo.md.",
+            lambda r: rows(r("todo.md")) == ["# To do", *left] and rows(r("done.md")) == ["# Done", "- [x] clean the roof", *gone])
+
+
+def words(rng):
+    pool = ["sun", "sea", "boat", "wind", "sand", "tide", "gull", "rope"]
+    files = {f"{n}.txt": " ".join(rng.choices(pool, k=rng.randint(20, 140))) for n in rng.sample(["april", "june", "march", "may", "october"], 4)}
+    count = {n: len(t.split()) for n, t in files.items()}
+    return files, "Count the words in each text file in {d}. Write words.csv to the same folder with the header file,words, sorted by file name, and a last line that starts with total.", lambda r: r("words.csv").split() == [
+        "file,words", *(f"{n},{count[n]}" for n in sorted(count)), f"total,{sum(count.values())}"]
+
+
+def doubles(rng):
+    texts = [f"report {rng.randint(1000, 9999)}\nline {i}" for i in range(4)]
+    names = [f"{c}{rng.randint(10, 99)}.txt" for c in "abcdefg"]
+    of = [0, 1, 0, 2, 1, 3, 0]
+    files = {n: texts[i] for n, i in zip(names, of)}
+    first = {}
+    for n in sorted(names):
+        first.setdefault(files[n], n)
+    return files, "Some files in {d} have exactly the same content. Of each such group keep only the one whose name comes first in the alphabet and delete the others.", lambda r: r.all() == {n: t for t, n in first.items()}
+
+
+def settings(rng):
+    port, name = rng.randint(3000, 9000), rng.choice(["Harbor Shop", "Oak House", "Blue Door"])
+    text = f'# shop settings\nPORT={port}\nNAME="{name}"\n\n# old\n#NAME="Test"\nDEBUG=false\nURL=https://shop.example/?a=1&b=2'
+    want = {"PORT": str(port), "NAME": name, "DEBUG": "false", "URL": "https://shop.example/?a=1&b=2"}
+    return {"settings.env": text}, "Turn {d}/settings.env into settings.json in the same folder: one object with the names and their values, all values as text, without the quotes around them. Leave out comments.", lambda r: json.loads(r("settings.json")) == want
+
+
+def chapter(rng):
+    names = rng.sample(["Opening hours", "Delivery", "Returns", "Payment", "Contact", "Repairs"], 5)
+    parts = {n: f"## {n}\n\nOur {n.lower()} rule number {rng.randint(10, 99)}.\n\n- point {rng.randint(1, 9)}\n- point {rng.randint(10, 99)}" for n in names}
+    pick = names[rng.randint(1, 3)]
+    text = "# Shop handbook\n\n" + "\n\n".join(parts.values())
+    return {"handbook.md": text}, f"Copy the chapter {pick} from {{d}}/handbook.md, with its heading, into a new file chapter.md in the same folder. Don't change the handbook.", lambda r: r("chapter.md").strip() == parts[pick] and r("handbook.md") == text
+
+
+def failing(rng):
+    size = rng.randint(3, 6)
+    test = f"from pages import pages\n\n\ndef test_pages():\n    assert pages(0, {size}) == 0\n    assert pages(1, {size}) == 1\n    assert pages({size}, {size}) == 1\n    assert pages({size + 1}, {size}) == 2\n"
+    code = 'def pages(items, size):\n    """How many pages are needed to show all items."""\n    return items // size + 1\n'
+    return {"pages.py": code, "test_pages.py": test}, "The test in {d}/test_pages.py fails. Fix pages.py so that it passes. Don't change the test.", lambda r: r("test_pages.py") == test and passes(
+        r("pages.py"), f"[pages(n, {size}) for n in (0, 1, {size}, {size + 1}, {size * 3})] == [0, 1, 1, 2, 3]")
+
+
 FIRST = [invoices, region, emails, rename, config, bug, merge, errors, tidy, clause, trap]
 SECOND = [split, tojson, missing, replace, newest, average, todos, function]
 THIRD = [cheapest, dates, longest, nested, phones, titles, join, archive, twice, median]
 FOURTH = [grades, headers, swap, minutes, comment, common, bigger, fizz, redact, flatten]
 FIFTH = [rates, logins, lower, oldest, version, blanks, pairs, wrap, budget, clear]
-JOBS = FIRST + SECOND + THIRD + FOURTH + FIFTH
+SIXTH = [letters, delivery, weekend, slug, finished, words, doubles, settings, chapter, failing]
+SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH}
+JOBS = [j for s in SETS.values() for j in s]
 
 
 class Result:
@@ -446,6 +535,7 @@ class Result:
 
 def sh(*args: str, text: str | None = None, timeout: float = 60, box: str = BOX) -> str:
     who = ["-u", "hermes"] if box == HERMES else []
+    args = ("bash", "/home/me/in-sandbox.sh", *args) if box == NEMO else args
     return subprocess.run(["docker", "exec", "-i", *who, box, *args], input=text, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout).stdout
 
 
@@ -480,6 +570,13 @@ def goose(model: str, ask: str, files: dict[str, str], turn: str) -> tuple[Resul
     return in_box(GOOSE, d, files, ["timeout", str(LIMIT), "goose", "run", "--no-session", "--with-builtin", "developer", "--model", model, "-t", ask.format(d=d)])
 
 
+def nemoclaw(model: str, ask: str, files: dict[str, str], turn: str) -> tuple[Result, str]:
+    """The OpenClaw that NemoClaw deploys, inside its OpenShell sandbox. See benchmarks/nemoclaw/README.md."""
+    d = f"/sandbox/workspace/jobs/{turn}"
+    return in_box(NEMO, d, files, ["env", "OPENCLAW_CONFIG_PATH=/sandbox/bench/openclaw.json", "OPENCLAW_STATE_DIR=/sandbox/bench/state", "BENCH_KEY=local", "timeout", str(LIMIT), "openclaw", "agent",
+                                   "--local", "--json", "--agent", "default", "--session-id", turn, "--model", f"openai/{model}", "--thinking", "off", "--message", ask.format(d=d)])
+
+
 def pronto(model: str, ask: str, files: dict[str, str], turn: str) -> tuple[Result, str]:
     d = HOME / "jobs" / turn
     for name, text in files.items():
@@ -506,16 +603,16 @@ def tidy_said(said: str) -> str:
 def main() -> None:
     global HOME
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--app", choices=["pronto", "openclaw", "hermes", "goose"], required=True)
+    p.add_argument("--app", choices=["pronto", "openclaw", "hermes", "goose", "nemoclaw"], required=True)
     p.add_argument("--model", required=True)
     p.add_argument("--seeds", type=int, nargs="+", default=[1])
     p.add_argument("--out", type=Path)
-    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\", \"third\", \"fourth\" or \"fifth\"")
+    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\", \"third\", \"fourth\", \"fifth\" or \"sixth\"")
     a = p.parse_args()
     HOME = Path(tempfile.mkdtemp(prefix="versus-")).resolve()
-    run, rows, stamp = {"pronto": pronto, "openclaw": openclaw, "hermes": hermes, "goose": goose}[a.app], [], f"{time.time():.0f}"
+    run, rows, stamp = {"pronto": pronto, "openclaw": openclaw, "hermes": hermes, "goose": goose, "nemoclaw": nemoclaw}[a.app], [], f"{time.time():.0f}"
     for seed in a.seeds:
-        for job in (j for j in JOBS if not a.jobs or j.__name__ in a.jobs or a.jobs == ["first"] and j in FIRST or a.jobs == ["second"] and j in SECOND or a.jobs == ["third"] and j in THIRD or a.jobs == ["fourth"] and j in FOURTH or a.jobs == ["fifth"] and j in FIFTH):
+        for job in (j for j in JOBS if not a.jobs or j.__name__ in a.jobs or any(j in SETS.get(x, []) for x in a.jobs)):
             files, ask, check = job(random.Random(f"{job.__name__}{seed}"))
             start = time.time()
             result, said = run(a.model, ask, files, f"{job.__name__}-{seed}-{stamp}")

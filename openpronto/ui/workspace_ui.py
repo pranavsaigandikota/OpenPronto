@@ -5372,10 +5372,10 @@ class WorkspaceWindow(QWidget):
         choice.setCurrentIndex(max(0, choice.findData("cpu" if compute.cpu_only() else "auto")))
         choice.setEnabled("PRONTO_COMPUTE" not in os.environ)
         choice.currentIndexChanged.connect(lambda i: self._set_compute(choice.itemData(i)))
-        card_row(content, "Compute answers on", choice, glyph="activity",
+        card_row(content, "Compute answers on", choice, glyph="settings",
                  sub="Processor only leaves the graphics card to games and other programs, and works on PCs without one. Answers take longer, so a small model is best. Windows may still draw windows with the card.")
         now = QLabel("Checking")
-        card_row(content, "Used right now", now, sub=f"As reported by Ollama for {pc_tools.chat_model()}.")
+        card_row(content, "Used right now", now, glyph="memory", sub=f"As reported by Ollama for {pc_tools.chat_model()}.")
         self.settings_body.addWidget(card)
 
         def ask() -> None:
@@ -5401,7 +5401,7 @@ class WorkspaceWindow(QWidget):
         files = sealed.status()
         plain = [n for n, on in files.items() if not on]
         good, lines, wrong = audit.verify()
-        card_row(content, "Encrypted on this PC", QLabel(f"{len(files) - len(plain)} of {len(files)}"), glyph="lock",
+        card_row(content, "Encrypted on this PC", QLabel(f"{len(files) - len(plain)} of {len(files)}"), glyph="shield",
                  sub="Chats, memory, activity and your library. Only your Windows account can open them. The program log, copies kept for undo and files Pronto made for you are not encrypted."
                  if not plain and sealed.available() else "Encryption is not installed. Update Pronto." if not sealed.available() else f"Not yet: {', '.join(plain)}. Close Pronto and open it again.")
         card_row(content, "Security log", QLabel("Unchanged" if good else "Changed"), glyph="clock",

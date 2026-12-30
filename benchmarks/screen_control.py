@@ -142,6 +142,10 @@ class Unseen:
             return self.ask(do="scroll", notches=max(1, min(10, int(a.get("amount") or 3))) * (1 if a.get("direction") == "up" else -1), **at)
         if kind == "key":
             return self.ask(do="key", keys=re.sub(r"[+\s]+", "+", a.get("keys") or ""))
+        if kind == "type" and at:
+            note = self.ask(do="slide", text=a.get("text") or "", **at)
+            if note:
+                return note
         note = self.ask(do="click", times=2 if kind == "double_click" else 1, right=kind == "right_click", **at) if at else ""
         if kind == "type":
             note = self.ask(do="type", text=a.get("text") or "", fresh=bool(at))

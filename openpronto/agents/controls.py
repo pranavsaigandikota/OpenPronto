@@ -7,6 +7,7 @@ their own controls (games, some drawing programs) say nothing here, and there th
 from __future__ import annotations
 
 import logging
+import re
 import threading
 from dataclasses import dataclass
 from typing import Any
@@ -210,6 +211,34 @@ def press(e: Any) -> bool:
         except Exception as why:
             log.debug("%s didn't work: %s", name, why)
     return False
+
+
+def wanted(text: str, low: float, high: float) -> float | None:
+    """The place on a slider that ``text`` asks for: "30", or "30 %" of the way when the slider counts in something else."""
+    number = re.search(r"-?\d+(?:[.,]\d+)?", text)
+    if not number:
+        return None
+    value = float(number.group().replace(",", "."))
+    if "%" in text and (low, high) != (0, 100):
+        value = low + (high - low) * value / 100
+    return value if low <= value <= high else None
+
+
+def slide(e: Any, text: str) -> str:
+    """Set a slider to a number. What happened, in words."""
+    try:
+        can = _pattern(e, 10003, "IUIAutomationRangeValuePattern")
+        if not can or can.CurrentIsReadOnly:
+            return "this slider takes no number; click it and use the arrow keys"
+        low, high = can.CurrentMinimum, can.CurrentMaximum
+        value = wanted(text, low, high)
+        if value is None:
+            return f"this slider goes from {low:g} to {high:g}"
+        can.SetValue(value)
+        return f"set to {can.CurrentValue:g}"
+    except Exception as why:
+        log.debug("the slider takes no number: %s", why)
+        return "this slider takes no number; click it and use the arrow keys"
 
 
 def write(e: Any, text: str) -> bool:

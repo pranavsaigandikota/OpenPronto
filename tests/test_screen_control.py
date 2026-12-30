@@ -51,6 +51,11 @@ def test_what_an_action_did_is_put_in_words(after, said):
     assert controls.difference(listed(("checkbox", "Dark", 10, 10, "", "not ticked")), listed(*after)) == said
 
 
+@pytest.mark.parametrize("text, low, high, value", [("30", 0, 100, 30), ("30 %", 0, 100, 30), ("30%", 0, 10, 3), ("7.5", 0, 10, 7.5), ("50", 0, 10, None), ("loud", 0, 100, None), ("0", -5, 5, 0)])
+def test_a_slider_is_set_by_its_number(text, low, high, value):
+    assert controls.wanted(text, low, high) == value
+
+
 POPUP, TITLED = 0x80000000, 0x00CF0000
 
 

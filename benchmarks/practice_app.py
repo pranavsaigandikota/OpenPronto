@@ -282,6 +282,20 @@ class Hidden(QObject):
             QTest.mouseDClick(under, button, pos=at)
         return "clicked"
 
+    def do_slide(self, x: int, y: int, text: str) -> str:
+        """Set the slider at a place, as Windows does for a program that asks. "" when there is none."""
+        from openpronto.agents.controls import wanted
+
+        w = next((w for w in reversed(self.windows()) if w.geometry().contains(x, y)), None)
+        under = w and w.childAt(w.mapFromGlobal(QPoint(x, y)))
+        if not isinstance(under, QSlider):
+            return ""
+        value = wanted(text, under.minimum(), under.maximum())
+        if value is None:
+            return f"this slider goes from {under.minimum()} to {under.maximum()}"
+        under.setValue(round(value))
+        return f"set to {under.value()}"
+
     def do_type(self, text: str, fresh: bool = False) -> str:
         w = QApplication.activePopupWidget() or QApplication.focusWidget()
         if w is None:
@@ -316,6 +330,7 @@ class Hidden(QObject):
 
 
 def main() -> int:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     app = QApplication(sys.argv[:1])
     app.setStyle("Fusion")
     app.setFont(QFont("Segoe UI", 10))

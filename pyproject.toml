@@ -98,6 +98,7 @@ version = { attr = "openpronto.__version__" }
 [tool.setuptools.package-data]
 "openpronto.assets" = [
     "openpronto.ico",
+    "openpronto.png",
     "phone_chat.html",
     "ui/check.svg",
     "ui/chevron.svg",

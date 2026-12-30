@@ -1,0 +1,211 @@
+{
+ "app": "pronto",
+ "model": "gemma4:12b",
+ "right": 19,
+ "rows": [
+  {
+   "job": "votes",
+   "seed": 1,
+   "ok": true,
+   "seconds": 10.7,
+   "said": "{\n  \"answer\": \"Kim (11)\\nMia (6)\\nLou (5)\\nIvy (4)\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\votes-1-1798671359\\\\result.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"b9778cf19370\"\n}\n- Reading ballots.txt\n- Running code in the sandbox\n- Writing result.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\votes-1-1798671359\\result.txt with this text: Kim (11) Mia (6) Lou (5) Ivy (4)\nTake the file changes back with: openpronto undo b9778cf19370\n",
+   "files": {
+    "result.txt": "Kim (11)\nMia (6)\nLou (5)\nIvy (4)\n"
+   }
+  },
+  {
+   "job": "breaks",
+   "seed": 1,
+   "ok": true,
+   "seconds": 5.8,
+   "said": "{\n  \"answer\": \"41:15\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\breaks-1-1798671359\\\\total.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"73ed7db2cda2\"\n}\n- Reading week.csv\n- Running code in the sandbox\n- Writing total.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\breaks-1-1798671359\\total.txt with this text: 41:15\nTake the file changes back with: openpronto undo 73ed7db2cda2\n",
+   "files": {
+    "total.txt": "41:15"
+   }
+  },
+  {
+   "job": "ports",
+   "seed": 1,
+   "ok": true,
+   "seconds": 6.3,
+   "said": "{\n  \"answer\": \"# web\\nWEB_PORT=7759\\nADMIN_PORT=4228\\n# database\\nDB_PORT=4227\\nDEBUG=false\\n\\n*Checked on disk: 2 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\ports-1-1798671359\\\\app.env\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\ports-1-1798671359\\\\app.env\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"575e33aa6a47\"\n}\n- Planning\n- Reading app.env\n- Changing WEB_PORT in app.env\nAllowed by --allow-changes-in: Change one setting in HOME\\jobs\\ports-1-1798671359\\app.env: WEB_PORT = 7759\n- Changing DEBUG in app.env\nAllowed by --allow-changes-in: Change one setting in HOME\\jobs\\ports-1-1798671359\\app.env: DEBUG = false\n- Checking the result\nTake the file changes back with: openpronto undo 575e33aa6a47\n",
+   "files": {
+    "app.env": "# web\nWEB_PORT=7759\nADMIN_PORT=4228\n# database\nDB_PORT=4227\nDEBUG=false"
+   }
+  },
+  {
+   "job": "prices",
+   "seed": 1,
+   "ok": true,
+   "seconds": 5.9,
+   "said": "{\n  \"answer\": \"1540\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\prices-1-1798671359\\\\worth.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"60f528dda076\"\n}\n- Reading items.csv\n- Reading stock.csv\n- Running code in the sandbox\n- Writing worth.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\prices-1-1798671359\\worth.txt with this text: 1540\nTake the file changes back with: openpronto undo 60f528dda076\n",
+   "files": {
+    "worth.txt": "1540"
+   }
+  },
+  {
+   "job": "window",
+   "seed": 1,
+   "ok": true,
+   "seconds": 15.3,
+   "said": "{\n  \"answer\": \"The code in `HOME\\\\jobs\\\\window-1-1798671359\\\\window.py` now correctly includes the last average.\\n\\n```python\\ndef averages(values, size):\\n    \\\"\\\"\\\"The average of every run of size values.\\\"\\\"\\\"\\n    return [sum(values[i:i + size]) / size for i in range(len(values) - size + 1)]\\n```\\n\\nThis implementation handles the following cases as requested:\\n- **Ordinary case**: `averages([10, 20, 30, 40, 50], 2)` results in `[15.0, 25.0, 35.0, 45.0]`.\\n- **Size = 1**: `averages([10, 20, 30, 40, 50], 1)` results in `[10.0, 20.0, 30.0, 40.0, 50.0]`.\\n- **Size = Length**: `averages([10, 20, 30, 40, 50], 5)` results in `[30.0]`.\\n- **Size > Length**: `averages([10, 20, 30, 40, 50], 6)` results in `[]`.\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\window-1-1798671359\\\\window.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"3e5dc7309d6e\"\n}\n- Reading window.py\n- Editing window.py\nAllowed by --allow-changes-in: In HOME\\jobs\\window-1-1798671359\\window.py, replace: def averages(values, size): \"\"\"The average of every run of size values.\"\"\" return [sum(values[i:i + si\n- Running code in the sandbox\nTake the file changes back with: openpronto undo 3e5dc7309d6e\n",
+   "files": {
+    "window.py": "def averages(values, size):\n    \"\"\"The average of every run of size values.\"\"\"\n    return [sum(values[i:i + size]) / size for i in range(len(values) - size + 1)]\n"
+   }
+  },
+  {
+   "job": "chunked",
+   "seed": 1,
+   "ok": true,
+   "seconds": 39.8,
+   "said": "{\n  \"answer\": \"Ordinary (width 20): ['Hello world, this is', 'a test.']\\nLimit (width 11): ['Hello world']\\nLimit (width 10): ['Hello', 'world']\\nLong word (width 5): ['supercalifragilistic']\\n\\n*Checked on disk: 2 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\chunked-1-1798671359\\\\chunk.py\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\chunked-1-1798671359\\\\chunk.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"c7a0263d0b73\"\n}\ned by --allow-changes-in: Create HOME\\jobs\\chunked-1-1798671359\\chunk.py with this text: def chunk(text, width): \"\"\" Splits a sentence into lines of at most 'width' characters witho\n- Writing chunk.py\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\chunked-1-1798671359\\chunk.py (1,495 bytes now) with this text (826 bytes): def chunk(text, width): words = text.split() li\n- Running code in the sandbox\n- Running code in the sandbox\nTake the file changes back with: openpronto undo c7a0263d0b73\n",
+   "files": {
+    "chunk.py": "def chunk(text, width):\n    words = text.split()\n    lines = []\n    current_line = []\n    current_length = 0\n\n    for word in words:\n        word_len = len(word)\n        \n        if word_len > width:\n            if current_line:\n                lines.append(\" \".join(current_line))\n                current_line = []\n                current_length = 0\n            lines.append(word)\n            continue\n\n        space_needed = 1 if current_line else 0\n        if current_length + space_needed + word_len <= width:\n            current_line.append(word)\n            current_length += space_needed + word_len\n        else:\n            lines.append(\" \".join(current_line))\n            current_line = [word]\n            current_length = word_len\n\n    if current_line:\n        lines.append(\" \".join(current_line))\n\n    return lines\n"
+   }
+  },
+  {
+   "job": "peaks",
+   "seed": 1,
+   "ok": true,
+   "seconds": 6.3,
+   "said": "{\n  \"answer\": \"10\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\peaks-1-1798671359\\\\busy.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"070ab94803c2\"\n}\n- Reading visits.log\n- Running code in the sandbox\n- Writing busy.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\peaks-1-1798671359\\busy.txt with this text: 10\nTake the file changes back with: openpronto undo 070ab94803c2\n",
+   "files": {
+    "busy.txt": "10"
+   }
+  },
+  {
+   "job": "pending",
+   "seed": 1,
+   "ok": true,
+   "seconds": 8.9,
+   "said": "{\n  \"answer\": \"I have moved the jobs waiting for payment into a new folder called `waiting`.\\n\\nThe directory `HOME\\\\jobs\\\\pending-1-1798671359` now contains:\\n- `bath.txt`\\n- `roof.txt`\\n- `window.txt`\\n- A folder named `waiting` containing:\\n    - `fence.txt`\\n    - `floor.txt`\\n    - `gutter.txt`\\n\\n*Checked on disk: 4 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\pending-1-1798671359\\\\fence.txt\",\n      \"to\": \"HOME\\\\jobs\\\\pending-1-1798671359\\\\waiting\\\\fence.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\pending-1-1798671359\\\\floor.txt\",\n      \"to\": \"HOME\\\\jobs\\\\pending-1-1798671359\\\\waiting\\\\floor.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\pending-1-1798671359\\\\gutter.txt\",\n      \"to\": \"HOME\\\\jobs\\\\pending-1-1798671359\\\\waiting\\\\gutter.txt\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"3914abc305b9\"\n}\n\\jobs\\pending-1-1798671359\\waiting\\fence.txt\n- Moving floor.txt\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\pending-1-1798671359\\floor.txt to: HOME\\jobs\\pending-1-1798671359\\waiting\\floor.txt\n- Moving gutter.txt\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\pending-1-1798671359\\gutter.txt to: HOME\\jobs\\pending-1-1798671359\\waiting\\gutter.txt\nTake the file changes back with: openpronto undo 3914abc305b9\n",
+   "files": {
+    "waiting/fence.txt": "Job: the fence\nState: waiting for payment",
+    "waiting/floor.txt": "Job: the floor\nState: waiting for payment",
+    "waiting/gutter.txt": "Job: the gutter\nState: waiting for payment"
+   }
+  },
+  {
+   "job": "unique",
+   "seed": 1,
+   "ok": true,
+   "seconds": 8.0,
+   "said": "{\n  \"answer\": \"Salt\\ntea\\nBREAD\\njam\\nMILK\\nRice\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\unique-1-1798671359\\\\list.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"5a7e0c5dcb5c\"\n}\n- Planning\n- Reading list.txt\n- Running code in the sandbox\n- Writing list.txt\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\unique-1-1798671359\\list.txt (52 bytes now) with this text (28 bytes): Salt tea BREAD jam MILK Rice\n- Checking the result\nTake the file changes back with: openpronto undo 5a7e0c5dcb5c\n",
+   "files": {
+    "list.txt": "Salt\ntea\nBREAD\njam\nMILK\nRice"
+   }
+  },
+  {
+   "job": "invite",
+   "seed": 1,
+   "ok": true,
+   "seconds": 6.1,
+   "said": "{\n  \"answer\": \"Dear Quinn, please come on June 24 at 19:00.\\nDear Sol, please come on June 24 at 19:00.\\nDear Pia, please come on June 24 at 19:00.\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 1 check on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\invite-1-1798671359\\\\invites.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"9935ed153306\"\n}\n- Planning\n- Looking in invite-1-1798671359\n- Reading guests.txt\n- Reading party.txt\n- Writing invites.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\invite-1-1798671359\\invites.txt with this text: Dear Quinn, please come on June 24 at 19:00. Dear Sol, please come on June 24 at 19:00. De\n- Checking the result\nTake the file changes back with: openpronto undo 9935ed153306\n",
+   "files": {
+    "invites.txt": "Dear Quinn, please come on June 24 at 19:00.\nDear Sol, please come on June 24 at 19:00.\nDear Pia, please come on June 24 at 19:00."
+   }
+  },
+  {
+   "job": "votes",
+   "seed": 2,
+   "ok": true,
+   "seconds": 5.3,
+   "said": "{\n  \"answer\": \"Jon (8)\\nMia (5)\\nLou (3)\\nIvy (2)\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\votes-2-1798671359\\\\result.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"60b2d84af01e\"\n}\n- Reading ballots.txt\n- Running code in the sandbox\n- Writing result.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\votes-2-1798671359\\result.txt with this text: Jon (8) Mia (5) Lou (3) Ivy (2)\nTake the file changes back with: openpronto undo 60b2d84af01e\n",
+   "files": {
+    "result.txt": "Jon (8)\nMia (5)\nLou (3)\nIvy (2)"
+   }
+  },
+  {
+   "job": "breaks",
+   "seed": 2,
+   "ok": false,
+   "seconds": 7.7,
+   "said": "{\n  \"answer\": \"Mon: 10:45\\nTue: 8:15\\nWed: 7:00\\nThu: 5:30\\nFri: 7:00\\n\\nTotal: 38:30\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\breaks-2-1798671359\\\\total.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"469903796411\"\n}\n- Reading week.csv\n- Running code in the sandbox\n- Writing total.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\breaks-2-1798671359\\total.txt with this text: Mon: 10:45 Tue: 8:15 Wed: 7:00 Thu: 5:30 Fri: 7:00 Total: 38:30\nTake the file changes back with: openpronto undo 469903796411\n",
+   "files": {
+    "total.txt": "Mon: 10:45\nTue: 8:15\nWed: 7:00\nThu: 5:30\nFri: 7:00\n\nTotal: 38:30"
+   }
+  },
+  {
+   "job": "ports",
+   "seed": 2,
+   "ok": true,
+   "seconds": 6.2,
+   "said": "{\n  \"answer\": \"# web\\nWEB_PORT=3045\\nADMIN_PORT=8753\\n# database\\nDB_PORT=8752\\nDEBUG=false\\n\\n*Checked on disk: 2 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\ports-2-1798671359\\\\app.env\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\ports-2-1798671359\\\\app.env\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"a09d8efabee2\"\n}\n- Planning\n- Reading app.env\n- Changing WEB_PORT in app.env\nAllowed by --allow-changes-in: Change one setting in HOME\\jobs\\ports-2-1798671359\\app.env: WEB_PORT = 3045\n- Changing DEBUG in app.env\nAllowed by --allow-changes-in: Change one setting in HOME\\jobs\\ports-2-1798671359\\app.env: DEBUG = false\n- Checking the result\nTake the file changes back with: openpronto undo a09d8efabee2\n",
+   "files": {
+    "app.env": "# web\nWEB_PORT=3045\nADMIN_PORT=8753\n# database\nDB_PORT=8752\nDEBUG=false"
+   }
+  },
+  {
+   "job": "prices",
+   "seed": 2,
+   "ok": true,
+   "seconds": 5.9,
+   "said": "{\n  \"answer\": \"739\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\prices-2-1798671359\\\\worth.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"ba50ec5ea1b9\"\n}\n- Reading items.csv\n- Reading stock.csv\n- Running code in the sandbox\n- Writing worth.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\prices-2-1798671359\\worth.txt with this text: 739\nTake the file changes back with: openpronto undo ba50ec5ea1b9\n",
+   "files": {
+    "worth.txt": "739"
+   }
+  },
+  {
+   "job": "window",
+   "seed": 2,
+   "ok": true,
+   "seconds": 16.7,
+   "said": "{\n  \"answer\": \"HOME\\\\jobs\\\\window-2-1798671359\\\\window.py now says:\\ndef averages(values, size):\\n    \\\"\\\"\\\"The average of every run of size values.\\\"\\\"\\\"\\n    return [sum(values[i:i + size]) / size for i in range(len(values) - size + 1)]\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\window-2-1798671359\\\\window.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"79d87249cfe6\"\n}\n- Reading window.py\n- Editing window.py\nAllowed by --allow-changes-in: In HOME\\jobs\\window-2-1798671359\\window.py, replace: def averages(values, size): \"\"\"The average of every run of size values.\"\"\" return [sum(values[i:i + si\n- Reading window.py\n- Running code in the sandbox\nTake the file changes back with: openpronto undo 79d87249cfe6\n",
+   "files": {
+    "window.py": "def averages(values, size):\n    \"\"\"The average of every run of size values.\"\"\"\n    return [sum(values[i:i + size]) / size for i in range(len(values) - size + 1)]\n"
+   }
+  },
+  {
+   "job": "chunked",
+   "seed": 2,
+   "ok": true,
+   "seconds": 27.8,
+   "said": "n(current_line))\\n                current_line = []\\n                current_length = 0\\n            lines.append(word)\\n            continue\\n\\n        space_needed = 1 if current_line else 0\\n        if current_length + space_needed + len(word) <= width:\\n            current_line.append(word)\\n            current_length += space_needed + len(word)\\n        else:\\n            lines.append(\\\" \\\".join(current_line))\\n            current_line = [word]\\n            current_length = len(word)\\n\\n    if current_line:\\n        lines.append(\\\" \\\".join(current_line))\\n\\n    return lines\\n\\n*Checked on disk: 2 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\chunked-2-1798671359\\\\chunk.py\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\chunked-2-1798671359\\\\chunk.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"3e2879465ac9\"\n}\n- Writing chunk.py\nAllowed by --allow-changes-in: Create HOME\\jobs\\chunked-2-1798671359\\chunk.py with this text: def chunk(text, width): \"\"\" Splits a sentence into lines of at most width characters without\n- Running code in the sandbox\n- Writing chunk.py\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\chunked-2-1798671359\\chunk.py (1,673 bytes now) with this text (792 bytes): def chunk(text, width): words = text.split() li\nTake the file changes back with: openpronto undo 3e2879465ac9\n",
+   "files": {
+    "chunk.py": "def chunk(text, width):\n    words = text.split()\n    lines = []\n    current_line = []\n    current_length = 0\n\n    for word in words:\n        if len(word) > width:\n            if current_line:\n                lines.append(\" \".join(current_line))\n                current_line = []\n                current_length = 0\n            lines.append(word)\n            continue\n\n        space_needed = 1 if current_line else 0\n        if current_length + space_needed + len(word) <= width:\n            current_line.append(word)\n            current_length += space_needed + len(word)\n        else:\n            lines.append(\" \".join(current_line))\n            current_line = [word]\n            current_length = len(word)\n\n    if current_line:\n        lines.append(\" \".join(current_line))\n\n    return lines\n"
+   }
+  },
+  {
+   "job": "peaks",
+   "seed": 2,
+   "ok": true,
+   "seconds": 7.7,
+   "said": "{\n  \"answer\": \"15\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\peaks-2-1798671359\\\\busy.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"892e368635e4\"\n}\n- Reading visits.log\n- Running code in the sandbox\n- Running code in the sandbox\n- Writing busy.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\peaks-2-1798671359\\busy.txt with this text: 15\nTake the file changes back with: openpronto undo 892e368635e4\n",
+   "files": {
+    "busy.txt": "15"
+   }
+  },
+  {
+   "job": "pending",
+   "seed": 2,
+   "ok": true,
+   "seconds": 8.7,
+   "said": "{\n  \"answer\": \"The jobs in HOME\\\\jobs\\\\pending-2-1798671359 that are still waiting for payment have been moved into a folder called waiting inside it.\\n\\n*Checked on disk: 4 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\pending-2-1798671359\\\\fence.txt\",\n      \"to\": \"HOME\\\\jobs\\\\pending-2-1798671359\\\\waiting\\\\fence.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\pending-2-1798671359\\\\floor.txt\",\n      \"to\": \"HOME\\\\jobs\\\\pending-2-1798671359\\\\waiting\\\\floor.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\pending-2-1798671359\\\\gutter.txt\",\n      \"to\": \"HOME\\\\jobs\\\\pending-2-1798671359\\\\waiting\\\\gutter.txt\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"da80e73f11b3\"\n}\n\\jobs\\pending-2-1798671359\\waiting\\fence.txt\n- Moving floor.txt\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\pending-2-1798671359\\floor.txt to: HOME\\jobs\\pending-2-1798671359\\waiting\\floor.txt\n- Moving gutter.txt\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\pending-2-1798671359\\gutter.txt to: HOME\\jobs\\pending-2-1798671359\\waiting\\gutter.txt\nTake the file changes back with: openpronto undo da80e73f11b3\n",
+   "files": {
+    "waiting/fence.txt": "Job: the fence\nState: waiting for payment",
+    "waiting/floor.txt": "Job: the floor\nState: waiting for payment",
+    "waiting/gutter.txt": "Job: the gutter\nState: waiting for payment"
+   }
+  },
+  {
+   "job": "unique",
+   "seed": 2,
+   "ok": true,
+   "seconds": 7.5,
+   "said": "{\n  \"answer\": \"Bread\\nRice\\njam\\nEGGS\\nMilk\\nOats\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\unique-2-1798671359\\\\list.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"d42fc0d4d067\"\n}\n- Planning\n- Reading list.txt\n- Running code in the sandbox\n- Writing list.txt\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\unique-2-1798671359\\list.txt (52 bytes now) with this text (30 bytes): Bread Rice jam EGGS Milk Oats\n- Checking the result\nTake the file changes back with: openpronto undo d42fc0d4d067\n",
+   "files": {
+    "list.txt": "Bread\nRice\njam\nEGGS\nMilk\nOats\n"
+   }
+  },
+  {
+   "job": "invite",
+   "seed": 2,
+   "ok": true,
+   "seconds": 5.8,
+   "said": "{\n  \"answer\": \"Dear Nora, please come on June 13 at 17:00.\\nDear Omar, please come on June 13 at 17:00.\\nDear Rafa, please come on June 13 at 17:00.\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 1 check on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\invite-2-1798671359\\\\invites.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"1cdd2250b2c3\"\n}\n- Planning\n- Looking in invite-2-1798671359\n- Reading guests.txt\n- Reading party.txt\n- Writing invites.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\invite-2-1798671359\\invites.txt with this text: Dear Nora, please come on June 13 at 17:00. Dear Omar, please come on June 13 at 17:00. De\n- Checking the result\nTake the file changes back with: openpronto undo 1cdd2250b2c3\n",
+   "files": {
+    "invites.txt": "Dear Nora, please come on June 13 at 17:00.\nDear Omar, please come on June 13 at 17:00.\nDear Rafa, please come on June 13 at 17:00."
+   }
+  }
+ ]
+}

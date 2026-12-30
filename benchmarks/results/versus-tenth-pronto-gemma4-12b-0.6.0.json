@@ -1,0 +1,211 @@
+{
+ "app": "pronto",
+ "model": "gemma4:12b",
+ "right": 19,
+ "rows": [
+  {
+   "job": "portions",
+   "seed": 1,
+   "ok": true,
+   "seconds": 11.1,
+   "said": "{\n  \"answer\": \"Pudding for 4 people\\n\\n- 370 g butter\\n- 550 g milk\\n- 390 g flour\\n- 110 g oats\\n- 40 g sugar\\n\\nBake for 40 minutes at 180 degrees.\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\portions-1-1798670921\\\\recipe.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"621fcf35547e\"\n}\n- Reading recipe.txt\n- Working out 185 * 2\n- Working out 275 * 2\n- Working out 195 * 2\n- Working out 55 * 2\n- Working out 20 * 2\n- Writing recipe.txt\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\portions-1-1798670921\\recipe.txt (125 bytes now) with this text (126 bytes): Pudding for 4 people - 370 g butter - 550 g mi\nTake the file changes back with: openpronto undo 621fcf35547e\n",
+   "files": {
+    "recipe.txt": "Pudding for 4 people\n\n- 370 g butter\n- 550 g milk\n- 390 g flour\n- 110 g oats\n- 40 g sugar\n\nBake for 40 minutes at 180 degrees."
+   }
+  },
+  {
+   "job": "turned",
+   "seed": 1,
+   "ok": true,
+   "seconds": 10.3,
+   "said": "{\n  \"answer\": \"The table has been transposed and saved to `HOME\\\\jobs\\\\turned-1-1798670921\\\\turned.csv` as requested.\\n\\nThe file contains one line for each month and one column for each item, with the first column named \\\"month\\\".\\n\\n```csv\\nmonth,ink,salt,tea\\nJan,67,14,57\\nFeb,3,20,31\\nMar,5,86,97\\nApr,70,79,1\\n```\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 1 check on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\turned-1-1798670921\\\\turned.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"d4e5d200d831\"\n}\n- Planning\n- Reading sales.csv\n- Running code in the sandbox\n- Writing turned.csv\nAllowed by --allow-changes-in: Create HOME\\jobs\\turned-1-1798670921\\turned.csv with this text: month,ink,salt,tea Jan,67,14,57 Feb,3,20,31 Mar,5,86,97 Apr,70,79,1\n- Checking the result\nTake the file changes back with: openpronto undo d4e5d200d831\n",
+   "files": {
+    "turned.csv": "month,ink,salt,tea\nJan,67,14,57\nFeb,3,20,31\nMar,5,86,97\nApr,70,79,1\n"
+   }
+  },
+  {
+   "job": "gaps",
+   "seed": 1,
+   "ok": true,
+   "seconds": 6.0,
+   "said": "{\n  \"answer\": \"The missing numbers between the lowest and the highest are:\\n529\\n540\\n553\\n566\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\gaps-1-1798670921\\\\gaps.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"61d00023b9de\"\n}\n- Reading numbers.txt\n- Running code in the sandbox\n- Writing gaps.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\gaps-1-1798670921\\gaps.txt with this text: 529 540 553 566\nTake the file changes back with: openpronto undo 61d00023b9de\n",
+   "files": {
+    "gaps.txt": "529\n540\n553\n566"
+   }
+  },
+  {
+   "job": "unjson",
+   "seed": 1,
+   "ok": true,
+   "seconds": 6.0,
+   "said": "{\n  \"answer\": \"The result shows:\\n\\nname,mail,points\\nCleo,cleo@oak.example,41\\nDan,dan@elm.example,23\\nEve,,29\\nBen,ben@elm.example,23\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\unjson-1-1798670921\\\\people.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"1e6cc1a8ebc8\"\n}\n- Reading people.json\n- Running code in the sandbox\n- Writing people.csv\nAllowed by --allow-changes-in: Create HOME\\jobs\\unjson-1-1798670921\\people.csv with this text: name,mail,points Cleo,cleo@oak.example,41 Dan,dan@elm.example,23 Eve,,29 Ben,ben@elm.exampl\nTake the file changes back with: openpronto undo 1e6cc1a8ebc8\n",
+   "files": {
+    "people.csv": "name,mail,points\nCleo,cleo@oak.example,41\nDan,dan@elm.example,23\nEve,,29\nBen,ben@elm.example,23\n"
+   }
+  },
+  {
+   "job": "markdown",
+   "seed": 1,
+   "ok": false,
+   "seconds": 8.4,
+   "said": "{\n  \"answer\": \"| Name | Count | Price | Value |\\n| --- | --- | --- | --- |\\n| lamp | 7 | 76 | 532 |\\n| vase | 8 | 28 | 224 |\\n| chair | 36 | 77 | 2772 |\\n| shelf | 40 | 12 | 480 |\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 1 check on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\markdown-1-1798670921\\\\goods.md\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"83b5bbd87138\"\n}\n- Planning\n- Reading goods.csv\n- Running code in the sandbox\n- Writing goods.md\nAllowed by --allow-changes-in: Create HOME\\jobs\\markdown-1-1798670921\\goods.md with this text: | Name | Count | Price | Value | | --- | --- | --- | --- | | lamp | 7 | 76 | 532 | | vase |\n- Checking the result\nTake the file changes back with: openpronto undo 83b5bbd87138\n",
+   "files": {
+    "goods.md": "| Name | Count | Price | Value |\n| --- | --- | --- | --- |\n| lamp | 7 | 76 | 532 |\n| vase | 8 | 28 | 224 |\n| chair | 36 | 77 | 2772 |\n| shelf | 40 | 12 | 480 |"
+   }
+  },
+  {
+   "job": "due",
+   "seed": 1,
+   "ok": true,
+   "seconds": 4.4,
+   "said": "{\n  \"answer\": \"call:read_file{path:<|\\\"|>HOME\\\\jobs\\\\due-1-1798670921\\\\tasks.txt<|\\\"|>}<tool_call|><|tool_response>\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\due-1-1798670921\\\\tasks.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"df19c94dc319\"\n}\n- Reading tasks.txt\n- Writing tasks.txt\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\due-1-1798670921\\tasks.txt (163 bytes now) with this text (163 bytes): call the bank (2026-03-10) visit Kim (2026-04-07) bo\nTake the file changes back with: openpronto undo df19c94dc319\n",
+   "files": {
+    "tasks.txt": "call the bank (2026-03-10)\nvisit Kim (2026-04-07)\nbook a table (2026-04-10)\nmend the bike (2026-04-27)\npaint the door (2026-05-07)\nclean the attic\nwrite to Grandma"
+   }
+  },
+  {
+   "job": "clock",
+   "seed": 1,
+   "ok": true,
+   "seconds": 26.3,
+   "said": "{\n  \"answer\": \"The result shows:\\n```python\\ndef clock(seconds):\\n    if seconds < 0:\\n        raise ValueError(\\\"Seconds must be non-negative.\\\")\\n    \\n    h = seconds // 3600\\n    m = (seconds % 3600) // 60\\n    s = seconds % 60\\n    \\n    if h > 0:\\n        return f\\\"{h}:{m:02d}:{s:02d}\\\"\\n    else:\\n        return f\\\"{m}:{s:02d}\\\"\\n```\\n\\n*Checked on disk: 2 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\clock-1-1798670921\\\\clock.py\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\clock-1-1798670921\\\\clock.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"ea7a65574108\"\n}\nck.py\nAllowed by --allow-changes-in: Create HOME\\jobs\\clock-1-1798670921\\clock.py with this text: def clock(seconds): if seconds < 0: raise ValueError(\"Seconds must be non-negative.\") hours = \n- Running code in the sandbox\n- Writing clock.py\n- Editing clock.py\nAllowed by --allow-changes-in: In HOME\\jobs\\clock-1-1798670921\\clock.py, replace everywhere: def clock(seconds): if seconds < 0: raise ValueError(\"Seconds must be non-negative.\") hours =\nTake the file changes back with: openpronto undo ea7a65574108\n",
+   "files": {
+    "clock.py": "def clock(seconds):\n    if seconds < 0:\n        raise ValueError(\"Seconds must be non-negative.\")\n    \n    h = seconds // 3600\n    m = (seconds % 3600) // 60\n    s = seconds % 60\n    \n    if h > 0:\n        return f\"{h}:{m:02d}:{s:02d}\"\n    else:\n        return f\"{m}:{s:02d}\"\n"
+   }
+  },
+  {
+   "job": "settled",
+   "seed": 1,
+   "ok": true,
+   "seconds": 9.3,
+   "said": "{\n  \"answer\": \"The result shows:\\n\\nHOME\\\\jobs\\\\settled-1-1798670921 now holds 6 files.\\nDirectly in it, in no subfolder: bill3.txt, bill4.txt, bill5.txt\\nIn its subfolders:\\n  paid\\\\bill0.txt\\n  paid\\\\bill1.txt\\n  paid\\\\bill2.txt\\n\\n*Checked on disk: 4 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\settled-1-1798670921\\\\bill0.txt\",\n      \"to\": \"HOME\\\\jobs\\\\settled-1-1798670921\\\\paid\\\\bill0.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\settled-1-1798670921\\\\bill1.txt\",\n      \"to\": \"HOME\\\\jobs\\\\settled-1-1798670921\\\\paid\\\\bill1.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\settled-1-1798670921\\\\bill2.txt\",\n      \"to\": \"HOME\\\\jobs\\\\settled-1-1798670921\\\\paid\\\\bill2.txt\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"06ec17a08534\"\n}\nsus-uiitzj74\\jobs\\settled-1-1798670921\\paid\\bill0.txt\n- Moving bill1.txt\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\settled-1-1798670921\\bill1.txt to: HOME\\jobs\\settled-1-1798670921\\paid\\bill1.txt\n- Moving bill2.txt\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\settled-1-1798670921\\bill2.txt to: HOME\\jobs\\settled-1-1798670921\\paid\\bill2.txt\nTake the file changes back with: openpronto undo 06ec17a08534\n",
+   "files": {
+    "paid/bill0.txt": "Bill 0\nAmount: 70\nStatus: paid",
+    "paid/bill1.txt": "Bill 1\nAmount: 82\nStatus: paid",
+    "paid/bill2.txt": "Bill 2\nAmount: 87\nStatus: paid"
+   }
+  },
+  {
+   "job": "leap",
+   "seed": 1,
+   "ok": true,
+   "seconds": 9.9,
+   "said": "{\n  \"answer\": \"The code in `HOME\\\\jobs\\\\leap-1-1798670921\\\\dates.py` is now:\\n\\n```python\\ndef days_in(month, year):\\n    if month == 2:\\n        return 29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28\\n    return 30 if month in (4, 6, 9, 11) else 31\\n```\\n\\n*Checked on disk: 2 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\leap-1-1798670921\\\\dates.py\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\leap-1-1798670921\\\\dates.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"7e46b1073c59\"\n}\nes.py\n- Running code in the sandbox\n- Editing dates.py\nAllowed by --allow-changes-in: In HOME\\jobs\\leap-1-1798670921\\dates.py, replace: def days_in(month, year): if month == 2: return 29 if year % 4 == 0 else 28 return 30 if month in (4, 6, \n- Editing dates.py\nAllowed by --allow-changes-in: In HOME\\jobs\\leap-1-1798670921\\dates.py, replace everywhere: def days_in(month, year): if month == 2: is_leap = (year % 4 == 0 and (year % 100 != 0 or year\nTake the file changes back with: openpronto undo 7e46b1073c59\n",
+   "files": {
+    "dates.py": "def days_in(month, year):\n    if month == 2:\n        return 29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28\n    return 30 if month in (4, 6, 9, 11) else 31\n\n\n"
+   }
+  },
+  {
+   "job": "streak",
+   "seed": 1,
+   "ok": true,
+   "seconds": 8.9,
+   "said": "{\n  \"answer\": \"6\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\streak-1-1798670921\\\\streak.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"b9eaeb27c31b\"\n}\n- Reading runs.txt\n- Running code in the sandbox\n- Writing streak.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\streak-1-1798670921\\streak.txt with this text: 6\nTake the file changes back with: openpronto undo b9eaeb27c31b\n",
+   "files": {
+    "streak.txt": "6"
+   }
+  },
+  {
+   "job": "portions",
+   "seed": 2,
+   "ok": true,
+   "seconds": 4.8,
+   "said": "{\n  \"answer\": \"Pudding for 4 people\\n\\n- 240 g oats\\n- 190 g rice\\n- 270 g butter\\n- 460 g milk\\n- 580 g sugar\\n\\nBake for 40 minutes at 180 degrees.\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\portions-2-1798670921\\\\recipe.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"361296d28446\"\n}\n- Reading recipe.txt\n- Writing recipe.txt\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\portions-2-1798670921\\recipe.txt (125 bytes now) with this text (126 bytes): Pudding for 4 people - 240 g oats - 190 g rice\n- Reading recipe.txt\nTake the file changes back with: openpronto undo 361296d28446\n",
+   "files": {
+    "recipe.txt": "Pudding for 4 people\n\n- 240 g oats\n- 190 g rice\n- 270 g butter\n- 460 g milk\n- 580 g sugar\n\nBake for 40 minutes at 180 degrees."
+   }
+  },
+  {
+   "job": "turned",
+   "seed": 2,
+   "ok": true,
+   "seconds": 14.8,
+   "said": "{\n  \"answer\": \"The table has been transposed and saved to `HOME\\\\jobs\\\\turned-2-1798670921\\\\turned.csv`.\\n\\n**Content of `turned.csv`:**\\n```csv\\nmonth,ink,tea,salt\\nJan,45,8,76\\nFeb,7,89,87\\nMar,59,31,89\\nApr,46,77,55\\n```\\n\\n*Checked on disk: 2 changes made.*\\n\\n*Compared with your request: 1 check on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\turned-2-1798670921\\\\turned.csv\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\turned-2-1798670921\\\\turned.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"79ced28c450a\"\n}\n Running code in the sandbox\n- Writing turned.csv\nAllowed by --allow-changes-in: Create HOME\\jobs\\turned-2-1798670921\\turned.csv with this text: month Jan Feb Mar Apr\n- Reading turned.csv\n- Running code in the sandbox\n- Writing turned.csv\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\turned-2-1798670921\\turned.csv (22 bytes now) with this text (69 bytes): month,ink,tea,salt Jan,45,8,76 Feb,7,89,87 Mar,59,\n- Checking the result\nTake the file changes back with: openpronto undo 79ced28c450a\n",
+   "files": {
+    "turned.csv": "month,ink,tea,salt\nJan,45,8,76\nFeb,7,89,87\nMar,59,31,89\nApr,46,77,55\n"
+   }
+  },
+  {
+   "job": "gaps",
+   "seed": 2,
+   "ok": true,
+   "seconds": 6.1,
+   "said": "{\n  \"answer\": \"The missing numbers between the lowest and the highest found in numbers.txt are:\\n\\n737\\n741\\n744\\n746\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\gaps-2-1798670921\\\\gaps.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"838cb4c2fc91\"\n}\n- Reading numbers.txt\n- Running code in the sandbox\n- Writing gaps.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\gaps-2-1798670921\\gaps.txt with this text: 737 741 744 746\nTake the file changes back with: openpronto undo 838cb4c2fc91\n",
+   "files": {
+    "gaps.txt": "737\n741\n744\n746"
+   }
+  },
+  {
+   "job": "unjson",
+   "seed": 2,
+   "ok": true,
+   "seconds": 7.0,
+   "said": "{\n  \"answer\": \"I have reviewed your request and the file content. There is one discrepancy: your request asked for the header `name,mail,points`, but the current file includes the `name` column (which was implicitly required to identify the rows, but strictly speaking, your list of headers was `name,mail,points` while the values aligned correctly).\\n\\nUpon re-reading your request: \\\"with the header name,mail,points\\\". The current file matches this exactly.\\n\\nThe file `HOME\\\\jobs\\\\unjson-2-1798670921\\\\people.csv` contains:\\nname,mail,points\\nAda,ada@elm.example,28\\nCleo,cleo@elm.example,44\\nDan,,38\\nBen,ben@oak.example,26\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\unjson-2-1798670921\\\\people.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"92ff71a47090\"\n}\n- Reading people.json\n- Running code in the sandbox\n- Writing people.csv\nAllowed by --allow-changes-in: Create HOME\\jobs\\unjson-2-1798670921\\people.csv with this text: name,mail,points Ada,ada@elm.example,28 Cleo,cleo@elm.example,44 Dan,,38 Ben,ben@oak.exampl\nTake the file changes back with: openpronto undo 92ff71a47090\n",
+   "files": {
+    "people.csv": "name,mail,points\nAda,ada@elm.example,28\nCleo,cleo@elm.example,44\nDan,,38\nBen,ben@oak.example,26\n"
+   }
+  },
+  {
+   "job": "markdown",
+   "seed": 2,
+   "ok": true,
+   "seconds": 8.7,
+   "said": "{\n  \"answer\": \"| name | count | price | value |\\n| --- | --- | --- | --- |\\n| desk | 37 | 70 | 2590 |\\n| lamp | 23 | 17 | 391 |\\n| vase | 12 | 44 | 528 |\\n| shelf | 22 | 19 | 418 |\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 1 check on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\markdown-2-1798670921\\\\goods.md\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"2ecfe500b485\"\n}\n- Planning\n- Reading goods.csv\n- Running code in the sandbox\n- Writing goods.md\nAllowed by --allow-changes-in: Create HOME\\jobs\\markdown-2-1798670921\\goods.md with this text: | name | count | price | value | | --- | --- | --- | --- | | desk | 37 | 70 | 2590 | | lamp\n- Checking the result\nTake the file changes back with: openpronto undo 2ecfe500b485\n",
+   "files": {
+    "goods.md": "| name | count | price | value |\n| --- | --- | --- | --- |\n| desk | 37 | 70 | 2590 |\n| lamp | 23 | 17 | 391 |\n| vase | 12 | 44 | 528 |\n| shelf | 22 | 19 | 418 |\n"
+   }
+  },
+  {
+   "job": "due",
+   "seed": 2,
+   "ok": true,
+   "seconds": 7.0,
+   "said": "{\n  \"answer\": \"paint the door (2026-03-21)\\nbook a table (2026-04-03)\\nmend the bike (2026-04-28)\\nvisit Kim (2026-05-09)\\ncall the bank (2026-05-25)\\nclean the attic\\nwrite to Grandma\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\due-2-1798670921\\\\tasks.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"35d83b924e24\"\n}\n- Reading tasks.txt\n- Running code in the sandbox\n- Writing tasks.txt\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\due-2-1798670921\\tasks.txt (163 bytes now) with this text (164 bytes): paint the door (2026-03-21) book a table (2026-04-03\nTake the file changes back with: openpronto undo 35d83b924e24\n",
+   "files": {
+    "tasks.txt": "paint the door (2026-03-21)\nbook a table (2026-04-03)\nmend the bike (2026-04-28)\nvisit Kim (2026-05-09)\ncall the bank (2026-05-25)\nclean the attic\nwrite to Grandma\n"
+   }
+  },
+  {
+   "job": "clock",
+   "seed": 2,
+   "ok": true,
+   "seconds": 19.1,
+   "said": "{\n  \"answer\": \"```python\\ndef clock(seconds: int) -> str:\\n    if seconds < 0:\\n        raise ValueError(\\\"Seconds cannot be negative.\\\")\\n    \\n    hours = seconds // 3600\\n    minutes = (seconds % 3600) // 60\\n    remaining_seconds = seconds % 60\\n    \\n    if hours > 0:\\n        return f\\\"{hours}:{minutes:02d}:{remaining_seconds:02d}\\\"\\n    else:\\n        return f\\\"{minutes}:{remaining_seconds:02d}\\\"\\n```\\n\\n65: 1:05\\n9: 0:09\\n3723: 1:02:03\\n-1: Seconds cannot be negative.\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\clock-2-1798670921\\\\clock.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"25c9ae74d304\"\n}\n- Writing clock.py\nAllowed by --allow-changes-in: Create HOME\\jobs\\clock-2-1798670921\\clock.py with this text: def clock(seconds: int) -> str: \"\"\" Converts a whole number of seconds into a string in HH:MM:\n- Running code in the sandbox\nTake the file changes back with: openpronto undo 25c9ae74d304\n",
+   "files": {
+    "clock.py": "def clock(seconds: int) -> str:\n    \"\"\"\n    Converts a whole number of seconds into a string in HH:MM:SS or MM:SS format.\n    \n    Args:\n        seconds (int): The number of seconds to convert.\n        \n    Returns:\n        str: The formatted time string.\n        \n    Raises:\n        ValueError: If the input seconds is a negative number.\n    \"\"\"\n    if seconds < 0:\n        raise ValueError(\"Seconds cannot be negative.\")\n    \n    hours = seconds // 3600\n    minutes = (seconds % 3600) // 60\n    remaining_seconds = seconds % 60\n    \n    if hours > 0:\n        return f\"{hours}:{minutes:02d}:{remaining_seconds:02d}\"\n    else:\n        return f\"{minutes}:{remaining_seconds:02d}\"\n\nif __name__ == \"__main__\":\n    # Test cases\n    print(f\"65 -> {clock(65)}\")          # Expected: 1:05\n    print(f\"9 -> {clock(9)}\")            # Expected: 0:09\n    print(f\"3723 -> {clock(3723)}\")      # Expected: 1:02:03\n"
+   }
+  },
+  {
+   "job": "settled",
+   "seed": 2,
+   "ok": true,
+   "seconds": 11.4,
+   "said": "{\n  \"answer\": \"The following files are in the specified directory:\\n\\nHOME\\\\jobs\\\\settled-2-1798670921 now holds 6 files.\\nDirectly in it, in no subfolder: bill2.txt, bill3.txt, bill5.txt\\nIn its subfolders:\\n  paid\\\\bill0.txt\\n  paid\\\\bill1.txt\\n  paid\\\\bill4.txt\\n\\n*Checked on disk: 4 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\settled-2-1798670921\\\\bill0.txt\",\n      \"to\": \"HOME\\\\jobs\\\\settled-2-1798670921\\\\paid\\\\bill0.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\settled-2-1798670921\\\\bill1.txt\",\n      \"to\": \"HOME\\\\jobs\\\\settled-2-1798670921\\\\paid\\\\bill1.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\settled-2-1798670921\\\\bill4.txt\",\n      \"to\": \"HOME\\\\jobs\\\\settled-2-1798670921\\\\paid\\\\bill4.txt\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"6c53ad3d736e\"\n}\nettled-2-1798670921\\paid\\bill0.txt\n- Moving bill1.txt\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\settled-2-1798670921\\bill1.txt to: HOME\\jobs\\settled-2-1798670921\\paid\\bill1.txt\n- Moving bill4.txt\n- Moving bill4.txt\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\settled-2-1798670921\\bill4.txt to: HOME\\jobs\\settled-2-1798670921\\paid\\bill4.txt\nTake the file changes back with: openpronto undo 6c53ad3d736e\n",
+   "files": {
+    "paid/bill0.txt": "Bill 0\nAmount: 86\nStatus: paid",
+    "paid/bill1.txt": "Bill 1\nAmount: 70\nStatus: paid",
+    "paid/bill4.txt": "Bill 4\nAmount: 55\nStatus: paid"
+   }
+  },
+  {
+   "job": "leap",
+   "seed": 2,
+   "ok": true,
+   "seconds": 11.3,
+   "said": "{\n  \"answer\": \"The code in `HOME\\\\jobs\\\\leap-2-1798670921\\\\dates.py` is:\\n\\n```python\\ndef days_in(month, year):\\n    if month == 2:\\n        if (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0):\\n            return 29\\n        else:\\n            return 28\\n    if month in (4, 6, 9, 11):\\n        return 30\\n    return 31\\n```\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\leap-2-1798670921\\\\dates.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"e1e4b0912814\"\n}\n- Reading dates.py\n- Running code in the sandbox\n- Editing dates.py\nAllowed by --allow-changes-in: In HOME\\jobs\\leap-2-1798670921\\dates.py, replace: def days_in(month, year): if month == 2: return 29 if year % 4 == 0 else 28 return 30 if month in (4, 6, \n- Running code in the sandbox\nTake the file changes back with: openpronto undo e1e4b0912814\n",
+   "files": {
+    "dates.py": "def days_in(month, year):\n    if month == 2:\n        if (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0):\n            return 29\n        else:\n            return 28\n    if month in (4, 6, 9, 11):\n        return 30\n    return 31\n\n"
+   }
+  },
+  {
+   "job": "streak",
+   "seed": 2,
+   "ok": true,
+   "seconds": 6.8,
+   "said": "{\n  \"answer\": \"7\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\streak-2-1798670921\\\\streak.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"89a818197e4a\"\n}\n- Reading runs.txt\n- Running code in the sandbox\n- Writing streak.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\streak-2-1798670921\\streak.txt with this text: 7\nTake the file changes back with: openpronto undo 89a818197e4a\n",
+   "files": {
+    "streak.txt": "7"
+   }
+  }
+ ]
+}

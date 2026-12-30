@@ -1,0 +1,214 @@
+{
+ "app": "pronto",
+ "model": "gemma4:12b",
+ "right": 19,
+ "rows": [
+  {
+   "job": "grades",
+   "seed": 1,
+   "ok": true,
+   "seconds": 14.1,
+   "said": "{\n  \"answer\": \"The names of the pupils who passed (average score ≥ 60) have been written to `passed.txt` in alphabetical order:\\n\\nAda\\nCy\\nFlo\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\grades-1-1798669262\\\\passed.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"38e8d058f300\"\n}\n- Reading grades.csv\n- Running code in the sandbox\n- Writing passed.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\grades-1-1798669262\\passed.txt with this text: Ada Cy Flo\nTake the file changes back with: openpronto undo 38e8d058f300\n",
+   "files": {
+    "passed.txt": "Ada\nCy\nFlo\n"
+   }
+  },
+  {
+   "job": "headers",
+   "seed": 1,
+   "ok": true,
+   "seconds": 7.2,
+   "said": "{\n  \"answer\": \"- [Faq](faq.md)\\n- [Prices](prices.md)\\n- [Setup](setup.md)\\n- [Usage](usage.md)\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 1 check on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\headers-1-1798669262\\\\index.md\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"0243b1e0ffd4\"\n}\n- Planning\n- Looking in headers-1-1798669262\n- Reading faq.md\n- Reading prices.md\n- Reading setup.md\n- Reading usage.md\n- Writing index.md\nAllowed by --allow-changes-in: Create HOME\\jobs\\headers-1-1798669262\\index.md with this text: - [Faq](faq.md) - [Prices](prices.md) - [Setup](setup.md) - [Usage](usage.md)\n- Checking the result\nTake the file changes back with: openpronto undo 0243b1e0ffd4\n",
+   "files": {
+    "index.md": "- [Faq](faq.md)\n- [Prices](prices.md)\n- [Setup](setup.md)\n- [Usage](usage.md)"
+   }
+  },
+  {
+   "job": "swap",
+   "seed": 1,
+   "ok": false,
+   "seconds": 22.3,
+   "said": "del\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\swap-1-1798669262\\\\left.txt\",\n      \"to\": \"HOME\\\\jobs\\\\swap-1-1798669262\\\\temp.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\swap-1-1798669262\\\\right.txt\",\n      \"to\": \"HOME\\\\jobs\\\\swap-1-1798669262\\\\left.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\swap-1-1798669262\\\\temp.txt\",\n      \"to\": \"HOME\\\\jobs\\\\swap-1-1798669262\\\\right.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\swap-1-1798669262\\\\left.txt\",\n      \"to\": \"HOME\\\\jobs\\\\swap-1-1798669262\\\\temp_swap_final.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\swap-1-1798669262\\\\right.txt\",\n      \"to\": \"HOME\\\\jobs\\\\swap-1-1798669262\\\\left.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\swap-1-1798669262\\\\temp_swap_final.txt\",\n      \"to\": \"HOME\\\\jobs\\\\swap-1-1798669262\\\\right.txt\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"c73688271bc5\"\n}\n file in HOME\\jobs\\swap-1-1798669262: left.txt to temp_swap_final.txt\n- Moving right.txt\nAllowed by --allow-changes-in: Rename this file in HOME\\jobs\\swap-1-1798669262: right.txt to left.txt\n- Moving temp_swap_final.txt\nAllowed by --allow-changes-in: Rename this file in HOME\\jobs\\swap-1-1798669262: temp_swap_final.txt to right.txt\n- Deleting temp_swap_final.txt\n- Reading left.txt\n- Reading right.txt\nTake the file changes back with: openpronto undo c73688271bc5\n",
+   "files": {}
+  },
+  {
+   "job": "minutes",
+   "seed": 1,
+   "ok": true,
+   "seconds": 8.1,
+   "said": "{\n  \"answer\": \"Di, 450\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\minutes-1-1798669262\\\\most.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"233505559e86\"\n}\n- Reading hours.csv\n- Running code in the sandbox\n- Writing most.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\minutes-1-1798669262\\most.txt with this text: Di, 450\n- Writing most.txt\nTake the file changes back with: openpronto undo 233505559e86\n",
+   "files": {
+    "most.txt": "Di, 450"
+   }
+  },
+  {
+   "job": "comment",
+   "seed": 1,
+   "ok": true,
+   "seconds": 7.8,
+   "said": "{\n  \"answer\": \"[server]\\nport = 8791\\ndebug = true\\ntimeout = 34\\n\\n[mail]\\ntimeout = 64\\nfrom = shop@oak.example\\n\\n*Checked on disk: 3 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\comment-1-1798669262\\\\app.ini\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\comment-1-1798669262\\\\app.ini\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\comment-1-1798669262\\\\app.ini\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"12033209e0a2\"\n}\ns\\comment-1-1798669262\\app.ini, replace: # debug = true with: debug = true\n- Changing mail.timeout in app.ini\nAllowed by --allow-changes-in: Change one setting in HOME\\jobs\\comment-1-1798669262\\app.ini: mail.timeout = 64\n- Writing app.ini\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\comment-1-1798669262\\app.ini (91 bytes now) with this text (91 bytes): [server] port = 8791 debug = true timeout = 34 [mail\n- Checking the result\nTake the file changes back with: openpronto undo 12033209e0a2\n",
+   "files": {
+    "app.ini": "[server]\nport = 8791\ndebug = true\ntimeout = 34\n\n[mail]\ntimeout = 64\nfrom = shop@oak.example"
+   }
+  },
+  {
+   "job": "common",
+   "seed": 1,
+   "ok": true,
+   "seconds": 9.4,
+   "said": "{\n  \"answer\": \"The common addresses in both `june.txt` and `july.txt` are:\\n\\nben@elm.example\\nben@oak.example\\ncat@elm.example\\njoy@elm.example\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\common-1-1798669262\\\\both.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"3cf2d158932a\"\n}\n- Reading june.txt\n- Reading july.txt\n- Running code in the sandbox\n- Writing both.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\common-1-1798669262\\both.txt with this text: ben@elm.example ben@oak.example cat@elm.example joy@elm.example\nTake the file changes back with: openpronto undo 3cf2d158932a\n",
+   "files": {
+    "both.txt": "ben@elm.example\nben@oak.example\ncat@elm.example\njoy@elm.example\n"
+   }
+  },
+  {
+   "job": "bigger",
+   "seed": 1,
+   "ok": true,
+   "seconds": 20.8,
+   "said": "{\n  \"answer\": \"HOME\\\\jobs\\\\bigger-1-1798669262 now holds 7 files.\\nDirectly in it, in no subfolder: part0.dat.txt, part2.dat.txt, part4.dat.txt, part5.dat.txt, part6.dat.txt\\nIn its subfolders:\\n  large\\\\part1.dat.txt\\n  large\\\\part3.dat.txt\\n\\n*Checked on disk: 3 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\bigger-1-1798669262\\\\part1.dat.txt\",\n      \"to\": \"HOME\\\\jobs\\\\bigger-1-1798669262\\\\large\\\\part1.dat.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\bigger-1-1798669262\\\\part3.dat.txt\",\n      \"to\": \"HOME\\\\jobs\\\\bigger-1-1798669262\\\\large\\\\part3.dat.txt\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"2057cef649b9\"\n}\n62\\large\n- Moving part1.dat.txt\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\bigger-1-1798669262\\part1.dat.txt to: HOME\\jobs\\bigger-1-1798669262\\large\\part1.dat.txt\n- Moving part3.dat.txt\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\bigger-1-1798669262\\part3.dat.txt to: HOME\\jobs\\bigger-1-1798669262\\large\\part3.dat.txt\n- Moving part4.dat.txt\nTake the file changes back with: openpronto undo 2057cef649b9\n",
+   "files": {
+    "large/part1.dat.txt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "large/part3.dat.txt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   }
+  },
+  {
+   "job": "fizz",
+   "seed": 1,
+   "ok": true,
+   "seconds": 13.7,
+   "said": "{\n  \"answer\": \"The code on disk correctly implements the fix for the logic error described.\\n\\nThe result shows:\\nOrdinary (1): 1\\nTick (5): tick\\nTock (4): tock\\nTicktock (20): ticktock\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\fizz-1-1798669262\\\\words.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"3163d1ec5a07\"\n}\n- Reading words.py\n- Editing words.py\nAllowed by --allow-changes-in: In HOME\\jobs\\fizz-1-1798669262\\words.py, replace: def label(n): if n % 5 == 0: return 'tick' if n % 4 == 0: return 'tock' if n % 5 == 0 and n % 4 == 0: ret\n- Running code in the sandbox\nTake the file changes back with: openpronto undo 3163d1ec5a07\n",
+   "files": {
+    "words.py": "def label(n):\n    if n % 5 == 0 and n % 4 == 0:\n        return 'ticktock'\n    if n % 5 == 0:\n        return 'tick'\n    if n % 4 == 0:\n        return 'tock'\n    return str(n)\n"
+   }
+  },
+  {
+   "job": "redact",
+   "seed": 1,
+   "ok": true,
+   "seconds": 5.9,
+   "said": "{\n  \"answer\": \"Call Ann at [phone] or Bob at [phone].\\nRoom 995 is free on 2026-05-04.\\nAfter six, use [phone].\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 2 checks on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\redact-1-1798669262\\\\public.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"26e297084ebe\"\n}\n- Planning\n- Reading notice.txt\n- Writing public.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\redact-1-1798669262\\public.txt with this text: Call Ann at [phone] or Bob at [phone]. Room 995 is free on 2026-05-04. After six, use [phon\n- Checking the result\nTake the file changes back with: openpronto undo 26e297084ebe\n",
+   "files": {
+    "public.txt": "Call Ann at [phone] or Bob at [phone].\nRoom 995 is free on 2026-05-04.\nAfter six, use [phone]."
+   }
+  },
+  {
+   "job": "flatten",
+   "seed": 1,
+   "ok": true,
+   "seconds": 11.5,
+   "said": "{\n  \"answer\": \"I have successfully copied every text file from the subfolders of `HOME\\\\jobs\\\\flatten-1-1798669262` into the folder `HOME\\\\jobs\\\\flatten-1-1798669262\\\\all` while keeping the originals intact.\\n\\n*Checked on disk: 5 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\flatten-1-1798669262\\\\all\\\\alp.txt\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\flatten-1-1798669262\\\\all\\\\bay.txt\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\flatten-1-1798669262\\\\all\\\\cove.txt\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\flatten-1-1798669262\\\\all\\\\dune.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"10d1001ed4f0\"\n}\ntxt with this text: alp 204\n- Writing bay.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\flatten-1-1798669262\\all\\bay.txt with this text: bay 758\n- Writing cove.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\flatten-1-1798669262\\all\\cove.txt with this text: cove 748\n- Writing dune.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\flatten-1-1798669262\\all\\dune.txt with this text: dune 935\nTake the file changes back with: openpronto undo 10d1001ed4f0\n",
+   "files": {
+    "all/alp.txt": "alp 204",
+    "all/bay.txt": "bay 758",
+    "all/cove.txt": "cove 748",
+    "all/dune.txt": "dune 935"
+   }
+  },
+  {
+   "job": "grades",
+   "seed": 2,
+   "ok": true,
+   "seconds": 8.1,
+   "said": "{\n  \"answer\": \"Ada\\nCy\\nEd\\nGil\\nHal\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\grades-2-1798669262\\\\passed.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"cf3251828fbb\"\n}\n- Reading grades.csv\n- Running code in the sandbox\n- Writing passed.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\grades-2-1798669262\\passed.txt with this text: Ada Cy Ed Gil Hal\nTake the file changes back with: openpronto undo cf3251828fbb\n",
+   "files": {
+    "passed.txt": "Ada\nCy\nEd\nGil\nHal\n"
+   }
+  },
+  {
+   "job": "headers",
+   "seed": 2,
+   "ok": true,
+   "seconds": 7.6,
+   "said": "{\n  \"answer\": \"- [Setup](setup.md)\\n- [Team](team.md)\\n- [Terms](terms.md)\\n- [Usage](usage.md)\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 1 check on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\headers-2-1798669262\\\\index.md\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"c3c8e9b13e3d\"\n}\n- Planning\n- Looking in headers-2-1798669262\n- Reading setup.md\n- Reading team.md\n- Reading terms.md\n- Reading usage.md\n- Writing index.md\nAllowed by --allow-changes-in: Create HOME\\jobs\\headers-2-1798669262\\index.md with this text: - [Setup](setup.md) - [Team](team.md) - [Terms](terms.md) - [Usage](usage.md)\n- Checking the result\nTake the file changes back with: openpronto undo c3c8e9b13e3d\n",
+   "files": {
+    "index.md": "- [Setup](setup.md)\n- [Team](team.md)\n- [Terms](terms.md)\n- [Usage](usage.md)\n"
+   }
+  },
+  {
+   "job": "swap",
+   "seed": 2,
+   "ok": true,
+   "seconds": 6.6,
+   "said": "{\n  \"answer\": \"HOME\\\\jobs\\\\swap-2-1798669262 now holds 2 files.\\nDirectly in it, in no subfolder: left.txt, right.txt\\n\\n*Checked on disk: 3 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\swap-2-1798669262\\\\left.txt\",\n      \"to\": \"HOME\\\\jobs\\\\swap-2-1798669262\\\\left.txt.tmp\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\swap-2-1798669262\\\\right.txt\",\n      \"to\": \"HOME\\\\jobs\\\\swap-2-1798669262\\\\left.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\swap-2-1798669262\\\\left.txt.tmp\",\n      \"to\": \"HOME\\\\jobs\\\\swap-2-1798669262\\\\right.txt\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"211e2e94e03f\"\n}\n- Moving left.txt\nAllowed by --allow-changes-in: Rename this file in HOME\\jobs\\swap-2-1798669262: left.txt to left.txt.tmp\n- Moving right.txt\nAllowed by --allow-changes-in: Rename this file in HOME\\jobs\\swap-2-1798669262: right.txt to left.txt\n- Moving left.txt.tmp\nAllowed by --allow-changes-in: Rename this file in HOME\\jobs\\swap-2-1798669262: left.txt.tmp to right.txt\nTake the file changes back with: openpronto undo 211e2e94e03f\n",
+   "files": {
+    "left.txt": "blue 11",
+    "right.txt": "red 98"
+   }
+  },
+  {
+   "job": "minutes",
+   "seed": 2,
+   "ok": true,
+   "seconds": 10.9,
+   "said": "{\n  \"answer\": \"Bo 540\\n\\n*Checked on disk: 2 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\minutes-2-1798669262\\\\most.txt\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\minutes-2-1798669262\\\\most.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"6e993362403b\"\n}\n- Reading hours.csv\n- Running code in the sandbox\n- Writing most.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\minutes-2-1798669262\\most.txt with this text: Bo,540\n- Writing most.txt\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\minutes-2-1798669262\\most.txt (6 bytes now) with this text (6 bytes): Bo 540\nTake the file changes back with: openpronto undo 6e993362403b\n",
+   "files": {
+    "most.txt": "Bo 540"
+   }
+  },
+  {
+   "job": "comment",
+   "seed": 2,
+   "ok": true,
+   "seconds": 36.1,
+   "said": " `[mail]` section timeout is set to `90`.\\n3. Corrected the `[server]` section timeout to `60` (reverting the previous over-broad change), ensuring that \\\"nothing else\\\" was changed from the original configuration except for the requested updates.\\n\\n**Final file content:**\\n```ini\\n[server]\\nport = 5328\\ndebug = true\\ntimeout = 60\\n\\n[mail]\\ntimeout = 90\\nfrom = shop@oak.example\\n```\\n\\n*Checked on disk: 3 changes made.*\\n\\n**Worth a look.** A second check was not sure about:\\n- Change nothing else.\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\comment-2-1798669262\\\\app.ini\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\comment-2-1798669262\\\\app.ini\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\comment-2-1798669262\\\\app.ini\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"89308717c87a\"\n}\nni, replace everywhere: timeout = 60 with: timeout = 90\n- Reading app.ini\n- Editing app.ini\nAllowed by --allow-changes-in: In HOME\\jobs\\comment-2-1798669262\\app.ini, replace: timeout = 60 with: timeout = 90\n- Reading app.ini\n- Editing app.ini\nAllowed by --allow-changes-in: In HOME\\jobs\\comment-2-1798669262\\app.ini, replace: [server] port = 5328 debug = true timeout = 90 with: [server] port = 5328 debug = true timeout = 60\n- Checking the result\nTake the file changes back with: openpronto undo 89308717c87a\n",
+   "files": {
+    "app.ini": "[server]\nport = 5328\ndebug = true\ntimeout = 60\n\n[mail]\ntimeout = 90\nfrom = shop@oak.example"
+   }
+  },
+  {
+   "job": "common",
+   "seed": 2,
+   "ok": true,
+   "seconds": 9.2,
+   "said": "{\n  \"answer\": \"The common addresses found in both `june.txt` and `july.txt` are:\\n\\ncat@elm.example\\neve@elm.example\\nfin@oak.example\\nivy@oak.example\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\common-2-1798669262\\\\both.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"7a3cdd1b284c\"\n}\n- Reading june.txt\n- Reading july.txt\n- Running code in the sandbox\n- Writing both.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\common-2-1798669262\\both.txt with this text: cat@elm.example eve@elm.example fin@oak.example ivy@oak.example\nTake the file changes back with: openpronto undo 7a3cdd1b284c\n",
+   "files": {
+    "both.txt": "cat@elm.example\neve@elm.example\nfin@oak.example\nivy@oak.example"
+   }
+  },
+  {
+   "job": "bigger",
+   "seed": 2,
+   "ok": true,
+   "seconds": 6.9,
+   "said": "{\n  \"answer\": \"The files in HOME\\\\jobs\\\\bigger-2-1798669262 that are larger than 3450 bytes have been moved into a new subfolder called large. The remaining files stay in the parent directory.\\n\\n*Checked on disk: 3 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\bigger-2-1798669262\\\\part1.dat.txt\",\n      \"to\": \"HOME\\\\jobs\\\\bigger-2-1798669262\\\\large\\\\part1.dat.txt\"\n    },\n    {\n      \"action\": \"move_path\",\n      \"path\": \"HOME\\\\jobs\\\\bigger-2-1798669262\\\\part3.dat.txt\",\n      \"to\": \"HOME\\\\jobs\\\\bigger-2-1798669262\\\\large\\\\part3.dat.txt\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"44251cdf1c1c\"\n}\n\\jobs\\bigger-2-1798669262\\large\n- Moving part1.dat.txt\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\bigger-2-1798669262\\part1.dat.txt to: HOME\\jobs\\bigger-2-1798669262\\large\\part1.dat.txt\n- Moving part3.dat.txt\nAllowed by --allow-changes-in: Move this: HOME\\jobs\\bigger-2-1798669262\\part3.dat.txt to: HOME\\jobs\\bigger-2-1798669262\\large\\part3.dat.txt\nTake the file changes back with: openpronto undo 44251cdf1c1c\n",
+   "files": {
+    "large/part1.dat.txt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "large/part3.dat.txt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   }
+  },
+  {
+   "job": "fizz",
+   "seed": 2,
+   "ok": true,
+   "seconds": 16.8,
+   "said": "{\n  \"answer\": \"label(1)  -> 1\\nlabel(4)  -> tick\\nlabel(5)  -> tock\\nlabel(20) -> ticktock\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\fizz-2-1798669262\\\\words.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"bbc75bc23a0e\"\n}\n- Reading words.py\n- Editing words.py\nAllowed by --allow-changes-in: In HOME\\jobs\\fizz-2-1798669262\\words.py, replace: def label(n): if n % 4 == 0: return 'tick' if n % 5 == 0: return 'tock' if n % 4 == 0 and n % 5 == 0: ret\n- Running code in the sandbox\nTake the file changes back with: openpronto undo bbc75bc23a0e\n",
+   "files": {
+    "words.py": "def label(n):\n    if n % 4 == 0 and n % 5 == 0:\n        return 'ticktock'\n    if n % 4 == 0:\n        return 'tick'\n    if n % 5 == 0:\n        return 'tock'\n    return str(n)\n"
+   }
+  },
+  {
+   "job": "redact",
+   "seed": 2,
+   "ok": true,
+   "seconds": 5.4,
+   "said": "{\n  \"answer\": \"Call Ann at [phone] or Bob at [phone].\\nRoom 255 is free on 2026-05-04.\\nAfter six, use [phone].\\n\\n*Checked on disk: 1 change made.*\\n\\n*Compared with your request: 2 checks on disk passed. Totals and wording aren't checked, so have a quick look.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\redact-2-1798669262\\\\public.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"2ed2ef821bf1\"\n}\n- Planning\n- Reading notice.txt\n- Writing public.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\redact-2-1798669262\\public.txt with this text: Call Ann at [phone] or Bob at [phone]. Room 255 is free on 2026-05-04. After six, use [phon\n- Checking the result\nTake the file changes back with: openpronto undo 2ed2ef821bf1\n",
+   "files": {
+    "public.txt": "Call Ann at [phone] or Bob at [phone].\nRoom 255 is free on 2026-05-04.\nAfter six, use [phone]."
+   }
+  },
+  {
+   "job": "flatten",
+   "seed": 2,
+   "ok": true,
+   "seconds": 11.6,
+   "said": "{\n  \"answer\": \"I have copied every text file from the subfolders of `HOME\\\\jobs\\\\flatten-2-1798669262` into the folder `HOME\\\\jobs\\\\flatten-2-1798669262\\\\all`. The original files have been preserved.\\n\\n*Checked on disk: 5 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\flatten-2-1798669262\\\\all\\\\alp.txt\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\flatten-2-1798669262\\\\all\\\\dune.txt\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\flatten-2-1798669262\\\\all\\\\edge.txt\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\flatten-2-1798669262\\\\all\\\\fjord.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"9ba42e12a5c4\"\n}\nith this text: alp 139\n- Writing dune.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\flatten-2-1798669262\\all\\dune.txt with this text: dune 700\n- Writing edge.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\flatten-2-1798669262\\all\\edge.txt with this text: edge 556\n- Writing fjord.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\flatten-2-1798669262\\all\\fjord.txt with this text: fjord 49\nTake the file changes back with: openpronto undo 9ba42e12a5c4\n",
+   "files": {
+    "all/alp.txt": "alp 139",
+    "all/dune.txt": "dune 700",
+    "all/edge.txt": "edge 556",
+    "all/fjord.txt": "fjord 49"
+   }
+  }
+ ]
+}

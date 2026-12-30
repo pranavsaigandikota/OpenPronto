@@ -268,6 +268,8 @@ def covered(name: str, args: dict, folder: Path | None) -> bool:
             return False
         for one in pc_tools._several(raw) if key == "source" or name == "delete_path" else [raw]:
             p = pc_tools._path(one)
+            if name == "copy_path" and key == "source" and str(p).lower() in pc_tools._results:
+                continue                    # Pronto's own code made it for this job
             if name == "delete_path" and p.is_dir():
                 return False                # a whole folder is always asked, as in the window
             group = name == "edit_file" and pc_tools._is_group(p)

@@ -3724,6 +3724,8 @@ class WorkspaceWindow(QWidget):
         outcomes: dict[tuple, int] = {}
         misses: dict[str, int] = {}    # searches of one folder that found nothing
         ran_out = False
+        before: dict[Path, str] = {}    # the files this job changed, as they were
+        off_told, same_again = 0, 0
         approve_all = (stage or {}).get("approve_all") or file_guard.ApproveAll()
         changes: list[tuple[str, str, str]] = []     # every step meant to change something: (tool, what, why it failed or "")
         began = time.time()
@@ -3985,17 +3987,27 @@ class WorkspaceWindow(QWidget):
                     reviews_code = try_it = allowed is None and not used_calculate and pc_tools.code_to_try(places)
                     if try_it and not any(t["function"]["name"] == "run_code" for t in tools):
                         tools = [*tools, pc_tools.RUN_CODE]
+                    off = pc_tools.looks_off(typed, places, before)
+                    off_told += bool(off)
                     if state:
                         msgs.append({"role": "assistant", "content": text})
                         msgs.append({"role": "user", "content": (
                             "Before I accept that, this is the result on disk right now:\n\n" + state + "\n\nCompare it with my request, part by part: "
                             "what is in it, the order, and the form I gave, down to a column too many or a space around a sign. "
+                            + ("This is not right yet:\n- " + "\n- ".join(off) + "\n" if off else "") +
                             "If anything I asked for is missing, left over or wrong, fix it now with your tools. If it is all done, give "
                             "your final answer, and say only what this result shows."
                             + (" It came out of your code, which ran without an error, so don't work it out or open the files a second time unless you see a mistake here." if pc_tools.worked_out_by_code(msgs) else "")
                             + (f"\n\n{pc_tools.TRY_CODE}" if try_it else "") + pc_tools.UNSEEN_DRAFT)})
                         self.stream_chunk.emit(key, shown(""))
                         continue
+                if may_go_on and 0 < off_told < 3 and not denied and (off := pc_tools.looks_off(typed, places, before)):
+                    off_told += 2
+                    msgs.append({"role": "assistant", "content": text})
+                    msgs.append({"role": "user", "content": "This is still not right:\n- " + "\n- ".join(off) + "\nWrite the file again with that put right, then give the final answer. "
+                                 "If I really asked for it to be like this, say so." + pc_tools.UNSEEN_DRAFT})
+                    self.stream_chunk.emit(key, shown(""))
+                    continue
                 if may_go_on and changes and not left_told and not denied and (still := pc_tools.still_there(typed, places)):
                     left_told = True
                     msgs.append({"role": "assistant", "content": text})
@@ -4073,7 +4085,12 @@ class WorkspaceWindow(QWidget):
                     elif not points_asked and (left_out := pc_tools.points_left_out(typed, name, args, files_read)):
                         result, points_asked = left_out, True
                     elif needs_ok and operation in attempted_actions:
-                        result = pc_tools.SAME_AGAIN if pc_tools.says_the_same(name, args) else "Repeated action withheld. Verify the earlier result before trying again."
+                        result = "Repeated action withheld. Verify the earlier result before trying again."
+                        if pc_tools.says_the_same(name, args):
+                            same_again += 1
+                            result = "\n".join([pc_tools.SAME_AGAIN, *pc_tools.looks_off(typed, places, before)])
+                            if same_again >= 2:         # Gemma 4 12B wrote the same four lines twenty times over
+                                budget = min(budget, round_no + 1)
                     else:
                         if needs_ok:
                             # A different action changes the situation, so an earlier one may be worth repeating.
@@ -4115,6 +4132,8 @@ class WorkspaceWindow(QWidget):
                             changing = pc_tools.is_change(name, args)
                             if changing:
                                 cut_off.jobs().about_to(key, pc_tools.describe(name, args))
+                                if was_there := pc_tools.text_before(name, args):
+                                    before.setdefault(*was_there)
                             result = pc_tools.run(name, args, approve=approve_action, user_text=last_user, typed=trust.typed, turn_id=record.id, trust=trust)
                             if changing:
                                 cut_off.jobs().did(key, "" if pc_tools.did_not_work(name, args, str(result)) else pc_tools.what_happened(name, args))

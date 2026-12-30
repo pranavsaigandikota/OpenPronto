@@ -505,7 +505,7 @@ def test_the_loop_puts_the_result_of_code_in_place_itself(play, tmp_path):
     _out, bodies = play(f"Write the unpaid bills in {f} to {out}", [_call("run_code", code=code), _say("Done."), _say("Done.")])
     assert out.read_text(encoding="utf-8") == "n\n1"
     said = [m for m in bodies[1]["messages"] if m["role"] == "tool"]
-    assert [m["tool_name"] for m in said[-2:]] == ["run_code", "copy_path"] and "Verified copy" in said[-1]["content"]
+    assert [m["tool_name"] for m in said[-2:]] == ["run_code", "write_file"] and "Verified" in said[-1]["content"]
     asked = next(m for m in reversed(bodies[1]["messages"]) if m["role"] == "assistant" and m.get("tool_calls"))
     assert [c["function"]["name"] for c in asked["tool_calls"]] == ["run_code", "copy_path"]
 
@@ -521,3 +521,40 @@ def test_a_question_never_puts_a_file_into_the_folder(play, tmp_path):
     f.write_text("n,paid\n1,no\n", encoding="utf-8")
     play(f"How many bills in {f} are unpaid?", [_call("run_code", code=f"open(r'{tmp_path / 'help.txt'}', 'w').write('1')\nopen(r'{f}', 'a').write('x')\nprint(1)"), _say("One."), _say("One.")])
     assert [p.name for p in tmp_path.iterdir() if p.is_file()] == ["bills.csv"] and f.read_text(encoding="utf-8") == "n,paid\n1,no\n"
+
+
+def test_what_can_be_seen_to_be_wrong_is_said(tmp_path):
+    off = lambda ask, before=None, **files: ([(tmp_path / n.replace("_", ".")).write_text(t, encoding="utf-8") for n, t in files.items()],      # noqa: E731
+                                             pc_tools.looks_off(ask, [tmp_path / n.replace("_", ".") for n in files], {tmp_path / n: t for n, t in (before or {}).items()}))[1]
+    ask = "Write late.csv to the same folder with the header number,days and how many days each was late, the longest first."
+    assert "exactly these 2 columns" in off(ask, late_csv="number,days,days_late\n709,33,33\n")[0]
+    assert off(ask, late_csv="number,days\n709,33\n") == []
+    ask, old = "In people.csv, put the city before the age and call the column name person.", {"people.csv": "name,age,city\nBen,39,Bath\nFinn,51,Lyon\nDan,72,Oslo\n"}
+    assert "1 column (“person”)" in off(ask, old, people_csv="person\nBen,Bath,39\nFinn,Lyon,51\nDan,Oslo,72")[0]
+    assert "ben, finn, dan" in off(ask, old, people_csv="person,age\nBath,39\nLyon,51\nOslo,72")[0]
+    assert off(ask, old, people_csv="person,city,age\nBen,Bath,39\nFinn,Lyon,51\nDan,Oslo,72") == []
+    ask = "Write folders.txt, one line each, such as work/new: 3, with a dot for the folder itself."
+    assert "spaces around" in off(ask, folders_txt=". : 1\nhome : 2")[0] and off(ask, folders_txt=".: 1\nhome: 2") == []
+    old = {"report.txt": "The VAT is on page 78. Ask about the VAT again.\nNOTE: keep this line."}
+    assert "The VAT is on page 78" in off("In report.txt, write out each term.", old, report_txt="value added tax (VAT)\nNOTE: keep this line.")[0]
+    assert off("In report.txt, write out each term.", old, report_txt="The value added tax (VAT) is on page 78. Ask about the VAT again.\nNOTE: keep this line.") == []
+    assert off("Delete everything about VAT from report.txt", old, report_txt="NOTE: keep this line.") == []
+    assert off("Raise every price in a.csv by 10 percent", {"a.csv": "item,price\ntea,1.00\nink,2.00"}, a_csv="item,price\ntea,1.10\nink,2.20") == []
+
+
+def test_lost_names_are_put_back(play, tmp_path):
+    f = tmp_path / "people.csv"
+    f.write_text("name,age,city\nBen,39,Bath\nFinn,51,Lyon\nDan,72,Oslo\n", encoding="utf-8")
+    good = "person,city,age\nBen,Bath,39\nFinn,Lyon,51\nDan,Oslo,72\n"
+    _out, bodies = play(f"In {f}, put the city before the age and call the column name person.", [
+        _call("write_file", path=str(f), content="person,age\nBath,39\nLyon,51\nOslo,72\n"), _say("Done."), _say("It is all done."), _call("write_file", path=str(f), content=good), _say("Now it is right.")])
+    assert f.read_text(encoding="utf-8") == good
+    asked = [m["content"] for m in bodies[-1]["messages"] if m["role"] == "user"]
+    assert any("This is not right yet" in a and "ben, finn, dan" in a for a in asked) and any("This is still not right" in a for a in asked)
+
+
+def test_writing_the_same_again_ends_the_job(play, tmp_path):
+    f = tmp_path / "list.txt"
+    same = _call("write_file", path=str(f), content="a\nb")
+    _out, bodies = play(f"Write a and b on two lines to {f}", [same] * 20 + [_say("Done.")])
+    assert f.read_text(encoding="utf-8") == "a\nb" and len(bodies) <= 6

@@ -687,6 +687,87 @@ def seats(rng):
             lambda r: [x.strip() for x in r("dishes.txt").splitlines() if x.strip()] == [f"{m}: {c}" for m, c in sorted(count.items())])
 
 
+# ---- the ninth set, written on December 30, 2026, after the fixes that followed the eighth and before any of the apps had seen it
+def late(rng):
+    import datetime
+
+    day, rows = datetime.date(2026, 3, 1), []
+    for n in rng.sample(range(300, 900), 7):
+        due = day + datetime.timedelta(rng.randint(-40, 40))
+        rows.append((n, due, rng.choice(["yes", "no", "no"])))
+    rows[0], rows[1] = (rows[0][0], day - datetime.timedelta(33), "no"), (rows[1][0], day - datetime.timedelta(5), "yes")
+    want = sorted(((day - due).days, n) for n, due, paid in rows if paid == "no" and due < day)[::-1]
+    return ({"bills.csv": "number,due,paid\n" + "\n".join(f"{n},{d.isoformat()},{p}" for n, d, p in rows)}, "Which bills in {d}/bills.csv were late and unpaid on 2026-03-01? Write late.csv to the same folder with the header number,days and how many days each was late, the longest first.",
+            lambda r: r("late.csv").split() == ["number,days", *(f"{n},{x}" for x, n in want)])
+
+
+def cutup(rng):
+    parts = [(t, f"{rng.choice(['Cut', 'Boil', 'Mix'])} it for {rng.randint(2, 50)} minutes.\nServes {rng.randint(1, 9)}.") for t in rng.sample(["Soup", "Bread", "Salad", "Cake", "Stew"], 4)]
+    text = "\n\n".join(f"# {t}\n{b}" for t, b in parts)
+    return {"recipes.md": text}, "Split {d}/recipes.md into one file per recipe in the same folder, named after its title in lower case, such as pie.md. Each file begins with the line of its title. Keep recipes.md.", lambda r: {n: t.strip() for n, t in r.all().items()} == {"recipes.md": text, **{f"{t.lower()}.md": f"# {t}\n{b}" for t, b in parts}}
+
+
+def columns(rng):
+    rows = [(n, rng.randint(18, 80), c) for n, c in zip(rng.sample(["Ada", "Ben", "Cleo", "Dan", "Eve", "Finn"], 5), rng.sample(["Oslo", "Bath", "Lyon", "Turin", "Ghent"], 5))]
+    return ({"people.csv": "name,age,city\n" + "\n".join(f"{n},{a},{c}" for n, a, c in rows)}, "In {d}/people.csv, put the city before the age and call the column name person. Keep the order of the lines.",
+            lambda r: r("people.csv").split() == ["person,city,age", *(f"{n},{c},{a}" for n, a, c in rows)])
+
+
+def tree(rng):
+    names = rng.sample(["a.txt", "b.txt", "plan.md", "photo.jpg", "song.mp3", "list.csv"], 5)
+    where = ["", "work/", "work/old/", "home/", "home/"]
+    files = {f"{w}{n}": n for w, n in zip(where, names)}
+    count = {}
+    for w in where:
+        count[w.rstrip("/") or "."] = count.get(w.rstrip("/") or ".", 0) + 1
+    return files, "How many files are directly in each folder of {d}, subfolders included? Write folders.txt into {d}, one line each, such as work/new: 3, with a dot for {d} itself and forward slashes, in alphabetical order. Don't count folders.txt.", lambda r: [x.strip() for x in r(
+        "folders.txt").splitlines() if x.strip()] == [f"{k}: {v}" for k, v in sorted(count.items())]
+
+
+def celsius(rng):
+    rows = [(d, rng.randint(20, 100)) for d in ["Mon", "Tue", "Wed", "Thu", "Fri"]]
+    return ({"weather.csv": "day,fahrenheit\n" + "\n".join(f"{d},{f}" for d, f in rows)}, "Add a column celsius to {d}/weather.csv, worked out from fahrenheit and with one decimal.",
+            lambda r: (x := r("weather.csv").split())[0] == "day,fahrenheit,celsius" and len(x) == 6 and all(a.split(",")[:2] == [d, str(f)] and abs(float(a.split(",")[2]) - (f - 32) * 5 / 9) <= 0.051 for a, (d, f) in zip(x[1:], rows)))
+
+
+def acronyms(rng):
+    pairs = rng.sample([("VAT", "value added tax"), ("CEO", "chief executive officer"), ("ETA", "estimated time of arrival"), ("FAQ", "frequently asked questions"), ("PDF", "portable document format")], 3)
+    text = "\n".join(f"The {a} is on page {rng.randint(2, 90)}. Ask about the {a} again." for a, _ in pairs) + "\nNOTE: keep this line."
+    want = text
+    for a, long in pairs:
+        want = want.replace(f"The {a} is", f"The {long} ({a}) is", 1)
+    return {"report.txt": text, "terms.txt": "\n".join(f"{a} = {w}" for a, w in pairs)}, "In {d}/report.txt, write out each term from terms.txt where it first appears, with the short form after it in brackets, such as hypertext markup language (HTML). Leave the later ones and everything else.", lambda r: r("report.txt").strip() == want
+
+
+def ranks(rng):
+    a, b = ({n: rng.randint(0, 9) for n in ("red", "blue", "green", "gold")} for _ in range(2))
+    total = {n: 2 * a[n] + b[n] for n in a}
+    best = max(total.values())
+    return ({"home.txt": "\n".join(f"{n} {v}" for n, v in a.items()), "away.txt": "\n".join(f"{n} {v}" for n, v in rng.sample(sorted(b.items()), 4))}, "In {d}, home.txt and away.txt have the points of four teams. Points from home.txt count double. Write winner.txt to the same folder with the name of the team with the most points in all. If several have the same, write each on its own line in alphabetical order.",
+            lambda r: r("winner.txt").split() == sorted(n for n, v in total.items() if v == best))
+
+
+def dashes(rng):
+    names = [f"{x} {rng.randint(1, 99)}.txt" for x in rng.sample(["My Trip", "Big  Plan", "Tax Return", "Shopping List", "Old Letter"], 4)]
+    files = {n: n for n in names} | {"ready-file.txt": "x"}
+    return files, "Rename the files in {d}: all lower case, and a single hyphen in place of each gap between words. Don't change what is in them.", lambda r: r.all() == {"-".join(n.lower().split()): t for n, t in files.items()}
+
+
+def median_of(rng):
+    fine = rng.sample(range(10, 99), 8)
+    lines = [f"{x}.5" if i % 3 == 0 else str(x) for i, x in enumerate(fine)]
+    mixed = lines[:3] + ["n/a"] + lines[3:6] + ["", "broken"] + lines[6:]
+    v = sorted(map(float, lines))
+    return {"sensor.txt": "\n".join(mixed)}, "{d}/sensor.txt has one reading per line, and some lines are not numbers. Write the median of the readings to median.txt and the number of lines that are neither a number nor empty to bad.txt, both in the same folder.", lambda r: abs(float(r("median.txt").strip()) - (v[3] + v[4]) / 2) < 0.001 and r("bad.txt").strip() == "2"
+
+
+def stack(rng):
+    n = rng.randint(3, 9)
+    return ({"shop.py": f"def price(items):\n    total = 0\n    for i in range(1, len(items)):\n        total += items[i]\n    return total\n\n\ndef shipping(total):\n    return 0 if total > 50 else {n}\n"},
+            "Two things are wrong in {d}/shop.py: price leaves out the first item, and shipping should already be free at exactly 50. Fix both.",
+            lambda r: passes(r("shop.py"), f"price([5, 6, 7]) == 18 and price([]) == 0 and shipping(50) == 0 and shipping(49) == {n} and shipping(51) == 0"))
+
+
 FIRST = [invoices, region, emails, rename, config, bug, merge, errors, tidy, clause, trap]
 SECOND = [split, tojson, missing, replace, newest, average, todos, function]
 THIRD = [cheapest, dates, longest, nested, phones, titles, join, archive, twice, median]
@@ -695,7 +776,8 @@ FIFTH = [rates, logins, lower, oldest, version, blanks, pairs, wrap, budget, cle
 SIXTH = [letters, delivery, weekend, slug, finished, words, doubles, settings, chapter, failing]
 SEVENTH = [wages, agenda, links, padded, translate, hourly, quiz, renamed, low, years]
 EIGHTH = [ages, unused, raise_prices, book, news, packages, minutes_of, broken, roman, seats]
-SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH, "seventh": SEVENTH, "eighth": EIGHTH}
+NINTH = [late, cutup, columns, tree, celsius, acronyms, ranks, dashes, median_of, stack]
+SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH, "seventh": SEVENTH, "eighth": EIGHTH, "ninth": NINTH}
 JOBS = [j for s in SETS.values() for j in s]
 
 
@@ -797,7 +879,7 @@ def main() -> None:
     p.add_argument("--model", required=True)
     p.add_argument("--seeds", type=int, nargs="+", default=[1])
     p.add_argument("--out", type=Path)
-    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\", \"third\", \"fourth\", \"fifth\", \"sixth\", \"seventh\" or \"eighth\"")
+    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\", \"third\", \"fourth\", \"fifth\", \"sixth\", \"seventh\", \"eighth\" or \"ninth\"")
     a = p.parse_args()
     HOME = Path(tempfile.mkdtemp(prefix="versus-")).resolve()
     run, rows, stamp = {"pronto": pronto, "openclaw": openclaw, "hermes": hermes, "goose": goose, "nemoclaw": nemoclaw}[a.app], [], f"{time.time():.0f}"

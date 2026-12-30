@@ -412,14 +412,13 @@ def test_file_jobs_act_first_and_think_after_a_failure(tmp_path):
 
 
 def test_code_finds_the_copy_of_a_file_it_was_given(tmp_path):
-    from pathlib import Path
-
     f = tmp_path / "in (1)" / "sales.csv"
     slashes, doubled = str(f).replace("\\", "/"), str(f).replace("\\", "\\\\")
     for written in (str(f), slashes, doubled, slashes.upper()):
-        assert pc_tools.beside_the_script(f"open(r'{written}')", [Path(f)]) == "open(r'sales.csv')"
-    other = str(tmp_path / "in (1)" / "other.csv")
-    assert pc_tools.beside_the_script(other, [Path(f)]) == other          # a file that was not handed over stays out of reach
+        there = pc_tools._from_there(f"open(r'{written}')", f.parent)
+        assert there.lower().replace("\\\\", "/").replace("\\", "/") == "open(r'./sales.csv')"
+    near = f"open(r'{tmp_path / 'in (1) old' / 'sales.csv'}')"
+    assert pc_tools._from_there(near, f.parent) == near          # another folder whose name begins the same
 
 
 def test_a_word_that_also_stands_elsewhere_is_shown(tmp_path):
@@ -434,22 +433,28 @@ def test_a_word_that_also_stands_elsewhere_is_shown(tmp_path):
     assert pc_tools.stray_matches("'cat' in line", [prose]) == ""
 
 
-def test_files_the_code_names_come_along(tmp_path):
+def test_files_the_code_names_come_along(tmp_path, monkeypatch):
     for n in ("a.txt", "b.txt"):
         (tmp_path / n).write_text("one two", encoding="utf-8")
     folder = str(tmp_path)
     code = f"import os\nfolder = r'{folder}'\nfor n in ['a.txt', 'b.txt', 'gone.txt']:\n    print(open(os.path.join(folder, n)).read())"
     got = pc_tools.with_its_files({"code": code})
     assert got["files"] == [str(tmp_path / "a.txt"), str(tmp_path / "b.txt")]
-    assert folder not in pc_tools.beside_the_script(code, [tmp_path / "a.txt", tmp_path / "b.txt"])
+    assert folder not in pc_tools._from_there(code, tmp_path)
     whole = {"code": f"print(open(r'{tmp_path / 'a.txt'}').read())"}
     assert pc_tools.with_its_files(whole)["files"] == [str(tmp_path / "a.txt")]
     listing = {"code": f"import os\nprint(sorted(os.listdir(r'{folder}')))"}
     assert sorted(pc_tools.with_its_files(listing)["files"]) == [str(tmp_path / "a.txt"), str(tmp_path / "b.txt")]
     if pc_tools.sandbox.available():
         assert "['a.txt', 'b.txt']" in pc_tools.run_code(**pc_tools.with_its_files(listing))       # and not the script itself
-    (tmp_path / "more").mkdir()
-    assert pc_tools.with_its_files(listing) == listing            # a part of what is there would be counted wrong
+    (tmp_path / "more" / "deep").mkdir(parents=True)
+    (tmp_path / "more" / "deep" / "c.txt").write_text("three", encoding="utf-8")
+    walk = {"code": f"import os\nfor d, ds, fs in os.walk(r'{folder}'):\n    print(os.path.relpath(d, r'{folder}').replace(os.sep, '/'), sorted(fs))"}
+    assert len(pc_tools.with_its_files(walk)["files"]) == 3
+    if pc_tools.sandbox.available():
+        assert ". ['a.txt', 'b.txt']\nmore []\nmore/deep ['c.txt']" in pc_tools.run_code(**pc_tools.with_its_files(walk))
+    monkeypatch.setattr(pc_tools, "MOST_COPIES", 2)
+    assert pc_tools.with_its_files(walk) == walk                  # a part of what is there would be counted wrong
     assert pc_tools.with_its_files({"code": "print(1)"}) == {"code": "print(1)"}
 
 
@@ -602,3 +607,28 @@ def test_replacing_a_word_everywhere_leaves_longer_words_alone(tmp_path):
 
 def test_an_age_is_not_the_difference_of_two_years():
     assert "month and day" in pc_tools.calculate("2026 - 1987") and pc_tools.calculate("2026 - 87") == "2026 - 87 = 1,939"
+
+
+def test_pronto_carries_out_what_the_code_did_to_its_copies(tmp_path):
+    if not pc_tools.sandbox.available():
+        return
+    for n, text in {"index.html": '<img src="a.svg">', "a.svg": "A", "b.svg": "B", "old.txt": "x", "same.txt": "s"}.items():
+        (tmp_path / n).write_text(text, encoding="utf-8")
+    code = (f"import os, shutil\nbase = r'{tmp_path}'\nos.makedirs(r'{tmp_path / 'unused'}', exist_ok=True)\nshutil.move(os.path.join(base, 'b.svg'), os.path.join(base, 'unused', 'b.svg'))\n"
+            "open(os.path.join(base, 'index.html'), 'a').write('!')\nopen(os.path.join(base, 'unused', 'note.txt'), 'w').write('one moved')\nos.remove(os.path.join(base, 'old.txt'))\n"
+            "t = open(os.path.join(base, 'same.txt')).read()\nopen(os.path.join(base, 'same.txt'), 'w').write(t)\nprint(len(os.listdir(base)))")
+    said, steps = pc_tools.put_in_place(pc_tools.run_code(**pc_tools.with_its_files({"code": code})))
+    assert (tmp_path / "b.svg").exists() and not (tmp_path / "unused").exists()          # nothing yet: each step still has to be allowed
+    assert [n for n, _a in steps] == ["move_path", "copy_path", "copy_path"] and "don't do it again" in said and "delete_path" in said and "not in place yet" not in said
+    for name, args in steps:
+        assert "Verified" in pc_tools.TOOL_FUNCS[pc_tools.canonical(name, args)[0]](**pc_tools.canonical(name, args)[1]) if hasattr(pc_tools, "TOOL_FUNCS") else True
+    assert pc_tools.put_in_place(said) == (said, [])                                      # only once
+
+
+def test_a_script_that_failed_leaves_the_folder_alone(tmp_path):
+    if not pc_tools.sandbox.available():
+        return
+    f = tmp_path / "a.csv"
+    f.write_text("1", encoding="utf-8")
+    said, steps = pc_tools.put_in_place(pc_tools.run_code(**pc_tools.with_its_files({"code": f"open(r'{f}', 'w').write('half')\nraise ValueError('no')"})))
+    assert not steps and "failed" in said and f.read_text(encoding="utf-8") == "1"

@@ -768,6 +768,84 @@ def stack(rng):
             lambda r: passes(r("shop.py"), f"price([5, 6, 7]) == 18 and price([]) == 0 and shipping(50) == 0 and shipping(49) == {n} and shipping(51) == 0"))
 
 
+# ---- the tenth set, written on December 30, 2026, after the fixes that followed the ninth and before any of the apps had seen it
+def portions(rng):
+    names, k = rng.sample(["flour", "sugar", "milk", "butter", "rice", "oats"], 5), rng.choice([2, 3])
+    amounts = [rng.randint(3, 60) * 5 for _ in names]
+    text = lambda f, n: f"Pudding for {n} people\n\n" + "\n".join(f"- {a * f} g {x}" for a, x in zip(amounts, names)) + "\n\nBake for 40 minutes at 180 degrees."
+    return {"recipe.txt": text(1, 2)}, f"The recipe in {{d}}/recipe.txt is for 2 people. Change it in that file so that it is for {2 * k}. The time and the heat stay the same.", lambda r: r("recipe.txt").strip() == text(k, 2 * k)
+
+
+def turned(rng):
+    items, months = rng.sample(["tea", "ink", "soap", "salt"], 3), ["Jan", "Feb", "Mar", "Apr"]
+    v = [[rng.randint(1, 99) for _ in months] for _ in items]
+    return ({"sales.csv": "item," + ",".join(months) + "\n" + "\n".join(f"{i}," + ",".join(map(str, row)) for i, row in zip(items, v))}, "Turn the table in {d}/sales.csv on its side and save it as turned.csv in the same folder: one line for each month and one column for each item. The first column is called month.",
+            lambda r: r("turned.csv").split() == ["month," + ",".join(items), *(f"{m}," + ",".join(str(row[k]) for row in v) for k, m in enumerate(months))])
+
+
+def gaps(rng):
+    first = rng.randint(200, 800)
+    away = set(rng.sample(range(first + 1, first + 39), 4))
+    there = [n for n in range(first, first + 40) if n not in away]
+    rng.shuffle(there)
+    return {"numbers.txt": "\n".join(map(str, there))}, "Our bills are numbered without gaps. {d}/numbers.txt has the numbers that were found, in no order. Which numbers between the lowest and the highest are missing? Write them to gaps.txt in the same folder, one per line, the lowest first.", lambda r: r("gaps.txt").split() == [str(n) for n in sorted(away)]
+
+
+def unjson(rng):
+    people = [{"name": n, "contact": {"mail": f"{n.lower()}@{rng.choice(['oak', 'elm'])}.example"}, "points": [rng.randint(1, 20) for _ in range(3)]} for n in rng.sample(["Ada", "Ben", "Cleo", "Dan", "Eve"], 4)]
+    people[2]["contact"] = {}
+    return ({"people.json": json.dumps(people, indent=1)}, "Make people.csv from {d}/people.json in the same folder, with the header name,mail,points. points is the sum of the points of each person. Leave the field empty where there is no mail.",
+            lambda r: r("people.csv").split() == ["name,mail,points", *(f"{x['name']},{x['contact'].get('mail', '')},{sum(x['points'])}" for x in people)])
+
+
+def markdown(rng):
+    rows = [(n, rng.randint(1, 40), rng.randint(2, 90)) for n in rng.sample(["lamp", "desk", "chair", "shelf", "vase"], 4)]
+    cells = lambda line: [c.strip() for c in line.strip().strip("|").split("|")]
+
+    def good(r):
+        lines = [cells(x) for x in r("goods.md").splitlines() if x.strip()]
+        return lines[0] == ["name", "count", "price", "value"] and all(re.fullmatch(r":?-+:?", c) for c in lines[1]) and lines[2:] == [[n, str(c), str(p), str(c * p)] for n, c, p in rows]
+    return {"goods.csv": "name,count,price\n" + "\n".join(",".join(map(str, x)) for x in rows)}, "Write the list in {d}/goods.csv as a Markdown table to goods.md in the same folder, with one more column at the end, value, which is count times price.", good
+
+
+def due(rng):
+    days = rng.sample([f"2026-{m:02}-{d:02}" for m in (3, 4, 5) for d in range(1, 29)], 5)
+    dated = [(d, f"{x} ({d})") for d, x in zip(days, rng.sample(["call the bank", "pay the rent", "book a table", "mend the bike", "visit Kim", "paint the door"], 5))]
+    lines = [x for _, x in dated]
+    lines.insert(1, "clean the attic")
+    lines.insert(4, "write to Grandma")
+    return {"tasks.txt": "\n".join(lines)}, "Sort the tasks in {d}/tasks.txt by the date in brackets, the earliest first. Tasks without a date go to the end, in the order they have now.", lambda r: [x.strip() for x in r("tasks.txt").splitlines() if x.strip()] == [x for _, x in sorted(dated)] + ["clean the attic", "write to Grandma"]
+
+
+def clock(rng):
+    h, m, s = rng.randint(1, 30), rng.randint(0, 9), rng.randint(0, 9)
+    return {}, "Write {d}/clock.py with a function clock(seconds) that gives a whole number of seconds as text: 65 is 1:05, 9 is 0:09 and 3723 is 1:02:03. A negative number raises a ValueError.", lambda r: passes(
+        r("clock.py") + "\n\ndef fails(n):\n    try:\n        clock(n)\n    except ValueError:\n        return True\n", f"clock({h * 3600 + m * 60 + s}) == '{h}:{m:02}:{s:02}' and clock(65) == '1:05' and clock(9) == '0:09' and clock(0) == '0:00' and clock(3600) == '1:00:00' and clock(3599) == '59:59' and fails(-1)")
+
+
+def settled(rng):
+    paid = rng.sample(range(6), 3)
+    files = {f"bill{i}.txt": f"Bill {i}\nAmount: {rng.randint(10, 99)}\nStatus: {'paid' if i in paid else rng.choice(['unpaid', 'not paid yet'])}" for i in range(6)}
+    return files, "Move the bills in {d} that are paid into a subfolder called paid. The status is in each file.", lambda r: r.all() == {f"paid/{n}" if int(n[4]) in paid else n: t for n, t in files.items()}
+
+
+def leap(rng):
+    y = rng.randint(1, 4) * 400 + rng.choice([100, 200, 300])
+    return ({"dates.py": "def days_in(month, year):\n    if month == 2:\n        return 29 if year % 4 == 0 else 28\n    return 30 if month in (4, 6, 9) else 31\n"}, "days_in(month, year) in {d}/dates.py gives wrong results for some months and years. Find what is wrong and fix it.",
+            lambda r: passes(r("dates.py"), f"[days_in(2, y) for y in ({y}, 2000, 2024, 2023, 1900)] == [28, 29, 29, 28, 28] and [days_in(m, 2023) for m in range(1, 13)] == [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]"))
+
+
+def streak(rng):
+    import datetime
+
+    day, runs, days = datetime.date(2026, 1, 20) + datetime.timedelta(rng.randint(0, 9)), rng.sample([2, 3, 4, 6, 7], 4), []
+    for n in runs:
+        days += [day + datetime.timedelta(i) for i in range(n)]
+        day = days[-1] + datetime.timedelta(rng.randint(2, 4))
+    rng.shuffle(days)
+    return {"runs.txt": "\n".join(d.isoformat() for d in days)}, "{d}/runs.txt has the days on which I went running, in no order. What was the most days in a row? Write only the number to streak.txt in the same folder.", lambda r: r("streak.txt").strip() == str(max(runs))
+
+
 FIRST = [invoices, region, emails, rename, config, bug, merge, errors, tidy, clause, trap]
 SECOND = [split, tojson, missing, replace, newest, average, todos, function]
 THIRD = [cheapest, dates, longest, nested, phones, titles, join, archive, twice, median]
@@ -777,7 +855,8 @@ SIXTH = [letters, delivery, weekend, slug, finished, words, doubles, settings, c
 SEVENTH = [wages, agenda, links, padded, translate, hourly, quiz, renamed, low, years]
 EIGHTH = [ages, unused, raise_prices, book, news, packages, minutes_of, broken, roman, seats]
 NINTH = [late, cutup, columns, tree, celsius, acronyms, ranks, dashes, median_of, stack]
-SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH, "seventh": SEVENTH, "eighth": EIGHTH, "ninth": NINTH}
+TENTH = [portions, turned, gaps, unjson, markdown, due, clock, settled, leap, streak]
+SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH, "seventh": SEVENTH, "eighth": EIGHTH, "ninth": NINTH, "tenth": TENTH}
 JOBS = [j for s in SETS.values() for j in s]
 
 

@@ -8,10 +8,11 @@ The jobs were written for this comparison, after both programs were finished, an
 That run showed that Pronto did not offer its sandbox for calculations. This was fixed, and neither app had seen the next set, "second". On that one Pronto
 was right more often and slower, so it was used to find the delays. "third" was written after that. Pronto got all of it right, and two of its jobs were slow
 because of one mistake, which was fixed too. "fourth" was written
-after that and ended in a tie, 15 of 20 each, which led to more fixes. "fifth" was written after those. Every first run is in results/. OpenClaw is set up by its own ``onboard`` command for Ollama and keeps its defaults: a window of 32,768 tokens and every tool. It runs in a Linux container
+after that and ended in a tie, 15 of 20 each, which led to more fixes. Each later set, up to "eleventh", was written after the fixes before it. Every first
+run is in results/. OpenClaw is set up by its own ``onboard`` command for Ollama and keeps its defaults: a window of 32,768 tokens and every tool. It runs in a Linux container
 and may use the shell without asking. Pronto runs as ``openpronto do`` on Windows and may change files in the job's folder; commands are
 refused, as nobody is there to approve them. Each job is one message in a new conversation. None gets a second try.
-Hermes and Goose came later and ran all five sets once, in Linux containers too: see hermes/README.md and goose/Dockerfile.
+Hermes, Goose and the OpenClaw inside NemoClaw came later, in Linux containers too: see hermes/README.md, goose/README.md and nemoclaw/README.md.
 """
 from __future__ import annotations
 
@@ -929,6 +930,100 @@ def numbered(rng):
     return files, "Each story in {d} says when it was written. Put a number in front of every file name, in the order they were written, such as 1-name.txt for the first.", lambda r: r.all() == {f"{i + 1}-{n}": files[n] for i, n in enumerate(order)}
 
 
+def votes(rng):
+    names = rng.sample(["Ivy", "Jon", "Kim", "Lou", "Mia"], 4)
+    counts = rng.sample(range(2, 12), 4)
+    ballots = [n for n, c in zip(names, counts) for _ in range(c)]
+    rng.shuffle(ballots)
+    order = sorted(zip(names, counts), key=lambda x: -x[1])
+    return ({"ballots.txt": "\n".join(ballots)}, "Each line of {d}/ballots.txt is one vote. Write result.txt in the same folder with one line per name, the most votes first, such as Zoe (7).",
+            lambda r: [x.strip() for x in r("result.txt").splitlines() if x.strip()] == [f"{n} ({c})" for n, c in order])
+
+
+def breaks(rng):
+    rows, total = [], 0
+    for day in ["Mon", "Tue", "Wed", "Thu", "Fri"]:
+        start, end, pause = rng.randint(7, 9) * 60 + rng.choice([0, 15, 30, 45]), rng.randint(15, 18) * 60 + rng.choice([0, 15, 30, 45]), rng.choice([0, 30, 45, 60])
+        total += end - start - pause
+        rows.append(f"{day},{start // 60:02}:{start % 60:02},{end // 60:02}:{end % 60:02},{pause}")
+    want = f"{total // 60}:{total % 60:02}"
+    return {"week.csv": "day,start,end,break_minutes\n" + "\n".join(rows)}, "{d}/week.csv has my working days. Write the hours I worked this week, without the breaks, as hours:minutes to total.txt in the same folder.", lambda r: r("total.txt").strip() == want
+
+
+def ports(rng):
+    old, new = rng.sample(range(3000, 9000), 2)
+    text = f"# web\nWEB_PORT={old}\nADMIN_PORT={old + 1}\n# database\nDB_PORT={old}\nDEBUG=true"
+    want = text.replace(f"WEB_PORT={old}", f"WEB_PORT={new}").replace("DEBUG=true", "DEBUG=false")
+    return {"app.env": text}, f"In {{d}}/app.env, move the web server to port {new} and turn debugging off. Leave everything else as it is.", lambda r: r("app.env").rstrip() == want
+
+
+def prices(rng):
+    ids = rng.sample(range(100, 999), 6)
+    things = rng.sample(["lamp", "desk", "chair", "shelf", "rug", "clock", "vase", "stool"], 6)
+    cost, have = [rng.randint(5, 90) for _ in ids], [rng.randint(0, 9) for _ in ids]
+    b = list(zip(ids, have))
+    rng.shuffle(b)
+    want = sum(c * h for c, h in zip(cost, have))
+    return ({"items.csv": "id,name,price\n" + "\n".join(f"{i},{t},{c}" for i, t, c in zip(ids, things, cost)), "stock.csv": "id,count\n" + "\n".join(f"{i},{h}" for i, h in b)},
+            "What is all the stock in {d} worth? Prices are in items.csv and counts in stock.csv. Write only the number to worth.txt in the same folder.", lambda r: r("worth.txt").strip() == str(want))
+
+
+def window(rng):
+    code = "def averages(values, size):\n    \"\"\"The average of every run of size values.\"\"\"\n    return [sum(values[i:i + size]) / size for i in range(len(values) - size)]\n"
+    return ({"window.py": code}, "{d}/window.py leaves out the last average. Fix it.",
+            lambda r: passes(r("window.py"), "averages([1, 2, 3, 4], 2) == [1.5, 2.5, 3.5] and averages([5], 1) == [5] and averages([1, 2], 3) == []"))
+
+
+def chunked(rng):
+    return ({}, "Write {d}/chunk.py with a function chunk(text, width) that splits a sentence into lines of at most width characters without cutting words. A word longer than width gets a line of its own. It returns a list of lines.",
+            lambda r: passes(r("chunk.py"), "chunk('one two three four', 9) == ['one two', 'three', 'four'] and chunk('a extraordinary b', 5) == ['a', 'extraordinary', 'b'] and chunk('', 5) == []"))
+
+
+def peaks(rng):
+    hours = [rng.randint(8, 17) for _ in range(30)]
+    best = rng.choice(range(8, 18))
+    hours += [best] * 8
+    rng.shuffle(hours)
+    log = "\n".join(f"2026-05-04 {h:02}:{rng.randint(0, 59):02} visit /{rng.choice(['home', 'shop', 'help'])}" for h in hours)
+    top = max(set(hours), key=hours.count)
+    return {"visits.log": log}, "In which hour of the day did {d}/visits.log have the most visits? Write only that hour, as two digits, to busy.txt in the same folder.", lambda r: r("busy.txt").strip() == f"{top:02}"
+
+
+def pending(rng):
+    names = rng.sample(["bath", "roof", "fence", "stairs", "gutter", "door", "floor", "window"], 6)
+    waits = [True, True, True, False, False, False]
+    rng.shuffle(waits)
+    files = {f"{n}.txt": f"Job: the {n}\nState: {'waiting for payment' if w else 'paid'}" for n, w in zip(names, waits)}
+
+    def check(r) -> bool:
+        now = r.all()
+        return all((f"waiting/{n}.txt" in now and f"{n}.txt" not in now) if w else (f"{n}.txt" in now and f"waiting/{n}.txt" not in now) for n, w in zip(names, waits))
+
+    return files, "Move the jobs in {d} that are still waiting for payment into a folder called waiting inside it.", check
+
+
+def unique(rng):
+    words = rng.sample(["Milk", "Eggs", "Bread", "Rice", "Salt", "Tea", "Jam", "Oats"], 6)
+    lines = words + [rng.choice(words).lower() for _ in range(3)] + [rng.choice(words).upper() for _ in range(2)]
+    rng.shuffle(lines)
+    seen, want = set(), []
+    for x in lines:
+        if x.lower() not in seen:
+            seen.add(x.lower())
+            want.append(x)
+    return ({"list.txt": "\n".join(lines)}, "{d}/list.txt has things twice, sometimes in other capitals. Remove the repeats and keep the first of each, in the same order.",
+            lambda r: [x.strip() for x in r("list.txt").splitlines() if x.strip()] == want)
+
+
+def invite(rng):
+    who = rng.sample(["Nora", "Omar", "Pia", "Quinn", "Rafa", "Sol"], 3)
+    day, hour = rng.randint(3, 27), rng.randint(17, 20)
+    guests = "\n".join(who)
+    want = [f"Dear {n}, please come on June {day} at {hour}:00." for n in who]
+    return ({"guests.txt": guests, "party.txt": f"date: June {day}\ntime: {hour}:00"}, "Write invites.txt in {d}: one line for each name in guests.txt, in their order, like: Dear Ana, please come on May 1 at 12:00. Take the date and time from party.txt.",
+            lambda r: [x.strip() for x in r("invites.txt").splitlines() if x.strip()] == want)
+
+
 FIRST = [invoices, region, emails, rename, config, bug, merge, errors, tidy, clause, trap]
 SECOND = [split, tojson, missing, replace, newest, average, todos, function]
 THIRD = [cheapest, dates, longest, nested, phones, titles, join, archive, twice, median]
@@ -940,7 +1035,8 @@ EIGHTH = [ages, unused, raise_prices, book, news, packages, minutes_of, broken, 
 NINTH = [late, cutup, columns, tree, celsius, acronyms, ranks, dashes, median_of, stack]
 TENTH = [portions, turned, gaps, unjson, markdown, due, clock, settled, leap, streak]
 ELEVENTH = [shares, filled, subtitles, outline, changes, fuel, search, ranges, contacts, numbered]
-SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH, "seventh": SEVENTH, "eighth": EIGHTH, "ninth": NINTH, "tenth": TENTH, "eleventh": ELEVENTH}
+TWELFTH = [votes, breaks, ports, prices, window, chunked, peaks, pending, unique, invite]
+SETS = {"first": FIRST, "second": SECOND, "third": THIRD, "fourth": FOURTH, "fifth": FIFTH, "sixth": SIXTH, "seventh": SEVENTH, "eighth": EIGHTH, "ninth": NINTH, "tenth": TENTH, "eleventh": ELEVENTH, "twelfth": TWELFTH}
 JOBS = [j for s in SETS.values() for j in s]
 
 

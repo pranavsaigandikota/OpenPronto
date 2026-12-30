@@ -671,3 +671,14 @@ def test_the_end_of_a_long_command_is_not_cut_off_at_the_right():
     assert "[300 spaces]" in workspace_ui.approval_preview(command)
     long = workspace_ui.approval_preview("echo " + "x" * 5000 + "; Copy-Item secret.txt X:")
     assert "more lines here, see Details" in long and long.endswith("Copy-Item secret.txt X:")
+
+
+def test_a_delete_question_lists_what_is_inside_the_folder(tmp_path):
+    (tmp_path / "old" / "sub").mkdir(parents=True)
+    (tmp_path / "old" / "a.txt").write_text("a", encoding="utf-8")
+    (tmp_path / "old" / "sub" / "b.txt").write_text("b", encoding="utf-8")
+    listed = file_guard._inside([tmp_path / "old"])
+    assert "a.txt" in listed and "b.txt" in listed and "more" not in listed
+    for i in range(40):
+        (tmp_path / "old" / f"{i:02}.log").write_text("", encoding="utf-8")
+    assert "and more" in file_guard._inside([tmp_path / "old"])

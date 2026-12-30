@@ -704,6 +704,21 @@ def _big(paths: list[Path]) -> str:
     return f"{'' if whole else 'At least '}{files:,} file{'' if files == 1 else 's'}, {pc_tools._size(size)} in all."
 
 
+def _inside(paths: list[Path], most: int = 30) -> str:
+    """The names inside the folders that would be deleted, so that a yes is given knowing what goes."""
+    names, more = [], False
+    for top in (p for p in paths if p.is_dir() and not is_link(p)):
+        for base, dirs, files in os.walk(top):
+            dirs[:] = sorted(d for d in dirs if not is_link(Path(base) / d))
+            names += [shown(str((Path(base) / n).relative_to(top.parent))) for n in sorted(files)]
+            more = len(names) > most
+            if more:
+                break
+        if more:
+            break
+    return "Inside:\n" + "\n".join(names[:most]) + ("\n... and more" if more else "") if names else ""
+
+
 def _about(text: str) -> str:
     """A question that isn't about files."""
     from openpronto.tools import pc_tools
@@ -737,7 +752,8 @@ def question(name: str, args: dict, said: str, words: Callable[[], str]) -> str:
     if name == "delete_path":
         lost = [why for p in what.takes if p.exists() and (why := how_kept(p)[1])]
         note = f"Pronto can't keep a copy: {lost[0]}. After a yes it is gone for good." if lost else "It goes to Pronto's undo store or the Recycle Bin, so you can get it back."
-        return Ask(text, "delete", places=[p.parent for p in what.takes], note=" ".join(p for p in (_big(what.takes), note) if p))
+        listed = _inside(what.takes)
+        return Ask(f"{text}\n\n{listed}" if listed else text, "delete", places=[p.parent for p in what.takes], note=" ".join(p for p in (_big(what.takes), note) if p))
     touched = [*what.writes, *what.takes]
     big = _big(what.takes)
     if not big and not what.group and what.fresh and all(map(may_change, touched)) and all(may_look(q, said) for q in what.reads):

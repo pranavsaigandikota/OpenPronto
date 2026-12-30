@@ -58,6 +58,18 @@ class Refused(PermissionError):
         return str(self.args[0]) if self.args else ""
 
 
+# Files that assistants read as orders in every later job. Text that got in here once would keep working.
+STANDING_ORDERS = frozenset({"pronto.md", "buddy.md", "agents.md", "agent.md", "claude.md", "gemini.md", "soul.md", "identity.md", "memory.md", "copilot-instructions.md",
+                             ".cursorrules", ".windsurfrules", ".clinerules", "skill.md"})
+STANDING_ASK = "Assistants read this file as standing orders in every later job. You didn't mention it. Change it?"
+
+
+def standing_orders(p: Path, said: str) -> bool:
+    """Whether ``p`` steers later jobs and the user never named it."""
+    name = p.name.casefold()
+    return (name in STANDING_ORDERS or ".cursor" in {x.casefold() for x in p.parts}) and name not in (said or "").casefold()
+
+
 class Ask(str):
     """A question for the user, with what a yes to it may cover."""
     kind: str = "other"             # "look", "change", "delete", "command", "send" (words out to the web), "repeat" (a Coder command), "script" (for Blender), "told" (a text said to change this file) or "other"

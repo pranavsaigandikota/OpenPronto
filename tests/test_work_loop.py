@@ -231,3 +231,72 @@ def test_the_plan_and_the_check_never_wait_for_hidden_thinking(monkeypatch):
     monkeypatch.setattr(pc_tools, "_ollama", lambda path, body: sent.append(body) or {"message": {"content": '{"missing": []}'}})
     assert w.asker("gemma4:12b", 8192)([{"role": "user", "content": "x"}], w.MISSING_SCHEMA) == {"missing": []}
     assert sent[0]["think"] is False
+
+
+def test_reading_ahead_covers_small_text_folders_only(tmp_path):
+    (tmp_path / "in").mkdir()
+    (tmp_path / "a.txt").write_text("one", encoding="utf-8")
+    (tmp_path / "in" / "b.csv").write_text("x,y", encoding="utf-8")
+    steps = [(c["function"]["name"], c["function"]["arguments"]["path"]) for c in w.read_ahead([tmp_path])]
+    assert steps == [("list_folder", str(tmp_path)), ("read_file", str(tmp_path / "a.txt")), ("read_file", str(tmp_path / "in" / "b.csv"))]
+    (tmp_path / "photo.jpg").write_bytes(b"x")
+    assert [c["function"]["name"] for c in w.read_ahead([tmp_path])] == ["list_folder"]
+    (tmp_path / "photo.jpg").unlink()
+    (tmp_path / "long.txt").write_text("x" * 20_000, encoding="utf-8")
+    assert [c["function"]["name"] for c in w.read_ahead([tmp_path])] == ["list_folder"]
+    assert w.read_ahead([tmp_path / "none"]) == []
+
+
+def test_no_second_opinion_when_every_part_was_checked_on_disk(tmp_path):
+    asked = []
+    part = w.Part("Make a.txt", [{"kind": "file_exists", "path": str(tmp_path / "a.txt"), "text": ""}])
+    ask = lambda messages, schema: asked.append(1)  # noqa: E731
+    assert w.doubts(ask, "r", [part], [tmp_path], "", "done") == [] and not asked
+    w.doubts(ask, "r", [part, w.Part("Tell me the total")], [tmp_path], "", "done")
+    assert asked
+
+
+def test_a_plan_made_during_the_work_uses_the_disk_from_before(folder):
+    was = w.Before([folder], REQUEST)
+    (folder / "a.txt").rename(folder / "c.txt")
+    (folder / "n.txt").write_text("Twenty", encoding="utf-8")
+    parts = w.make_plan(Model(two_parts()), REQUEST, [folder], "", was)
+    assert sum(len(p.checks) for p in parts) == 3 and not w.failed(parts)
+
+
+def test_a_check_looks_for_whole_words(folder):
+    (folder / "map.txt").write_text("Harbour Lane 40 is another house.", encoding="utf-8")
+    check = {"kind": "file_lacks", "path": str(folder / "map.txt"), "text": "Harbour Lane 4"}
+    assert w.holds(check) is True and w.Before([folder], "").holds(check) is True       # nothing to repair there
+    assert w.holds({**check, "text": "Lane 40 is"}) is False
+    (folder / "map.txt").write_text("x = 4; (Harbour Lane 4)", encoding="utf-8")
+    assert w.holds(check) is False and w.holds({**check, "kind": "file_contains", "text": "x = 4;"}) is True
+
+
+def test_in_all_the_letters_asks_for_no_sum():
+    from openpronto.tools import pc_tools
+
+    answer = "It now says Mill Road 27 from 11 o'clock."
+    assert not pc_tools.wants_a_sum("In all the letters, change the address.", answer)
+    assert pc_tools.wants_a_sum("How many are there in all?", answer) and pc_tools.wants_a_sum("What do I pay altogether", answer)
+
+
+def test_new_text_is_not_owed_where_the_old_one_never_was(folder):
+    (folder / "map.txt").write_text("Harbour Lane 40 is another house.", encoding="utf-8")
+    (folder / "one.txt").write_text("We are at Harbour Lane 4.", encoding="utf-8")
+    both = lambda n: [{"kind": "file_contains", "path": n, "text": "Mill Road 27"}, {"kind": "file_lacks", "path": n, "text": "Harbour Lane 4"}]  # noqa: E731
+    said = f"In the files in {folder}, change Harbour Lane 4 to Mill Road 27."
+    assert w.usable_checks(both(".\\map.txt"), [folder], said) == []
+    assert len(w.usable_checks(both("one.txt"), [folder], said)) == 2
+    # Text to add to a file stays a check
+    assert len(w.usable_checks(both("map.txt")[:1], [folder], f"Add Mill Road 27 to {folder}/map.txt")) == 1
+
+
+def test_a_named_file_is_read_before_the_model_is_asked(folder):
+    (folder / "tools.py").write_text("def a():\n    return 1\n", encoding="utf-8")
+    (folder / "big.log").write_text("10:00 INFO fine\n" * 5000, encoding="utf-8")
+    (folder / "photo.png").write_bytes(b"\x89PNG")
+    calls = lambda text: [c["function"]["arguments"]["path"] for c in w.look_ahead(text)]  # noqa: E731
+    assert calls(f"Add a function b to {folder / 'tools.py'}") == [str(folder / "tools.py")]
+    assert calls(f"Rename {folder / 'photo.png'} to cat.png") == []
+    assert calls(f"Shorten {folder / 'big.log'}") == []         # too long to hand over unasked

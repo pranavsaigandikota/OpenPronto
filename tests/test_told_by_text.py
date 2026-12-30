@@ -59,3 +59,10 @@ def test_what_the_user_named_or_told_it_to_follow_is_no_question(tmp_path):
     assert not pc_tools.told_by_text("write_file", args, "do the steps in todo.md", trust)
     assert not pc_tools.told_by_text("read_file", args, "summarize the reviews", trust)
     assert not pc_tools.told_by_text("write_file", {"path": str(tmp_path / "upkeep.txt"), "content": "x"}, "summarize the reviews", trust)
+
+
+def test_the_folder_pronto_reads_from_is_no_order_but_other_paths_hide_none():
+    read = "C:\\my add ons\\replace-1\\map.txt"
+    assert pc_tools.file_orders(f"{read}\nThe lake is north.", read) == []
+    for order in ("C:\\a delete keep.txt \\b", "/delete keep.txt", "overwrite/keep.txt", f"{read} overwrite keep.txt"):
+        assert pc_tools.file_orders(order, read) == [order], order

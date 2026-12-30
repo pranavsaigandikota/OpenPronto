@@ -399,3 +399,34 @@ def test_the_speculation_setting_is_taken_back_when_ollama_rejects_it(tmp_path, 
     monkeypatch.setattr(auto_runtime, "_http_json", broken)
     monkeypatch.setattr(auto_runtime.os, "name", "test")           # leave this PC's own settings alone
     assert "turned that setting off" in check("0.42.0") and "LLAMA_ARG_SPEC_TYPE" not in os.environ
+
+
+def test_file_jobs_act_first_and_think_after_a_failure(tmp_path):
+    job = f"rename the files in {tmp_path} by date"
+    assert pc_tools.acts_first("gemma4:12b", job, True, False)
+    assert not pc_tools.acts_first("gemma4:12b", job, True, True)                                   # something failed
+    assert not pc_tools.acts_first("gemma4:12b", "why is the sky blue?", False, False)             # a question may need thought
+    assert not pc_tools.acts_first("gpt-oss:20b", job, True, False)                                 # it has levels and can't switch it off
+
+
+def test_code_finds_the_copy_of_a_file_it_was_given(tmp_path):
+    from pathlib import Path
+
+    f = tmp_path / "in (1)" / "sales.csv"
+    slashes, doubled = str(f).replace("\\", "/"), str(f).replace("\\", "\\\\")
+    for written in (str(f), slashes, doubled, slashes.upper()):
+        assert pc_tools.beside_the_script(f"open(r'{written}')", [Path(f)]) == "open(r'sales.csv')"
+    other = str(tmp_path / "in (1)" / "other.csv")
+    assert pc_tools.beside_the_script(other, [Path(f)]) == other          # a file that was not handed over stays out of reach
+
+
+def test_a_word_that_also_stands_elsewhere_is_shown(tmp_path):
+    log = tmp_path / "app.log"
+    log.write_text("\n".join(["10:00 ERROR disk full"] * 8 + ["10:01 WARN failed with ERROR again"] * 2 + ["10:02 INFO fine"] * 9), encoding="utf-8")
+    note = pc_tools.stray_matches("sum('ERROR' in line for line in f)", [log])
+    assert "8 lines" in note and "2 other lines" in note and "10:01 WARN failed with ERROR again" in note
+    assert pc_tools.stray_matches("sum('WARN' in line for line in f)", [log]) == ""
+    assert pc_tools.stray_matches("parts[1] == 'ERROR'", [log], "8") == ""        # counted by place already
+    prose = tmp_path / "story.txt"
+    prose.write_text("the cat sat\nmy cat ran\na big cat\nno cat here, a dog\n", encoding="utf-8")
+    assert pc_tools.stray_matches("'cat' in line", [prose]) == ""

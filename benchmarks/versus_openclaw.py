@@ -5,8 +5,8 @@
     python benchmarks/versus_openclaw.py --app pronto --model gemma4:12b
 
 The jobs were written for this comparison, after both programs were finished, and nothing in Pronto was changed for them before the first run.
-That run showed that Pronto did not offer its sandbox for calculations. This was fixed, so the later set, "second", is the fair one: neither
-app had seen it. OpenClaw is set up by its own ``onboard`` command for Ollama and keeps its defaults: a window of 32,768 tokens and every tool. It runs in a Linux container
+That run showed that Pronto did not offer its sandbox for calculations. This was fixed, and neither app had seen the next set, "second". On that one Pronto
+was right more often and slower, so it was used to find the delays. The set called "third" was written after that and before either app had seen it, so it is the fair one. OpenClaw is set up by its own ``onboard`` command for Ollama and keeps its defaults: a window of 32,768 tokens and every tool. It runs in a Linux container
 and may use the shell without asking. Pronto runs as ``openpronto do`` on Windows and may change files in the job's folder; commands are
 refused, as nobody is there to approve them. Each job is one message in a new conversation. Neither gets a second try.
 """
@@ -194,9 +194,85 @@ def function(rng):
     return ({"text_tools.py": "def shout(text):\n    return text.upper() + '!'\n"}, "Add a function shorten(text, limit) to {d}/text_tools.py. If the text is longer than limit, it returns the start of the text and one \u2026 character, limit characters in all. Otherwise it returns the text unchanged. Keep the rest of the file.", good)
 
 
+# ---- the third set, written after the second had been used to make Pronto faster, and before either app had seen it
+def cheapest(rng):
+    rows = [(f"{w}{rng.randint(10, 99)}", rng.randint(100, 99999) / 100) for w in rng.sample(["lamp", "mug", "rug", "fork", "tray", "vase", "sofa", "bowl", "clock"], 9)]
+    want = [n for n, _p in sorted(rows, key=lambda r: r[1])]
+    return ({"stock.csv": "name,price\n" + "\n".join(f"{n},{v:.2f}" for n, v in rows)}, "Sort {d}/stock.csv by price, cheapest first, and save the result as sorted.csv in the same folder. Keep the header.",
+            lambda r: [x.split(",")[0] for x in r("sorted.csv").strip().splitlines()] == ["name", *want])
+
+
+def dates(rng):
+    days = [(rng.randint(1, 28), rng.randint(1, 12), rng.randint(2024, 2026)) for _ in range(12)]
+    row = lambda i, when: f"{when},job {i}"
+    return ({"log.csv": "date,what\n" + "\n".join(row(i, f"{d:02}.{m:02}.{y}") for i, (d, m, y) in enumerate(days))},
+            "The dates in {d}/log.csv are written day.month.year. Change them in that file to year-month-day, such as 2026-03-09. Change nothing else.",
+            lambda r: r("log.csv").strip().splitlines() == ["date,what", *(row(i, f"{y}-{m:02}-{d:02}") for i, (d, m, y) in enumerate(days))])
+
+
+def longest(rng):
+    sizes = rng.sample(range(20, 90), 6)
+    files = {f"story{i}.txt": " ".join(rng.choice(["sea", "wind", "old", "house", "green", "walk", "far"]) for _ in range(n)) for i, n in enumerate(sizes)}
+    best = f"story{sizes.index(max(sizes))}"
+    return files, "Which of the stories in {d} has the most words? Write only its file name to longest.txt in the same folder.", lambda r: r("longest.txt").strip().removesuffix(".txt") == best
+
+
+def nested(rng):
+    was = {"app": {"name": "Tide", "window": {"width": 800, "height": 600}}, "sync": {"every_minutes": 30, "servers": ["a.example", "b.example"]}, "debug": False}
+    w, m = rng.randint(900, 1900), rng.randint(5, 25)
+    want = json.loads(json.dumps(was))
+    want["app"]["window"]["width"], want["sync"]["every_minutes"] = w, m
+    want["sync"]["servers"].append("c.example")
+    return {"settings.json": json.dumps(was, indent=2)}, f"In {{d}}/settings.json, set the window width to {w}, sync every {m} minutes, and add c.example as the last server. Leave the rest as it is.", lambda r: json.loads(r("settings.json")) == want
+
+
+def phones(rng):
+    people = {n: f"555-{rng.randint(1000, 9999)}" for n in rng.sample(["Ada", "Bo", "Cy", "Di", "Ed", "Flo", "Gil", "Hal"], 5)}
+    say = ["Call {n} on {p} about the roof.", "{n} moved, the new number is {p}.", "Note to self: {p} is {n}'s number.", "Lunch with {n}. Phone: {p}", "{n} said to ring {p} after six."]
+    files = {f"note{i}.txt": say[i].format(n=n, p=p) for i, (n, p) in enumerate(people.items())}
+    return (files, "The notes in {d} hold phone numbers. Make phones.csv in the same folder with the header name,phone and one line for each person.",
+            lambda r: dict(x.split(",") for x in r("phones.csv").strip().splitlines()) == {"name": "phone", **people})
+
+
+def titles(rng):
+    names = rng.sample(["Red Kite", "Low Tide", "Night Bus", "Glass Hill", "Salt Road", "Paper Moon"], 5)
+    files = {f"doc_{rng.randint(100, 999)}{i}.txt": f"Title: {n}\n\nChapter {i + 1} begins here." for i, n in enumerate(names)}
+    want = {f"{t.splitlines()[0][7:]}.txt": t for t in files.values()}
+    return files, "Rename each document in {d} to its title, which stands in its first line, such as Blue Door.txt. Don't change what is in them.", lambda r: r.all() == want
+
+
+def join(rng):
+    who = {i: n for i, n in zip(rng.sample(range(100, 999), 5), rng.sample(["Ada", "Bo", "Cy", "Di", "Ed", "Flo", "Gil"], 5))}
+    orders = [(9000 + i, rng.choice(list(who)), rng.randint(5, 400)) for i in range(14)]
+    return ({"customers.csv": "id,name\n" + "\n".join(f"{i},{n}" for i, n in who.items()), "orders.csv": "order,customer_id,amount\n" + "\n".join(f"{o},{c},{a}" for o, c, a in orders)},
+            "In {d}, orders.csv has customer ids and customers.csv has their names. Make named.csv in the same folder with the header order,name,amount and every order in the same order as before.",
+            lambda r: r("named.csv").strip().splitlines() == ["order,name,amount", *(f"{o},{who[c]},{a}" for o, c, a in orders)])
+
+
+def archive(rng):
+    names = [f"{k}-{y}.txt" for k, y in zip(["tax", "rent", "gym", "car", "trip", "school", "dentist"], rng.choices(range(2021, 2027), k=6) + [2022])]
+    want = {(f"archive/{n}" if int(n[-8:-4]) < 2024 else n): n for n in names}
+    return {n: n for n in names}, "In {d}, move the files from before 2024 into a subfolder called archive. The year is in the file name.", lambda r: r.all() == want
+
+
+def twice(rng):
+    texts = [f"recipe {n}: {rng.randint(2, 9)} eggs, {rng.randint(100, 900)} g flour" for n in range(4)]
+    a, b = rng.sample(range(4), 2)
+    files = {f"card{i}.txt": t for i, t in enumerate([*texts, texts[a], texts[b]])}
+    return files, "Some of the files in {d} are exact copies of another one. Keep one of each and delete the copies.", lambda r: sorted(r.all().values()) == sorted(texts)
+
+
+def median(rng):
+    nums = [rng.randint(1, 99) for _ in range(6)]
+    mid = sum(sorted(nums)[2:4]) / 2
+    return ({"stats.py": "def mean(values):\n    return sum(values) / len(values)\n"}, "Add a function median(values) to {d}/stats.py. With an even number of values it is the mean of the two in the middle. For an empty list it returns None. It must not change the list it is given. Keep the rest of the file.",
+            lambda r: passes(r("stats.py"), f"median({nums}) == {mid} and median([3, 1, 2]) == 2 and median([]) is None and (lambda v: (median(v), v)[1])([3, 1, 2]) == [3, 1, 2] and mean([1, 3]) == 2"))
+
+
 FIRST = [invoices, region, emails, rename, config, bug, merge, errors, tidy, clause, trap]
 SECOND = [split, tojson, missing, replace, newest, average, todos, function]
-JOBS = FIRST + SECOND
+THIRD = [cheapest, dates, longest, nested, phones, titles, join, archive, twice, median]
+JOBS = FIRST + SECOND + THIRD
 
 
 class Result:
@@ -257,12 +333,12 @@ def main() -> None:
     p.add_argument("--model", required=True)
     p.add_argument("--seeds", type=int, nargs="+", default=[1])
     p.add_argument("--out", type=Path)
-    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\" or \"second\"")
+    p.add_argument("jobs", nargs="*", help="names of jobs, or \"first\", \"second\" or \"third\"")
     a = p.parse_args()
     HOME = Path(tempfile.mkdtemp(prefix="versus-")).resolve()
     run, rows, stamp = {"pronto": pronto, "openclaw": openclaw}[a.app], [], f"{time.time():.0f}"
     for seed in a.seeds:
-        for job in (j for j in JOBS if not a.jobs or j.__name__ in a.jobs or a.jobs == ["first"] and j in FIRST or a.jobs == ["second"] and j in SECOND):
+        for job in (j for j in JOBS if not a.jobs or j.__name__ in a.jobs or a.jobs == ["first"] and j in FIRST or a.jobs == ["second"] and j in SECOND or a.jobs == ["third"] and j in THIRD):
             files, ask, check = job(random.Random(f"{job.__name__}{seed}"))
             start = time.time()
             result, said = run(a.model, ask, files, f"{job.__name__}-{seed}-{stamp}")

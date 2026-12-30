@@ -489,6 +489,8 @@ class Job:
         self._may_touch(p, was, text)
         if was == text:
             return f"{name} already looks like that, so nothing changed."
+        if file_guard.standing_orders(p, self.request) and not self.ask_user(f"{file_guard.STANDING_ASK}\n{name}\n\n{text[:1500]}"):
+            return f"The user said no, so {name} stays as it was."
         lost = next((m for m in _LEFT_OUT.finditer(text) if m.group(0) not in (was or "")), None)
         if lost:
             raise Refused(f"the text for {name} leaves code out (\u201c{lost.group(0).strip()[:60]}\u201d). Give the complete code, or use edit_file for only the part that changes.")

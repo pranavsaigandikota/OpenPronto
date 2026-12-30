@@ -4,7 +4,6 @@
 """
 from __future__ import annotations
 
-import json
 import os
 import re
 import secrets
@@ -12,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from openpronto.config import DATA_DIR
+from openpronto.safety import sealed
 from openpronto.safety.modes import SetupMode, mode_manager
 
 DEV_TOKEN_FILE = DATA_DIR / "dev_api_token.json"
@@ -35,14 +35,15 @@ def get_or_create_dev_token(token_file: Path = DEV_TOKEN_FILE) -> str:
         return env_tok.strip()
     if token_file.is_file():
         try:
-            tok = json.loads(token_file.read_text(encoding="utf-8")).get("token", "")
+            tok = sealed.read_json(token_file).get("token", "")
             if tok:
+                sealed.write_json(token_file, {"token": tok})       # one from an older version is plain text until now
                 return tok
         except Exception:
             pass
     tok = secrets.token_urlsafe(24)
     token_file.parent.mkdir(parents=True, exist_ok=True)
-    token_file.write_text(json.dumps({"token": tok}, indent=2), encoding="utf-8")
+    sealed.write_json(token_file, {"token": tok})
     return tok
 
 
@@ -57,7 +58,7 @@ def create_dev_app():
     def _auth(authorization: str | None) -> None:
         if mode_manager.mode == SetupMode.REGULATED:
             raise HTTPException(status_code=403, detail="Developer API is disabled in Locked down mode.")
-        if not authorization or authorization != f"Bearer {token}":
+        if not secrets.compare_digest((authorization or "").encode(), f"Bearer {token}".encode()):
             raise HTTPException(status_code=401, detail="Missing or invalid Bearer token.")
 
     @app.get("/health")
@@ -106,6 +107,5 @@ def create_dev_app():
 if __name__ == "__main__":
     import uvicorn
 
-    get_or_create_dev_token()
-    print(f"OpenAI-compatible API on http://127.0.0.1:8766/v1. The API key is in {DEV_TOKEN_FILE}")
+    print(f"OpenAI-compatible API on http://127.0.0.1:8766/v1\nAPI key, for programs on this PC only: {get_or_create_dev_token()}")
     uvicorn.run(create_dev_app(), host="127.0.0.1", port=8766, log_level="warning")

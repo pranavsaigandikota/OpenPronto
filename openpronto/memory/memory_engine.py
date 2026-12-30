@@ -125,6 +125,33 @@ OLD CHATS:
 {chats}"""
 
 
+# Words a note about the user is written with, whatever it is about
+_NOTE_WORDS = frozenset("""user users person people name named called want need like prefer love hate enjoy use work working live own build building plan learn study
+write interested interest currently often usually always never also project projects decided decide goal toward towards time new favourite favorite setup set he she they his her hers their theirs him them""".split())
+
+
+def from_the_user(note: str, said: str) -> bool:
+    """Whether a note rests on what the user wrote. Only the user can teach Pronto something about themself.
+
+    Pronto's answers can repeat a page, a mail or a file, and a note made from them would steer every later chat. So this goes by whose
+    words they are and not by how the note sounds. An address, a number or a file name in a note must be the user's own to the letter."""
+    from openpronto.tools import pc_tools
+
+    spoken = said.casefold()
+    exact = re.findall(r"https?://\S+|\S+@\S+|\b[\w-]+\.[a-z]\w{1,5}\b|\b\w*\d\w*\b|[a-z]:\\\S+", note, re.I)
+    if any(e.rstrip(".,;:!?)\"'").casefold() not in spoken for e in exact):
+        return False
+    stems = {pc_tools._plain_stem(w) for w in _NOTE_WORDS}
+    words = [w for w in re.findall(r"[^\W_]+", note.casefold()) if len(w) > 2 and w not in pc_tools._PLAIN_WORDS and pc_tools._plain_stem(w) not in stems]
+    strange = [w for w in pc_tools.unspoken_words(" ".join(words), said)]
+    return bool(words) and len(strange) * 4 <= len(words)
+
+
+def _user_part(text: str) -> str:
+    """What the user wrote in a line of an old chat."""
+    return " ".join(re.findall(r"\bUser\s*:\s*(.*?)(?=\|\s*(?:JARVIS|Buddy|Pronto|assistant)\s*:|$)", str(text), re.I | re.S))
+
+
 def chat_log(text: str) -> bool:
     return bool(CHAT_LOG.search(text or ""))
 
@@ -523,6 +550,9 @@ class MemoryEngine:
                 continue
             if TRANSIENT.search(text):
                 continue
+            if not from_the_user(text, user):
+                log.info("a note was not saved: it holds words the user did not write")
+                continue
             rid = f.get("replaces_id")
             await self.add_fact(
                 text,
@@ -532,7 +562,7 @@ class MemoryEngine:
                 replaces_id=rid if rid in valid_ids else None,
             )
         episode = data.get("episode")
-        if isinstance(episode, str):
+        if isinstance(episode, str) and from_the_user(episode, user):
             await self.add_episode(episode, "understanding")
 
     async def compact_chats(self) -> int:
@@ -558,16 +588,16 @@ class MemoryEngine:
             except json.JSONDecodeError:
                 log.debug("compact returned non-JSON")
                 continue
-            kept = False
+            kept, said = False, " ".join(_user_part(text) for _id, text in rows if _id in {i for i, _t in batch})
             for fact in (data.get("facts") or [])[:6]:
                 text = str(fact or "").strip()
-                if len(text) < 8 or not text.lower().startswith("user") or chat_log(text):
+                if len(text) < 8 or not text.lower().startswith("user") or chat_log(text) or not from_the_user(text, said):
                     continue
                 await self.add_fact(text, "other", 0.75, source="compact")
                 known += "\n" + text
                 kept = True
             understanding = data.get("understanding")
-            if isinstance(understanding, str) and len(understanding.strip()) >= 12 and not chat_log(understanding):
+            if isinstance(understanding, str) and len(understanding.strip()) >= 12 and not chat_log(understanding) and from_the_user(understanding, said):
                 await self.add_episode(understanding, "understanding")
                 kept = True
             if not kept:

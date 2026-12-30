@@ -21,6 +21,7 @@ import json
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -54,7 +55,7 @@ For each part give "do", one short sentence with the exact names and values from
 - file_gone: this file is no longer there (it was moved, renamed or deleted)
 - file_contains: this file contains exactly this text
 - file_lacks: this file does not contain this text
-Use full paths. For a part that only asks for an answer, such as telling a number, leave checks empty."""
+Write paths as they stand in that list. For a part that only asks for an answer, such as telling a number, leave checks empty."""
 MISSING_PROMPT = """Request:
 {request}
 
@@ -101,6 +102,9 @@ def _is_empty(folder: Path) -> bool:
         return False        # not ours to open
 
 
+PLAIN_TEXT = (".txt", ".csv", ".json", ".ini", ".md", ".cfg", ".log", ".yaml", ".yml", ".toml")
+
+
 def snapshot(folders: list[Path], limit: int = SNAPSHOT_CHARS, contents: bool = True) -> str:
     """Names of the files in these folders, and the text of the small ones."""
     lines, texts, end = [], [], time.monotonic() + 1.5
@@ -117,7 +121,7 @@ def snapshot(folders: list[Path], limit: int = SNAPSHOT_CHARS, contents: bool = 
                     break
         for f in files[:60]:
             lines.append(f"  {f.relative_to(folder)}")
-            if contents and f.suffix.lower() in (".txt", ".csv", ".json", ".ini", ".md", ".cfg", ".log", ".yaml", ".yml", ".toml"):
+            if contents and f.suffix.lower() in PLAIN_TEXT:
                 try:
                     if f.stat().st_size <= 800:
                         texts.append(f"{f.name}:\n{f.read_text(encoding='utf-8', errors='replace').rstrip()}")
@@ -131,6 +135,114 @@ def snapshot(folders: list[Path], limit: int = SNAPSHOT_CHARS, contents: bool = 
             break
         out += "\n\n" + t
     return out[:limit + 1500]
+
+
+READ_AHEAD_FILES, READ_AHEAD_BYTES = 8, 12_000
+
+
+def read_ahead(folders: list[Path]) -> list[dict]:
+    """The first steps of nearly every file job, looking at the folder and reading its few small files, without asking the model for each.
+
+    They go through the same permissions and labels as steps the model asks for. Nothing is read when the folder holds more than that."""
+    def step(name: str, args: dict) -> dict:
+        return {"function": {"name": name, "arguments": args}}
+
+    calls: list[dict] = []
+    for folder in folders[:2]:
+        if not folder.is_dir():
+            continue
+        calls.append(step("list_folder", {"path": str(folder)}))
+        files, size = [], 0
+        for f in (Path(at) / n for at, _dirs, names in _limited_walk(folder) for n in sorted(names)):
+            files.append(f)
+            try:
+                size += f.stat().st_size
+            except OSError:
+                size = READ_AHEAD_BYTES + 1
+            if len(files) > READ_AHEAD_FILES or size > READ_AHEAD_BYTES or f.suffix.lower() not in PLAIN_TEXT:
+                files = []
+                break
+        calls += [step("read_file", {"path": str(f)}) for f in files]
+    return calls
+
+
+def look_ahead(request: str) -> list[dict]:
+    """``read_ahead`` for a request: the files it names, or else the folders it is about."""
+    from openpronto.coder.coder import CODE
+    from openpronto.tools import pc_tools
+
+    files = [p for p in dict.fromkeys(pc_tools._existing_paths(request)) if p.is_file()]
+    if not files:
+        return read_ahead(fits(request))
+    try:
+        small = all(f.suffix.lower() in (*PLAIN_TEXT, *CODE) for f in files) and (
+            sum(f.stat().st_size for f in files) <= READ_AHEAD_BYTES
+            or len(files) == 1 and pc_tools.works_out_files(request))       # the first page of a long log shows what its lines look like, before code counts them
+    except OSError:
+        return []
+    return [{"function": {"name": "read_file", "arguments": {"path": str(f)}}} for f in files] if small else []
+
+
+def _squeezed(text: str) -> str:
+    return re.sub(r"\s+", " ", text.replace("\r\n", "\n")).strip().lower()
+
+
+def _says(whole: str, words: str) -> bool:
+    """Whether a text holds these words as such. "Harbour Lane 4" is not in "Harbour Lane 40", and a check that thought so had a file repaired that was fine."""
+    words = _squeezed(words)
+    before, after = r"(?<!\w)" if words[:1].isalnum() else "", r"(?!\w)" if words[-1:].isalnum() else ""
+    return re.search(before + re.escape(words) + after, _squeezed(whole)) is not None
+
+
+class Before:
+    """How the folders were before the work. The plan is made while the work runs, so it may not look at the disk itself:
+    a check that the work already made true would seem to have been true all along, and be dropped."""
+
+    def __init__(self, folders: list[Path], request: str) -> None:
+        from openpronto.tools import pc_tools
+
+        self.to_create = pc_tools.files_to_create(request)
+        self.names: dict[Path, set[str]] = {}
+        self.paths: set[str] = set()
+        self.texts: dict[str, str] = {}
+        self.whole = True           # every file was seen
+        files: list[tuple[int, Path]] = []
+        for folder in folders:
+            here = self.names.setdefault(folder, set())
+            count = 0
+            for at, dirs, names in _limited_walk(folder):
+                count += len(names)
+                here |= {n.lower() for n in [*dirs, *names]}
+                self.paths |= {str(Path(at) / n).lower() for n in [*dirs, *names]}
+                for n in names:
+                    try:
+                        files.append(((Path(at) / n).stat().st_size, Path(at) / n))
+                    except OSError:
+                        continue
+            self.whole = self.whole and count <= 2000
+        room, end = 8_000_000, time.monotonic() + 1.0
+        for size, f in sorted(files):
+            room -= size
+            if size > 2_000_000 or room < 0 or time.monotonic() > end:
+                break
+            try:
+                self.texts[str(f).lower()] = f.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+
+    def holds(self, check: dict[str, str]) -> bool | None:
+        """As ``holds``, for the time before the work. None when that is not known."""
+        path, text = check["path"].lower(), check.get("text") or ""
+        there = path in self.paths
+        if not there and not self.whole:
+            return None
+        if check["kind"] in ("file_exists", "file_gone"):
+            return there == (check["kind"] == "file_exists")
+        if not text.strip():
+            return None
+        if path not in self.texts:
+            return None if there else False
+        return _says(self.texts[path], text) == (check["kind"] == "file_contains")
 
 
 def holds(check: dict[str, str]) -> bool | None:
@@ -147,8 +259,7 @@ def holds(check: dict[str, str]) -> bool | None:
             return False
         if path.stat().st_size > 2_000_000:
             return None
-        squeeze = lambda s: re.sub(r"\s+", " ", s.replace("\r\n", "\n")).strip().lower()  # noqa: E731
-        found = squeeze(text) in squeeze(path.read_text(encoding="utf-8", errors="replace"))
+        found = _says(path.read_text(encoding="utf-8", errors="replace"), text)
         return found if check["kind"] == "file_contains" else not found
     except (OSError, ValueError):
         return None
@@ -202,12 +313,14 @@ def asker(model: str, num_ctx: int, stopped: Callable[[], bool] = lambda: False)
     return ask
 
 
-def usable_checks(raw: Any, folders: list[Path], request: str) -> list[dict[str, str]]:
-    """Checks that are false now and that follow from the request: its own words, or names of files that are there."""
+def usable_checks(raw: Any, folders: list[Path], request: str, was: Before | None = None) -> list[dict[str, str]]:
+    """Checks that were false before the work and that follow from the request: its own words, or names of files that are there."""
+    was = was or Before(folders, request)
     said = request.lower()
     for f in sorted(map(str, folders), key=len, reverse=True):
         said = said.replace(f.lower(), " ")
     out: list[dict[str, str]] = []
+    never_there: set[str] = set()       # files that did not hold the text to be replaced, so the new text is not owed there
     for c in raw if isinstance(raw, list) else []:
         if not isinstance(c, dict) or c.get("kind") not in KINDS or not isinstance(c.get("path"), str) or re.search(r"[*?<>|\"]", c["path"]):
             continue
@@ -215,8 +328,7 @@ def usable_checks(raw: Any, folders: list[Path], request: str) -> list[dict[str,
         base = next((f for f in folders if path.is_relative_to(f)), None)
         if base is None or path == base:
             continue
-        existing = {n.lower() for _at, dirs, names in _limited_walk(base) for n in [*dirs, *names]}
-        if not all(part.lower() in existing or _mentions(said, part) for part in path.relative_to(base).parts):
+        if not all(part.lower() in was.names[base] or _mentions(said, part) for part in path.relative_to(base).parts):
             continue
         text = str(c.get("text") or "").strip()
         if c["kind"] in ("file_contains", "file_lacks") and (len(text) < 3 or not _mentions(said, text)):
@@ -224,9 +336,11 @@ def usable_checks(raw: Any, folders: list[Path], request: str) -> list[dict[str,
         if c["kind"] == "file_gone" and not _should_go(said, path.name.lower()):
             continue
         check = {"kind": c["kind"], "path": str(path), "text": text if c["kind"] in ("file_contains", "file_lacks") else ""}
-        if holds(check) is False and check not in out:
+        if check["kind"] == "file_lacks" and was.holds(check):
+            never_there.add(check["path"])
+        if was.holds(check) is False and check not in out:
             out.append(check)
-    return out
+    return [c for c in out if not (c["kind"] == "file_contains" and c["path"] in never_there and c["path"].lower() in was.texts)]
 
 
 _REMOVES = r"move|put|take|sort|tidy|clean|rename|delete|remove|trash|throw|get rid"
@@ -262,13 +376,17 @@ def _limited_walk(folder: Path):
             return
 
 
-def make_plan(ask: Ask, request: str, folders: list[Path], before: str) -> list[Part]:
+def make_plan(ask: Ask, request: str, folders: list[Path], before: str, was: Before | None = None) -> list[Part]:
     """Split a request into parts with usable checks, and add the parts the planner forgot."""
-    from openpronto.tools import pc_tools
+    was = was or Before(folders, request)
 
-    got = ask([{"role": "user", "content": PLAN_PROMPT.format(request=request, before=before)}], PLAN_SCHEMA)
+    def short(text: str) -> str:
+        """The folder as a dot. Written out in every check, a long path took most of the time that a plan needs."""
+        return re.sub(re.escape(str(folders[0])), ".", text, flags=re.I) if len(folders) == 1 else text
+
+    got = ask([{"role": "user", "content": PLAN_PROMPT.format(request=short(request), before=short(before))}], PLAN_SCHEMA)
     raw = (got or {}).get("parts")
-    parts = [Part(p["do"].strip()[:300], usable_checks(p.get("checks"), folders, request))
+    parts = [Part(p["do"].strip()[:300], usable_checks(p.get("checks"), folders, request, was))
              for p in (raw if isinstance(raw, list) else [])[:MAX_PARTS] if isinstance(p, dict) and isinstance(p.get("do"), str) and p["do"].strip()]
     if len(parts) < 2:
         return parts
@@ -279,7 +397,7 @@ def make_plan(ask: Ask, request: str, folders: list[Path], before: str) -> list[
     for p in parts:
         p.checks = [c for c in p.checks if not (c["path"].lower() in gone and (c["kind"] != "file_gone" or c["path"].lower() in there))]
     # The files the request asks for, whatever the planner thought of.
-    for f in pc_tools.files_to_create(request):
+    for f in was.to_create:
         check = {"kind": "file_exists", "path": str(f), "text": ""}
         if any(f.is_relative_to(d) for d in folders) and str(f).lower() not in gone and not any(c == check for p in parts for c in p.checks):
             home = next((p for p in parts if f.name.lower() in p.do.lower()), None)
@@ -287,7 +405,7 @@ def make_plan(ask: Ask, request: str, folders: list[Path], before: str) -> list[
                 parts.append(Part(f"Make {f.name}", [check]))
             else:
                 home.checks.append(check)
-    got = ask([{"role": "user", "content": MISSING_PROMPT.format(request=request, parts=numbered(parts))}], MISSING_SCHEMA)
+    got = ask([{"role": "user", "content": MISSING_PROMPT.format(request=short(request), parts=numbered(parts))}], MISSING_SCHEMA)
     missing = (got or {}).get("missing")
     known = " ".join(p.do.lower() for p in parts)
     for m in (missing if isinstance(missing, list) else [])[:2]:
@@ -314,6 +432,8 @@ def failed(parts: list[Part]) -> dict[int, str]:
 
 def doubts(ask: Ask, request: str, parts: list[Part], folders: list[Path], before: str, answer: str) -> list[int]:
     """The parts without a check on disk that a second agent, which did not do the work, says are not done."""
+    if all(p.checks for p in parts):
+        return []           # only parts that no check on disk covers can be doubted
     got = ask([{"role": "user", "content": VERDICT_PROMPT.format(
         request=request, parts=numbered(parts), before=before, after=snapshot(folders), answer=answer[:1500])}], VERDICT_SCHEMA)
     verdicts = (got or {}).get("parts")
@@ -330,8 +450,12 @@ def run(request: str, folders: list[Path], ask: Ask, work: Callable[[], str], re
     report: dict[str, Any] = {"parts": 0, "checks": 0, "repairs": 0, "open": {}, "doubts": []}
     before = snapshot(folders)
     say("Planning")
-    parts = make_plan(ask, request, folders, snapshot(folders, contents=False))
-    answer = work() if not stopped() else ""
+    names, was = snapshot(folders, contents=False), Before(folders, request)
+    # The plan is only for the check afterwards and the work never sees it, so both can run at the same time.
+    with ThreadPoolExecutor(1, thread_name_prefix="plan") as beside:
+        planned = beside.submit(make_plan, ask, request, folders, names, was)
+        answer = work() if not stopped() else ""
+        parts = planned.result()
     if len(parts) < 2 or stopped():
         return answer, report
     report |= {"parts": len(parts), "checks": sum(len(p.checks) for p in parts), "plan": [p.do for p in parts]}

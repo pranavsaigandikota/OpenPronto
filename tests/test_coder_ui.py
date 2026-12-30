@@ -96,7 +96,8 @@ def boxes(monkeypatch):
 
 @pytest.fixture
 def window(boxes):
-    app = QApplication.instance() or QApplication([])
+    global _app             # kept: without it Qt's application goes away here, and the next file that makes a window ends the whole run
+    app = _app = QApplication.instance() or QApplication([])
     win = ui.WorkspaceWindow()
     yield win
     win.close()

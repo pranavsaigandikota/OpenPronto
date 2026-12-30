@@ -207,6 +207,9 @@ NO_COMMANDS = ("Nobody is here to approve commands, so none will run. The rest o
                "run_code to count or calculate if you have it, write_file, move_path and copy_path to change files.")
 
 
+_NAMES_A_COMMAND = re.compile(r"\b(?:commands?|power ?shell|terminal|cmd|run|install|execute|script|git|winget|pip|npm)\b", re.I)
+
+
 # ------------------------------------------------------------------ --allow-changes-in
 _FILE_STEPS = frozenset({"write_file", "append_text", "edit_file", "set_value", "make_folder", "move_path", "copy_path", "delete_path"})
 
@@ -596,7 +599,17 @@ class Session:
         def box(*a: Any, root: Any = None, **kw: Any) -> dict:
             return real_box(*a, root=workspace / "Sandbox", **kw)       # and not a Sandbox folder wherever the terminal is
 
+        real_tools = pc_tools.tools_for
+
+        def tools_for(text: str, *a: Any, **kw: Any) -> list[dict]:
+            """With nobody there, every command is refused. Offering them cost a file job several rounds of asking for one after another."""
+            got = real_tools(text, *a, **kw)
+            if someone_is_there() or not pc_tools.is_file_job(text) or _NAMES_A_COMMAND.search(text):
+                return got
+            return [t for t in got if t["function"]["name"] != "run_powershell"]
+
         self._patch(pc_tools, "run", tool)
+        self._patch(pc_tools, "tools_for", tools_for)
         self._patch(pc_tools, "pick_model", pick)
         self._patch(cloud_brain, "active", lambda: not self.model and real_cloud())
         self._patch(coder, "run", code)

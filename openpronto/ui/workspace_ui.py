@@ -3640,7 +3640,9 @@ class WorkspaceWindow(QWidget):
             return [c for i, c in left if not (c[0] == "write_file" and any(
                 tool in ("append_text", "edit_file") and not why and what.split(" ")[-1] == c[1].split(" ")[-1] for tool, what, why in changes[i + 1:]))]
         try:
-            extra_rounds = 0
+            extra_rounds, reviews_code = 0, False
+            ahead = work_loop.look_ahead(typed) if use_tools and not (repairing or use_cloud or deep or images or long_task or skill) and (stage is not None or pc_tools.is_file_job(typed)) else []
+            ahead = [c for c in ahead if any(t["function"]["name"] == c["function"]["name"] for t in tools)]
             for round_no in range(budget + 2 + MORE_ROUNDS):
                 if round_no >= budget + 2:
                     break
@@ -3670,7 +3672,8 @@ class WorkspaceWindow(QWidget):
                     pc_tools.enforce_vram_budget(model)
                 body = {"model": model, "messages": msgs, "stream": True,
                         "options": {"num_ctx": eff_ctx}}
-                if profile["think"] == "off" and not use_cloud and not deep and "thinking" in (capabilities or []):
+                if not use_cloud and not deep and "thinking" in (capabilities or []) and (profile["think"] == "off" or profile["think"] == "auto" and pc_tools.acts_first(
+                        model, typed, use_tools, repairing or reviews_code or bool(unfinished()) or str(msgs[-1].get("content") or "").startswith("The code failed"))):
                     body["think"] = False
                 elif (profile["think"] == "low" or fit.tested(model).get("think") == "low") and not use_cloud and not deep and model.lower().startswith("gpt-oss"):
                     body["think"] = "low"        # the only family here with levels; others think or don't
@@ -3698,8 +3701,9 @@ class WorkspaceWindow(QWidget):
                 else:
                     pc_tools.keep_request_in_room(msgs, asked, eff_ctx, body.get("tools") or [], wish)
                 text, thinking, calls, last, done_reason = "", "", [], 0.0, ""
+                reviews_code = False            # thought about once, right after it was written
                 try:
-                    for chunk in cloud_brain.chat_stream(body, use_cloud):
+                    for chunk in [{"message": {"tool_calls": ahead}}] if ahead and round_no == 0 else cloud_brain.chat_stream(body, use_cloud):
                         if key in self.cancel:
                             break
                         if "fallback" in chunk:
@@ -3762,7 +3766,7 @@ class WorkspaceWindow(QWidget):
                     break
                 if key in self.cancel or recovering:
                     break
-                if tool_nudge and not calls and round_no == 0:
+                if tool_nudge and not calls and round_no == (1 if ahead else 0):
                     # Small models often claim they can't open files while holding the tools to do it.
                     tool_nudge = False
                     msgs.append({"role": "assistant", "content": text})
@@ -3874,12 +3878,15 @@ class WorkspaceWindow(QWidget):
                     # "Done" is not taken at its word: the model sees what is really on disk and compares it with the request.
                     looked_back = True
                     state = pc_tools.result_on_disk(places, opened)
+                    reviews_code = try_it = allowed is None and not used_calculate and pc_tools.code_to_try(places)
+                    if try_it and not any(t["function"]["name"] == "run_code" for t in tools):
+                        tools = [*tools, pc_tools.RUN_CODE]
                     if state:
                         msgs.append({"role": "assistant", "content": text})
                         msgs.append({"role": "user", "content": (
                             "Before I accept that, this is the result on disk right now:\n\n" + state + "\n\nCompare it with my request, part by part. "
                             "If anything I asked for is missing, left over or wrong, fix it now with your tools. If it is all done, give "
-                            "your final answer, and say only what this result shows." + pc_tools.UNSEEN_DRAFT)})
+                            "your final answer, and say only what this result shows." + (f"\n\n{pc_tools.TRY_CODE}" if try_it else "") + pc_tools.UNSEEN_DRAFT)})
                         self.stream_chunk.emit(key, shown(""))
                         continue
                 if may_go_on and changes and not left_told and not denied and (still := pc_tools.still_there(typed, places)):
@@ -3993,7 +4000,11 @@ class WorkspaceWindow(QWidget):
                             used_calculate = used_calculate or name in ("calculate", "run_code")
                             if name == "read_file" and isinstance(args.get("path"), str):
                                 opened.add(pc_tools._path(args["path"]))
-                                if not wants_change and str(result).endswith("]") and "; continue with start_line=" in str(result)[-60:] and str(args.get("start_line") or 1) == "1":
+                                long_one = str(result).endswith("]") and "; continue with start_line=" in str(result)[-60:] and str(args.get("start_line") or 1) == "1"
+                                if long_one and pc_tools.works_out_files(typed) and any(t["function"]["name"] == "run_code" for t in tools):
+                                    # Reading a log of 700 lines part by part took up to a minute, and code counts them in a moment.
+                                    result = f"{result}\n{pc_tools.COUNT_WITH_CODE}"
+                                elif long_one and not wants_change:
                                     # The first pages of a long file seldom hold the answer, and small models stop there.
                                     whole = skill_library.without_private(library.text_of(pc_tools._path(args["path"])))
                                     result = f"{pc_tools._path(args['path'])}\n{in_room(whole, int(eff_ctx * 0.35), True, 'file')}" if whole else result

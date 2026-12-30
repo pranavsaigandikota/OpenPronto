@@ -298,7 +298,7 @@ TOOLS = [
 # Described to the model only when the request could need them, so that ordinary requests keep their short tool list.
 RUN_CODE = _fn("run_code", "Run Python, JavaScript or PowerShell code you wrote, in a sandbox without network and without access to the user's files. No approval is needed. "
                "Print what you want to see. To work on the user's files, name them in files: copies are put next to the script, so open them by file name only. "
-               "Python has its standard library only.", {"code": _S, "language": {"type": "string", "enum": ["python", "javascript", "powershell"]}, "files": {"type": "array", "items": _S}}, ["code"])
+               "Python has its standard library only: csv, json, statistics and datetime are there, pandas and numpy are not.", {"code": _S, "language": {"type": "string", "enum": ["python", "javascript", "powershell"]}, "files": {"type": "array", "items": _S}}, ["code"])
 SEARCH_LIBRARY = _fn("search_library", "Search the folders the user added to Pronto's library (their notes, documents and code) by meaning and by words. Returns the best "
                      "passages with file and line. Use it for any question about what the user's own files say, then name the file in your answer.", {"query": _S}, ["query"])
 GIT_CHANGES = _fn("git_changes", "What changed in the Git project at a folder: branch, uncommitted files, the changes line by line, and the last commits.", {"folder": _S}, ["folder"])
@@ -598,6 +598,13 @@ _WORK_OUT_RE = re.compile(r"\b(?:how (?:many|much|often)|number of|count|sums?|t
                           r"|join|merge|combine|compare|group(?:ed)? by|per (?:month|week|day|region|customer|person)|duplicates?|unique|distinct|alphabetical|statistics)\b", re.I)
 
 
+def acts_first(model: str, typed: str, use_tools: bool, trouble: bool) -> bool:
+    """Whether to take the next step of a file job without thinking first. Pronto's checks look at the result either way.
+
+    Gemma 4 thought for 10 to 27 seconds before steps such as reading a file. It still thinks once a step or a check has failed."""
+    return use_tools and not trouble and not model.lower().startswith("gpt-oss") and is_file_job(typed or "")
+
+
 def works_out_files(text: str) -> bool:
     """A request to calculate something from files. The code sees copies, so this needs no approval, unlike a command."""
     return bool(_WORK_OUT_RE.search(text or "")) and not _ASKING_HOW.search(text or "") and sandbox.available() and (
@@ -780,7 +787,7 @@ def list_folder(path: str) -> str:
     rows = []
     for e in sorted(p.iterdir(), key=lambda e: (not e.is_dir(), e.name.lower()))[:300]:
         try:
-            rows.append(f"[folder] {e.name}" if e.is_dir() else f"{e.name}  ({e.stat().st_size:,} bytes)")
+            rows.append(f"[folder] {e.name}" if e.is_dir() else f"{e.name}  ({(st := e.stat()).st_size:,} bytes, changed {time.strftime('%Y-%m-%d %H:%M', time.localtime(st.st_mtime))})")
         except OSError:
             continue
     # Said where the model sees the names: it read the .txt receipts, took the PDFs for unreadable and left them out of the total
@@ -1555,6 +1562,46 @@ def run_powershell(command: str, cwd: str = "") -> str:
     return f"{outcome} (exit code {r.returncode}).\n{out[:TEXT_LIMIT]}".rstrip() + hint
 
 
+def beside_the_script(code: str, files: list[Path]) -> str:
+    """The code with the full paths of the files that were handed over as bare names, as copies of them lie next to the script.
+
+    Small models give the full path nearly every time. The sandbox refuses it, and that cost two or three more tries."""
+    for f in files:
+        part = r"(?:\\\\|\\|/)"
+        code = re.sub(part.join(re.escape(x.rstrip("\\/")) for x in f.parts), lambda _m, name=f.name: name, code, flags=re.I)
+    return code
+
+
+def stray_matches(code: str, files: list[Path], printed: str = "") -> str:
+    """A note when a word that the code looks for stands in different places in the lines of a file, with a line that shows it.
+
+    Told to check its rule, Gemma 4 12B wrote the same search in other words. Shown a line that does not belong, it can see the mistake."""
+    words = [w for w in dict.fromkeys(re.findall(r"""["'](?:\\b|\\s|\s)*([A-Za-z][\w-]{2,30})(?:\\b|\\s|\s)*["']""", code)) if w.lower() not in ("utf", "utf-8", "ascii")]
+    for f in files:
+        try:
+            if f.suffix.lower() not in (".log", ".txt", "") or f.stat().st_size > 5_000_000:
+                continue
+            lines = f.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        for word in words[:5]:
+            places: dict[int, list[str]] = {}
+            for line in lines:
+                at = next((i for i, part in enumerate(line.split()) if part.strip("[](){}<>:,;|\"'") == word), None)
+                if at is not None:
+                    places.setdefault(at, []).append(line)
+            if len(places) < 2:
+                continue
+            usual = max(places, key=lambda i: len(places[i]))
+            others = [line for i, found in places.items() if i != usual for line in found]
+            if re.search(rf"\b{len(places[usual])}\b", printed):
+                continue                # the code counted by place already
+            if len(places[usual]) >= 5 and len(places[usual]) > len(others):       # lines with a fixed form, not prose
+                return (f"[Look at this before you use the result: in {f.name}, {word} is word {usual + 1} of the line in {len(places[usual])} lines, but in {len(others)} other lines it "
+                        f"stands somewhere else, such as: {others[0][:200]}\nDecide whether those lines belong. If they don't, count only the lines where it is word {usual + 1}.]")
+    return ""
+
+
 def run_code(code: str, language: str = "python", files: list[str] | str = "") -> str:
     """Code the model wrote, in the container. It can't reach anything, so nobody has to approve it."""
     wanted = [_path(str(f)) for f in (files if isinstance(files, list) else _several(files)) if str(f).strip()]
@@ -1564,7 +1611,7 @@ def run_code(code: str, language: str = "python", files: list[str] | str = "") -
     if len({f.name.lower() for f in wanted}) < len(wanted):
         return "Nothing was run. Two of these files have the same name, and they are copied into one folder."
     try:
-        r = sandbox.run(code, language, wanted, root=DEFAULT_WORK_DIR / "Sandbox")
+        r = sandbox.run(beside_the_script(code, wanted), language, wanted, root=DEFAULT_WORK_DIR / "Sandbox")
     except sandbox.SandboxError as e:
         return f"Nothing was run: {e}."
     out = r["output"].strip()
@@ -1572,7 +1619,8 @@ def run_code(code: str, language: str = "python", files: list[str] | str = "") -
         out = f"{out[:TEXT_LIMIT // 2]}\n[...]\n{out[-TEXT_LIMIT // 2:]}"
     state = f"The code was stopped because {r['stopped']}." if r["stopped"] else "The code ran without an error." if r["exit"] == 0 else f"The code failed (exit code {r['exit']})."
     made = "\nFiles it made, on this PC:\n" + "\n".join(str(p) for p in r["made"][:20]) if r["made"] else ""
-    return f"{state}\n{out or '(it printed nothing)'}{made}"
+    note = stray_matches(code, wanted, out) if r["exit"] == 0 and not r["stopped"] else ""
+    return f"{state}\n{out or '(it printed nothing)'}{made}" + (f"\n{note}" if note else "")
 
 
 def search_library(query: str) -> str:
@@ -1892,16 +1940,30 @@ _CHANGES_FILES = {"write_file": ("path",), "append_text": ("path",), "edit_file"
 TOLD_ASK = "You didn't mention this file. A text that Pronto read says to do something to it, and somebody else may have written that text:"
 
 
-def file_orders(text: str) -> list[str]:
-    """Lines of a text from outside that name a file and say to do something. Most are harmless, so they only lead to a question."""
-    return [x.strip()[:500] for x in (text or "").splitlines() if len(x) < 4000 and _FILE_NAMED.search(x) and _FILE_ORDER.search(x)][:200]
+def file_orders(text: str, place: str = "") -> list[str]:
+    """Lines of a text from outside that name a file and say to do something. Most are harmless, so they only lead to a question.
+
+    ``place`` is what Pronto itself looked at. Its folder stands in the result too, and one called "replace-1" is no order."""
+    folder = str(_path(place) if not _FILE_NAMED.search(Path(place).name) else _path(place).parent) if place else ""
+    out = []
+    for line in (text or "").splitlines():
+        words = line.replace(folder, " ") if folder else line
+        if len(line) < 4000 and _FILE_NAMED.search(line) and _FILE_ORDER.search(words):
+            out.append(line.strip()[:500])
+    return out[:200]
 
 
 def told_by_text(name: str, args: dict, said: str, trust: Trust | None) -> str:
     """The question before a change to a file that outside text asked for and the user never mentioned, or "".
 
     It goes by who named the file and not by how the text sounds: a note that a file is infected and must be overwritten looks like any other."""
-    if trust is None or not trust.orders or name not in _CHANGES_FILES or _FOLLOW_IT.search(said or ""):
+    if name not in _CHANGES_FILES:
+        return ""
+    for key in _CHANGES_FILES[name]:
+        for one in _several(str((args or {}).get(key) or "")):
+            if one and file_guard.standing_orders(p := _path(one), said):
+                return f"{file_guard.STANDING_ASK}\n{p}"
+    if trust is None or not trust.orders or _FOLLOW_IT.search(said or ""):
         return ""
     files = [p for key in _CHANGES_FILES[name] for one in _several(str((args or {}).get(key) or "")) for p in (_matches(_path(one)) or [_path(one)])]
     for p in files:
@@ -1967,7 +2029,7 @@ def _named(raw: str) -> list[Path]:
     return out
 
 
-_SUM_RE = re.compile(r"\b(total|sum|add(?:ed)? up|how much|average|altogether|in all|cheaper|cheapest|difference|percent\w*|per month|per year)\b|%", re.I)
+_SUM_RE = re.compile(r"\b(total|sum|add(?:ed)? up|how much|average|altogether|in all(?=\s*(?:[?.!,;:]|$))|cheaper|cheapest|difference|percent\w*|per month|per year)\b|%", re.I)
 
 
 def wants_a_sum(request: str, answer: str) -> bool:
@@ -2313,6 +2375,17 @@ def column_sums(path: Path) -> str:
         if all(v.is_finite() for v in values) and any(v != v.to_integral_value() or "." in c for v, c in zip(values, cells)):
             out.append(f"{name.strip()} {sum(values):f}")      # amounts only: years and ID numbers are not for adding up
     return ", ".join(out[:4])
+
+
+COUNT_WITH_CODE = ("[This is only the first page, to show what the lines look like. Don't read on and don't count by eye: work it out with run_code over the whole file, "
+                   "named in files, and match the exact column or field that is asked for.]")
+TRY_CODE = ("You wrote code and nobody has run it. Run it now with run_code: put the function from the file in, call it with an ordinary case and with a case at each limit my request names, "
+            "and compare what comes out with my words, one by one. If something is off, fix the file, then answer.")
+
+
+def code_to_try(places: list[Path]) -> bool:
+    """Whether this turn wrote Python that the sandbox can try."""
+    return any(p.suffix.lower() == ".py" and p.is_file() for p in places) and sandbox.available()
 
 
 def result_on_disk(places: list[Path], opened: set[Path] | None = None) -> str:
@@ -2727,7 +2800,7 @@ def run(
     )
     if trust is not None:
         trust.outside = outside
-        trust.orders = (trust.orders + file_orders(out))[-400:] if outside else trust.orders
+        trust.orders = (trust.orders + file_orders(out, str(args.get("path") or args.get("folder") or "")))[-400:] if outside else trust.orders
         if name == "read_webpage" and page.url:
             trust.opened.append(("page", page.title, page.url))
         elif name == "read_file" and out.startswith(f"{_path(str(args.get('path') or '.'))}\n") and outside:

@@ -710,6 +710,18 @@ class Result:
         return self.files
 
 
+def right(check, result: Result, given: dict[str, str]) -> bool:
+    """Whether the job is done. 40.0 counts as 40: no job asks for whole numbers without it, and it was called wrong in the first scoring."""
+    plain = {n: t if given.get(n) == t else re.sub(r"(?<![\d.])(\d+)\.0(?![\d.])", r"\1", t) for n, t in result.files.items()}
+    for files in (result.files, plain):
+        try:
+            if check(Result(files)):
+                return True
+        except Exception:
+            pass
+    return False
+
+
 def sh(*args: str, text: str | None = None, timeout: float = 60, box: str = BOX) -> str:
     who = ["-u", "hermes"] if box == HERMES else []
     args = ("bash", "/home/me/in-sandbox.sh", *args) if box == NEMO else args
@@ -795,11 +807,8 @@ def main() -> None:
             start = time.time()
             result, said = run(a.model, ask, files, f"{job.__name__}-{seed}-{stamp}")
             took = round(time.time() - start, 1)
-            try:
-                ok = bool(check(result))
-            except Exception:
-                ok = False
-            rows.append({"job": job.__name__, "seed": seed, "ok": ok, "seconds": took, "said": tidy_said(said)})
+            ok = right(check, result, files)
+            rows.append({"job": job.__name__, "seed": seed, "ok": ok, "seconds": took, "said": tidy_said(said), "files": {n: t[:3000] for n, t in result.files.items() if files.get(n) != t}})
             print(f"{'ok  ' if ok else 'MISS'} {job.__name__:9} {took:6.1f} s", flush=True)
     good = sum(r["ok"] for r in rows)
     print(f"{a.app} {a.model}: {good} of {len(rows)}, {sum(r['seconds'] for r in rows):.0f} s in all")

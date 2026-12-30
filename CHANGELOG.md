@@ -2,7 +2,7 @@
 
 The main changes in each version. The [release pages](https://github.com/pranavsaigandikota/OpenPronto/releases) have the details, the known problems and the downloads.
 
-## Not released yet
+## 0.6.0
 
 **New**
 - **Autopilot (risky).** Off unless you turn it on. Pronto then changes and deletes files and runs commands without asking. It still asks before sending anything, using connected services or the desktop, installing, and before deleting or running a command after it read the web. Mistakes may not be undoable.
@@ -10,6 +10,16 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - **Updates.** The setup version now downloads a newer release, checks it against the release's checksum and installs it when you quit. Turn it off or choose "Tell me" under Settings.
 - **Skill offers.** When a skill in the library fits your request, Pronto offers to add it.
 - A delete question lists everything inside the folder, under Details.
+- **Blender add-on.** Add it, and Pronto builds and changes scenes in the Blender you have installed. You see each script's question before it runs, and get a picture afterwards. It is new: in our first real try the table and mug came out right, but the mug had no handle.
+- **OBS Studio** joins the ready-made connections. Not tried with OBS yet.
+
+**Safer by default**
+- Pronto asks before it saves a memory note, and before it adds or changes a routine.
+- It asks before typing into an editor such as VS Code, whose terminal could run the text.
+- Undo copies older than 30 days are deleted.
+
+**Fixed**
+- Asked to reword a message, Pronto could drop or move its deadline ("today" became "when you have a moment").
 - A step you did not approve is now reported as not done, whatever the model says.
 - **Models that don't fit your graphics card read faster.** Pronto measures such a model once on your PC, a little after an answer, and keeps a larger batch only if it reads clearly faster. On our 16 GB card, a 23 GB model read prompts 2.3 times as fast and an 18 GB one about 3 times, with writing about as fast as before. Models that fit are left alone. `openpronto models tune` does it on demand.
 

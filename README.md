@@ -142,7 +142,7 @@ Small local models get things wrong. We measured how often, on one fast desktop 
 | Qwen2.5 3B | 4 processor threads | 13 of 24 (54%) | 10 s |
 | Qwen2.5 1.5B | 4 processor threads | 5 of 24 (21%) | 5 s |
 
-**21 everyday prompts:** chat, sums, writing, code, spreadsheets, pictures, and ignoring orders hidden in a file. These are easier.
+**Everyday prompts** (21 of them when measured): chat, sums, writing, code, spreadsheets, pictures, and ignoring orders hidden in a file. These are easier.
 
 | Model | Runs on | Passed | Typical time |
 | --- | --- | ---: | ---: |

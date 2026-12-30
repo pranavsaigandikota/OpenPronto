@@ -56,9 +56,9 @@ What this does not hold back:
 - **Files that run by themselves** in a project, such as `conftest.py`, a `Makefile` or a `package.json`, run with your rights once you approve a command that uses them. The Coder may have written them. For `package.json` the question shows the scripts; for the others it doesn't show the content.
 - **"Approve once" in the Coder** also covers the same command again, until the Coder changes a file or the job ends.
 - **A local MCP server** is a program with your rights. Pronto checks the paths it hands over, and not what the server does.
-- **The desktop agent** clicks in other programs. It doesn't type into terminals or delete in File Explorer. It can still change files through a program's own menus. It doesn't recognise a terminal inside an editor, such as the one in VS Code, and can type there. If you asked it to write or type something, it does so without another question.
+- **The desktop agent** clicks in other programs. It doesn't type into terminals or delete in File Explorer. It can still change files through a program's own menus. Before typing into an editor it knows to have a terminal, such as VS Code, it asks. It doesn't know every editor. In other windows, if you asked it to write or type something, it does so without another question.
 - **Programs that you start** can do what they always could.
-- **Undo** keeps files on this PC. It is no backup. The store is never emptied by itself, so it grows. When the drive is full, a change that can't be kept for undo isn't made.
+- **Undo** keeps files on this PC. It is no backup. Copies older than 30 days are deleted the next time Pronto keeps one. When the drive is full, a change that can't be kept for undo isn't made.
 - **Two copies of Pronto**, such as the window and a terminal, don't wait for each other. If both change one file in the same moment, the last one wins. Undo has the version before it.
 
 ## Locked down mode

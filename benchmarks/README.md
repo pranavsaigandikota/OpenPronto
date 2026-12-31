@@ -326,7 +326,11 @@ Five made-up contracts of about 60,000 tokens, with questions about single lines
 
 ## Screen control
 
-@@SCREEN@@
+[screen_control.py](screen_control.py) has 21 jobs in two practice programs and Calculator, such as filling in an order, using a right-click menu or clicking painted shapes. A file written by the program says what really happened. With Gemma 4 12B, the real mouse and two rounds, **39 of 42** were right, typically in about 7 seconds. **In two of the three misses Pronto said the job was done when it wasn't,** so look at what it did. The jobs were used to fix Pronto, so expect more mistakes with your own programs. Raw results are in [results/](results/screen-gemma4-12b-0.6.0.json).
+
+```powershell
+.venv\Scripts\python.exe benchmarks\screen_control.py --model gemma4:12b
+```
 
 ## Knowledge, with and without look-ups
 

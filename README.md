@@ -170,7 +170,7 @@ Small local models get things wrong. We measured how often, on one fast desktop 
 
 **Facts:** asked 20 questions from memory, Qwen3-VL 8B got 7 right. With **Look facts up on Wikipedia** on, it got 17. Asked about 15 things we had made up, it admitted not knowing 7 of them from memory, and 14 with look-ups. That was one run.
 
-@@SCREENLINE@@ Browser agents and voice are not measured. [Method, raw results and how to run it on your PC](benchmarks/README.md)
+**Screen control:** 39 of 42 practice jobs with the real mouse and Gemma 4 12B. In two of the three misses it said it was done and wasn't. Browser agents and voice are not measured. [Method, raw results and how to run it on your PC](benchmarks/README.md)
 
 ## Troubleshooting
 

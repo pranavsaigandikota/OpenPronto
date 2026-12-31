@@ -7,7 +7,7 @@ PyQt6>=6.7
 psutil>=6.0
 pillow>=10.4
 mss>=9.0
-imagehash>=4.3
+imagehash>=5.0.3
 opencv-contrib-python>=4.10,<5
 sounddevice>=0.5
 pyautogui>=0.9.54; sys_platform == "win32"

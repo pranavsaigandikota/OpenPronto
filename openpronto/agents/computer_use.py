@@ -674,6 +674,9 @@ class ComputerAgent:
             if self._is_own_window(px, py):
                 return "refused: that's the Pronto panel"
             refusal = self._risky_click(px, py, a)
+            if refusal and kind == "type" and self._engaged and len((a.get("target") or "").strip()) < 2 and "caption" not in a:
+                # A guessed place with no name, up by the window's buttons: type into the app without clicking there first.
+                return self._execute({**{k: v for k, v in a.items() if k not in ("x", "y", "px")}, "caption": True}, mon)
             if refusal:
                 return refusal
             self._glide(px, py, a.get("target") or kind.replace("_", " "))
@@ -715,7 +718,7 @@ class ComputerAgent:
             if placed and self._single_line_field(px, py):
                 pyautogui.hotkey("ctrl", "a")
             self._type(text)
-            if a.get("enter"):
+            if a.get("enter") and "calculator" not in win32gui.GetWindowText(self._target_hwnd).lower():      # there Enter is "=", and = twice multiplies twice
                 pyautogui.press("enter")
             self._last_inject = time.time()
             return f"typed {len(text)} chars" + (" + Enter" if a.get("enter") else "")

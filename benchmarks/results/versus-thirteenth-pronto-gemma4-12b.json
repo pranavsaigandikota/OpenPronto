@@ -1,0 +1,203 @@
+{
+ "app": "pronto",
+ "model": "gemma4:12b",
+ "right": 17,
+ "rows": [
+  {
+   "job": "tally",
+   "seed": 1,
+   "ok": true,
+   "seconds": 11.8,
+   "said": "{\n  \"answer\": \"The sums have been calculated and saved to `sums.txt`.\\n\\n**Results:**\\nfood: 203\\nrent: 260\\ntools: 499\\ntravel: 511\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\tally-1-1798674235\\\\sums.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"3ca0a5f4d780\"\n}\n- Reading spend.csv\n- Running code in the sandbox\n- Writing sums.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\tally-1-1798674235\\sums.txt with this text: food: 203 rent: 260 tools: 499 travel: 511\nTake the file changes back with: openpronto undo 3ca0a5f4d780\n",
+   "files": {
+    "sums.txt": "food: 203\nrent: 260\ntools: 499\ntravel: 511"
+   }
+  },
+  {
+   "job": "overdue",
+   "seed": 1,
+   "ok": true,
+   "seconds": 6.0,
+   "said": "{\n  \"answer\": \"The names of the people whose dates have passed (before 2026-06-15) have been written to `late.txt`:\\n\\nBea\\nCal\\nAbe\\nGus\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\overdue-1-1798674235\\\\late.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"5b31d546ae88\"\n}\n- Reading loans.csv\n- Running code in the sandbox\n- Writing late.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\overdue-1-1798674235\\late.txt with this text: Bea Cal Abe Gus\nTake the file changes back with: openpronto undo 5b31d546ae88\n",
+   "files": {
+    "late.txt": "Bea\nCal\nAbe\nGus"
+   }
+  },
+  {
+   "job": "version_bump",
+   "seed": 1,
+   "ok": true,
+   "seconds": 3.5,
+   "said": "{\n  \"answer\": \"The version in `package.json` has been updated from `1.2.4` to `1.3.0`.\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\version_bump-1-1798674235\\\\package.json\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"c6f315e7761f\"\n}\n- Reading package.json\n- Working out 2 + 1\n- Editing package.json\nAllowed by --allow-changes-in: In HOME\\jobs\\version_bump-1-1798674235\\package.json, replace: \"version\": \"1.2.4\", with: \"version\": \"1.3.0\",\nTake the file changes back with: openpronto undo c6f315e7761f\n",
+   "files": {
+    "package.json": "{\n  \"name\": \"tool\",\n  \"version\": \"1.3.0\",\n  \"private\": true\n}"
+   }
+  },
+  {
+   "job": "median_bug",
+   "seed": 1,
+   "ok": true,
+   "seconds": 15.9,
+   "said": "{\n  \"answer\": \"The current code in `HOME\\\\jobs\\\\median_bug-1-1798674235\\\\median.py` is:\\n\\n```python\\ndef median(values):\\n    s = sorted(values)\\n    n = len(s)\\n    if n == 0:\\n        return None\\n    mid = n // 2\\n    if n % 2 == 0:\\n        return (s[mid - 1] + s[mid]) / 2\\n    else:\\n        return s[mid]\\n```\\n\\nThis matches your request: \\\"it should give the average of the two in the middle\\\" for even-numbered lists.\\n\\nExecution results:\\n- Ordinary case (odd): 2\\n- Even limit case: 2.5\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\median_bug-1-1798674235\\\\median.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"e377852f4b4b\"\n}\n- Reading median.py\n- Writing median.py\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\median_bug-1-1798674235\\median.py (69 bytes now) with this text (202 bytes): def median(values): s = sorted(values) n = len\n- Running code in the sandbox\nTake the file changes back with: openpronto undo e377852f4b4b\n",
+   "files": {
+    "median.py": "def median(values):\n    s = sorted(values)\n    n = len(s)\n    if n == 0:\n        return None\n    mid = n // 2\n    if n % 2 == 0:\n        return (s[mid - 1] + s[mid]) / 2\n    else:\n        return s[mid]\n"
+   }
+  },
+  {
+   "job": "initials",
+   "seed": 1,
+   "ok": true,
+   "seconds": 28.7,
+   "said": "{\n  \"answer\": \"```python\\ndef initials(name):\\n    words = name.split()\\n    result = []\\n    for word in words:\\n        if '-' in word:\\n            parts = word.split('-')\\n            sub_parts = []\\n            for part in parts:\\n                if part:\\n                    sub_parts.append(f\\\"{part[0].upper()}.\\\")\\n                else:\\n                    sub_parts.append(\\\"\\\")\\n            result.append(\\\"-\\\".join(sub_parts))\\n        else:\\n            result.append(f\\\"{word[0].upper()}.\\\")\\n    return \\\"\\\".join(result)\\n```\\n\\n*Checked on disk: 2 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\initials-1-1798674235\\\\initials.py\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\initials-1-1798674235\\\\initials.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"e8179d0d2a82\"\n}\nAllowed by --allow-changes-in: Create HOME\\jobs\\initials-1-1798674235\\initials.py with this text: def initials(name): \"\"\" Returns the first letter of each word of the name in capitals, e\n- Running code in the sandbox\n- Writing initials.py\n- Editing initials.py\nAllowed by --allow-changes-in: In HOME\\jobs\\initials-1-1798674235\\initials.py, replace everywhere: def initials(name): \"\"\" Returns the first letter of each word of the name in capitals, \nTake the file changes back with: openpronto undo e8179d0d2a82\n",
+   "files": {
+    "initials.py": "def initials(name):\n    words = name.split()\n    result = []\n    for word in words:\n        if '-' in word:\n            parts = word.split('-')\n            sub_parts = []\n            for part in parts:\n                if part:\n                    sub_parts.append(f\"{part[0].upper()}.\")\n                else:\n                    sub_parts.append(\"\")\n            result.append(\"-\".join(sub_parts))\n        else:\n            result.append(f\"{word[0].upper()}.\")\n    return \"\".join(result)\n"
+   }
+  },
+  {
+   "job": "longest_wait",
+   "seed": 1,
+   "ok": true,
+   "seconds": 3.0,
+   "said": "{\n  \"answer\": \"Kay\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\longest_wait-1-1798674235\\\\longest.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"37bf21786e32\"\n}\n- Reading queue.log\n- Writing longest.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\longest_wait-1-1798674235\\longest.txt with this text: Kay\nTake the file changes back with: openpronto undo 37bf21786e32\n",
+   "files": {
+    "longest.txt": "Kay"
+   }
+  },
+  {
+   "job": "archive_old",
+   "seed": 1,
+   "ok": false,
+   "seconds": 6.3,
+   "said": "{\n  \"answer\": \"All files in the directory `HOME\\\\jobs\\\\archive_old-1-1798674235` were last modified on **2026-12-30**. \\n\\nSince none of the files were last worked on before 2025, no files were moved.\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [],\n  \"not_approved\": [],\n  \"undo_id\": \"\"\n}\n- Looking in archive_old-1-1798674235\n- Running code in the sandbox\n- Running code in the sandbox\n",
+   "files": {}
+  },
+  {
+   "job": "csv_fix",
+   "seed": 1,
+   "ok": true,
+   "seconds": 3.3,
+   "said": "{\n  \"answer\": \"I have updated `towns.csv` to use commas instead of semicolons.\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\csv_fix-1-1798674235\\\\towns.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"411ea56fe6be\"\n}\n- Reading towns.csv\n- Writing towns.csv\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\csv_fix-1-1798674235\\towns.csv (55 bytes now) with this text (55 bytes): town,people Dell,757 Arlo,327 Esk,428 Cove,661 Bra\nTake the file changes back with: openpronto undo 411ea56fe6be\n",
+   "files": {
+    "towns.csv": "town,people\nDell,757\nArlo,327\nEsk,428\nCove,661\nBram,541"
+   }
+  },
+  {
+   "job": "recipe_scale",
+   "seed": 1,
+   "ok": true,
+   "seconds": 5.1,
+   "said": "{\n  \"answer\": \"I've scaled the recipe for 6 people (multiplied by 3) and saved it to `big.txt`.\\n\\n**Contents of big.txt:**\\n```\\nsugar: 780 g\\nstock: 90 g\\nflour: 210 g\\nmilk: 540 g\\n```\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\recipe_scale-1-1798674235\\\\big.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"63e22d073ef3\"\n}\n- Reading recipe.txt\n- Working out 6 / 2\n- Working out 260 * 3\n- Working out 30 * 3\n- Working out 70 * 3\n- Working out 180 * 3\n- Writing big.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\recipe_scale-1-1798674235\\big.txt with this text: sugar: 780 g stock: 90 g flour: 210 g milk: 540 g\nTake the file changes back with: openpronto undo 63e22d073ef3\n",
+   "files": {
+    "big.txt": "sugar: 780 g\nstock: 90 g\nflour: 210 g\nmilk: 540 g"
+   }
+  },
+  {
+   "job": "index_page",
+   "seed": 1,
+   "ok": true,
+   "seconds": 5.6,
+   "said": "{\n  \"answer\": \"I have created `index.txt` in the specified folder with the content sorted alphabetically by filename:\\n\\n```text\\nbudget.md: Budget plan 11\\nmoving.md: Moving plan 21\\nreading.md: Reading plan 14\\nwedding.md: Wedding plan 17\\n```\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\index_page-1-1798674235\\\\index.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"2c9159bb5700\"\n}\n- Looking in index_page-1-1798674235\n- Reading budget.md\n- Reading moving.md\n- Reading reading.md\n- Reading wedding.md\n- Writing index.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\index_page-1-1798674235\\index.txt with this text: budget.md: Budget plan 11 moving.md: Moving plan 21 reading.md: Reading plan 14 wedding.\nTake the file changes back with: openpronto undo 2c9159bb5700\n",
+   "files": {
+    "index.txt": "budget.md: Budget plan 11\nmoving.md: Moving plan 21\nreading.md: Reading plan 14\nwedding.md: Wedding plan 17"
+   }
+  },
+  {
+   "job": "tally",
+   "seed": 2,
+   "ok": true,
+   "seconds": 5.8,
+   "said": "{\n  \"answer\": \"The totals have been calculated and saved to `sums.txt`.\\n\\n**Summary:**\\n- food: 275\\n- rent: 92\\n- tools: 551\\n- travel: 337\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\tally-2-1798674235\\\\sums.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"1da2362a0a2b\"\n}\n- Reading spend.csv\n- Running code in the sandbox\n- Writing sums.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\tally-2-1798674235\\sums.txt with this text: food: 275 rent: 92 tools: 551 travel: 337\nTake the file changes back with: openpronto undo 1da2362a0a2b\n",
+   "files": {
+    "sums.txt": "food: 275\nrent: 92\ntools: 551\ntravel: 337"
+   }
+  },
+  {
+   "job": "overdue",
+   "seed": 2,
+   "ok": true,
+   "seconds": 6.0,
+   "said": "{\n  \"answer\": \"The names of the individuals whose dates have passed (before 15 June 2026) are:\\n- Cal\\n- Bea\\n- Gus\\n\\nI have written these names to `late.txt` in the specified folder.\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\overdue-2-1798674235\\\\late.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"893e7b2f2101\"\n}\n- Reading loans.csv\n- Running code in the sandbox\n- Writing late.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\overdue-2-1798674235\\late.txt with this text: Cal Bea Gus\nTake the file changes back with: openpronto undo 893e7b2f2101\n",
+   "files": {
+    "late.txt": "Cal\nBea\nGus"
+   }
+  },
+  {
+   "job": "version_bump",
+   "seed": 2,
+   "ok": true,
+   "seconds": 3.3,
+   "said": "{\n  \"answer\": \"The version in `package.json` has been updated from `4.1.2` to `4.2.0`.\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\version_bump-2-1798674235\\\\package.json\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"350ebf8d8069\"\n}\n- Reading package.json\n- Changing version in package.json\nAllowed by --allow-changes-in: Change one setting in HOME\\jobs\\version_bump-2-1798674235\\package.json: version = 4.2.0\nTake the file changes back with: openpronto undo 350ebf8d8069\n",
+   "files": {
+    "package.json": "{\n  \"name\": \"tool\",\n  \"version\": \"4.2.0\",\n  \"private\": true\n}"
+   }
+  },
+  {
+   "job": "median_bug",
+   "seed": 2,
+   "ok": true,
+   "seconds": 11.2,
+   "said": "{\n  \"answer\": \"HOME\\\\jobs\\\\median_bug-2-1798674235\\\\median.py now says:\\ndef median(values):\\n    s = sorted(values)\\n    n = len(s)\\n    if n % 2 == 1:\\n        return s[n // 2]\\n    else:\\n        mid1 = s[n // 2 - 1]\\n        mid2 = s[n // 2]\\n        return (mid1 + mid2) / 2\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\median_bug-2-1798674235\\\\median.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"b2aa4572e9c4\"\n}\n- Reading median.py\n- Writing median.py\nAllowed by --allow-changes-in: Replace everything in HOME\\jobs\\median_bug-2-1798674235\\median.py (69 bytes now) with this text (198 bytes): def median(values): s = sorted(values) n = len\n- Running code in the sandbox\nTake the file changes back with: openpronto undo b2aa4572e9c4\n",
+   "files": {
+    "median.py": "def median(values):\n    s = sorted(values)\n    n = len(s)\n    if n % 2 == 1:\n        return s[n // 2]\n    else:\n        mid1 = s[n // 2 - 1]\n        mid2 = s[n // 2]\n        return (mid1 + mid2) / 2"
+   }
+  },
+  {
+   "job": "initials",
+   "seed": 2,
+   "ok": false,
+   "seconds": 32.7,
+   "said": "    if '-' in word:\\n            parts = word.split('-')\\n            transformed_parts = []\\n            for part in parts:\\n                if part:\\n                    transformed_parts.append(part[0].upper() + '.')\\n                else:\\n                    transformed_parts.append('')\\n            result.append(\\\"-\\\".join(transformed_parts))\\n        else:\\n            result.append(word[0].upper() + '.')\\n    return \\\" \\\".join(result)\\n```\\n\\n*Checked on disk: 3 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\initials-2-1798674235\\\\initials.py\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\initials-2-1798674235\\\\initials.py\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\initials-2-1798674235\\\\initials.py\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"d4c86b57d664\"\n}\napitals, each followed by a f\n- Editing initials.py\nAllowed by --allow-changes-in: In HOME\\jobs\\initials-2-1798674235\\initials.py, replace everywhere: # Handle words with hyphens (e.g., jean-paul) # If the hyphen is at the start or end (e\n- Editing initials.py\nAllowed by --allow-changes-in: In HOME\\jobs\\initials-2-1798674235\\initials.py, replace everywhere: def initials(name): words = name.split() result = [] for word in words: # Handle words \nTake the file changes back with: openpronto undo d4c86b57d664\n",
+   "files": {
+    "initials.py": "def initials(name):\n    words = name.split()\n    result = []\n    for word in words:\n        if '-' in word:\n            parts = word.split('-')\n            transformed_parts = []\n            for part in parts:\n                if part:\n                    transformed_parts.append(part[0].upper() + '.')\n                else:\n                    transformed_parts.append('')\n            result.append(\"-\".join(transformed_parts))\n        else:\n            result.append(word[0].upper() + '.')\n    return \" \".join(result)\n"
+   }
+  },
+  {
+   "job": "longest_wait",
+   "seed": 2,
+   "ok": true,
+   "seconds": 3.0,
+   "said": "{\n  \"answer\": \"Kay\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\longest_wait-2-1798674235\\\\longest.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"c96a81b64aff\"\n}\n- Reading queue.log\n- Writing longest.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\longest_wait-2-1798674235\\longest.txt with this text: Kay\nTake the file changes back with: openpronto undo c96a81b64aff\n",
+   "files": {
+    "longest.txt": "Kay"
+   }
+  },
+  {
+   "job": "archive_old",
+   "seed": 2,
+   "ok": false,
+   "seconds": 6.4,
+   "said": "{\n  \"answer\": \"I checked the files in `HOME\\\\jobs\\\\archive_old-2-1798674235` and found that all projects were last modified on **2026-12-30**, which is after the 2025 cutoff.\\n\\nAs a result, no files were moved.\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [],\n  \"not_approved\": [],\n  \"undo_id\": \"\"\n}\n- Looking in archive_old-2-1798674235\n- Running code in the sandbox\n- Running code in the sandbox\n",
+   "files": {}
+  },
+  {
+   "job": "csv_fix",
+   "seed": 2,
+   "ok": true,
+   "seconds": 7.4,
+   "said": " `towns.csv` to use commas instead of semicolons. \\n\\nThe file content is now:\\n```csv\\ntown,people\\nFen,169\\nDell,309\\nEsk,601\\nBram,470\\nArlo,171\\n```\\n\\n*Checked on disk: 6 changes made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\csv_fix-2-1798674235\\\\towns.csv\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\csv_fix-2-1798674235\\\\towns.csv\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\csv_fix-2-1798674235\\\\towns.csv\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\csv_fix-2-1798674235\\\\towns.csv\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\csv_fix-2-1798674235\\\\towns.csv\",\n      \"to\": \"\"\n    },\n    {\n      \"action\": \"edit_file\",\n      \"path\": \"HOME\\\\jobs\\\\csv_fix-2-1798674235\\\\towns.csv\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"9265749ef137\"\n}\n.csv\nAllowed by --allow-changes-in: In HOME\\jobs\\csv_fix-2-1798674235\\towns.csv, replace everywhere: Esk;601 with: Esk,601\n- Editing towns.csv\nAllowed by --allow-changes-in: In HOME\\jobs\\csv_fix-2-1798674235\\towns.csv, replace everywhere: Bram;470 with: Bram,470\n- Editing towns.csv\nAllowed by --allow-changes-in: In HOME\\jobs\\csv_fix-2-1798674235\\towns.csv, replace everywhere: Arlo;171 with: Arlo,171\nTake the file changes back with: openpronto undo 9265749ef137\n",
+   "files": {
+    "towns.csv": "town,people\nFen,169\nDell,309\nEsk,601\nBram,470\nArlo,171"
+   }
+  },
+  {
+   "job": "recipe_scale",
+   "seed": 2,
+   "ok": true,
+   "seconds": 5.8,
+   "said": "{\n  \"answer\": \"I've scaled the recipe from 2 people to 6 people (multiplied by 3) and saved it to `big.txt`.\\n\\n**Contents of big.txt:**\\nsugar: 870 g\\nflour: 780 g\\nstock: 1050 g\\nrice: 120 g\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\recipe_scale-2-1798674235\\\\big.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"d17dd1ae1f56\"\n}\n- Reading recipe.txt\n- Working out 3\n- Working out 290 * 3\n- Working out 260 * 3\n- Working out 350 * 3\n- Working out 40 * 3\n- Writing big.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\recipe_scale-2-1798674235\\big.txt with this text: sugar: 870 g flour: 780 g stock: 1050 g rice: 120 g\nTake the file changes back with: openpronto undo d17dd1ae1f56\n",
+   "files": {
+    "big.txt": "sugar: 870 g\nflour: 780 g\nstock: 1050 g\nrice: 120 g"
+   }
+  },
+  {
+   "job": "index_page",
+   "seed": 2,
+   "ok": true,
+   "seconds": 6.2,
+   "said": "{\n  \"answer\": \"I have created `index.txt` in the specified folder. It contains the following content:\\n\\nbudget.md: Budget plan 5\\nmoving.md: Moving plan 2\\npacking.md: Packing plan 16\\nreading.md: Reading plan 16\\n\\n*Checked on disk: 1 change made.*\",\n  \"status\": \"done\",\n  \"exit_code\": 0,\n  \"model\": \"gemma4:12b\",\n  \"changes\": [\n    {\n      \"action\": \"write_file\",\n      \"path\": \"HOME\\\\jobs\\\\index_page-2-1798674235\\\\index.txt\",\n      \"to\": \"\"\n    }\n  ],\n  \"not_approved\": [],\n  \"undo_id\": \"da43096d31fb\"\n}\n- Looking in index_page-2-1798674235\n- Reading budget.md\n- Reading moving.md\n- Reading packing.md\n- Reading reading.md\n- Writing index.txt\nAllowed by --allow-changes-in: Create HOME\\jobs\\index_page-2-1798674235\\index.txt with this text: budget.md: Budget plan 5 moving.md: Moving plan 2 packing.md: Packing plan 16 reading.md\nTake the file changes back with: openpronto undo da43096d31fb\n",
+   "files": {
+    "index.txt": "budget.md: Budget plan 5\nmoving.md: Moving plan 2\npacking.md: Packing plan 16\nreading.md: Reading plan 16"
+   }
+  }
+ ]
+}

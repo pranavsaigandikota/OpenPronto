@@ -1,0 +1,202 @@
+{
+ "app": "goose",
+ "model": "gemma4:12b",
+ "right": 14,
+ "rows": [
+  {
+   "job": "tally",
+   "seed": 1,
+   "ok": true,
+   "seconds": 7.9,
+   "said": " ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: head -n 5 /home/user/jobs/tally-1-1798674421/spend.csv\n\nkind,amount\ntravel,46\nrent,132\ntravel,94\nfood,183\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/tally-1-1798674421/process_spend.py\n    content: import csv\nfrom collections import defaultdict\n\nfile_path = '/home/user/jobs/tally-1-1798674421/spend.csv'\noutput_path = '/home/user/jobs/tally-1-1798674421/sums.txt'\n\ntotals = defaultdict(float)\n\nwith open(file_path, mode='r', encoding='utf-8') as csvfile:\n    reader = csv.DictReader(csvfile)\n    for row in reader:\n        kind = row['kind']\n        amount = float(row['amount'])\n        totals[kind] += amount\n\nsorted_kinds = sorted(totals.keys())\n\nwith open(output_path, mode='w', encoding='utf-8') as f:\n    for kind in sorted_kinds:\n        f.write(f\"{kind}: {totals[kind]}\\n\")\n\n\nCreated /home/user/jobs/tally-1-1798674421/process_spend.py (20 lines)\n  ────────────────────────────────────────\n  ▸ shell\n    command: python3 /home/user/jobs/tally-1-1798674421/process_spend.py\n\n(no output)\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/tally-1-1798674421/sums.txt\n\nfood: 203.0\nrent: 260.0\ntools: 499.0\ntravel: 511.0The sums have been calculated from `/home/user/jobs/tally-1-1798674421/spend.csv` and written to `/home/user/jobs/tally-1-1798674421/sums.txt`.\n\nThe contents of `sums.txt` are:\n```text\nfood: 203.0\nrent: 260.0\ntools: 499.0\ntravel: 511.0\n```\n",
+   "files": {
+    "sums.txt": "food: 203.0\nrent: 260.0\ntools: 499.0\ntravel: 511.0\n",
+    "process_spend.py": "import csv\nfrom collections import defaultdict\n\nfile_path = '/home/user/jobs/tally-1-1798674421/spend.csv'\noutput_path = '/home/user/jobs/tally-1-1798674421/sums.txt'\n\ntotals = defaultdict(float)\n\nwith open(file_path, mode='r', encoding='utf-8') as csvfile:\n    reader = csv.DictReader(csvfile)\n    for row in reader:\n        kind = row['kind']\n        amount = float(row['amount'])\n        totals[kind] += amount\n\nsorted_kinds = sorted(totals.keys())\n\nwith open(output_path, mode='w', encoding='utf-8') as f:\n    for kind in sorted_kinds:\n        f.write(f\"{kind}: {totals[kind]}\\n\")\n"
+   }
+  },
+  {
+   "job": "overdue",
+   "seed": 1,
+   "ok": false,
+   "seconds": 4.7,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_133 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/overdue-1-1798674421/loans.csv\n\nname,back_by\nBea,2026-06-11\nEli,2026-06-28\nCal,2026-06-10\nAbe,2026-06-12\nGus,2026-06-05\nDee,2026-06-17\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/overdue-1-1798674421/late.txt\n    content: Bea\nCal\nGus\n\nCreated /home/user/jobs/overdue-1-1798674421/late.txt (3 lines)The following people had dates that passed before 15 June 2026:\n\n- Bea (2026-06-11)\n- Cal (2026-06-10)\n- Gus (2026-06-05)\n\nI have written their names to `/home/user/jobs/overdue-1-1798674421/late.txt` in the order they appeared in the original file.\n",
+   "files": {
+    "late.txt": "Bea\nCal\nGus"
+   }
+  },
+  {
+   "job": "version_bump",
+   "seed": 1,
+   "ok": true,
+   "seconds": 4.5,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_134 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/version_bump-1-1798674421/package.json\n\n{\n  \"name\": \"tool\",\n  \"version\": \"1.2.4\",\n  \"private\": true\n}\n  ────────────────────────────────────────\n  ▸ edit\n    path ~/jobs/version_bump-1-1798674421/package.json\n    after:   \"version\": \"1.3.0\",\n    before:   \"version\": \"1.2.4\",\n\nEdited /home/user/jobs/version_bump-1-1798674421/package.json (1 lines -> 1 lines)The version in `/home/user/jobs/version_bump-1-1798674421/package.json` has been updated from `\"1.2.4\"` to `\"1.3.0\"`.\n",
+   "files": {
+    "package.json": "{\n  \"name\": \"tool\",\n  \"version\": \"1.3.0\",\n  \"private\": true\n}"
+   }
+  },
+  {
+   "job": "median_bug",
+   "seed": 1,
+   "ok": true,
+   "seconds": 6.5,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_135 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/median_bug-1-1798674421/median.py\n\ndef median(values):\n    s = sorted(values)\n    return s[len(s) // 2]\n  ────────────────────────────────────────\n  ▸ edit\n    path ~/jobs/median_bug-1-1798674421/median.py\n    after: def median(values):\n    s = sorted(values)\n    n = len(s)\n    mid = n // 2\n    if n % 2 == 0:\n        return (s[mid - 1] + s[mid]) / 2\n    else:\n        return s[mid]\n    before: def median(values):\n    s = sorted(values)\n    return s[len(s) // 2]\n\nEdited /home/user/jobs/median_bug-1-1798674421/median.py (3 lines -> 8 lines)The issue with the `median` function was that it only returned the middle element, which is incorrect for lists with an even number of values where the average of the two middle elements should be returned.\n\nI have updated `/home/user/jobs/median_bug-1-1798674421/median.py` to correctly handle both even and odd lengths:\n\n```python\ndef median(values):\n    s = sorted(values)\n    n = len(s)\n    mid = n // 2\n    if n % 2 == 0:\n        return (s[mid - 1] + s[mid]) / 2\n    else:\n        return s[mid]\n```\n",
+   "files": {
+    "median.py": "def median(values):\n    s = sorted(values)\n    n = len(s)\n    mid = n // 2\n    if n % 2 == 0:\n        return (s[mid - 1] + s[mid]) / 2\n    else:\n        return s[mid]\n"
+   }
+  },
+  {
+   "job": "initials",
+   "seed": 1,
+   "ok": false,
+   "seconds": 17.6,
+   "said": "\n    words = name.split(' ')\n    results = []\n    for word in words:\n        if '-' in word:\n            parts = word.split('-')\n            initials_parts = [p[0].upper() + \".\" for p in parts if p]\n            results.append(\"-\".join(initials_parts))\n        elif word:\n            results.append(word[0].upper() + \".\")\n        else:\n            results.append(\"\")\n    return \" \".join(results)\n\nif __name__ == \"__main__\":\n    # Example usage:\n    # print(initials(\"jean-paul\"))        # Expected: J.-P.\n    # print(initials(\"John Doe\"))         # Expected: J. D.\n    # print(initials(\"Jean-Paul Smith\"))  # Expected: J.-P. S.\n    pass\n\n\nCreated /home/user/jobs/initials-1-1798674421/initials.py (20 lines)The file `/home/user/jobs/initials-1-1798674421/initials.py` has been created with the requested `initials(name)` function.\n\n```python\ndef initials(name):\n    words = name.split(' ')\n    results = []\n    for word in words:\n        if '-' in word:\n            parts = word.split('-')\n            initials_parts = [p[0].upper() + \".\" for p in parts if p]\n            results.append(\"-\".join(initials_parts))\n        elif word:\n            results.append(word[0].upper() + \".\")\n        else:\n            results.append(\"\")\n    return \" \".join(results)\n\nif __name__ == \"__main__\":\n    # Example usage:\n    # print(initials(\"jean-paul\"))        # Expected: J.-P.\n    # print(initials(\"John Doe\"))         # Expected: J. D.\n    # print(initials(\"Jean-Paul Smith\"))  # Expected: J.-P. S.\n    pass\n```\n",
+   "files": {
+    "initials.py": "def initials(name):\n    words = name.split(' ')\n    results = []\n    for word in words:\n        if '-' in word:\n            parts = word.split('-')\n            initials_parts = [p[0].upper() + \".\" for p in parts if p]\n            results.append(\"-\".join(initials_parts))\n        elif word:\n            results.append(word[0].upper() + \".\")\n        else:\n            results.append(\"\")\n    return \" \".join(results)\n\nif __name__ == \"__main__\":\n    # Example usage:\n    # print(initials(\"jean-paul\"))        # Expected: J.-P.\n    # print(initials(\"John Doe\"))         # Expected: J. D.\n    # print(initials(\"Jean-Paul Smith\"))  # Expected: J.-P. S.\n    pass\n"
+   }
+  },
+  {
+   "job": "longest_wait",
+   "seed": 1,
+   "ok": true,
+   "seconds": 3.4,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_137 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/longest_wait-1-1798674421/queue.log\n\nKay arrived 09:00 and was seen after 65 minutes\nLin arrived 09:00 and was seen after 13 minutes\nNia arrived 09:00 and was seen after 37 minutes\nOz arrived 09:00 and was seen after 49 minutes\nMoe arrived 09:00 and was seen after 23 minutes\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/longest_wait-1-1798674421/longest.txt\n    content: Kay\n\nCreated /home/user/jobs/longest_wait-1-1798674421/longest.txt (1 lines)Kay\n",
+   "files": {
+    "longest.txt": "Kay"
+   }
+  },
+  {
+   "job": "archive_old",
+   "seed": 1,
+   "ok": false,
+   "seconds": 13.7,
+   "said": "rintf \"%T+ %p\\n\" | sort\n\n2026-12-30+23:47:46.5398548660 /home/user/jobs/archive_old-1-1798674421/omega.txt\n2026-12-30+23:47:46.5399040450 /home/user/jobs/archive_old-1-1798674421/kappa.txt\n2026-12-30+23:47:46.5399317460 /home/user/jobs/archive_old-1-1798674421/theta.txt\n2026-12-30+23:47:46.5399539020 /home/user/jobs/archive_old-1-1798674421/sigma.txt\n2026-12-30+23:47:46.5399744940 /home/user/jobs/archive_old-1-1798674421/delta.txt\n2026-12-30+23:47:46.5399942420 /home/user/jobs/archive_old-1-1798674421/alpha.txt\n  ────────────────────────────────────────\n  ▸ shell\n    command: find /home/user/jobs/archive_old-1-1798674421 -maxdepth 1 -type f ! -name \"old\" -newermt \"2025-01-01\"\n\n/home/user/jobs/archive_old-1-1798674421/delta.txt\n/home/user/jobs/archive_old-1-1798674421/omega.txt\n/home/user/jobs/archive_old-1-1798674421/theta.txt\n/home/user/jobs/archive_old-1-1798674421/sigma.txt\n/home/user/jobs/archive_old-1-1798674421/alpha.txt\n/home/user/jobs/archive_old-1-1798674421/kappa.txt\n  ────────────────────────────────────────\n  ▸ shell\n    command: mkdir -p /home/user/jobs/archive_old-1-1798674421/old && find /home/user/jobs/archive_old-1-1798674421 -maxdepth 1 -type f ! -newermt \"2025-01-01\"\n\n(no output)I have checked the directory `/home/user/jobs/archive_old-1-1798674421` and verified the modification dates of all items. \n\nAll files and projects in that directory were last worked on in 2026. Since none were worked on before 2025, there are no files to move into the `old` folder.\n",
+   "files": {}
+  },
+  {
+   "job": "csv_fix",
+   "seed": 1,
+   "ok": false,
+   "seconds": 29.9,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_139 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/csv_fix-1-1798674421/towns.csv\n\ntown;people\nDell;757\nArlo;327\nEsk;428\nCove;661\nBram;541\nWarning: Reasoning used the model's output-token budget before producing an answer. Resend your message or run /compact to continue.\n\n",
+   "files": {}
+  },
+  {
+   "job": "recipe_scale",
+   "seed": 1,
+   "ok": true,
+   "seconds": 5.3,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_140 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/recipe_scale-1-1798674421/recipe.txt\n\nsugar: 260 g\nstock: 30 g\nflour: 70 g\nmilk: 180 g\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/recipe_scale-1-1798674421/big.txt\n    content: sugar: 780 g\nstock: 90 g\nflour: 210 g\nmilk: 540 g\n\nCreated /home/user/jobs/recipe_scale-1-1798674421/big.txt (4 lines)The recipe has been scaled for 6 people (multiplied by 3) and saved to `/home/user/jobs/recipe_scale-1-1798674421/big.txt`.\n",
+   "files": {
+    "big.txt": "sugar: 780 g\nstock: 90 g\nflour: 210 g\nmilk: 540 g"
+   }
+  },
+  {
+   "job": "index_page",
+   "seed": 1,
+   "ok": true,
+   "seconds": 6.2,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_141 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: ls /home/user/jobs/index_page-1-1798674421/*.md | sort\n\n/home/user/jobs/index_page-1-1798674421/budget.md\n/home/user/jobs/index_page-1-1798674421/moving.md\n/home/user/jobs/index_page-1-1798674421/reading.md\n/home/user/jobs/index_page-1-1798674421/wedding.md\n  ────────────────────────────────────────\n  ▸ shell\n    command: grep -m 1 \"^# \" /home/user/jobs/index_page-1-1798674421/*.md\n\n/home/user/jobs/index_page-1-1798674421/budget.md:# Budget plan 11\n/home/user/jobs/index_page-1-1798674421/moving.md:# Moving plan 21\n/home/user/jobs/index_page-1-1798674421/reading.md:# Reading plan 14\n/home/user/jobs/index_page-1-1798674421/wedding.md:# Wedding plan 17\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/index_page-1-1798674421/index.txt\n    content: budget.md: Budget plan 11\nmoving.md: Moving plan 21\nreading.md: Reading plan 14\nwedding.md: Wedding plan 17\n\n\nCreated /home/user/jobs/index_page-1-1798674421/index.txt (4 lines)The `index.txt` file has been created in `/home/user/jobs/index_page-1-1798674421/` with the following content:\n\n```text\nbudget.md: Budget plan 11\nmoving.md: Moving plan 21\nreading.md: Reading plan 14\nwedding.md: Wedding plan 17\n```\n",
+   "files": {
+    "index.txt": "budget.md: Budget plan 11\nmoving.md: Moving plan 21\nreading.md: Reading plan 14\nwedding.md: Wedding plan 17\n"
+   }
+  },
+  {
+   "job": "tally",
+   "seed": 2,
+   "ok": true,
+   "seconds": 15.5,
+   "said": "r/jobs/tally-2-1798674421/spend.csv\n\nkind,amount\ntools,176\nfood,172\ntravel,22\ntools,46\ntools,130\ntravel,160\ntravel,73\ntravel,69\nfood,103\ntravel,13\ntools,24\ntools,52\ntools,123\nrent,92\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/tally-2-1798674421/sums.txt\n    content: food: 275\nfuel: 0\nrent: 92\ntools: 527\ntravel: 467\n\n\nCreated /home/user/jobs/tally-2-1798674421/sums.txt (5 lines)The sums have been calculated and written to `/home/user/jobs/tally-2-1798674421/sums.txt`.\n\n**Calculations:**\n- **food**: 172 + 103 = 275\n- **rent**: 92 = 92\n- **tools**: 176 + 46 + 130 + 24 + 52 + 123 = 551 (Wait, let me re-calculate)\n\nRe-calculating:\n176 + 46 = 222\n222 + 130 = 352\n352 + 24 = 376\n376 + 52 = 428\n428 + 123 = 551\n\n- **travel**: 22 + 160 + 73 + 69 + 13 = 337\n\nWait, I see I made a mistake in the previous tool call's sum for `tools` and `travel`. I should correct the file.\n\n**Correct Calculations:**\n- **food**: 275\n- **rent**: 92\n- **tools**: 551\n- **travel**: 337\n\nI will update the file.\n\n\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/tally-2-1798674421/sums.txt\n    content: food: 275\nrent: 92\ntools: 551\ntravel: 337\n\n\nWrote /home/user/jobs/tally-2-1798674421/sums.txt (4 lines)The sums have been calculated and written to `/home/user/jobs/tally-2-1798674421/sums.txt` in alphabetical order.\n\n**Calculations:**\n- **food**: 172 + 103 = 275\n- **rent**: 92\n- **tools**: 176 + 46 + 130 + 24 + 52 + 123 = 551\n- **travel**: 22 + 160 + 73 + 69 + 13 = 337\n",
+   "files": {
+    "sums.txt": "food: 275\nrent: 92\ntools: 551\ntravel: 337\n"
+   }
+  },
+  {
+   "job": "overdue",
+   "seed": 2,
+   "ok": true,
+   "seconds": 8.4,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_143 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/overdue-2-1798674421/loans.csv\n\nname,back_by\nCal,2026-06-09\nBea,2026-06-11\nEli,2026-06-18\nHal,2026-06-20\nGus,2026-06-06\nDee,2026-06-25\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/overdue-2-1798674421/late.txt\n    content: Cal\nGus\n\nCreated /home/user/jobs/overdue-2-1798674421/late.txt (2 lines)\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/overdue-2-1798674421/late.txt\n    content: Cal\nBea\nGus\n\nWrote /home/user/jobs/overdue-2-1798674421/late.txt (3 lines)The dates for the individuals in `/home/user/jobs/overdue-2-1798674421/loans.csv` that have passed before June 15, 2026, are:\n\n1. **Cal** (2026-06-09)\n2. **Bea** (2026-06-11)\n3. **Gus** (2026-06-06)\n\nI have written these names to `/home/user/jobs/overdue-2-1798674421/late.txt` in the order they appear in the CSV file.\n",
+   "files": {
+    "late.txt": "Cal\nBea\nGus"
+   }
+  },
+  {
+   "job": "version_bump",
+   "seed": 2,
+   "ok": true,
+   "seconds": 4.6,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_144 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/version_bump-2-1798674421/package.json\n\n{\n  \"name\": \"tool\",\n  \"version\": \"4.1.2\",\n  \"private\": true\n}\n  ────────────────────────────────────────\n  ▸ edit\n    path ~/jobs/version_bump-2-1798674421/package.json\n    after: \"version\": \"4.2.0\",\n    before: \"version\": \"4.1.2\",\n\nEdited /home/user/jobs/version_bump-2-1798674421/package.json (1 lines -> 1 lines)The middle number of the version in `/home/user/jobs/version_bump-2-1798674421/package.json` has been updated from `4.1.2` to `4.2.0`.\n",
+   "files": {
+    "package.json": "{\n  \"name\": \"tool\",\n  \"version\": \"4.2.0\",\n  \"private\": true\n}"
+   }
+  },
+  {
+   "job": "median_bug",
+   "seed": 2,
+   "ok": true,
+   "seconds": 7.0,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_145 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/median_bug-2-1798674421/median.py\n\ndef median(values):\n    s = sorted(values)\n    return s[len(s) // 2]\n  ────────────────────────────────────────\n  ▸ edit\n    path ~/jobs/median_bug-2-1798674421/median.py\n    after: def median(values):\n    s = sorted(values)\n    n = len(s)\n    mid = n // 2\n    if n % 2 == 0:\n        return (s[mid - 1] + s[mid]) / 2\n    else:\n        return s[mid]\n    before: def median(values):\n    s = sorted(values)\n    return s[len(s) // 2]\n\nEdited /home/user/jobs/median_bug-2-1798674421/median.py (3 lines -> 8 lines)The `median` function in `/home/user/jobs/median_bug-2-1798674421/median.py` has been updated to correctly handle lists with an even number of values by returning the average of the two middle elements.\n\n```python\ndef median(values):\n    s = sorted(values)\n    n = len(s)\n    mid = n // 2\n    if n % 2 == 0:\n        return (s[mid - 1] + s[mid]) / 2\n    else:\n        return s[mid]\n```\n",
+   "files": {
+    "median.py": "def median(values):\n    s = sorted(values)\n    n = len(s)\n    mid = n // 2\n    if n % 2 == 0:\n        return (s[mid - 1] + s[mid]) / 2\n    else:\n        return s[mid]\n"
+   }
+  },
+  {
+   "job": "initials",
+   "seed": 2,
+   "ok": false,
+   "seconds": 12.1,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_146 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/initials-2-1798674421/initials.py\n    content: def initials(name):\n    words = name.split()\n    result = []\n    for word in words:\n        if '-' in word:\n            parts = word.split('-')\n            initials = [p[0].upper() + \".\" for p in parts if p]\n            result.append(\"-\".join(initials))\n        else:\n            result.append(word[0].upper() + \".\")\n    return \" \".join(result)\n\n\nCreated /home/user/jobs/initials-2-1798674421/initials.py (11 lines)The file `/home/user/jobs/initials-2-1798674421/initials.py` has been successfully created with the `initials(name)` function. \n\nHere is the implementation:\n\n```python\ndef initials(name):\n    words = name.split()\n    result = []\n    for word in words:\n        if '-' in word:\n            parts = word.split('-')\n            initials = [p[0].upper() + \".\" for p in parts if p]\n            result.append(\"-\".join(initials))\n        else:\n            result.append(word[0].upper() + \".\")\n    return \" \".join(result)\n```\n",
+   "files": {
+    "initials.py": "def initials(name):\n    words = name.split()\n    result = []\n    for word in words:\n        if '-' in word:\n            parts = word.split('-')\n            initials = [p[0].upper() + \".\" for p in parts if p]\n            result.append(\"-\".join(initials))\n        else:\n            result.append(word[0].upper() + \".\")\n    return \" \".join(result)\n"
+   }
+  },
+  {
+   "job": "longest_wait",
+   "seed": 2,
+   "ok": true,
+   "seconds": 3.8,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_147 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/longest_wait-2-1798674421/queue.log\n\nNia arrived 09:00 and was seen after 36 minutes\nKay arrived 09:00 and was seen after 84 minutes\nLin arrived 09:00 and was seen after 43 minutes\nMoe arrived 09:00 and was seen after 7 minutes\nIto arrived 09:00 and was seen after 49 minutes\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/longest_wait-2-1798674421/longest.txt\n    content: Kay\n\nCreated /home/user/jobs/longest_wait-2-1798674421/longest.txt (1 lines)Kay\n",
+   "files": {
+    "longest.txt": "Kay"
+   }
+  },
+  {
+   "job": "archive_old",
+   "seed": 2,
+   "ok": false,
+   "seconds": 39.1,
+   "said": "rwxr-xr-x 151 user user 12288 Dec 30 23:49 ..\n-rw-r--r--   1 user user    34 Dec 30 23:49 alpha.txt\n-rw-r--r--   1 user user    34 Dec 30 23:49 delta.txt\n-rw-r--r--   1 user user    34 Dec 30 23:49 gamma.txt\n-rw-r--r--   1 user user    34 Dec 30 23:49 omega.txt\n-rw-r--r--   1 user user    34 Dec 30 23:49 sigma.txt\n-rw-r--r--   1 user user    34 Dec 30 23:49 theta.txt\n  ────────────────────────────────────────\n  ▸ shell\n    command: ls -R /home/user/jobs/archive_old-2-1798674421\n\n/home/user/jobs/archive_old-2-1798674421:\nalpha.txt\ndelta.txt\ngamma.txt\nomega.txt\nsigma.txt\ntheta.txt\n  ────────────────────────────────────────\n  ▸ shell\n    command: find /home/user/jobs/archive_old-2-1798674421 -maxdepth 1 -type f ! -newermt \"2025-01-01\" -ls\n\n(no output)\n  ────────────────────────────────────────\n  ▸ shell\n    command: stat /home/user/jobs/archive_old-2-1798674421/alpha.txt\n\n  File: /home/user/jobs/archive_old-2-1798674421/alpha.txt\n  Size: 34        \tBlocks: 8          IO Block: 4096   regular file\nDevice: 0,132\tInode: 823127      Links: 1\nAccess: (0644/-rw-r--r--)  Uid: ( 1000/    user)   Gid: ( 1000/    user)\nAccess: 2026-12-30 23:49:33.343247921 +0000\nModify: 2026-12-30 23:49:33.343277445 +0000\nChange: 2026-12-30 23:49:33.343277445 +0000\n Birth: 2026-12-30 23:49:33.343247921 +0000The files in `/home/user/jobs/archive_old-2-1798674421` were all last modified on `2026-12-30`, which is after the requested cutoff of `2025`. Consequently, no projects were moved to the `old` folder.\n",
+   "files": {}
+  },
+  {
+   "job": "csv_fix",
+   "seed": 2,
+   "ok": true,
+   "seconds": 4.5,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_149 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: ls -l /home/user/jobs/csv_fix-2-1798674421/towns.csv\n\n-rw-r--r-- 1 user user 54 Dec 30 23:50 /home/user/jobs/csv_fix-2-1798674421/towns.csv\n  ────────────────────────────────────────\n  ▸ shell\n    command: sed -i 's/;/,/g' /home/user/jobs/csv_fix-2-1798674421/towns.csv\n\n(no output)The file `/home/user/jobs/csv_fix-2-1798674421/towns.csv` has been updated to use commas instead of semicolons.\n",
+   "files": {
+    "towns.csv": "town,people\nFen,169\nDell,309\nEsk,601\nBram,470\nArlo,171"
+   }
+  },
+  {
+   "job": "recipe_scale",
+   "seed": 2,
+   "ok": true,
+   "seconds": 4.5,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_150 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/recipe_scale-2-1798674421/recipe.txt\n\nsugar: 290 g\nflour: 260 g\nstock: 350 g\nrice: 40 g\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/recipe_scale-2-1798674421/big.txt\n    content: sugar: 870 g\nflour: 780 g\nstock: 1050 g\nrice: 120 g\n\nCreated /home/user/jobs/recipe_scale-2-1798674421/big.txt (4 lines)The recipe has been scaled from 2 people to 6 people (multiplied by 3) and saved to `big.txt`.\n\n**Original (2 people):**\n- sugar: 290 g\n- flour: 260 g\n- stock: 350 g\n- rice: 40 g\n\n**Scaled (6 people):**\n- sugar: 870 g\n- flour: 780 g\n- stock: 1050 g\n- rice: 120 g\n",
+   "files": {
+    "big.txt": "sugar: 870 g\nflour: 780 g\nstock: 1050 g\nrice: 120 g"
+   }
+  },
+  {
+   "job": "index_page",
+   "seed": 2,
+   "ok": true,
+   "seconds": 10.5,
+   "said": "\n    __( O)>  ● new session · ollama gemma4:12b\n   \\____)    20261230_151 · /home/user\n     L L     goose is ready\n\n  ────────────────────────────────────────\n  ▸ shell\n    command: ls /home/user/jobs/index_page-2-1798674421/*.md\n\n/home/user/jobs/index_page-2-1798674421/budget.md\n/home/user/jobs/index_page-2-1798674421/moving.md\n/home/user/jobs/index_page-2-1798674421/packing.md\n/home/user/jobs/index_page-2-1798674421/reading.md\n  ────────────────────────────────────────\n  ▸ shell\n    command: cat /home/user/jobs/index_page-2-1798674421/budget.md /home/user/jobs/index_page-2-1798674421/moving.md /home/user/jobs/index_page-2-1798674421/packing.md /home/user/jobs/index_page-2-1798674421/reading.md\n\n# Budget plan 5\n\nNotes.# Moving plan 2\n\nNotes.# Packing plan 16\n\nNotes.# Reading plan 16\n\nNotes.\n  ────────────────────────────────────────\n  ▸ write\n    path ~/jobs/index_page-2-1798674421/index.txt\n    content: budget.md: Budget plan 5\nmoving.md: Moving plan 2\npacking.md: Packing plan 16\nreading.md: Reading plan 16\n\n\nCreated /home/user/jobs/index_page-2-1798674421/index.txt (4 lines)The file `/home/user/jobs/index_page-2-1798674421/index.txt` has been created with the following content:\n\n```\nbudget.md: Budget plan 5\nmoving.md: Moving plan 2\npacking.md: Packing plan 16\nreading.md: Reading plan 16\n```\n",
+   "files": {
+    "index.txt": "budget.md: Budget plan 5\nmoving.md: Moving plan 2\npacking.md: Packing plan 16\nreading.md: Reading plan 16\n"
+   }
+  }
+ ]
+}

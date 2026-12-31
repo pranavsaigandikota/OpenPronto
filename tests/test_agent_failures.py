@@ -590,3 +590,10 @@ def test_an_ok_after_the_disk_check_keeps_the_answer_already_written(play, tmp_p
 def test_leaked_thinking_marks_are_not_part_of_the_answer(play):
     out, _bodies = play("say hello", [_say("thought\n<channel|>Hello there.")])
     assert out.startswith("Hello there.")
+
+
+@pytest.mark.parametrize("said", ["OK", "The letter has all the points and no mistakes.\n\nOK"])
+def test_an_ok_after_some_talk_about_the_check_keeps_the_answer(tmp_path, play, said):
+    out, _bodies = play(f"save the word hello to {tmp_path / 'a.txt'} and say what you did",
+                        [_call("write_file", path=str(tmp_path / "a.txt"), content="hello"), _say("I saved hello to the file."), _say(said)])
+    assert out.startswith("I saved hello to the file.")

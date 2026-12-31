@@ -3886,7 +3886,7 @@ class WorkspaceWindow(QWidget):
                             f"Create {missing[0]} now with your tools, then continue with the rest.")})
                         self.stream_chunk.emit(key, shown(""))
                         continue
-                if kept_answer and not calls and pc_tools.IS_OK.fullmatch(text):
+                if kept_answer and not calls and text.strip() and pc_tools.IS_OK.fullmatch(text.strip().splitlines()[-1]):       # it may talk the check through first
                     text = full = kept_answer
                     self.stream_chunk.emit(key, shown(text))
                 if not calls:

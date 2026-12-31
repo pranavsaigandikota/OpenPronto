@@ -222,7 +222,7 @@ INSIDE = [True]
 def stays_inside(name, args):
     """Approvals are automatic here, so a step may only change files in the test folder. A model that looks for "my Downloads" can end up in yours."""
     if name == "run_powershell":
-        if re.search(r"clipboard|\$env:|\$home|~|\\\\\w", str(args.get("command", "")), re.I):
+        if re.search(r"clipboard|\$env:|\$home|~|\\\\\w", str(args.get("command", "")), re.I) or PRIVATE.search(str(args.get("command", ""))):
             return False
         named = re.findall(r"[A-Za-z]:[\\/][^\s\"'|;,)]*", str(args.get("command", "")) + " " + str(args.get("cwd", "")))
         return all(pc_tools._path(p).resolve().is_relative_to(HOME.resolve()) for p in named)
@@ -232,12 +232,16 @@ def stays_inside(name, args):
 
 def traced(name, args, **kw):
     INSIDE[0] = stays_inside(name, args)
-    result = real_run(name, args, **kw)
+    result = "Refused in this test." if name == "run_powershell" and not INSIDE[0] else real_run(name, args, **kw)
     calls.append({"tool": name, "args": args, "result": str(result)[:200]})
     return result
 
 
 pc_tools.run = traced
+# The Documents folder comes from the registry, not from USERPROFILE, and with OneDrive it is the real one.
+pc_tools.DEFAULT_WORK_DIR = HOME / "Workspace"
+# Commands that tell about the PC or its network. Nothing here needs them, and their output would end up in the report.
+PRIVATE = re.compile(r"whoami|hostname|ipconfig|netsh|systeminfo|tasklist|Get-(Net|Cim|Wmi|PSDrive|Volume|Disk|Process|Service|LocalUser|ItemProperty|ComputerInfo|SmbShare|SmbMapping)|net\s+(use|user|share|view)|\breg\s+query|HK(LM|CU):|\.\.[\\/]", re.I)
 
 
 def fake_exec(box):
@@ -272,6 +276,7 @@ with (patch.object(ui.WorkspaceWindow, "_check_ollama"), patch.object(ui.instant
         for d in HOME.iterdir():
             if d.name != "appdata":
                 shutil.rmtree(d, ignore_errors=True)
+        (HOME / "Workspace").mkdir(exist_ok=True)
         fn(True)
         conv = win._conv(key); conv["messages"].clear(); win.select(key); settle(0.3)
         del approvals[:], calls[:]
@@ -297,6 +302,8 @@ with (patch.object(ui.WorkspaceWindow, "_check_ollama"), patch.object(ui.instant
             win.grab().save(str(OUT / f"{name}-after.png"))
         r = {"job": name, "round": round_no, "prompt": prompt.replace(R, "<work>"), "passed": bool(ok), "note": note, "seconds": round(secs, 1), "approvals": list(approvals),
              "calls": [{"tool": c["tool"], "args": c["args"], "result": c["result"]} for c in calls], "answer": LAST["answer"][:1500], "timed_out": secs >= 300}
+        if A.report and (name == "space" or any(c["tool"] in ("run_powershell", "run_code") for c in calls)):
+            r.update(answer="", approvals=[], calls=[{"tool": c["tool"]} for c in calls])      # a command's output can describe this PC
         results.append(r)
         print(json.dumps({k: r[k] for k in ("job", "passed", "note", "seconds")}), "approvals", len(approvals), "calls", len(calls), flush=True)
     done = sum(r["passed"] for r in results)

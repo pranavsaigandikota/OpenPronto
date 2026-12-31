@@ -92,3 +92,10 @@ def test_the_tiny_setup_model_gives_way_to_the_suggested_one(monkeypatch):
     assert pc_benchmark.model_to_test(hw_setup.DEFAULT_UNIVERSAL_MODEL) == ("better:3b", True)
     monkeypatch.setattr(pc_benchmark, "_ollama", lambda *_a, **_k: {"models": [{"name": "better:3b"}]})
     assert pc_benchmark.model_to_test(hw_setup.DEFAULT_UNIVERSAL_MODEL) == ("better:3b", False)
+
+
+def test_a_word_like_user_name_does_not_damage_the_report(monkeypatch):
+    monkeypatch.setenv("USERNAME", "true")
+    assert pc_benchmark.scrub({"passed": True, "note": "it was true"}) == {"passed": True, "note": "it was true"}
+    monkeypatch.setenv("USERNAME", "Zed")
+    assert pc_benchmark.scrub({"Zed": ["Zed said", "amazed"]}) == {"Zed": ["(name) said", "amazed"]}

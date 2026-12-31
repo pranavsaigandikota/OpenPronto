@@ -5,7 +5,7 @@
 AppId={{8E3C6B14-5A2F-4F4A-9B88-BUDDYAI00001}
 AppName=OpenPronto
 AppPublisher=Pranavsai Gandikota
-AppVersion=0.6.0
+AppVersion=0.6.1
 UninstallDisplayIcon={app}\assets\openpronto.ico
 UninstallDisplayName=OpenPronto
 DefaultDirName={localappdata}\OpenPronto

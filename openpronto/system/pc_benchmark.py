@@ -27,15 +27,15 @@ def report_path(folder: Path) -> Path:
     return folder / f"OpenPronto-benchmark-{time.strftime('%Y-%m-%d-%H%M')}.json"
 
 
-def command(model: str, report: Path) -> list[str]:
+def command(model: str, report: Path, root: Path | None = None) -> list[str]:
     python = Path(sys.executable)
     if python.name.lower() == "pythonw.exe":      # the app runs without a console; the runner's lines are read from a pipe
         python = python.with_name("python.exe")
-    return [str(python), "-u", "-X", "utf8", str(RUNNER), "--model", model, "--keep-model-choice", "--report", str(report)]
+    return [str(python), "-u", "-X", "utf8", str(RUNNER), "--model", model, "--keep-model-choice", "--report", str(report)] + (["--root", str(root)] if root else [])
 
 
-def start(model: str, report: Path) -> subprocess.Popen:
-    return subprocess.Popen(command(model, report), cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+def start(model: str, report: Path, root: Path | None = None) -> subprocess.Popen:
+    return subprocess.Popen(command(model, report, root), cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                             errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
@@ -121,13 +121,19 @@ def diagnostics(model: str) -> dict:
             "free_disk_gb": round(shutil.disk_usage(Path.home().anchor or "/").free / 1e9)}
 
 
-def scrub(text: str) -> str:
-    """Without the user's folder, user name or PC name."""
-    text = text.replace(str(Path.home()), "~").replace(str(Path.home()).replace("\\", "\\\\"), "~")
+def scrub(value):
+    """The same data without the user's folder, user name or PC name. Only text is changed, never names of fields."""
+    if isinstance(value, dict):
+        return {key: scrub(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [scrub(item) for item in value]
+    if not isinstance(value, str):
+        return value
+    value = value.replace(str(Path.home()), "~").replace(Path.home().as_posix(), "~")
     for name in (os.environ.get("USERNAME", ""), platform.node()):
-        if len(name) > 2:
-            text = re.sub(re.escape(name), "(name)", text, flags=re.IGNORECASE)
-    return text
+        if len(name) > 2 and name.lower() not in ("nvidia", "intel", "amd", "user", "admin", "windows", "true", "false", "pass"):
+            value = re.sub(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![A-Za-z0-9])", "(name)", value, flags=re.IGNORECASE)
+    return value
 
 
 def finish(report: Path, model: str, output: list[str]) -> str:
@@ -138,5 +144,15 @@ def finish(report: Path, model: str, output: list[str]) -> str:
         data = {"pc": pc(), "model": model, "stopped_early": [line.rstrip() for line in output[-60:]]}
     words = version_check()
     data = {"version_check": words, "diagnostics": diagnostics(model), **data}
-    report.write_text(scrub(json.dumps(data, indent=1, ensure_ascii=False)), encoding="utf-8")
+    report.write_text(json.dumps(scrub(data), indent=1, ensure_ascii=False), encoding="utf-8")
     return words
+
+
+def too_big_for_disk(model: str) -> str:
+    """Words for the user when the download would not fit, else nothing."""
+    from openpronto.models import auto_runtime, hw_setup
+
+    folder = auto_runtime.managed_models_dir()
+    free = auto_runtime.detect_free_disk_gb(folder if folder.exists() else Path(folder.anchor))
+    needed = hw_setup.estimated_model_vram_gb(model) + 1
+    return f"Not enough disk space: {model} needs about {needed:.0f} GB and {free:.0f} GB is free." if 0 < free < needed else ""

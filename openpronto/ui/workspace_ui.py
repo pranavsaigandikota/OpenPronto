@@ -25,6 +25,8 @@ import re
 import string
 import subprocess
 import sys
+import shutil
+import tempfile
 import threading
 import time
 import urllib.request
@@ -5463,8 +5465,13 @@ class WorkspaceWindow(QWidget):
             self._bench.kill()       # the download or the runner this window started
             return
         model, missing = pc_benchmark.model_to_test(pc_tools.chat_model())
-        if missing and not Box.question(self, "Test this PC", f"The test needs the model {model}. It is a few gigabytes and downloads once.", yes="Download and test"):
-            return
+        if missing:
+            if full := pc_benchmark.too_big_for_disk(model):
+                self._show_hint(full)
+                return
+            size = hw_setup.estimated_model_vram_gb(model)
+            if not Box.question(self, "Test this PC", f"The test needs the model {model}, about {size:.0f} GB to download, once.", yes="Download and test"):
+                return
         report = pc_benchmark.report_path(Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation)))
         self._bench = job = _PcTest()
         button.setText("Stop")
@@ -5472,6 +5479,7 @@ class WorkspaceWindow(QWidget):
 
         def follow():
             results, output, shown = [], [], [-10]
+            work = Path(tempfile.mkdtemp(prefix="pronto-test-"))      # removed here, also when the runner was stopped
 
             def progress(percent, _status):
                 if job.stopped:
@@ -5483,7 +5491,7 @@ class WorkspaceWindow(QWidget):
             try:
                 if missing:
                     hw_setup.pull_model(model, progress)
-                job.run = run = pc_benchmark.start(model, report)
+                job.run = run = pc_benchmark.start(model, report, work / "files")
                 if job.stopped:
                     run.kill()
                 for line in run.stdout:
@@ -5497,6 +5505,8 @@ class WorkspaceWindow(QWidget):
                 pass
             except Exception as why:          # a failed download or start goes into the report too
                 output.append(f"{type(why).__name__}: {why}")
+            finally:
+                shutil.rmtree(work, ignore_errors=True)
             if job.stopped:
                 self.bench_said.emit("The test was stopped.", True)
                 return
@@ -6782,6 +6792,8 @@ class WorkspaceWindow(QWidget):
             self._update_header()
 
     def closeEvent(self, e) -> None:
+        if self._bench:
+            self._bench.kill()       # a test of this PC doesn't go on without its window
         self._screen_timer.stop()
         self._save_all()
         super().closeEvent(e)

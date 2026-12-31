@@ -125,6 +125,7 @@ jobs:
       - name: Publish the release
         run: |
           grep -q "^AppVersion=${TAG#v}\r\?$" installer/OpenProntoSetup.iss || { echo "::error::AppVersion does not match $TAG"; exit 1; }
+          grep -q "^__version__ = \"${TAG#v}\"" openpronto/__init__.py || { echo "::error::__version__ does not match $TAG"; exit 1; }
           cp .github/release-notes.md notes.md
           printf '\n**SHA-256**\n\n```\n%s\n```\n' "$(cd out && sha256sum OpenProntoSetup.exe OpenPronto-Windows.zip)" >> notes.md
           gh release create "$TAG" out/OpenProntoSetup.exe out/OpenPronto-Windows.zip --verify-tag --latest --title "OpenPronto $TAG" --notes-file notes.md

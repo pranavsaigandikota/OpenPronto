@@ -47,6 +47,14 @@ function Refresh-Path {
 
 Refresh-Path
 
+# Only run a downloaded Ollama setup that Windows says Ollama signed.
+function Assert-OllamaSignature($path) {
+    $sign = Get-AuthenticodeSignature -LiteralPath $path
+    if ($sign.Status -ne "Valid" -or $sign.SignerCertificate.Subject -notmatch "Ollama") {
+        throw "The downloaded Ollama setup is not signed by Ollama, so it was not run. Install Ollama from ollama.com and run setup again."
+    }
+}
+
 # 1. Install Ollama if missing
 Step "Checking Ollama..."
 if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
@@ -61,6 +69,7 @@ if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
         $setup = "$env:TEMP\OllamaSetup.exe"
         $ProgressPreference = "SilentlyContinue"     # drawing the bar makes this download many times slower
         Invoke-WebRequest -Uri "https://ollama.com/download/OllamaSetup.exe" -OutFile $setup -UseBasicParsing
+        Assert-OllamaSignature $setup
         # Not -Wait: that also waits for the Ollama app, which the installer starts and which never ends.
         $installer = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/NORESTART" -PassThru
         $null = $installer.Handle       # without this, ExitCode stays empty
@@ -84,7 +93,8 @@ if ($ollamaVerText -match '(\d+)\.(\d+)(?:\.(\d+))?') {
                 & winget upgrade --id Ollama.Ollama -e --accept-source-agreements --accept-package-agreements
             } elseif (-not $SkipModelDownload) {
                 $setup = "$env:TEMP\OllamaSetup.exe"
-                Invoke-WebRequest -Uri "https://ollama.com/download/OllamaSetup.exe" -OutFile $setup
+                Invoke-WebRequest -Uri "https://ollama.com/download/OllamaSetup.exe" -OutFile $setup -UseBasicParsing
+                Assert-OllamaSignature $setup
                 (Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/NORESTART" -PassThru).WaitForExit()
             }
             Refresh-Path

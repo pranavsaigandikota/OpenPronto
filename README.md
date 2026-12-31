@@ -6,7 +6,7 @@
 
 **Fast answers, and right ones.** Without a graphics card, we cut the wait for the first words from 20 seconds to 3, with the same model. On ten everyday jobs we tuned it on, runs passed went from 14 of 30 to 30 of 30, also with the same model. With a slightly larger one it passed 14 of 15 runs of coding jobs it had never seen. [How we measured, misses included](benchmarks/README.md)
 
-**Next to the best-known agents.** We gave Pronto, Goose, NemoClaw, Hermes Agent and OpenClaw the same file jobs, with the same model on the same PC. On the newest 20, which none of them had seen, Pronto got all 20 right and the others 16 or 17. On the newest 100 it got 85, the others 70 to 81. Goose is often faster. [Every round, the lost ones included](docs/COMPARISON.md)
+**Next to the best-known agents.** We gave Pronto, Goose, NemoClaw, Hermes Agent and OpenClaw the same file jobs, with the same model on the same PC. On the newest 20 jobs, written after the last change to Pronto, it got 17 right in 177 seconds, and the others 14 or 15 in 195 to 344. On the newest 120 it got 102, the others 84 to 96. [Every round, the lost ones included](docs/COMPARISON.md)
 
 **It doesn't just say "done".** Pronto looks at your disk after a job and tells you when a step failed. It asks before risky changes, and many can be undone.
 

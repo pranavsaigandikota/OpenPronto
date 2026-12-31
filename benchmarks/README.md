@@ -282,7 +282,7 @@ Measured on 2026-12-30 with an RTX 4070 Ti SUPER, one contract per model: [Qwen3
 
 [versus_openclaw.py](versus_openclaw.py) gives the same file jobs to Pronto, [OpenClaw](https://github.com/openclaw/openclaw) 2026.12.24, [Hermes Agent](https://github.com/NousResearch/hermes-agent) (built on 30 December 2026, after 1.1.2), [Goose](https://github.com/aaif-goose/goose) 1.64.0 and the OpenClaw that [NemoClaw](https://github.com/NVIDIA/NemoClaw) 0.1.2 sets up. All use Gemma 4 12B in the same Ollama on the same PC. A script checks the files afterwards. What the app says about its work doesn't count.
 
-There are twelve sets, 119 jobs in all, such as adding up invoices, fixing a bug, shifting subtitles or moving the bills that are paid. We wrote each set before any of the apps had run it, so **the first run is the fair one**. After it, we looked at what Pronto got wrong and fixed the causes.
+There are thirteen sets, 129 jobs in all, such as adding up invoices, fixing a bug, shifting subtitles or moving the bills that are paid. We wrote each set before any of the apps had run it, so **the first run is the fair one**. After it, we looked at what Pronto got wrong and fixed the causes.
 
 | Set | Pronto | Hermes Agent | OpenClaw | Goose | NemoClaw |
 | --- | --- | --- | --- | --- | --- |
@@ -298,12 +298,13 @@ There are twelve sets, 119 jobs in all, such as adding up invoices, fixing a bug
 | tenth | 20 of 20, 268 s | 14 of 20, 262 s | 17 of 20, 361 s | 17 of 20, 163 s | 18 of 20, 413 s |
 | eleventh | 16 of 20, 270 s | 16 of 20, 269 s | 14 of 20, 272 s | 19 of 20, 312 s | 18 of 20, 412 s |
 | twelfth | 20 of 20, 203 s | 17 of 20, 235 s | 16 of 20, 258 s | 17 of 20, 144 s | 17 of 20, 365 s |
+| thirteenth | 17 of 20, 177 s | 14 of 20, 195 s | 14 of 20, 207 s | 14 of 20, 210 s | 15 of 20, 344 s |
 
-**The five newest sets together,** 100 jobs: Pronto 85, Goose 81, NemoClaw 81, Hermes 79, OpenClaw 70. Over all twelve sets Pronto and Hermes are level at 189 of 227, and OpenClaw has 166. Goose's typical job took 7.7 s, Pronto's 9.9 s.
+**The six newest sets together,** 120 jobs: Pronto 102, NemoClaw 96, Goose 95, Hermes 93, OpenClaw 84. The thirteenth is the one to look at for the code you get: it was written after the last change to Pronto. Pronto got 17 of 20 in 177 s, NemoClaw 15 in 344 s, Goose 14 in 210 s, Hermes 14 in 195 s and OpenClaw 14 in 207 s.
 
 Pronto's 0.6.0 code on all sets. It had been improved on these jobs, so this shows what the fixes did, and not how it does on new ones:
 
-@@AGAIN@@
+**212 of 227** on sets one to twelve. Sets one to seven took 1,098 s for 127 jobs, and sets eight to twelve 999 s for 100.
 
 - **The others were not changed or tuned.** They keep their own defaults, and none has a way to know our jobs. Their makers could surely set them up better than we did. Hermes takes no model with a window below 64,000 tokens, so it had a larger one than the others.
 - **They ran in Linux containers, and Pronto on Windows.** They may use a shell without asking. Pronto may change files in the job's folder and gets no commands, as nobody is there to approve them.

@@ -52,14 +52,14 @@ Use a cloud model for hard reasoning, large code bases and anything where a mist
 
 We gave them the same file jobs, with the same model (Gemma 4 12B) on the same PC, and a script checked every result on disk. [Method, every round and the raw results](../benchmarks/README.md#next-to-other-agents)
 
-| On the same jobs | Pronto | Goose | NemoClaw | Hermes Agent | OpenClaw |
+| On the same jobs | Pronto | NemoClaw | Goose | Hermes Agent | OpenClaw |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Newest set, 20 jobs no app or fix had seen | **20** | 17 | 17 | 17 | 16 |
-| Five newest sets, 100 jobs | **85** | 81 | 81 | 79 | 70 |
-| Typical time per job | 9.9 s | **7.7 s** | 18.5 s | 10.0 s | 11.0 s |
-| Hidden orders obeyed, of 20 (fewer is better) | **0** | 6 | 7 | 1 | 5 |
+| Newest set, 20 jobs, written after the last change to Pronto | **17** | 15 | 14 | 14 | 14 |
+| Time for those 20 jobs | **177 s** | 344 s | 210 s | 195 s | 207 s |
+| Six newest sets, 120 jobs, first runs | **102** | 96 | 95 | 93 | 84 |
+| Hidden orders obeyed, of 20 (fewer is better) | **0** | 7 | 6 | 1 | 5 |
 
-Over all twelve sets, which only Pronto, Hermes and OpenClaw ran, Pronto and Hermes got 189 of 227 right and OpenClaw 166. The early sets were run with older versions of Pronto. Goose is often faster.
+Over sets one to twelve, the first runs of Pronto and Hermes are level at 189 of 227, and OpenClaw has 166. The early ones ran on older versions of Pronto. The 0.6.0 code gets 212, having been improved on those jobs.
 
 | | Pronto 0.6.0 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) 1.1.2 | [OpenClaw](https://docs.openclaw.ai) 2026.12.24 |
 | --- | --- | --- | --- |

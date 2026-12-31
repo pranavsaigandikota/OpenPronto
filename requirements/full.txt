@@ -56,5 +56,5 @@ PyQt6>=6.7
 
 # Phone ↔ Pronto chat over Tailscale (bound to tailnet IP; see docs/PHONE_CHAT.md)
 fastapi>=0.115
-uvicorn[standard]>=0.30
+uvicorn[standard]>=0.58.0
 python-multipart>=0.0.9   # phone image/file uploads

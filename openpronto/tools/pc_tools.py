@@ -2795,6 +2795,14 @@ def result_on_disk(places: list[Path], opened: set[Path] | None = None) -> str:
 NOT_APPROVED = "you did not approve it"
 JUST_OK = ("If it is all done, and what you just wrote answers my request and says nothing that this result does not show, reply with the two "
            "letters OK and nothing else: I then get what you wrote. Otherwise write the whole answer anew, without mentioning this check.")
+_LEAKED = re.compile(r"\A\s*(?:<\|channel>)?thought\b.*?<channel\|>", re.S)
+
+
+def unleaked(text: str) -> str:
+    """Without the thinking that Gemma 4 sometimes writes into the answer itself, between its own channel marks."""
+    return _LEAKED.sub("", text).lstrip() if "<channel|>" in text else text
+
+
 IS_OK = re.compile(r"\W*(?:ok|okay)\W*", re.I)
 
 

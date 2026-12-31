@@ -10,7 +10,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-_ABOUT = re.compile(r"\b(?:receipts?|invoices?|bills?)\b", re.I)
+_ABOUT = re.compile(r"\b(?:receipts|invoices|bills)\b", re.I)       # "make an invoice from my hours" reads no receipts
 _MAKES = re.compile(r"\b(?:spread ?sheet|csv|table|ledger|excel)\b", re.I)
 _TOTAL_LINE = re.compile(r"^\W*(?:grand total|total(?: due| paid)?|amount(?: due| paid)?)\b[^\d\n-]{0,12}(-?\d[\d,]*\.\d{2})\b", re.I | re.M)
 _MONEY = re.compile(r"^[^\d-]{0,4}(-?\d[\d,]*(?:\.\d{1,2})?)[^\d]{0,4}$")
@@ -92,12 +92,13 @@ def check(request: str, folders: list[Path], since: float, also: tuple[Path, ...
     if not receipts and not unread:
         return None
     wrong: list[str] = []
-    left = list(rows)
+    left, counted = list(rows), set()
     for name, amount, shop, _body in receipts:
         match = next((r for r in left if r[0] == amount and shop in r[1]), None) or next((r for r in left if r[0] == amount and not re.search(r"[a-z]{3}", r[1])), None)
         if match:
             left.remove(match)
-        else:
+            counted.add(_body)
+        elif _body not in counted:          # the same receipt saved twice may be in the sheet once
             wrong.append(f"{name} ({shop.title()}, {_words(amount)}) has no row of its own")
     wrong += [f"Extra row that no receipt accounts for: {_words(amount)}" for amount, _ in left]
     added = sum(a for a, _ in rows)

@@ -585,3 +585,8 @@ def test_an_ok_after_the_disk_check_keeps_the_answer_already_written(play, tmp_p
     assert note.read_text() == "hello" and len(bodies) == 3
     assert "letters OK" in bodies[2]["messages"][-1]["content"]
     assert out.startswith(told)
+
+
+def test_leaked_thinking_marks_are_not_part_of_the_answer(play):
+    out, _bodies = play("say hello", [_say("thought\n<channel|>Hello there.")])
+    assert out.startswith("Hello there.")

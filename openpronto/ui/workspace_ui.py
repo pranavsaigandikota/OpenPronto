@@ -3860,6 +3860,7 @@ class WorkspaceWindow(QWidget):
                 if text and not calls and body.get("tools") and not use_cloud:
                     calls = pc_tools.calls_in_text(text, {t["function"]["name"] for t in body["tools"]})
                     text = "" if calls else text
+                text = pc_tools.unleaked(text)
                 record.step("thought", thinking or (text if calls else ""))
                 full = text
                 if long_task and not calls and not recovering and key not in self.cancel and round_no < budget - 1:

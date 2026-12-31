@@ -43,7 +43,7 @@ playwright>=1.50       # background agent browsers (drives the installed Brave, 
 
 # Personal files
 pypdf>=5.0
-python-docx>=1.1
+python-docx>=1.2.0
 
 # YouTube reference saves (FFmpeg must also be on PATH)
 yt-dlp>=2025.1.15

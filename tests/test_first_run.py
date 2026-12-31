@@ -313,3 +313,10 @@ def test_a_shortcut_that_is_taken_is_said_out_loud(monkeypatch):
 def test_the_core_packages_are_enough_to_start_from_source():
     core = (ROOT / "requirements/core.txt").read_text(encoding="utf-8")
     assert "\npywin32" in core and "\ncomtypes" in core       # brain.py can't be imported without them
+
+
+def test_removing_study_leaves_pdf_and_word_reading():
+    from openpronto.system import features
+
+    kept = {p.split(">")[0] for p in features.CORE_PACKAGES}
+    assert {"pypdf", "python-docx"} <= kept

@@ -30,7 +30,7 @@ FEATURE_CATALOG: dict[str, dict[str, Any]] = {
         "switch": True,
     },
     "study": {
-        "label": "Study (cards, quizzes and exam plans; also lets Pronto read PDF and Word files)",
+        "label": "Study (cards, quizzes and exam plans)",
         "default": False,
         "packages": ["pypdf>=5.0", "python-docx>=1.1"],
     },
@@ -63,6 +63,8 @@ CORE_PACKAGES: list[str] = [
     "opencv-contrib-python>=4.10,<5",
     "sounddevice>=0.5",
     'pyautogui>=0.9.54; sys_platform == "win32"',
+    "pypdf>=5.0",           # reading PDF and Word files is part of the basic app, so removing Study leaves them
+    "python-docx>=1.1",
 ]
 
 _lock = threading.Lock()

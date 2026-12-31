@@ -178,11 +178,11 @@ end;
 procedure InitializeWizard();
 begin
   Parts := CreateInputOptionPage(wpSelectDir, 'What will you use Pronto for?',
-    'Chat, files, screen help and memory are always there.',
+    'Chat, files (PDF and Word too), screen help and memory are always there.',
     'Tick what you want. Less means a smaller and quicker install, and you can add or remove these later under Settings.', False, False);
   Parts.Add('Talk to it: voice and the wake phrase "Hey Pronto"');
   Parts.Add('Coding: fixes and writes code in a project folder');
-  Parts.Add('Studying: cards and quizzes, and reading PDF and Word files');
+  Parts.Add('Studying: cards, quizzes and exam plans');
   Parts.Add('Helpers with a browser of their own, and more control of Windows programs');
   Parts.Add('Your phone: message Pronto when you are away');
   Parts.Add('Video: saving and working with clips');

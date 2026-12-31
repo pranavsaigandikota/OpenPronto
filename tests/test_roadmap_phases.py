@@ -370,14 +370,14 @@ def test_modular_feature_toggles_and_requirements(tmp_path: Path):
 
         pkgs = features.packages_for_features(saved)
         assert any(p.startswith("PyQt6") for p in pkgs)
-        assert not any(p.startswith("pypdf") for p in pkgs)
+        assert any(p.startswith("pypdf") for p in pkgs)          # reading PDFs is part of the basic app
         assert not any(p.startswith("faster-whisper") for p in pkgs)
         assert not any(p.startswith("playwright") for p in pkgs)
 
         # Toggle study on
         features.set_feature("study", True)
         pkgs_with_study = features.packages_for_features()
-        assert any(p.startswith("pypdf") for p in pkgs_with_study)
+        assert features.is_enabled("study") and any(p.startswith("pypdf") for p in pkgs_with_study)
 
 
 def test_iterative_fullstack_build_and_midrun_comments(tmp_path: Path):

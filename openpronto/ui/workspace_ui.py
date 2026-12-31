@@ -5440,13 +5440,19 @@ class WorkspaceWindow(QWidget):
         body.addWidget(card)
 
     def _test_this_pc(self, button) -> None:
+        from openpronto.models import hw_setup
         from openpronto.system import pc_benchmark
 
         if self._bench:
             self._bench.kill()       # the runner this window started
             return
-        report = pc_benchmark.report_path(Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation)))
         model = pc_tools.chat_model()
+        if model == hw_setup.DEFAULT_UNIVERSAL_MODEL:       # the small model setup brings is for chat, and testing it says nothing about the PC
+            better = hw_setup.recommend_model(hw_setup.detect_specs()).chat_model
+            if better != model:
+                self._show_hint(f"First install {better} under Tools & MCP \u2192 Benchmark PC & recommend, then press this again. {model} is only good for chat.")
+                return
+        report = pc_benchmark.report_path(Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation)))
         self._bench = run = pc_benchmark.start(model, report)
         button.setText("Stop")
         self._show_hint(f"Testing this PC with {model}. You can keep the window open and do nothing else for a fair result.")

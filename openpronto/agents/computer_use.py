@@ -721,10 +721,11 @@ class ComputerAgent:
             return f"typed {len(text)} chars" + (" + Enter" if a.get("enter") else "")
 
         if kind == "key":
-            keys = [k.strip().lower() for k in re.split(r"[+\s]+", a.get("keys") or "") if k.strip()]
+            named = a.get("keys") or a.get("text") or a.get("target") or ""     # Gemma sometimes writes the key in the wrong field
+            keys = [k.strip().lower() for k in re.split(r"[+\s]+", named) if k.strip()]
             keys = ["win" if k in {"windows", "super", "cmd"} else "esc" if k == "escape" else k for k in keys]
             if not keys or any(k not in pyautogui.KEYBOARD_KEYS for k in keys):
-                return f"unknown keys {a.get('keys')!r}"
+                return f"unknown keys {named!r}"
             if any(b <= set(keys) for b in BLOCKED_KEYS):
                 return "refused: that shortcut can close or lock things; ask the user instead"
             if {"ctrl", "s"} <= set(keys) and not re.search(r"\bsav", self.goal, re.I):
@@ -749,7 +750,8 @@ class ComputerAgent:
         if hwnd:
             l, t, r, _b = win32gui.GetWindowRect(hwnd)
             # The caption buttons (minimise / maximise / close) live in the window's top-right corner.
-            if py - t < 46 and r - px < 150 and not re.search(r"\b(close|minimi|maximi|quit|exit)", goal):
+            in_menu = any(c.kind == "menu item" for _e, c in controls.around(px, py))      # a menu is a window of its own, without such buttons
+            if py - t < 46 and r - px < 150 and not in_menu and not re.search(r"\b(close|minimi|maximi|quit|exit)", goal):
                 return "refused: that's a window's minimise/maximise/close button and the goal doesn't ask for that. Use focus instead."
         if a.get("action") != "scroll" and self._real_label_blocked(px, py):
             return BLOCK_NOTE
@@ -805,6 +807,8 @@ class ComputerAgent:
         for e, c in controls.around(px, py):
             if c.kind in {"field", "number field", "dropdown", "document"}:
                 return False  # text entry needs real focus and a caret
+            if c.kind in {"menu item", "item"}:
+                return False  # pressed this way, menus did not open and dropdown entries did not take: they need a click
             if c.kind in controls.PRESSABLE:
                 left, top, right, bottom = c.box
                 return left <= px <= right and top <= py <= bottom and controls.press(e)

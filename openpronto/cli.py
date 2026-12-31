@@ -511,6 +511,10 @@ class Shown:
             note(f"- {step}")
         self.steps = (self.steps + now[known:])[-20:]
 
+    def started(self) -> bool:
+        """Whether a step or some words have come."""
+        return bool(self.printed or self.steps)
+
     def pause(self) -> None:
         """Something else is about to be written."""
         if self.printed and not self.printed.endswith("\n"):
@@ -678,7 +682,8 @@ class Session:
                 self.closed = False
                 self.show = Shown(session.live)
                 self.stream_started = self.busy_changed = _Signal()
-                self.stream_chunk = _Signal(lambda _key, text: None if self.closed or self.cancel else self.show.so_far(text))
+                self.moved = time.monotonic()               # when the last word or step came
+                self.stream_chunk = _Signal(lambda _key, text: None if self.closed or self.cancel else (setattr(self, "moved", time.monotonic()), self.show.so_far(text)))
                 self.stream_finished = _Signal(lambda _key, _id, _who, text: setattr(result, "answer", text))
 
             def _stream(self, *a: Any, **kw: Any) -> str:
@@ -779,10 +784,20 @@ class Session:
 
     def _wait(self, worker: threading.Thread, host: Any) -> None:
         """Ask what the worker wants to know. Ctrl+C stops the answer, and a second one leaves."""
-        since = 0.0
+        from openpronto.ui import waiting
+
+        since, told = 0.0, 0.0
         worker.start()
+        host.moved = time.monotonic()
         while worker.is_alive():
             asked = None
+            waited = time.monotonic() - host.moved
+            if waited < waiting.QUIET:
+                told = 0.0
+            elif not told or told < waiting.LONG <= waited:        # once, and once more when it has been long
+                model = self.model or self.pc.chat_model()
+                note(waiting.words(waited, model, waiting.look(model), host.show.started()))
+                told = waited
             try:
                 if since and not self._busy and time.monotonic() - since > 1.5:
                     return              # it waits for the model's next word, and does nothing more when that comes

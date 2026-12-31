@@ -2,6 +2,13 @@
 
 The main changes in each version. The [release pages](https://github.com/pranavsaigandikota/OpenPronto/releases) have the details, the known problems and the downloads.
 
+## 0.6.1
+
+- **Test this PC does everything.** It offers to download the model it needs, shows the progress, and writes one report with the results, how fast the model reads and writes, what Ollama has loaded and free disk space. A test that fails leaves a report too. No files, chats or names of yours go into it.
+- **One window on first start.** It suggests a model for the PC, and one press installs that one model. The bigger thinking and coding models are a tick box.
+- **The test keeps to itself.** It works only in its own temporary folder, also when your Documents folder is on OneDrive, refuses commands that describe your PC or network, and stops when you close Pronto.
+- **Safer setup.** A downloaded Ollama setup runs only if Ollama signed it.
+
 ## 0.6.0
 
 **New**

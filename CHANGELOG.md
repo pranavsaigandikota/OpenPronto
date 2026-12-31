@@ -11,7 +11,7 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - **Carry on after a crash.** If Pronto or the PC stops in the middle of a job with files or code, Pronto offers to carry on at the next start. It knows which steps are done and which one had begun. In a terminal: `openpronto resume`.
 - **Lessons and skills that don't help are dropped.** After four tries where fewer than half of the jobs got finished, Pronto stops using a lesson from past jobs, or picking a skill by itself. You can still name the skill.
 - **Choose add-ons during setup.** Voice, study, coding, browser, phone and media can be ticked or left out.
-- **Pronto says why something takes long,** such as loading a big model for the first time.
+- **Pronto says why something takes long,** such as loading a big model for the first time, in the window and in the terminal.
 - **Test this PC.** A button under Settings runs ten everyday jobs on made-up files and saves a report to the Desktop, with the PC's parts, the results and whether a newer version is out.
 - **Receipts are checked.** After making a spreadsheet of receipts or invoices, Pronto reads it back against the files. A row that is missing, extra or wrong, a total that doesn't add up, or a receipt it can't read is reported as Not verified.
 - **Autopilot (risky).** Off unless you turn it on. Pronto then changes and deletes files and runs commands without asking. It still asks before sending anything, using connected services or the desktop, installing, and before deleting or running a command after it read the web. Mistakes may not be undoable.
@@ -36,6 +36,10 @@ The main changes in each version. The [release pages](https://github.com/pranavs
 - Undo copies older than 30 days are deleted.
 
 **Fixed**
+- **Screen control misses less.** It looks at a painted target in an enlarged close-up, which stops clicks landing above it. It clicks menus and dropdown entries, no longer takes a menu for the window's close button, finds the name or key a model wrote in the wrong place, and no longer presses = twice in Calculator.
+- **The receipt check raised false alarms.** A receipt saved twice may now be listed once, and making an invoice from hours is no longer checked as receipts.
+- After checking a job on disk, a model's note to itself could replace the answer. The answer is now kept.
+- Removing the Study add-on would have taken PDF and Word reading with it.
 - Asked to reword a message, Pronto could drop or move its deadline ("today" became "when you have a moment").
 - **Checking a finished job took too long.** With models that think, such as Gemma 4, the plan and the final check could each take up to half a minute.
 - **Code for file jobs.** Pronto now offers the model its sandbox for every job with files. Code runs there on copies and needs no approval. Before, small models did sums, ages and lists in their heads.

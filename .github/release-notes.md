@@ -1,7 +1,7 @@
 Better control of your screen, encrypted chats, a processor-only mode and add-ons you choose. To update, run the installer over the old version: your chats, settings and models stay.
 
 **New in v0.6.0**
-- **Screen control** reads the real buttons, fields and menus from Windows instead of guessing from a picture.
+- **Screen control** reads the real buttons, fields and menus from Windows instead of guessing from a picture. With the real mouse and Gemma 4 12B, 39 of 42 practice jobs came out right. In two of the three misses it said it was done, so look at what it did.
 - **Encrypted on your PC.** Chats, memory, library and routines open only with your Windows account. An older version can't read them afterwards.
 - **More file jobs come out right.** We raced Pronto against other agents with the same model, and fixed what we lost. [Results](https://github.com/pranavsaigandikota/OpenPronto/blob/main/docs/COMPARISON.md)
 - **Rewind or fork** a chat at any message, and undo the files that were changed since.

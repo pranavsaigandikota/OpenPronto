@@ -11,7 +11,7 @@ imagehash>=4.3
 opencv-contrib-python>=4.10,<5
 sounddevice>=0.5
 pyautogui>=0.9.54; sys_platform == "win32"
-pywin32>=308; sys_platform == "win32"
+pywin32>=312; sys_platform == "win32"
 comtypes>=1.4; sys_platform == "win32"
 # Chats, memory and the library are encrypted on the disk.
 sqlcipher3>=0.7.0; sys_platform == "win32"

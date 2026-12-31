@@ -33,7 +33,7 @@ imagehash>=4.3
 pillow>=10.4
 
 # PC control
-pywin32>=308
+pywin32>=312
 psutil>=6.0
 pyautogui>=0.9.54
 uiautomation>=2.0.29   # click controls without moving the user's mouse

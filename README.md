@@ -26,12 +26,12 @@
 
 ![Pronto compares two leases, lists what got worse for the tenant, and saves a polite reply to the landlord](docs/job-lease.png)
 
-*"Compare the two leases, say what is worse for me, and write to the landlord." 46 seconds.*
+*"Compare the two leases, say what is worse for me, and write to the landlord." 10 seconds.*
 
-| Twelve receipts, PDFs too, into a spreadsheet: 60 seconds | 1,200 orders: which product lost the most? 50 seconds |
+| Twelve receipts, PDFs too, into a spreadsheet: 18 seconds | 1,200 orders: which product lost the most? 19 seconds |
 | --- | --- |
 | ![A list of what was spent at each shop, and the total](docs/job-receipts.png) | ![Desks in the West region, with the revenue of both quarters](docs/job-sales.png) |
-| **Hours and a client's details into a finished invoice: 49 seconds** | **Four helpers look up four apps at once** |
+| **Hours and a client's details into a finished invoice: 17 seconds** | **Four helpers look up four apps at once** |
 | ![The invoice's lines, VAT and total](docs/job-invoice.png) | ![Four browser windows, each with a cursor of its own colour](docs/four-cursors.png) |
 
 *Gemma 4 12B on an RTX 4070 Ti SUPER, with made-up files. A script checked the four file jobs on disk. The four helpers used Qwen3-VL 8B. One website didn't open for them, and Pronto said so.*

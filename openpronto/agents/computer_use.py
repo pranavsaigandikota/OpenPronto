@@ -493,6 +493,8 @@ class ComputerAgent:
         left, top, wide, high = 0, 0, *shot.size
         for look in range(2):
             part = shot.crop((left, top, left + wide, top + high))
+            if look:                                    # Enlarged: shown a small close-up, Gemma 4 put things 40 pixels too high
+                part = part.resize(shot.size, Image.LANCZOS)
             msg = await self.client.chat(
                 [{"role": "user", "content": f"Find this in the picture: {target}\nReply with JSON: its box as box_2d [top, left, bottom, right], each 0-1000 of the picture, or [] when it is not there.",
                   "images": [await asyncio.to_thread(to_b64_jpeg, part, 90, AGENT.screenshot_max_side)]}],
@@ -515,6 +517,8 @@ class ComputerAgent:
             act["text"] = act.get("target") or act.get("summary") or ""
         if kind not in POINTED and kind != "type":
             return True
+        if kind in {"click", "double_click", "right_click"} and len((act.get("target") or "").strip()) < 2 and len((act.get("text") or "").strip()) > 1:
+            act["target"] = act.pop("text")         # Gemma writes a stand-in such as "x" and puts the name here. Without the name nobody can look for it.
         name = (act.get("target") or "").strip().lower()
         by_number = next((c for c in self._controls if c.n == act.get("control")), None)
         same = [c for c in self._controls if name and c.name.lower() == name]

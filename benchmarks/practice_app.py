@@ -13,7 +13,7 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, QPoint, QPointF, QRect, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QContextMenuEvent, QFont, QPainter, QPixmap, QWheelEvent
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListView, QMenu,
+from PyQt6.QtWidgets import (QAbstractScrollArea, QApplication, QCheckBox, QComboBox, QDialog, QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListView, QMenu,
                              QMenuBar, QPlainTextEdit, QPushButton, QRadioButton, QSlider, QSpinBox, QTableWidget, QTableWidgetItem, QTabBar, QTabWidget, QVBoxLayout, QWidget)
 
 NAMES = ("Ada Moss", "Ben Ortiz", "Cleo Hart", "Dev Rao", "Elin Berg", "Finn Cole", "Gia Lund", "Hugo Pace")
@@ -175,6 +175,7 @@ class Hidden(QObject):
         return sorted(rest, key=lambda w: (w is Hidden.front, w.windowTitle() != "Phone Book")) + front
 
     def do_focus(self, name: str) -> str:
+        name = name.split(": ", 1)[-1]                   # "program: title" as in the window list, which the app reads too
         w = next((w for w in QApplication.topLevelWidgets() if w.isVisible() and name.lower() in w.windowTitle().lower() and w.windowTitle()), None)
         if w is None:
             return "Couldn't find that on this PC."
@@ -323,6 +324,10 @@ class Hidden(QObject):
     def do_scroll(self, x: int, y: int, notches: int) -> str:
         w = next((w for w in reversed(self.windows()) if w.geometry().contains(x, y)), None)
         under = w and (w.childAt(w.mapFromGlobal(QPoint(x, y))) or w)
+        area = under
+        while area and not isinstance(area, QAbstractScrollArea):       # a wheel sent to a child of a scroll area stops there
+            area = area.parentWidget()
+        under = area.viewport() if area else under
         if under:
             QApplication.sendEvent(under, QWheelEvent(QPointF(under.mapFromGlobal(QPoint(x, y))), QPointF(x, y), QPoint(), QPoint(0, 120 * notches), Qt.MouseButton.NoButton,
                                                       Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False))

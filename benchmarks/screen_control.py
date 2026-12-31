@@ -132,6 +132,7 @@ class Unseen:
         """The part of ComputerAgent._execute that has to do with Windows. Its rules about what is never clicked are not in here."""
         kind = a["action"]
         if kind == "wait":
+            time.sleep(1.5)                                 # as long as the app waits
             return "waited"
         if kind in ("open_app", "focus"):
             return self.ask(do="focus", name=re.sub(r"\.exe$| window$| app$", "", (a.get("text") or "?").strip(), flags=re.I))

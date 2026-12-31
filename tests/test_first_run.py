@@ -159,7 +159,7 @@ def test_a_download_that_breaks_off_is_not_called_finished(ollama):
 def test_setup_popup_with_a_failed_download_or_a_full_disk(ollama, monkeypatch, free_gb, pulls, model, said):
     import time
 
-    from PyQt6.QtWidgets import QApplication, QDialog, QLabel, QPushButton
+    from PyQt6.QtWidgets import QApplication, QCheckBox, QDialog, QLabel, QPushButton
     from openpronto.models import auto_runtime
     from openpronto.models import hw_setup
     from openpronto.ui import workspace_ui as workspace
@@ -169,6 +169,8 @@ def test_setup_popup_with_a_failed_download_or_a_full_disk(ollama, monkeypatch, 
     chosen, texts = [], []
 
     def click_install(dialog):
+        for box in dialog.findChildren(QCheckBox):
+            box.setChecked(True)      # the bigger models too, so that a later download can fail
         next(b for b in dialog.findChildren(QPushButton) if b.text() == "Install && use").click()
         until = time.monotonic() + 10
         while time.monotonic() < until and not any(said in t for t in texts):

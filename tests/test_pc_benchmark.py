@@ -31,8 +31,14 @@ def test_the_report_says_whether_the_copy_is_behind(tmp_path, monkeypatch):
     report = tmp_path / "r.json"
     report.write_text('{"passed": 9}', encoding="utf-8")
     monkeypatch.setattr(updates, "newest", lambda: {"version": "9.9.9"})
-    assert "behind: 9.9.9 is out" in pc_benchmark.add_version_check(report)
-    assert '"passed": 9' in report.read_text(encoding="utf-8") and "9.9.9" in report.read_text(encoding="utf-8")
+    monkeypatch.setattr(pc_benchmark, "diagnostics", lambda _model: {"ollama": "1.0", "log": str(Path.home() / "secret")})
+    assert "behind: 9.9.9 is out" in pc_benchmark.finish(report, "some:model", [])
+    written = report.read_text(encoding="utf-8")
+    assert '"passed": 9' in written and "9.9.9" in written and str(Path.home()) not in written and Path.home().name not in written
+    report.unlink()
+    pc_benchmark.finish(report, "some:model", ["Traceback\n", f"OSError: {Path.home()}\\x\n"])
+    written = report.read_text(encoding="utf-8")
+    assert "stopped_early" in written and "OSError" in written and Path.home().name not in written
 
     def refuse():
         raise updates.UpdateError("Offline mode is on.")
@@ -68,7 +74,21 @@ def test_the_button_counts_jobs_and_names_the_report(tmp_path, monkeypatch):
     monkeypatch.setattr(pc_benchmark, "start", lambda *_a: Run())
     monkeypatch.setattr(pc_benchmark, "report_path", lambda _folder: report)
     monkeypatch.setattr(updates, "newest", lambda: None)
+    monkeypatch.setattr(pc_benchmark, "diagnostics", lambda _model: {})
+    monkeypatch.setattr(pc_benchmark, "model_to_test", lambda chat: (chat, False))
     monkeypatch.setattr(ui.pc_tools, "chat_model", lambda: "some:model")
     monkeypatch.setattr(ui.threading, "Thread", lambda target, daemon: type("Now", (), {"start": staticmethod(target)})())
     ui.WorkspaceWindow._test_this_pc(Host(), type("Button", (), {"setText": lambda *_a: None})())
     assert said[-1][1] is True and "1 of 2 jobs passed" in said[-1][0] and report.name in said[-1][0]
+
+
+def test_the_tiny_setup_model_gives_way_to_the_suggested_one(monkeypatch):
+    from openpronto.models import hw_setup
+
+    monkeypatch.setattr(hw_setup, "detect_specs", lambda **_k: None)
+    monkeypatch.setattr(hw_setup, "recommend_model", lambda _specs: type("R", (), {"chat_model": "better:3b"})())
+    monkeypatch.setattr(pc_benchmark, "_ollama", lambda *_a, **_k: {"models": []})
+    assert pc_benchmark.model_to_test("mine:7b") == ("mine:7b", False)
+    assert pc_benchmark.model_to_test(hw_setup.DEFAULT_UNIVERSAL_MODEL) == ("better:3b", True)
+    monkeypatch.setattr(pc_benchmark, "_ollama", lambda *_a, **_k: {"models": [{"name": "better:3b"}]})
+    assert pc_benchmark.model_to_test(hw_setup.DEFAULT_UNIVERSAL_MODEL) == ("better:3b", False)

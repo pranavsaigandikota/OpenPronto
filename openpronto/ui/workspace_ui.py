@@ -1186,6 +1186,21 @@ def trust_of(history: list[dict]) -> pc_tools.Trust:
     return pc_tools.Trust("\n".join(own), own[-1] if own else "", attached or any(m.get("_private") for m in history))
 
 
+class _Stopped(Exception):
+    pass
+
+
+class _PcTest:
+    """The running test of this PC, so that Stop works while the model downloads and while the jobs run."""
+    run = None
+    stopped = False
+
+    def kill(self) -> None:
+        self.stopped = True
+        if self.run:
+            self.run.kill()
+
+
 class WorkspaceWindow(QWidget):
     """The app window: sidebar, chats, inspector and the Tools, Routines, Computer and Settings pages."""
 
@@ -1363,8 +1378,8 @@ class WorkspaceWindow(QWidget):
     def _maybe_show_setup_dialog(self) -> None:
         from openpronto.safety import modes
 
-        if not modes.mode_manager.wizard_done():
-            self._open_mode_wizard()
+        if not modes.mode_manager.wizard_done():      # one window to start with: the mode stays as it is, and Settings changes it
+            modes.mode_manager.mark_wizard_done()
         if pc_tools.setup_prompt_shown():
             return
         pc_tools.mark_setup_prompt_shown()
@@ -1530,11 +1545,12 @@ class WorkspaceWindow(QWidget):
                 seen.add(name)
         for model_id, text in choices:
             picker.addItem(text, model_id)
+        lay.addWidget(label("Press Install & use to start. Everything runs on your PC, with no account and no telemetry. MIT licence, no warranty.", "caption", wrap=True))
         lay.addWidget(label("Choose your default fast chat model:", "caption"))
         lay.addWidget(picker)
         preset_models = list(dict.fromkeys([rec.chat_model, rec.reasoning_model, rec.coding_model]))
-        presets = QCheckBox("Also install the recommended model set")
-        presets.setChecked(True)
+        presets = QCheckBox("Also install the bigger thinking and coding models")
+        presets.setChecked(False)      # one model is enough to start, the set is many gigabytes more
         presets.setToolTip("Download the recommended chat, reasoning, and coding models for this PC. Models can be large.")
         lay.addWidget(presets)
         lay.addWidget(label("Recommended set: " + ", ".join(preset_models) + ". Downloads may require substantial disk space.", "caption", wrap=True))
@@ -5436,7 +5452,7 @@ class WorkspaceWindow(QWidget):
         card_row(content, f"This is version {updates.__version__}", now)
         test = QPushButton("Stop" if self._bench else "Run")
         test.clicked.connect(lambda _=False, b=test: self._test_this_pc(b))
-        card_row(content, "Test this PC", test, sub="Runs ten everyday jobs on made-up files with your chat model and saves a report to your Desktop, saying also whether a newer version is out. Takes a few minutes, longer on a slow PC.")
+        card_row(content, "Test this PC", test, sub="Runs ten everyday jobs on made-up files and saves a report to your Desktop with your PC's parts, speeds and errors, none of your files or chats. It offers to download a model if one is needed. Takes a few minutes, longer on a slow PC.")
         body.addWidget(card)
 
     def _test_this_pc(self, button) -> None:
@@ -5444,33 +5460,54 @@ class WorkspaceWindow(QWidget):
         from openpronto.system import pc_benchmark
 
         if self._bench:
-            self._bench.kill()       # the runner this window started
+            self._bench.kill()       # the download or the runner this window started
             return
-        model = pc_tools.chat_model()
-        if model == hw_setup.DEFAULT_UNIVERSAL_MODEL:       # the small model setup brings is for chat, and testing it says nothing about the PC
-            better = hw_setup.recommend_model(hw_setup.detect_specs()).chat_model
-            if better != model:
-                self._show_hint(f"First install {better} under Tools & MCP \u2192 Benchmark PC & recommend, then press this again. {model} is only good for chat.")
-                return
+        model, missing = pc_benchmark.model_to_test(pc_tools.chat_model())
+        if missing and not Box.question(self, "Test this PC", f"The test needs the model {model}. It is a few gigabytes and downloads once.", yes="Download and test"):
+            return
         report = pc_benchmark.report_path(Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation)))
-        self._bench = run = pc_benchmark.start(model, report)
+        self._bench = job = _PcTest()
         button.setText("Stop")
         self._show_hint(f"Testing this PC with {model}. You can keep the window open and do nothing else for a fair result.")
 
         def follow():
-            results, last = [], ""
-            for line in run.stdout:
-                passed = pc_benchmark.done(line)
-                if passed is not None:
-                    results.append(passed)
-                    self.bench_said.emit(f"Testing this PC: {len(results)} of {pc_benchmark.JOBS} jobs done.", False)
-                last = line.strip() or last
-            run.wait()
-            if report.is_file():
-                version = pc_benchmark.add_version_check(report)
-                self.bench_said.emit(f"{sum(results)} of {len(results)} jobs passed. {version} The report is on your Desktop: {report.name}", True)
-            else:
-                self.bench_said.emit(f"The test stopped before a report was written. {last[:200]}", True)
+            results, output, shown = [], [], [-10]
+
+            def progress(percent, _status):
+                if job.stopped:
+                    raise _Stopped
+                if percent >= shown[0] + 5:
+                    shown[0] = percent
+                    self.bench_said.emit(f"Downloading {model}: {percent}%", False)
+
+            try:
+                if missing:
+                    hw_setup.pull_model(model, progress)
+                job.run = run = pc_benchmark.start(model, report)
+                if job.stopped:
+                    run.kill()
+                for line in run.stdout:
+                    output.append(line)
+                    passed = pc_benchmark.done(line)
+                    if passed is not None:
+                        results.append(passed)
+                        self.bench_said.emit(f"Testing this PC: {len(results)} of {pc_benchmark.JOBS} jobs done.", False)
+                run.wait()
+            except _Stopped:
+                pass
+            except Exception as why:          # a failed download or start goes into the report too
+                output.append(f"{type(why).__name__}: {why}")
+            if job.stopped:
+                self.bench_said.emit("The test was stopped.", True)
+                return
+            complete = report.is_file()
+            try:
+                version = pc_benchmark.finish(report, model, output)
+            except Exception as why:
+                self.bench_said.emit(f"The report could not be written: {why}", True)
+                return
+            said = f"{sum(results)} of {len(results)} jobs passed. {version}" if complete else "The test stopped early."
+            self.bench_said.emit(f"{said} Send this file from your Desktop: {report.name}", True)
 
         threading.Thread(target=follow, daemon=True).start()
 

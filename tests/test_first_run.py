@@ -49,6 +49,7 @@ def test_welcome_benchmark_and_health_popups_open(monkeypatch):
     monkeypatch.setattr(hw_setup, "run_install_benchmark", lambda **_k: {"mode": "hardware", "measured_tier": "mid", "tokens_per_sec": 10.0})
     monkeypatch.setattr(modes.mode_manager, "set_mode", lambda _m: (True, ""))
     monkeypatch.setattr(modes.mode_manager, "wizard_done", lambda: False)
+    monkeypatch.setattr(modes.mode_manager, "mark_wizard_done", lambda: None)
     monkeypatch.setattr(workspace.pc_tools, "setup_prompt_shown", lambda: False)
     monkeypatch.setattr(workspace.pc_tools, "mark_setup_prompt_shown", lambda: None)
     monkeypatch.setattr(workspace.pc_tools, "installed_models", lambda: set())
@@ -63,7 +64,7 @@ def test_welcome_benchmark_and_health_popups_open(monkeypatch):
             window = workspace.WorkspaceWindow()
         try:
             window._maybe_show_setup_dialog()
-            assert opened == ["Welcome to OpenPronto — Choose Setup Mode", "OpenPronto Hardware Benchmark & Model Setup"]
+            assert opened == ["OpenPronto Hardware Benchmark & Model Setup"]      # one window, no questions before it
             # The button on that popup: it must really switch the model, for every bot.
             chosen = []
             monkeypatch.setattr(workspace.pc_tools, "set_chat_model", chosen.append)

@@ -63,7 +63,7 @@
 
 1. Download and run **OpenProntoSetup.exe**. The installer is not signed yet, so Windows may warn about an unknown publisher. If you trust this project, choose **More info → Run anyway**.
 2. Leave **Finish setting up OpenPronto** ticked. Choose the add-ons you want, such as voice, coding or the browser. Setup installs Ollama and Python if they are missing, then the add-ons and small models. This can take several minutes.
-3. Pronto opens when setup is done and suggests a model for your PC. Install it: the small one that comes with setup is only good for chat. You can change it later under **Tools & MCP → Benchmark PC & recommend**.
+3. Pronto opens with one window that suggests a model for your PC. Press **Install & use**: the small one that comes with setup is only good for chat. You can change it later under **Tools & MCP → Benchmark PC & recommend**.
 
 To uninstall, use **Windows Settings → Apps → OpenPronto**. It asks before it deletes your chats or the models it downloaded.
 
